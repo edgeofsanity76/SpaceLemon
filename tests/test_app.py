@@ -18,6 +18,7 @@ import time
 import unittest
 from unittest import mock
 import zipfile
+from unittest.mock import patch
 from urllib.parse import urlsplit
 
 HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -55,6 +56,142 @@ import vision  # noqa: E402
 import wall  # noqa: E402
 import wardrobe  # noqa: E402
 import wear  # noqa: E402
+
+
+class CharacterAppearance(unittest.TestCase):
+    def test_fields_replace_competing_tags_and_preserve_weighted_groups(self):
+        skin = store.appearance_options({"skin_tone": "light brown", "undertone": "warm golden"})
+        text, negative = store.final_prompt(
+            "adult Black woman, (pale skin, tightly coiled hair:1.2), amber eyes",
+            "adult woman, {prompt}, ((dark_skin:1.3), cool pink undertones, plum hat:1.1)",
+            "(light brown skin, blurry:1.1)",
+            skin,
+        )
+        self.assertIn("(light brown skin:1.25), (warm golden undertones:1.15)", text)
+        self.assertIn("(tightly coiled hair:1.2)", text)
+        self.assertIn("(plum hat:1.1)", text)
+        for conflict in ("pale skin", "dark skin", "cool pink undertones"):
+            self.assertNotIn(conflict, text)
+        self.assertNotIn("light brown skin", negative)
+        self.assertIn("(blurry:1.1)", negative)
+
+    def test_blank_fields_preserve_existing_prompts(self):
+        args = ("adult woman, pale skin", "adult woman, {prompt}", "warm golden undertones")
+        self.assertEqual(store.final_prompt(*args), store.final_prompt(*args, store.appearance_options({})))
+
+    def test_profile_round_trip_and_clearing(self):
+        skin = {"skin_tone": "light brown", "undertone": "warm golden"}
+        path = store._people_file(store.current()["id"])
+        store.write_json(path, {"skin": {"amaravale": skin, "someoneelse": {"skin_tone": "olive"}}})
+        self.assertEqual(skin, store.character_appearance("Amara_Vale"))
+        updated = store.appearance_options({**skin, "bust_size": "small breasts"})
+        store.save_character_appearance("Amara Vale", updated)
+        self.assertEqual(updated, store.character_appearance("Amara Vale"))
+        self.assertEqual({"skin_tone": "olive"}, store.character_appearance("Someone Else"))
+        store.save_character_appearance("Amara Vale", store.appearance_options({}))
+        self.assertEqual(store.appearance_options({}), store.character_appearance("Amara Vale"))
+
+    def test_selected_bust_size_replaces_weighted_preset_tags(self):
+        args = ("adult woman, (gigantic breasts, black hair:1.2)",
+                "adult woman, {prompt}, (busty, green coat:1.1)",
+                "(small breasts, blurry:1.1)")
+        for size in store.APPEARANCE_OPTIONS["bust_size"]:
+            with self.subTest(size=size):
+                full, negative = store.final_prompt(*args, store.appearance_options({"bust_size": size}))
+                self.assertIn(f"({size}:1.3)", full)
+                self.assertNotIn("busty", full)
+                self.assertIn("(black hair:1.2)", full)
+                self.assertIn("(green coat:1.1)", full)
+                self.assertIn("(blurry:1.1)", negative)
+                self.assertNotIn(size, negative)
+                if size != "gigantic breasts":
+                    self.assertNotIn("gigantic breasts", full)
+
+    def test_bust_size_does_not_affect_face_reference(self):
+        appearance = store.appearance_options({"skin_tone": "light brown", "bust_size": "small breasts"})
+        portrait = face.first("black hair, medium breasts", 42, appearance)
+        self.assertIn("(light brown skin:1.25)", portrait["prompt"])
+        self.assertNotIn("breasts", portrait["prompt"])
+        self.assertNotIn("cel shading", portrait["prompt"])
+
+    def test_finish_detailers_keep_skin_tone_and_undertone(self):
+        graph = store.read_json(os.path.join(HOME, "app", "graph.json"), {})
+        rows = detail.built_in(graph)
+        job = {
+            "prompt": "black hair, smile",
+            "seed": 42,
+            "skin_tone": "deep brown",
+            "undertone": "warm golden",
+            "bust_size": "small breasts",
+            "full_negative": "bad quality, worst aesthetic, normal quality, oldest, very displeasing, (close-up, upper body:1.2), cropped legs",
+        }
+        with unittest.mock.patch.object(detail, "files", return_value=[r["model"] for r in rows]):
+            detail.apply(graph, job, rows)
+        for node_id in ("49", "50", "55"):
+            added = graph[node_id]["inputs"]["always_add"]
+            neg = graph[node_id]["inputs"]["negative"]
+            self.assertIn("(deep brown skin:1.25)", added)
+            self.assertIn("(warm golden undertones:1.15)", added)
+            self.assertNotIn("breasts", added)
+            self.assertIn("worst aesthetic", neg)
+            self.assertIn("very displeasing", neg)
+            self.assertNotIn("close-up", neg)
+            self.assertNotIn("cropped legs", neg)
+
+    def test_batch_uses_each_saved_bust_size_in_multiple_themes_and_seeds(self):
+        async def check(folder):
+            library, prompts = os.path.join(folder, "library"), os.path.join(folder, "prompts")
+            os.makedirs(library)
+            people = os.path.join(prompts, "characters")
+            os.makedirs(people)
+            with open(os.path.join(people, "fantasy.txt"), "w", encoding="utf-8") as file:
+                file.write("--- CHARACTERS ---\nAmara Vale | black hair, huge breasts\nRowan Moss | auburn hair, gigantic breasts\n")
+            expected = {"Amara Vale": "small breasts", "Rowan Moss": "medium breasts"}
+            themes = ("fantasy", "cyberpunk")
+            os.makedirs(os.path.join(folder, "data"))
+            store.write_json(os.path.join(folder, "data", "settings.json"), {"library": library, "prompts": prompts})
+            rendered_graphs = {}
+
+            async def capture(path, payload):
+                self.assertEqual("/prompt", path)
+                identifier = str(len(rendered_graphs))
+                rendered_graphs[identifier] = payload["prompt"]
+                return 200, {"prompt_id": identifier}
+
+            engine = copy.copy(main.E)
+            engine.jobs, engine.frames, engine.ready, engine.post = {}, {}, True, capture
+            with (
+                patch.object(store, "DATA", os.path.join(folder, "data")),
+                patch.object(main.eng, "DRAFTS", os.path.join(folder, "drafts")),
+                patch.object(mix, "_last", (None, None)),
+                patch.object(mix, "_looked", -9.0),
+                patch.object(store, "models", return_value=[store.DEFAULT_MODEL]),
+                patch.object(parts, "need", return_value=None),
+            ):
+                for name, size in expected.items():
+                    store.save_character_appearance(name, store.appearance_options({"bust_size": size}))
+                jobs = await engine.generate({
+                    "people": list(expected), "themes": list(themes), "ratings": ["sfw"],
+                    "count": 2, "seed": 71042, "face": "off", "clothes": False,
+                    "review": True, "extra": "(gigantic breasts, gold necklace:1.15)",
+                })
+                seen = set()
+                for key in jobs:
+                    job = engine.jobs[key]
+                    size = expected[job["title"]]
+                    graph = rendered_graphs[job["prompt_id"]]
+                    positive = graph["10"]["inputs"]["text"]
+                    self.assertEqual(size, job["bust_size"])
+                    self.assertIn(f"({size}:1.3)", positive)
+                    self.assertIn("gold necklace", positive)
+                    self.assertNotIn("huge breasts", positive)
+                    self.assertNotIn("gigantic breasts", positive)
+                    seen.add((job["title"], job["theme"], graph["13"]["inputs"]["seed"]))
+                self.assertEqual(8, len(jobs))
+                self.assertEqual({(name, theme, seed) for name in expected for theme in themes for seed in (71042, 71043)}, seen)
+
+        with tempfile.TemporaryDirectory() as folder:
+            asyncio.run(check(folder))
 
 
 class Content(unittest.TestCase):

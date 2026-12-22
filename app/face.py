@@ -15,20 +15,24 @@ import style
 
 MODEL, READER = "noobIPAMARK1_mark1.safetensors", "clip-vision_vit-g.safetensors"
 # how strongly: whole drawing, close-up of the face, and how much the close-up may change at least
-LEVELS = {"light": (.35, .7, .45), "normal": (.6, 1.0, .55), "strong": (.75, 1.2, .6)}
+LEVELS = {"light": (.35, .3, .38), "normal": (.6, .4, .38), "strong": (.75, .5, .42)}
 OFF = "off"
 MADE = os.path.join(store.DATA, "faces")  # the faces that were drawn first, for characters made from scratch
 # a portrait has no use for these: they go into the whole picture only
 NOT_FACE = re.compile(r"breast|chest|\bbust|curv|thigh|\bhips?\b|plump|muscul|toned|^abs$|^fit$|^lean$|slim|slender|petite|\btall\b|waist|chubby|volupt|figure|hourglass|athletic|skinny|thick(?! (?:lips|eyebrows))|\bass$|butt|shoulders|\blegs?\b|"
                       r"\btails?$|wings$|\b(?:arm|leg|shoulder|body|navel|stretch)\b|\barms?$|body|build", re.I)
-PORTRAIT = ("(1girl, solo:1.5), adult woman, (mature female:1.2), (portrait, head and shoulders:1.2), looking at viewer, light smile, {prompt}, plain white shirt, anime coloring, cel shading, "
-            "(white background, plain background, simple background:1.5), thick outlines, masterpiece, best quality, amazing quality")
-AVOID = "nsfw, nude, bare shoulders, (close-up, cropped head, realistic, 3d:1.2), full body, hat, hands, multiple views, text, watermark, bad quality, worst quality, deformed face, asymmetrical eyes"
+PORTRAIT = ("(1girl, solo:1.5), adult woman, (mature female:1.2), (portrait, head and shoulders:1.2), looking at viewer, light smile, {prompt}, plain white shirt, "
+            "(white background, plain background, simple background:1.5), masterpiece, best quality, amazing quality")
+AVOID = ("nsfw, nude, bare shoulders, (close-up, cropped head, realistic, 3d:1.2), full body, hat, hands, multiple views, text, watermark, "
+         "bad quality, worst quality, worst detail, sketch, worst aesthetic, normal quality, average quality, oldest, old, early, very displeasing, displeasing, lowres, deformed face, asymmetrical eyes")
 
 
-def first(prompt, seed):
+def first(prompt, seed, appearance=None):
     """What is needed to draw the face of a new character, before everything else."""
     look = ", ".join(x for x in mix.tags(mix.split(store.booru(prompt))[0]) if not NOT_FACE.search(x))
+    if appearance:
+        complexion = {key: appearance.get(key) for key in ("skin_tone", "undertone")}
+        look, _, _ = store.appearance_prompt(look, "", "", complexion)
     full, negative = store.final_prompt(look or "elegant face", PORTRAIT, AVOID)
     return {"look": look, "prompt": full, "negative": negative, "seed": seed}
 
@@ -171,15 +175,15 @@ def put(g, j, folder):
         g["200"] = {"class_type": "LoadImage", "inputs": {"image": name}}
     g["201"] = {"class_type": "IPAdapterModelLoader", "inputs": {"ipadapter_file": MODEL}}
     g["202"] = {"class_type": "CLIPVisionLoader", "inputs": {"clip_name": READER}}
-    def follow(n, weight, users):
+    def follow(n, weight, users, weight_type="linear", end_at=1.0):
         users = [u for u in users if u in g]
         if users:
             g[n] = {"class_type": "IPAdapterAdvanced", "inputs": {"model": ["3", 0], "ipadapter": ["201", 0], "image": ["200", 0], "clip_vision": ["202", 0],
-                    "weight": weight, "weight_type": "linear", "combine_embeds": "concat", "start_at": 0.0, "end_at": 1.0, "embeds_scaling": "V only"}}
+                    "weight": weight, "weight_type": weight_type, "combine_embeds": "concat", "start_at": 0.0, "end_at": end_at, "embeds_scaling": "V only"}}
             for u in users:
                 g[u]["inputs"]["model"] = [n, 0]
     follow("203", drawing, ["13"])
-    follow("204", close, ["25", "27"])
+    follow("204", close, ["25", "27"], weight_type="composition", end_at=0.55)
     if "25" in g:
         g["25"]["inputs"]["denoise"] = max(g["25"]["inputs"]["denoise"], change)
     if not any(n in g for n in ("203", "204")):

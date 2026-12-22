@@ -27,10 +27,10 @@ public class Job
     public bool Done => status == "done";
 }
 public class State { public Dictionary<string, int> tags; public bool notify = true, updates = true, paused; public double until, left; public List<KeptNow> saved; public int fetch = -1; public string engine, model; public string face; public bool clothes; public bool ready, review, preview, crop, play; public List<Job> jobs; }
-public class PromptInfo { public Duo duo; public List<Duo> group; public string prompt, common, negative_how, negative_own, source, model, shape, scene, light, shot, style, extras; public long? seed; public Pose pose; }
+public class PromptInfo { public Duo duo; public List<Duo> group; public string prompt, common, negative_how, negative_own, source, model, shape, scene, light, shot, style, extras, skin_tone, undertone, bust_size; public long? seed; public Pose pose; }
 public class Person { public string name, theme, job; public bool man; }
 public class Sifted { public List<string> names; public Dictionary<string, string> home; }
-public class MixInfo { public bool locked; public string intimate, clothes, clothes_f, clothes_job; public string prompt, common, outfit, scene, label; public bool own, lent; public List<Person> outfits; }
+public class MixInfo { public bool locked; public string intimate, clothes, clothes_f, clothes_job; public string prompt, common, outfit, scene, label, skin_tone, undertone, bust_size; public bool own, lent; public List<Person> outfits; }
 public class Moved { public string f, now; }
 public class Rated2 { public string name; public List<Moved> moved; }
 public class Rated { public List<Moved> moved; public List<string> left; }

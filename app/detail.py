@@ -85,6 +85,26 @@ def new_file(name):
     return p
 
 
+STYLE_NEGATIVE = re.compile(
+    r"\b(bad quality|worst quality|worst detail|sketch|worst aesthetic|normal quality|average quality|"
+    r"oldest|old|early|very displeasing|displeasing|adversarial noise|artistic error|unfinished|"
+    r"flat color|monochrome|jpeg artifacts|compression artifacts)\b",
+    re.I,
+)
+
+
+def _style_negative(full_negative):
+    """Keeps quality/aesthetic negative tags from the sticker so detailers match the body's rendering style."""
+    if not full_negative:
+        return ""
+    kept = []
+    for raw in store.booru(full_negative).split(","):
+        tag = raw.strip()
+        if tag and STYLE_NEGATIVE.search(tag):
+            kept.append(tag)
+    return ", ".join(dict.fromkeys(kept))
+
+
 # ---- men: the prompts that come with the engine's detailers are written for women
 SKIN = r"\b(?:skin|tan|scales|freckles|robot joints)$"
 EYES = r"\beyes$|^heterochromia$|^one eye closed$"
@@ -117,21 +137,27 @@ def apply(g, j, rows):
     his = store.man(j["prompt"])
     rows = [r for r in rows if r["on"] and not (his and not r["built_in"] and HERS.search(r["name"] + ", " + r["prompt"]))]
     have, image, steps, template = files(), g["25"]["inputs"]["image"], {}, copy.deepcopy(g["29"])
+    complexion = {k: j.get(k) for k in ("skin_tone", "undertone")}
+    skin_tags = store.appearance_prompt("", "", "", complexion)[0]
+    style_neg = _style_negative(j.get("full_negative") or j.get("negative") or "")
     for i, r in enumerate(rows):
         if r["model"] not in have:
             raise store.Problem(f"The detector file {r['model'].split('/')[-1]} of the detailer {r['name']} is missing. Put it back, or switch the detailer off.")
         if r["built_in"]:
             _, p, n = NODES[r["id"]]
-            g[p]["inputs"].update(always_add=r["prompt"], negative=r["avoid"], confidence=r["confidence"])
+            add = ", ".join(x for x in (r["prompt"], skin_tags) if x)
+            avoid = ", ".join(x for x in (r["avoid"], style_neg) if x)
+            g[p]["inputs"].update(always_add=add, negative=avoid, confidence=r["confidence"])
             if his:
-                full, neg = for_him(r["id"], g[p]["inputs"]["prompt"], r["prompt"], r["avoid"]) or ("", "")
+                full, neg = for_him(r["id"], g[p]["inputs"]["prompt"], add, avoid) or ("", "")
                 g[p] = {"class_type": "CLIPTextEncode", "inputs": {"text": full, "clip": ["4", 0]}}
                 g[p + "1"] = {"class_type": "CLIPTextEncode", "inputs": {"text": neg, "clip": ["4", 0]}}
                 g[n]["inputs"].update(positive=[p, 0], negative=[p + "1", 0], bbox_threshold=r["confidence"] if full else 1.0)  # 1.0: nothing is found, the picture stays as it is
         else:
             n, q = f"9{i:02}0", f"9{i:02}"
             text = ", ".join(x for x in ("adult man" if store.man(j["prompt"]) else "", r["prompt"], j["prompt"] if r["own"] else "") if x)
-            full, neg = store.final_prompt(text, edit.COMMON, r["avoid"])
+            avoid = ", ".join(x for x in (r["avoid"], style_neg) if x)
+            full, neg = store.final_prompt(text, edit.COMMON, avoid, complexion if r["own"] else None)
             g[q + "1"] = {"class_type": "UltralyticsDetectorProvider", "inputs": {"model_name": r["model"]}}
             g[q + "2"] = {"class_type": "CLIPTextEncode", "inputs": {"text": full, "clip": ["4", 0]}}
             g[q + "3"] = {"class_type": "CLIPTextEncode", "inputs": {"text": neg, "clip": ["4", 0]}}

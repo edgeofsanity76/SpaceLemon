@@ -272,13 +272,13 @@ def single(full, negative, him, weight=1.5):
 WHITE = "(white background, simple background:1.2)"
 
 
-def behind(prompt, common, negative, scene, light="", shot="full"):
+def behind(prompt, common, negative, scene, light="", shot="full", appearance=None):
     """(prompt, negative) for the engine: from Create on a white page, from Scene with a background."""
     if not scene:
-        full, never = single(*store.final_prompt(*alone(prompt, common), negative), store.man(prompt), 1.2)
+        full, never = single(*store.final_prompt(*alone(prompt, common), negative, appearance), store.man(prompt), 1.2)
         return f"{WHITE}, {full}", never
     person, common, _, negative = words({"prompt": prompt, "common": common, "negative": negative}, scene, light if light in LIGHTS else "", shot if shot in SHOTS else "full")
-    return store.final_prompt(person, common, negative)
+    return store.final_prompt(person, common, negative, appearance)
 
 
 def mend(j):

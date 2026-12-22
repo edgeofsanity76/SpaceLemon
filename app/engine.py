@@ -824,6 +824,7 @@ class Engine:
         if len(todo) * times > 100:
             raise store.Problem(f"That is {len(todo) * times} pictures at once. The most is 100, so choose fewer.")
         extra, ready = str(r.get("extra") or "").strip(), []
+        selection = {key: r[key] for key in store.APPEARANCE_OPTIONS if key in r}
         same = r.get("clothes", store.settings()["clothes"]) and not (r.get("mode") in ("redraw", "dress") and old)
         leads = {}  # (character, theme) -> the pictures that show the clothes; [] when the first one is still to be made
         if same and where:  # a batch: everybody gets one set of clothes for each theme
@@ -879,6 +880,9 @@ class Engine:
         for (stem, p, c, n, suit), at in zip(todo, where or [(theme, rating)] * len(todo)):
             who = whose.get(stem) or stem.split(f"_{store.slug(at[1])}_")[0].replace("_", " ")
             p = await off(None, mix.with_intimate, p, who, at[1], close.get(whose.get(stem, ""), ""))  # above PG the character's intimate details are in it, as far as the rating allows
+            profile = store.character_appearance(who)
+            appearance = store.appearance_options({**profile, **selection}) if selection else profile
+            save_appearance = bool(selection and (profile or any(appearance.values())))
             for v in vary:
                 whole = ", ".join(x for x in (y.strip().strip(",").strip() for y in (p, extra, v)) if x)
                 if r.get("extras"):  # the other details from Create
@@ -888,7 +892,7 @@ class Engine:
                     one, all_ = store.choose(whole), store.choose(c)
                     scene = wall.scene_for(at[0], rows) if rows is not None else want_scene
                     scene = store.choose(scene) if scene else ""
-                    ready.append((suit, at, i, stem, one, all_, n, scene, *wall.behind(wardrobe.stress(one, r["stress"]) if r.get("stress") else wardrobe.stress(one, suit["words"]) if suit else one, all_, n, scene, light, shot)))
+                    ready.append((suit, at, i, stem, one, all_, n, scene, appearance, save_appearance, *wall.behind(wardrobe.stress(one, r["stress"]) if r.get("stress") else wardrobe.stress(one, suit["words"]) if suit else one, all_, n, scene, light, shot, appearance)))
         stands = [None] if redraw or clothes_only else [pose.check(x) for x in r.get("poses") or [r.get("pose")]]  # a redrawn picture keeps the pose it has
         seed = int(r["seed"]) if str(r.get("seed") or "").strip().isdigit() else None
         follow = face.level(r.get("face"))
@@ -896,7 +900,7 @@ class Engine:
         of = {}  # title -> the picture whose face is followed
         review, batch, made = r.get("review", store.settings()["review"]), uuid.uuid4().hex[:8], []
         stops = self.stops
-        for k, (suit, (theme, rating), i, stem, p, c, n, scene, full, neg) in enumerate(ready):
+        for k, (suit, (theme, rating), i, stem, p, c, n, scene, appearance, save_appearance, full, neg) in enumerate(ready):
             if self.stops != stops:  # "Stop all" was pressed meanwhile
                 break
             if i == 0:
@@ -907,6 +911,7 @@ class Engine:
                  "intimate": close.get(whose.get(stem, ""), ""), "pose": stands[k % len(stands)], "shape": r["shape"] if r.get("shape") in PAGE and not redraw and not clothes_only else "",
                  "style": look, "scene": scene, "crop": bool(r.get("crop", store.settings()["crop"])) and not scene, **({"light": light, "shot": shot} if scene else {}), "clothing": mine, "extras": ", ".join(pick.there(extras, p)),
                  "amount": min(1.0, max(.1, float(r.get("amount") or .5))), "model": model, "sheet": r.get("sheet") or "", "made": time.time()}
+            j.update(appearance, save_appearance=save_appearance)
             if both:
                 if both["name"].lower() == j["title"].lower():
                     raise store.Problem("Choose somebody else as the second character.")
@@ -917,7 +922,7 @@ class Engine:
             if follow != face.OFF:
                 if j["title"] not in of:
                     src = await asyncio.get_running_loop().run_in_executor(None, face.source, j["title"], old_face)
-                    draw = None if src or old else face.first(p, random.randrange(1, 2 ** 48))
+                    draw = None if src or old else face.first(p, random.randrange(1, 2 ** 48), appearance)
                     # drafts of the same character that are still here: the new ones follow the same face
                     twin = draw and next((x for x in reversed(list(self.jobs.values())) if x.get("title") == j["title"] and (x.get("face_new") or {}).get("look") == draw["look"]), None)
                     of[j["title"]] = src, twin["face_new"] if twin else draw, twin
@@ -1229,6 +1234,7 @@ class Engine:
             j.pop("follow", None)  # another movement
             return await self.send(j, "anim")
         if prompt is not None and prompt.strip() != j["prompt"].strip():
+            appearance = {key: j.get(key, "") for key in store.APPEARANCE_OPTIONS}
             if not j.get("whole") and j.get("kind") != "wear":
                 now = pick.cut(prompt)["look"]
                 if store.man(j["prompt"]) and not store.man(prompt):
@@ -1242,7 +1248,7 @@ class Engine:
                         now = pick.words(whole)
                     if j.get("look"):
                         j["look"] = ", ".join([*(["adult man", "male focus"] if store.man(j["prompt"]) else ["adult woman"]), *now])
-            full, neg = wardrobe.prompt(prompt) if j.get("kind") == "wear" else wall.words_around(prompt, bool(j.get("group"))) if j.get("whole") else wall.behind(prompt, j["common"], j["negative"], j.get("scene"), j.get("light") or "", j.get("shot") or "full")
+            full, neg = wardrobe.prompt(prompt) if j.get("kind") == "wear" else wall.words_around(prompt, bool(j.get("group"))) if j.get("whole") else wall.behind(prompt, j["common"], j["negative"], j.get("scene"), j.get("light") or "", j.get("shot") or "full", appearance)
             if j.get("duo"):
                 full, j["duo"]["full"], neg = duo.words(prompt, j["theme"], j["rating"], j["duo"], j["scene"], j.get("light") or "", j.get("shot") or "full", j["negative"])
             j.update(prompt=prompt, full=full, full_negative=neg)
@@ -1253,7 +1259,7 @@ class Engine:
                 if j.get("scene"):
                     j.update(scene=prompt, light="")
             if j.get("face_new"):
-                draw = face.first(prompt, j["face_new"]["seed"])
+                draw = face.first(prompt, j["face_new"]["seed"], appearance)
                 if draw["look"] != j["face_new"]["look"]:  # other hair or eyes: the old face would work against it
                     j["face_new"] = draw
                     self.drop_face(j)

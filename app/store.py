@@ -165,6 +165,38 @@ def _plain(name):
     return "".join(c for c in name.lower() if c.isalnum())
 
 
+SKIN_TONES = ("fair", "light", "light brown", "medium brown", "olive", "tan", "deep brown", "very deep brown")
+UNDERTONES = ("warm golden", "warm peach", "neutral", "cool pink", "cool red", "olive")
+APPEARANCE_OPTIONS = {
+    "skin_tone": SKIN_TONES,
+    "undertone": UNDERTONES,
+    "bust_size": ("flat chest", "small breasts", "medium breasts", "large breasts", "huge breasts", "gigantic breasts"),
+}
+
+
+def character_appearance(name):
+    """The appearance selected for this character in the current library."""
+    people = read_json(_people_file(current()["id"]), {})
+    return people.get("appearance", people.get("skin", {})).get(_plain(name), {})
+
+
+def save_character_appearance(name, appearance):
+    with lock:
+        path = _people_file(current()["id"])
+        people = read_json(path, {})
+        profiles = {**people.pop("skin", {}), **people.get("appearance", {})}
+        profiles[_plain(name)] = appearance
+        people["appearance"] = profiles
+        write_json(path, people)
+
+
+def appearance_options(values):
+    appearance = {key: values.get(key) or "" for key in APPEARANCE_OPTIONS}
+    if any(value and value not in APPEARANCE_OPTIONS[key] for key, value in appearance.items()):
+        raise Problem("Choose an appearance option from the character controls.")
+    return appearance
+
+
 def _pictured(path):
     """The names that have a folder in a library."""
     found = set()
@@ -708,7 +740,7 @@ def save_theme(name, prompt, new):
 def prompt_of(rel):
     p = _prompt_of(rel)
     how, own = p.get("negative_how") or "", p.get("negative_own") or ""  # older pictures had a negative of their rating: they get the one for everything now
-    return {**p, "negative": negative(how, own), "negative_how": how, "negative_own": own, "common": str(p.get("common") or "").replace("{sticker}", MARK)}
+    return {**p, **character_appearance(os.path.basename(os.path.dirname(rel))), "negative": negative(how, own), "negative_how": how, "negative_own": own, "common": str(p.get("common") or "").replace("{sticker}", MARK)}
 
 
 def _prompt_of(rel):
@@ -721,7 +753,7 @@ def prompt_at(path, rel):
         raw = im.info.get("spacelemon")
     if raw:
         try:
-            return {"source": "picture", **{k: v for k, v in json.loads(raw).items() if k in ("prompt", "common", "negative_how", "negative_own", "seed", "model", "pose", "shape", "scene", "light", "shot", "borrowed", "style", "duo", "group", "extras")}}
+            return {"source": "picture", **{k: v for k, v in json.loads(raw).items() if k in ("prompt", "common", "negative_how", "negative_own", "seed", "model", "pose", "shape", "scene", "light", "shot", "borrowed", "style", "duo", "group", "extras", *APPEARANCE_OPTIONS)}}
         except ValueError:
             pass
     m = FILE.match(os.path.splitext(os.path.basename(path))[0])
@@ -882,6 +914,62 @@ def whole(prompt, negative):
     return ", ".join([*tags[:at], WHOLE, *tags[at:]]), ", ".join(x for x in (NOT_CUT, _unframed(negative), *kept) if x)
 
 
+SKIN_TAG = re.compile(
+    r"(?:(?:very |light |medium |deep |dark )?(?:fair|pale|porcelain|ivory|white|light|brown|dark|black|olive|tan|tanned|sun-kissed|golden|bronze|ebony|caramel|honey|colored|blue|green|gr[ae]y|red|purple|pink)(?:[ -](?:skin|skinned|complexion)(?: (?:woman|female))?)|tan|tanned)",
+    re.I,
+)
+UNDERTONE_TAG = re.compile(r"(?:(?:(?:warm|cool|neutral|golden|yellow|peach|pink|red|olive|blue|brown) )+undertones?|undertones? (?:warm|cool|neutral|golden|olive))", re.I)
+BUST_TAG = re.compile(
+    r"(?:(?:(?:very|extra|extremely|moderately) )?(?:flat|tiny|small|medium(?:[- ]sized)?|moderate|average|large|big|huge|massive|enormous|giant|gigantic|oversized|ample|full|voluminous)[ -](?:breasts?|bust|chest|boobs?|tits)|flat[- ]chested|small[- ]chested|large[- ]chested|busty|well-endowed|petanko)",
+    re.I,
+)
+BUST_AVOID = {
+    "flat chest": "medium breasts, large breasts, huge breasts, gigantic breasts",
+    "small breasts": "large breasts, huge breasts, gigantic breasts",
+    "medium breasts": "flat chest, huge breasts, gigantic breasts",
+    "large breasts": "flat chest, small breasts, gigantic breasts",
+    "huge breasts": "flat chest, small breasts",
+    "gigantic breasts": "flat chest, small breasts",
+}
+
+
+def without_appearance_tags(text, patterns):
+    """Remove matching tags, including inside weighted groups, leaving other tags intact."""
+    depth, start, tags = 0, 0, []
+    for match in re.finditer(r"\\.|[(),]", text):
+        token = match[0]
+        if token == "(":
+            depth += 1
+        elif token == ")":
+            depth -= 1
+        elif token == "," and depth == 0:
+            tags.append(text[start:match.start()].strip())
+            start = match.end()
+    tags.append(text[start:].strip())
+    kept = []
+    for tag in tags:
+        group = re.fullmatch(r"\((.*?)(:-?[\d.]+)?\)", tag)
+        if group:
+            inner = without_appearance_tags(group[1], patterns)
+            if inner:
+                kept.append(f"({inner}{group[2] or ''})")
+        elif tag and not any(pattern.fullmatch(tag) for pattern in patterns):
+            kept.append(tag)
+    return ", ".join(kept)
+
+
+def appearance_prompt(text, common, negative, appearance):
+    tone, undertone, bust = (appearance.get(key) for key in APPEARANCE_OPTIONS)
+    patterns = [pattern for value, pattern in ((tone, SKIN_TAG), (undertone, UNDERTONE_TAG), (bust, BUST_TAG)) if value]
+    if not patterns:
+        return text, common, negative
+    selected = [f"({tone} skin:1.25)" if tone else "", f"({undertone} undertones:1.15)" if undertone else "",
+                f"({bust}:1.3)" if bust else ""]
+    merged = ", ".join(tag for tag in (*selected, without_appearance_tags(text, patterns)) if tag)
+    avoid = ", ".join(tag for tag in (without_appearance_tags(negative, patterns), BUST_AVOID.get(bust)) if tag)
+    return merged, without_appearance_tags(common, patterns), avoid
+
+
 def grown(full, him=False):
     """Every prompt of a woman says adult female and every prompt of a man adult male, whatever the prompts are set to."""
     word = "adult male" if him else "adult female"
@@ -894,7 +982,7 @@ def grown(full, him=False):
 FIXED = ("rating.txt", "rules.txt")  # in the folder of a rating: its shared prompt and its rules. Everything else there is a list of outfits
 
 
-def final_prompt(text, common, negative):
+def final_prompt(text, common, negative, appearance=None):
     """(prompt, negative) for the engine. Every character is an adult, whatever was edited."""
     tidy = booru
     text, common, negative = tidy(text), tidy(common), tidy(negative)
@@ -902,6 +990,8 @@ def final_prompt(text, common, negative):
         raise Problem("The prompt is empty. Write what the character should look like first.")
     if YOUNG.search(f"{text}, {common}"):
         raise Problem("The prompt has a word for a child or teenager. These characters are adults only, so take it out.")
+    if appearance:
+        text, common, negative = appearance_prompt(text, common, negative, appearance)
     his = man(text)
     if his:
         common, negative = _his(common, negative)
