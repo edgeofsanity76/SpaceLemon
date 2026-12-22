@@ -428,6 +428,28 @@ async def prompt(request):
     return web.json_response(await work(store.prompt_of, request.query["f"]))
 
 
+def full_of(rel):
+    """The full prompt of a picture in the library."""
+    if got := store.sent_of(rel):
+        return {**{k: str(got.get(k) or "") for k in ("prompt", "negative", "second")}, "exact": True}
+    p = store.prompt_of(rel)
+    if not p["prompt"] or p.get("source") != "picture":
+        raise store.Problem("No prompt was kept with this picture.")
+    full, neg = wall.behind(p["prompt"], p["common"], p["negative"], p.get("scene"), p.get("light") or "", p.get("shot") or "full")
+    return {**eng.worked_out(full, neg, p.get("style"), p.get("shot", "full") != "full" or bool(p.get("duo") or p.get("group"))), "exact": False}
+
+
+@routes.get("/api/asked")
+async def asked(request):
+    """What the model was told, to check it: of a drawing that is waiting (job) or of a picture in the library (f)."""
+    if n := request.query.get("job"):
+        j = E.jobs.get(n)
+        if not j:
+            raise store.Problem("This picture is not here any more.")
+        return web.json_response(await work(E.asked, j))
+    return web.json_response(await work(full_of, request.query["f"]))
+
+
 @routes.get("/api/themes")
 async def themes(request):
     return web.json_response([{"name": k, "prompt": v} for k, v in (await work(store.themes)).items()])
@@ -1098,6 +1120,8 @@ async def keep_job(j, r):
         await work(E.forget, j)
         return {"f": f, "note": ""}
     meta = {k: j[k] for k in ("prompt", "common", "negative", "seed", "model", "mode")}
+    if j.get("full"):
+        meta["sent"] = {k: v for k, v in (await work(E.asked, j)).items() if k != "exact"}
     if j.get("negative_how"):
         meta.update(negative_how=j["negative_how"], negative_own=j["negative_own"])
     if j.get("pose"):

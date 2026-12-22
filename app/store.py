@@ -715,6 +715,17 @@ def _prompt_of(rel):
     return prompt_at(sticker_path(rel), rel)
 
 
+def sent_of(rel):
+    """The full prompt a picture was drawn with, when the app kept it with the picture."""
+    with Image.open(sticker_path(rel)) as im:
+        raw = im.info.get("spacelemon")
+    try:
+        got = json.loads(raw or "{}").get("sent")
+    except ValueError:
+        got = None
+    return got if isinstance(got, dict) and got.get("prompt") else None
+
+
 def prompt_at(path, rel):
     """The prompt a sticker was made with: from the picture itself when this app made it, otherwise from the lists."""
     with Image.open(path) as im:

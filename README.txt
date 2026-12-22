@@ -55,6 +55,8 @@ Create   Make new characters, one or several at once. They go into Characters wh
          Pick from four: a new character starts with four quick drafts with the look you asked for, each with another face,
          outfit and pose. Press "Choose this one" under the best one. The app finishes it, and when you save it the others go.
          "Draw four others" tries again. Switch it off above Generate to get as many drafts as you ask for, with the same face.
+         Full prompt: click a picture to see it large, with everything the model was told beside it. In a draft of a character
+         you can change its tags there and draw it again.
          Outfit:
            Automatic          an outfit that fits the theme and rating, from the words of the Prompts tab.
                               "Another" makes a different one

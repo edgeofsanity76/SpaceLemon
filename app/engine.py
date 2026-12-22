@@ -81,6 +81,19 @@ def larger(w, h, n):
     return min(fits, key=lambda s: 20 * abs(math.log(s[0] / s[1] * h / w)) + abs(math.log(s[0] * s[1] / (w * h * k * k))), default=(w, h))
 
 
+def said(g):
+    """The words this work gives to the model: {prompt, negative, second: the prompt of the second person}"""
+    text = lambda n: str(g[n]["inputs"].get("text") or "") if g.get(n, {}).get("class_type") == "CLIPTextEncode" and isinstance(g[n]["inputs"].get("text"), str) else ""
+    return {"prompt": text("10"), "negative": text("11"), "second": text("12")}
+
+
+def worked_out(full, negative, look=None, crop=False, j=None):
+    """The same for a picture from before the app kept it."""
+    full, negative = style.put(look, full, negative)
+    full = loras.words(j or {}, full)
+    return dict(zip(("prompt", "negative"), (full, negative) if crop else store.whole(full, negative)), second="")
+
+
 def shape_of(prompt):
     """Which of SIZES suits the pose in this prompt."""
     has = {re.sub(r":[\d.]+$", "", x.strip().strip("()")) for x in (prompt or "").split(",")}
@@ -590,11 +603,25 @@ class Engine:
         full, j["full_negative"] = style.put(j.get("style"), *plain)
         j["full"] = loras.words(j, full)
         try:
-            return loras.put(self.plan(j), j)
+            g = loras.put(self.plan(j), j)
+            if j["phase"] != "finish" and not j.get("grow"):  # finishing and drawing more page go on with the picture, so what drew it stays the answer
+                j["sent"] = said(g)
+            return g
         finally:
             j["full"], j["full_negative"] = plain
             if two:
                 j["duo"]["full"] = two
+
+    def asked(self, j):
+        """The full prompt of this picture. exact: it is what the model was given, not worked out again."""
+        if j.get("kind") == "anim":
+            return {"prompt": str(j.get("prompt") or ""), "negative": "", "second": "", "exact": False}
+        if j.get("sent"):
+            return {**j["sent"], "exact": True}
+        if not j.get("full"):
+            raise store.Problem("No prompt is known for this picture.")
+        near = bool(j.get("kind") or j.get("duo") or j.get("whole") or j.get("mode") == "dress") or (j.get("shot", "full") != "full" if j.get("scene") else j.get("crop", store.settings()["crop"]))
+        return {**worked_out(j["full"], j.get("full_negative") or "", j.get("style"), near, j), "exact": False}
 
     def plan(self, j):
         g, j["steps"] = copy.deepcopy(GRAPH), {}

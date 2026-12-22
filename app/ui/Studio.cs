@@ -152,6 +152,8 @@ partial class Studio : Window
     }
     void MakeWhole()
     {
+        whole.ColumnDefinitions.Add(new ColumnDefinition()); whole.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); Grid.SetColumn(wholeAsk, 1); Grid.SetRowSpan(wholeAsk, 2); whole.Children.Add(wholeAsk);
+        wholeAsk.MouseLeftButtonDown += (s, e) => e.Handled = true; wholeAsk.MouseLeftButtonUp += (s, e) => e.Handled = true; wholeAsk.MouseWheel += (s, e) => e.Handled = true; // a click beside a tag must not close the picture
         whole.RowDefinitions.Add(new RowDefinition()); whole.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var box = new Grid { ClipToBounds = true, Margin = new Thickness(14, 14, 14, 0) }; box.Children.Add(wholePic); wholeText.HorizontalAlignment = HorizontalAlignment.Center; wholeText.Margin = new Thickness(0, 8, 0, 12); Grid.SetRow(wholeText, 1);
         whole.Children.Add(box); whole.Children.Add(wholeText); AutomationProperties.SetName(whole, "The whole picture"); RenderOptions.SetBitmapScalingMode(wholePic, BitmapScalingMode.HighQuality);
@@ -168,8 +170,8 @@ partial class Studio : Window
     }
     Vector Offset => VisualTreeHelper.GetOffset(wholePic);
     public void WholeDrag(Vector d) { if (d.Length > 4) moved = true; if (moved && zoom.M11 > 1) { zoom = grabbed; zoom.Translate(d.X, d.Y); wholePic.RenderTransform = new MatrixTransform(zoom); } }
-    public void Whole(string url, string name, string film = null) { Film.Stop(wholePic); reviewLarge = ""; zoom = Matrix.Identity; wholePic.RenderTransform = Transform.Identity; wholePic.Source = null; whole.Visibility = Visibility.Visible; Glide.Fade(whole, 150); whole.Focus(); Pics.Fill(wholePic, url, 0); if (film != null) Film.Play(wholePic, film + "&h=1600"); wholeText.Text = name + " - wheel to zoom, drag to move, click to close"; }
-    void CloseWhole() { Film.Stop(wholePic); bool had = whole.Visibility == Visibility.Visible; whole.Visibility = Visibility.Collapsed; wholePic.Source = null; wholePic.Tag = ""; if (had) Focus(); }
+    public void Whole(string url, string name, string film = null) { Film.Stop(wholePic); reviewLarge = ""; zoom = Matrix.Identity; wholePic.RenderTransform = Transform.Identity; wholePic.Source = null; whole.Visibility = Visibility.Visible; Glide.Fade(whole, 150); whole.Focus(); Pics.Fill(wholePic, url, 0); if (film != null) Film.Play(wholePic, film + "&h=1600"); wholeText.Text = name + " - wheel to zoom, drag to move, click to close"; ShowAsked(url); }
+    void CloseWhole() { Film.Stop(wholePic); wholeAsk.Child = null; bool had = whole.Visibility == Visibility.Visible; whole.Visibility = Visibility.Collapsed; wholePic.Source = null; wholePic.Tag = ""; if (had) Focus(); }
     void Keys(object o, KeyEventArgs e)
     {
         if (ReviewKey(e)) { e.Handled = true; return; }
@@ -403,7 +405,7 @@ partial class Studio : Window
             if (job.kind == "anim" && !Dialog.Sure($"Start the animation of {job.title} again? What is done so far is lost.", "Start again")) return;
             try { await Api.Do($"/api/jobs/{job.id}/restart"); } finally { await Poll(); }
         }); if (retry != null) retry.IsEnabled = job.retry;
-        var all = Inside(mat, high, new Grid { Height = 54, Children = { Col(4, text, track, rest) } }, B(Glyph.With("Stop"), async () => { if (!Dialog.Sure($"Stop making {job.title}? What is done so far is lost.", "Stop")) return; await Api.Do($"/api/jobs/{job.id}/cancel"); await Poll(); }, "", "Stops making this one"), Icons(retry));
+        var all = Inside(mat, high, new Grid { Height = 54, Children = { Col(4, text, track, rest) } }, B(Glyph.With("Stop"), async () => { if (!Dialog.Sure($"Stop making {job.title}? What is done so far is lost.", "Stop")) return; await Api.Do($"/api/jobs/{job.id}/cancel"); await Poll(); }, "", "Stops making this one"), Icons(retry, AskedButton(job)));
         Follow(all, async () =>
         {
             var j = Jobs.Concat(Fix).FirstOrDefault(x => x.id == job.id); if (j == null || !j.Live) return;

@@ -1164,6 +1164,42 @@ class Retry(unittest.TestCase):
         self.assertFalse(may({"status": "working", "phase": "edit", "kind": "edit"}))
 
 
+class FullPrompt(unittest.TestCase):
+    """The full prompt beside a picture is what the model was given."""
+    def job(self, **more):
+        import wall
+        full, neg = wall.behind("adult woman, red hair, green eyes, (blue dress:1.2)", "1girl, solo, {prompt}", store.negative("", ""), more.get("scene"), "", "full")
+        return {"id": "a", "stem": "x", "title": "Zora Quillfeather", "prompt": "red hair", "full": full, "full_negative": neg, "phase": "draft", "mode": "new", "seed": 5, "model": "m.safetensors", "rating": "sfw", "face": "off", "crop": False, **more}
+
+    def test_what_was_sent_is_kept(self):
+        import engine
+        E = engine.Engine()
+        for more in ({}, {"crop": True}, {"style": next(iter(engine.style.STYLES))}, {"scene": "beach"}):
+            j = self.job(**more)
+            guess = E.asked(j)  # a picture from before it was kept
+            self.assertFalse(guess["exact"])
+            g = E.build(j)
+            self.assertEqual((g["10"]["inputs"]["text"], g["11"]["inputs"]["text"]), (j["sent"]["prompt"], j["sent"]["negative"]), more)
+            now = E.asked(j)
+            self.assertTrue(now["exact"])
+            self.assertEqual((guess["prompt"], guess["negative"]), (now["prompt"], now["negative"]), more)
+            self.assertIn("(blue dress:1.2)", now["prompt"])
+            j.update(phase="finish", draft="x.png", full="something else")  # finishing goes on with the same drawing
+            with mock.patch.object(engine.detail, "apply", lambda g, j, rows: {}):  # its model files are not here
+                E.build(j)
+            self.assertEqual(E.asked(j)["prompt"], now["prompt"])
+
+    def test_it_stays_with_the_picture(self):
+        from PIL.PngImagePlugin import PngInfo
+        with tempfile.TemporaryDirectory() as d:
+            for name, meta, want in (("a", {"prompt": "red hair", "sent": {"prompt": "1girl, red hair", "negative": "bad"}}, "1girl, red hair"), ("b", {"prompt": "red hair"}, None)):
+                info, path = PngInfo(), os.path.join(d, name + ".png")
+                info.add_itxt("spacelemon", json.dumps(meta))
+                Image.new("RGB", (8, 8)).save(path, pnginfo=info)
+                with mock.patch.object(store, "sticker_path", lambda rel: path):
+                    self.assertEqual((store.sent_of("x") or {}).get("prompt"), want)
+
+
 class PickFromFour(unittest.TestCase):
     """A new character is chosen from four drafts, each with a face, an outfit and something to do of its own."""
     ASK = {"label": "Zora Quillfeather, sfw, fantasy, ", "theme": "fantasy", "rating": "sfw", "look": "red hair, long hair, green eyes, fair skin", "prompt": "sitting, blue dress, brown boots", "common": "1girl, solo, {prompt}", "four": True, "vary": True, "outfit": "auto"}
