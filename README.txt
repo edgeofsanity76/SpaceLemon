@@ -70,7 +70,8 @@ Create   Make new characters, one or several at once. They go into Characters wh
          Theme: clothes, actions, poses. Rating: how much is shown.
          There you also make your own themes and ratings. Changes are saved at once, and Undo takes them back.
          There is one negative prompt for everything. Edit it in Advanced. Negative, in Create, adds words to it or
-         uses only yours, for that picture.
+         uses only yours, for that picture. Characters are drawn with exactly that text, and a few words after it that keep
+         everybody an adult.
          You can always change the text before you generate. A rating without outfits for a theme uses the PG ones. A theme
          without any outfits gets everyday clothes.
          The look you type stays when the outfit changes.

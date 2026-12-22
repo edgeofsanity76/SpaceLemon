@@ -19,9 +19,7 @@ DO = (("Side by side", "standing side by side, smile, looking at viewer"), ("Bes
       ("Back to back", "back-to-back, crossed arms, confident, looking at viewer"), ("Rivals", "rivalry, facing another, glaring, clenched hands, looking at another"), ("Holding hands", "holding hands, smile, looking at another"),
       ("Hug", "hug, happy, smile"), ("Couple", "couple, standing close together, holding hands, blush, smile, looking at another"), ("Dancing", "dancing, holding hands, smile, looking at another"),
       ("Having a drink", "sitting, table, holding cup, smile, looking at another"), ("Walking together", "walking, side by side, talking, smile"), ("Taking a selfie", "selfie, v, smile, looking at viewer"))
-AGAINST = "(solo, 1other, 3girls, 3boys, crowd, extra people, split screen, border, multiple views:1.2)"
-HERS, HIS = "(beard, stubble, facial hair, mustache, masculine face, muscular:1.3)", "(breasts, cleavage, makeup, lipstick, long eyelashes, feminine face:1.3)"  # what the other one has, for each half
-COUNT = re.compile(r"^(?:solo|1girl|1boy|[2-6]\+?girls|[2-6]\+?boys|multiple (?:girls|boys|views))$", re.I)
+HERS = "(beard, stubble, facial hair, mustache, masculine face, muscular:1.3)"  # for the close-up of her face, next to a man
 
 
 def person(prompt, theme, rating, mild, name):
@@ -58,8 +56,7 @@ def words(prompt, theme, rating, other, scene, light, shot, negative):
         out.append(store.booru(f"{who}, {other['act']}, {wall.SHOTS[shot if shot in wall.SHOTS else 'full']}, {mine}{x['text']}, {back}, masterpiece, best quality, amazing quality"))
     if store.YOUNG.search(" ".join(out)):
         raise store.Problem("The prompt has a word for a child or teenager. These characters are adults only, so take it out.")
-    negative = wall.drop(store.booru(negative), COUNT, wall.SCENERY)
-    return out[0], out[1], ", ".join(x for x in (AGAINST, "(2boys, 2girls, multiple boys, multiple girls:1.2)" if men == 1 else "", store.AGE_NEGATIVE, negative, wall.AVOID.replace("2girls, multiple girls, ", "")) if x)
+    return out[0], out[1], store.avoided(negative)
 
 
 def file(j, what, folder):
@@ -124,20 +121,13 @@ def graph(g, j, folder, extra, detailers):
             out[n] = {"class_type": "LoadImageMask", "inputs": {"image": f"{j['id']}_half{k}.png", "channel": "red"}}
             out[n[:2] + "1"] = {"class_type": "ConditioningSetMask", "inputs": {"conditioning": ["10" if k == 1 else "12", 0], "mask": [n, 0], "strength": 1.0, "set_cond_area": "default"}}
         out["640"] = {"class_type": "ConditioningCombine", "inputs": {"conditioning_1": ["621", 0], "conditioning_2": ["631", 0]}}
-        negative = ["11", 0]
-        if d["man"] != store.man(j["prompt"]):  # otherwise she gets his beard
-            for n, k, t in (("651", 1, HIS if d["man"] is False else HERS), ("654", 2, HIS if d["man"] else HERS)):
-                out[n] = text(t + ", " + j["full_negative"])
-                out[str(int(n) + 1)] = {"class_type": "ConditioningSetMask", "inputs": {"conditioning": [n, 0], "mask": ["620" if k == 1 else "630", 0], "strength": 1.0, "set_cond_area": "default"}}
-            out["657"] = {"class_type": "ConditioningCombine", "inputs": {"conditioning_1": ["652", 0], "conditioning_2": ["655", 0]}}
-            negative = ["657", 0]
         model = follow("204", "face2", follow("203", "face", ["3", 0], drawing * .85, ["620", 0]), drawing * .85, ["630", 0])
         if j["mode"] == "redraw":
             out["60"] = {"class_type": "LoadImage", "inputs": {"image": j["id"] + ".png"}}
             out["61"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["60", 0], "vae": ["3", 2]}}
         else:
             out["61"] = {"class_type": "EmptyLatentImage", "inputs": {"width": W, "height": H, "batch_size": 1}}
-        out["13"] = {"class_type": "KSampler", "inputs": {"model": model, "positive": ["640", 0], "negative": negative, "latent_image": ["61", 0], **how, "seed": j["seed"], "denoise": j["amount"] if j["mode"] == "redraw" else 1.0}}
+        out["13"] = {"class_type": "KSampler", "inputs": {"model": model, "positive": ["640", 0], "negative": ["11", 0], "latent_image": ["61", 0], **how, "seed": j["seed"], "denoise": j["amount"] if j["mode"] == "redraw" else 1.0}}
         wall.calm(out, "13")
         out["14"] = {"class_type": "VAEDecode", "inputs": {"samples": ["13", 0], "vae": ["3", 2]}}
         image = ["14", 0]

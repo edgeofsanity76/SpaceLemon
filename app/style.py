@@ -8,7 +8,7 @@ import wall
 
 PICTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "styles")
 ONE = "(inset, panel, border, chibi inset, multiple views:1.15)"
-# key: (name, what it looks like, words that are added, tags of the prompt that work against it, words to avoid)
+# key: (name, what it looks like, words that are added, tags of the prompt that work against it, words the detailers avoid)
 STYLES = {
     "anime90": ("90s anime", "Hand-painted colours and sharp shadows, like a series from the 1990s", r"(1990s \(style\), retro artstyle:1.3), anime screencap, anime coloring", "thick outlines", ""),
     "anime80": ("80s anime", "Big hair, simple shading and soft film grain", r"(1980s \(style\), retro artstyle:1.25), anime coloring, film grain", "thick outlines", ""),
@@ -22,7 +22,6 @@ STYLES = {
     "pixel": ("Pixel art", "Like a character from a 16-bit game", "(pixel art:1.2)", "thick outlines", ONE),
     "figure": ("3D figure", "Like a painted collector's figure", r"(3d, blender \(medium\), figure:1.2), toon shading, soft studio lighting", "thick outlines", "flat color, lineart, machine, furniture"),
 }
-FREE = re.compile(r"^(?:monochrome|sketch|concept art|old|oldest|early|unfinished)$", re.I)  # in the negative prompt these work against most styles
 CHIBI = re.compile(r"\bchibi\b|\bsuper deformed\b", re.I)
 BARE = re.compile(r"\b(?:nude|naked|topless|bottomless|nipples?|areolae?|pussy|vagina|penis|sex|cum|orgasm|masturbat\w*|no (?:bra|panties)|uncensored|spread legs|undress\w*|lingerie|underwear)\b", re.I)
 
@@ -44,15 +43,15 @@ def check(style, rating, prompt):
 
 
 def put(style, full, negative):
-    """(prompt, negative) in this style."""
+    """(prompt, negative) in this style. The style is in the prompt only: the negative prompt belongs to the person."""
     if style not in STYLES:
         return full, negative
-    _, _, add, off, avoid = STYLES[style]
+    _, _, add, off, _ = STYLES[style]
     if off:
         full = wall.drop(full, re.compile(rf"^(?:{off})$", re.I))
     m = re.match(r"\((?:1girl|1boy|2girls|2boys)[^()]*\), ", full)  # how many people there are stays in front
     at = m.end() if m else 0
-    return full[:at] + add + ", " + full[at:], ", ".join(x for x in (avoid, wall.drop(negative, FREE)) if x)
+    return full[:at] + add + ", " + full[at:], negative
 
 
 def details(style, detailers):

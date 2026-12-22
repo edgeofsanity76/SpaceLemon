@@ -446,8 +446,10 @@ async def asked(request):
         j = E.jobs.get(n)
         if not j:
             raise store.Problem("This picture is not here any more.")
-        return web.json_response(await work(E.asked, j))
-    return web.json_response(await work(full_of, request.query["f"]))
+        got = await work(E.asked, j)
+    else:
+        got = await work(full_of, request.query["f"])
+    return web.json_response({**got, "yours": got["negative"].endswith(store.AGE_NEGATIVE)})  # nothing but those words was added
 
 
 @routes.get("/api/themes")

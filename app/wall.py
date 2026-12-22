@@ -237,7 +237,7 @@ def words(p, scene, light, shot):
     back = ", ".join(x for x in (scene, LIGHTS.get(light, ""), "scenery, detailed background, beautiful lighting") if x)
     a, mark, b = common.partition(store.MARK)
     common = ", ".join(x for x in (a.strip(" ,"), SHOTS[shot], store.MARK if mark else "", back, b.strip(" ,")) if x)
-    return person, common, f"(no humans:1.3), {back}, masterpiece, best quality, amazing quality", ", ".join(x for x in (drop(p["negative"], SCENERY, store.FRAMING), AVOID) if x)
+    return person, common, f"(no humans:1.3), {back}, masterpiece, best quality, amazing quality", p["negative"]
 
 
 def alone(prompt, common):
@@ -256,15 +256,12 @@ def alone(prompt, common):
     return prompt, ", ".join(x for x in (a.strip(" ,"), mark or store.MARK, b.strip(" ,")) if x)
 
 
-# what a second person, or the same one drawn twice, is called. The weights are measured: with 1.4 and 1.3 the colours go wrong and pairs still come up; more words here gave odd furniture
-NOT_TWO = ("multiple girls, multiple boys, 2girls, 2boys, multiple views", 1.1)
 COUNTS = re.compile(r"^(?:1girl|1boy|solo)$", re.I)
 
 
-def single(full, negative, him, weight=1.5):
-    """The words that ask for one character come first and weigh the most, and everything that is more than one weighs against it."""
-    company = re.compile(rf"^(?:{'|'.join(NOT_TWO[0].split(', '))})$", re.I)
-    return f"({'1boy' if him else '1girl'}, solo:{weight}), {drop(full, COUNTS)}", ", ".join(x for x in (f"({NOT_TWO[0]}:{NOT_TWO[1]})", drop(negative, company)) if x)
+def single(full, him, weight=1.5):
+    """The words that ask for one character come first and weigh the most."""
+    return f"({'1boy' if him else '1girl'}, solo:{weight}), {drop(full, COUNTS)}"
 
 
 # the very first words of every picture from Create. Measured with the same seeds: 1.2 gives a white page, strong colours and clean outlines; 1.5 in this place
@@ -275,8 +272,8 @@ WHITE = "(white background, simple background:1.2)"
 def behind(prompt, common, negative, scene, light="", shot="full"):
     """(prompt, negative) for the engine: from Create on a white page, from Scene with a background."""
     if not scene:
-        full, never = single(*store.final_prompt(*alone(prompt, common), negative), store.man(prompt), 1.2)
-        return f"{WHITE}, {full}", never
+        full, negative = store.final_prompt(*alone(prompt, common), negative)
+        return f"{WHITE}, {single(full, store.man(prompt), 1.2)}", negative
     person, common, _, negative = words({"prompt": prompt, "common": common, "negative": negative}, scene, light if light in LIGHTS else "", shot if shot in SHOTS else "full")
     return store.final_prompt(person, common, negative)
 

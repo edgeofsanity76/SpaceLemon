@@ -12,7 +12,6 @@ import store
 import wear
 
 ROOM = 40  # white around the figure
-MILD = "(nsfw, bare back, bare thighs, underwear, leotard, cleavage:1.2)"  # for PG
 HOLD = .8  # how strictly the pose is kept
 FILES = ("page", "wear", "pose", "large", "head")
 

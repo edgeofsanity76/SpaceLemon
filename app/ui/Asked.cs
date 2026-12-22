@@ -56,6 +56,6 @@ partial class Studio
         FrameworkElement fixedTags(string text) { var w = new WrapPanel(); foreach (var x in PromptWords(text)) w.Children.Add(ReadChip(x)); return w; }
         var copy = B("Copy the prompt", () => { Clipboard.SetText(a.prompt); Toast("Prompt copied."); }, "", "Copies the full prompt as text");
         string say = (a.exact ? "Exactly what the model was told, in this order." : "This picture is from before the app kept the full prompt. This is worked out from what was saved with it.") + (may ? " Tags with a cross can be changed here. The app adds the others to every picture." : "");
-        inside.Content = Col(10, T(say, "soft", 13), tags, Bar(again, copy), string.IsNullOrEmpty(a.second) ? null : Col(8, H3("The second person"), fixedTags(a.second)), string.IsNullOrEmpty(a.negative) ? null : Col(8, H3("Negative prompt"), fixedTags(a.negative)));
+        inside.Content = Col(10, T(say, "soft", 13), tags, Bar(again, copy), string.IsNullOrEmpty(a.second) ? null : Col(8, H3("The second person"), fixedTags(a.second)), string.IsNullOrEmpty(a.negative) ? null : Col(8, H3("Negative prompt"), a.exact && a.yours ? T("The one from Advanced, or the one you gave this picture. The app only adds the last group, which keeps everybody an adult.", "soft", 13) : null, fixedTags(a.negative)));
     }
 }

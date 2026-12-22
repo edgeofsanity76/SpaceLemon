@@ -1055,8 +1055,7 @@ class Engine:
         if not words:
             raise store.Problem("Choose an outfit, or describe one.")
         rating = next((x["rating"] for x in store.library() if x["f"] == f), None)
-        mild = rating == "sfw"  # the old picture may have had less on
-        return await self.generate({"old": f, "mode": "dress", "rating": rating, "prompt": wardrobe.put_on(was["prompt"], words), "common": dress.common(store.man(was["prompt"])), "garment": r.get("garment") or "", "dressed": True, "stress": words, "negative_how": was.get("negative_how") or ("add" if mild else ""), "negative_own": was.get("negative_own") or (dress.MILD if mild else ""),
+        return await self.generate({"old": f, "mode": "dress", "rating": rating, "prompt": wardrobe.put_on(was["prompt"], words), "common": dress.common(store.man(was["prompt"])), "garment": r.get("garment") or "", "dressed": True, "stress": words, "negative_how": was.get("negative_how") or "", "negative_own": was.get("negative_own") or "",
                                     "count": r.get("count"), "seed": r.get("seed"), "crop": True, "face": "off", "clothes": False})
 
     async def make_card(self, r):
@@ -1339,6 +1338,10 @@ class Engine:
             j["seed"] = random.randrange(1, 2 ** 48)
             j.pop("follow", None)  # another movement
             return await self.send(j, "anim")
+        own = j.get("kind") not in ("wear", "card") and not j.get("whole")
+        if own:  # the negative prompt as it is now, in Advanced or for this picture
+            j["negative"] = store.negative(j.get("negative_how") or "", j.get("negative_own") or "")
+            j["full_negative"] = store.avoided(j["negative"])
         if prompt is not None and prompt.strip() != j["prompt"].strip():
             if not j.get("whole") and j.get("kind") != "wear":
                 now = pick.cut(prompt)["look"]

@@ -20,7 +20,6 @@ import wall
 FREE, LIKE = .5, .7  # how freely each person is drawn over their figure (from .6 on, swords and coats change), and how closely the reference is followed
 UNITE = .22  # when everybody is in: how much of the whole picture is redrawn, for one light over everything
 AFTER = .2  # how much of the whole picture is redrawn when it is larger
-AGAINST = "(extra people, crowd, multiple views, split screen, border, frame, white outline, sticker, cutout:1.2), (watermark, signature, artist name, text:1.2), (oversaturated, neon palette, limited palette:1.1)"
 LIVE = "(ambient lighting, cast shadows, consistent lighting:1.1), depth of field"
 NOISE = re.compile(r"^(?:masterpiece|(?:best|amazing|good) quality|absurdres|highres|very aesthetic|full body|wide shot|cowboy shot|adult (?:wo)?man|male focus|looking at viewer)$", re.I)
 
@@ -45,7 +44,7 @@ def words(j):
     back = ", ".join(x for x in (j["empty"], LIVE) if x)
     good = "masterpiece, best quality, amazing quality"
     each = [f"{'1boy, adult male, adult man' if x.get('man') else '1girl, adult female, adult woman, (mature female:1.1)'}, {x.get('text') or ''}, {back}, {good}" for x in j["group"]]
-    return f"{who}, adults, group picture, standing on ground, {back}, scenery, detailed background, {good}", each, f"{AGAINST}, {store.AGE_NEGATIVE}, {store.negative('', '')}"
+    return f"{who}, adults, group picture, standing on ground, {back}, scenery, detailed background, {good}", each, store.avoided(store.negative())
 
 
 def _file(j, folder, what):

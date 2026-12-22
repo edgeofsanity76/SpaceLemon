@@ -817,9 +817,6 @@ def folders():
 
 # with "Allow cropping" off, the whole character has to be in the picture
 WHOLE = "full body, (wide shot, very wide shot:1.2)"  # measured: leaves the most room around the figure; more weight did not help
-# the booru tags for a figure that is cut off. Not the word 'cropped' by itself: it also belongs to clothes, such as a cropped jacket
-NOT_CUT = ("(feet out of frame, foot out of frame, head out of frame, out of frame, cropped legs, cropped torso, cropped arms, cropped shoulders, cropped head, "
-           "cowboy shot, upper body, lower body, portrait, close-up:1.2)")
 FRAMING = re.compile(r"^(?:(?:very )?wide shot|full[ -]body(?: shot)?|upper body|lower body|cowboy shot|close-up|portrait|(?:head|feet|hand|hands|foot|legs|arm|arms) out of frame|out of frame|cropped(?: (?:legs|head|torso|arms|shoulders))?)$", re.I)
 
 
@@ -881,23 +878,27 @@ def man(text):
     return bool(MAN.search(booru(text))) or {"1boy", "solo"} <= tags
 
 
-def _his(common, negative):
+def _his(common):
     """The shared prompts are written for women: the same for a man."""
     for a, b in HIS:
         common = re.sub(a, b, common, flags=re.I)
     common = _without(common, NOT_HIS)
     if not re.search(r"\badult man\b", common, re.I):
         common = f"1boy, solo, adult man, {common}".strip(", ")
-    negative = _without(negative, re.compile(r"^(?:1boy|muscular (?:fe)?male|abs|multiple girls|male)$", re.I))
-    return common, ", ".join(x for x in (negative, "(1girl, female, breasts, androgynous, crossdressing:1.2), multiple boys") if x)
+    return common
 
 
 def whole(prompt, negative):
-    """The same prompts, with the emphasis on the whole body and nothing that asks for less."""
+    """The same prompt, with the emphasis on the whole body and nothing that asks for less. The negative prompt stays as the person wrote it."""
     tags = [x.strip() for x in _unframed(prompt).split(",")]
     at = next((i + 1 for i, x in enumerate(tags) if x.lower() in ("adult woman", "adult man", "adult female", "adult male")), 0)
-    kept = ["cropped"] if re.search(r"(?:^|,)\s*cropped\s*(?:,|$)", negative) else []  # this one the person asks for
-    return ", ".join([*tags[:at], WHOLE, *tags[at:]]), ", ".join(x for x in (NOT_CUT, _unframed(negative), *kept) if x)
+    return ", ".join([*tags[:at], WHOLE, *tags[at:]]), negative
+
+
+def avoided(negative):
+    """The negative prompt for the engine: the one from Advanced or of this picture, word for word. Only the words that keep everybody an adult come after it."""
+    negative = booru(negative)
+    return negative if "childlike" in negative else ", ".join(x for x in (negative, AGE_NEGATIVE) if x)
 
 
 def grown(full, him=False):
@@ -926,24 +927,21 @@ def _once(text, common):
 def final_prompt(text, common, negative):
     """(prompt, negative) for the engine. Every character is an adult, whatever was edited."""
     tidy = booru
-    text, common, negative = tidy(text), tidy(common), tidy(negative)
+    text, common, negative = tidy(text), tidy(common), avoided(negative)
     if not text:
         raise Problem("The prompt is empty. Write what the character should look like first.")
     if YOUNG.search(f"{text}, {common}"):
         raise Problem("The prompt has a word for a child or teenager. These characters are adults only, so take it out.")
     his = man(text)
     if his:
-        common, negative = _his(common, negative)
+        common = _his(common)
         text = ", ".join(x for x in (y.strip() for y in text.split(",")) if x.lower() not in ("1boy", "solo"))
     elif not re.search(r"\badult woman\b", common, re.I):
         common = f"adult woman, {common}" if common else COMMON
-    if "childlike" not in negative:
-        negative = ", ".join(x for x in (AGE_NEGATIVE, negative) if x)
     tags = [x.strip() for x in text.split(",")]
     if "1boy" in tags:  # a couple: 'solo' and the tags against a partner make way, the age tags always stay
         text = ", ".join(x for x in tags if x != "1boy")
         common = "1boy, " + ", ".join(x for x in common.split(", ") if x not in ("solo", "1boy"))
-        negative = ", ".join(x for x in negative.split(", ") if x not in ("1boy", "sex", "penis"))
     common = common.replace("{sticker}", MARK)
     text = _once(text, common)
     if MARK in common:
