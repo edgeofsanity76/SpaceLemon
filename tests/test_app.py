@@ -1556,33 +1556,34 @@ class Pieces(unittest.TestCase):
                 self.assertIn("dark skin", pick.words(pick.complete("dark skin", man)))
         self.assertEqual(pick.sort("fair skin"), "look")
 
-    def test_every_theme_has_words_that_nobody_sees(self):
-        every = rules._theme_words(0)
-        self.assertEqual(set(every), set(rules._theme_tags(0)))
-        tags = {rules.same(x) for v in rules._theme_tags(0).values() for x in v["roles"] + v["props"]}
-        for theme, words in every.items():
-            self.assertTrue(4 <= len(words) <= 8, theme)
-            for x in words:
-                self.assertFalse(store.YOUNG.search(x) or store.PLACE.match(x) or store.level(x) or style.CHIBI.search(x) or rules.same(x) in tags or re.search(r"[,()\[\]:|{}]|\b(?:hair|eyes|skin|breasts?|background)\b", x), x)
-                self.assertEqual(store._unframed(x), x)
-        full = "(1girl, solo:1.2), adult female, adult woman, red hair, pirate, masterpiece, best quality"
-        got = rules.with_feel(full, "pirate")
-        self.assertTrue(got.startswith("(1girl, solo:1.2), adult female, adult woman, red hair, pirate, (" + every["pirate"][0]))
-        self.assertTrue(got.endswith(", masterpiece, best quality"))
-        self.assertEqual(rules.with_feel(got, "pirate"), got)
-        self.assertEqual(rules.with_feel(full, "a theme of my own"), full)
-        self.assertTrue(rules.with_feel("adult man, red hair", "pirate").startswith("adult man, red hair, ("))
-
     def test_every_theme_has_activities(self):
         self.assertEqual(set(store.DOING), set(rules._theme_tags(0)))
+        known = {t for t, _, _ in store._tags()}
         for theme, acts in store.DOING.items():
-            self.assertTrue(len(acts) >= 15 and len(set(acts)) == len(acts), theme)
+            self.assertEqual([x for x in acts if x not in known], [], theme)
+            self.assertTrue(len(acts) >= 9 and len(set(acts)) == len(acts), theme)
             for x in acts:
-                self.assertFalse(store.YOUNG.search(x) or store.PLACE.match(x) or wear.BARE.match(x) or re.search(r"[,()\[\]:|{}]", x) or x != x.lower() or len(x.split()) > 6, x)
+                self.assertFalse(store.YOUNG.search(x) or store.PLACE.match(x) or wear.BARE.match(x) or re.search(r"[,\[\]:|{}]", x) or x != x.lower() or len(x.split()) > 6, x)
                 self.assertEqual((pick.sort(x), wear.parts(x)[0], mix.split("adult woman, red hair, " + x, "Ann")[0]), ("actions", [], "red hair"), x)
         for man in (False, True):
             have = rules.rules("theme", "pirate", man)["actions"]["terms"]
             self.assertTrue(all(x in have for x in store.DOING["pirate"] if not store.NOT_HIS.match(x)))
+
+    def test_random_prompts_are_simple(self):
+        for theme in store.themes():
+            for i in range(12):
+                got = rules.Draw(theme, "sfw", str(i), False).make()
+                self.assertTrue(len(got["poses"]) < 2 and len(got["props"]) < 2 and sum(map(len, got.values())) - len(got["colours"]) <= 14, (theme, got))
+
+    def test_a_jacket_in_pg_has_a_shirt_under_it(self):
+        for theme in store.themes():
+            for i in range(25):
+                on = rules.Draw(theme, "sfw", f"j{i}", False).make()["clothes"]
+                self.assertTrue(not any(rules.OPEN.search(x) for x in on) or any(rules.UNDER.search(x) and not rules.OPEN.search(x) for x in on), (theme, on))
+
+    def test_nothing_is_said_twice(self):
+        full = store.final_prompt("adult woman, red hair, mature female, red hair, (smile:1.2)", "1girl, solo, adult woman, (mature female:1.2), {sticker}, smile", "")[0]
+        self.assertEqual([full.count(x) for x in ("adult woman", "mature female", "red hair", "(smile:1.2)")], [1, 1, 1, 1], full)
 
     def test_an_activity_that_was_taken_out_stays_out(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(rules, "_path", lambda kind, name, man: os.path.join(d, f"{kind} {name}{' men' if man else ''}.txt")):
@@ -1599,9 +1600,9 @@ class Pieces(unittest.TestCase):
 
     def test_nothing_chosen_under_actions_is_something_of_the_theme(self):
         seen = []
-        for i in range(12):
+        for i in range(9):
             x = pick.doing("adult woman, red hair, red coat, standing", "pirate", "sfw", False, seen)
-            self.assertTrue(x and pick.bare(x) not in seen and pick.sort(x, pick._own("pirate", "sfw")) == "actions" and not x.startswith("holding "), x)
+            self.assertTrue(x and pick.bare(x) not in seen and pick.sort(x, pick._own("pirate", "sfw")) == "actions", x)
             seen.append(pick.bare(x))
         for _ in range(40):
             self.assertFalse(pick.WHOLE.match(pick.doing("adult woman, sitting", "pirate", "sfw", False)))
@@ -1609,28 +1610,11 @@ class Pieces(unittest.TestCase):
             self.assertEqual(pick.doing(text, "pirate", "sfw", False), "", text)
         self.assertTrue(pick.doing("adult man, standing", "pirate", "sfw", True))
         self.assertEqual(pick.doing("adult woman", "no such theme", "sfw", False), "")
-        self.assertTrue(all(pick.doing("adult woman", "pirate", "sfw", False).endswith(":1.3)") for _ in range(5)))
         self.assertEqual(pick.with_doing("adult woman, red coat, standing, smile", "(mending a sail:1.3)"), "(mending a sail:1.3), adult woman, red coat, smile")
         self.assertEqual(pick.with_doing("adult woman, standing", "mending a sail", True), "mending a sail, adult woman, standing")
-        self.assertEqual(pick.idle("adult woman, red coat, (mending a sail:1.2), waving", "pirate", False), "adult woman, red coat, waving")
+        self.assertEqual(pick.idle("adult woman, red coat, (holding map:1.2), waving", "pirate", False), "adult woman, red coat, waving")
         self.assertEqual(pick.without("adult woman, (mending a sail:1.2), standing", "mending a sail"), "adult woman, standing")
         self.assertEqual(pick.without("adult woman, standing", ""), "adult woman, standing")
-
-    def test_theme_words_are_only_in_what_the_engine_gets(self):
-        word, seen = rules._theme_words(0)["pirate"][0], []
-        e = main.eng.Engine.__new__(main.eng.Engine)
-        e.plan = lambda j: seen.append((j["full"], (j.get("duo") or {}).get("full"))) or {}
-        base = {"theme": "pirate", "rating": "sfw", "phase": "draft", "full": "adult woman, red hair, masterpiece", "full_negative": "bad"}
-        with mock.patch.object(main.eng.loras, "chosen", lambda kind=None: []), mock.patch.object(main.eng.loras, "put", lambda g, j: g):
-            for more, there in (({}, True), ({"kind": "wall"}, True), ({"duo": {"full": "adult man, masterpiece"}}, True), ({"kind": "card"}, False), ({"kind": "wall", "whole": True}, False), ({"group": [{}], "whole": True}, False), ({"kind": "wear"}, False)):
-                j = {**base, **more}
-                was = json.dumps(j, sort_keys=True)
-                e.build(j)
-                j.pop("loras")
-                self.assertEqual(json.dumps(j, sort_keys=True), was)  # nothing stays in the job, so nothing is saved or shown
-                self.assertEqual(word in seen[-1][0], there, more)
-                if j.get("duo"):
-                    self.assertIn(word, seen[-1][1])
 
     def test_intimate_details_go_into_pictures_above_pg(self):
         with mock.patch.object(mix, "intimate_for", lambda name, rating, man=False, new="": ["small navel", "(freckled skin:0.8)"] if rating != "sfw" and name == "Ann Reed" else []):
@@ -1978,7 +1962,7 @@ class Rules(unittest.TestCase):
             self.assertTrue(rules.dressed_for(theme, "nsfw"), theme)
             self.assertFalse(rules._too_much(theme, "nsfw"), theme)
             for i in range(4):
-                self.assertFalse(only & {rules.same(x) for x in rules.Draw(theme, "sfw", i, False).make()["clothes"]}, theme)
+                self.assertFalse((only - {"shirt"}) & {rules.same(x) for x in rules.Draw(theme, "sfw", i, False).make()["clothes"]}, theme)  # a shirt goes under a jacket
         more = {g: {} for g in rules.WORN} | {"tops": {"zz velvet top": rules.ALWAYS}}
         with mock.patch.object(rules, "late", lambda theme, man=False: more if theme == "fantasy" and not man else {}):
             self.assertIn("zz velvet top", rules.rules("theme", "fantasy")["tops"]["terms"])
@@ -2003,7 +1987,7 @@ class Rules(unittest.TestCase):
             self.assertFalse([x for g in got.values() for x in g["terms"] if store.YOUNG.search(x)])
             if name in (store.themes() if kind == "theme" else store.ratings()):
                 now = rules.rules(kind, name)
-                self.assertTrue(all(now[k]["terms"].get(x) == v for k, g in got.items() if k not in ("world", "roles", "props") for x, v in g["terms"].items()), f)
+                self.assertTrue(all(now[k]["terms"].get(x) == v for k, g in got.items() if k not in ("world", "roles", "props", "actions") for x, v in g["terms"].items()), f)
 
     def test_the_theme_decides_the_clothes(self):
         """A rating has no group for how much is worn, and an older file that still has one is read without it."""

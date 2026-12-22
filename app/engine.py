@@ -554,10 +554,7 @@ class Engine:
         style.check(j.get("style"), j.get("rating"), j["full"])
         plain, two = (j["full"], j["full_negative"]), (j.get("duo") or {}).get("full")
         full, j["full_negative"] = style.put(j.get("style"), *plain)
-        feel = j["phase"] != "edit" and not j.get("whole") and not j.get("group") and j.get("kind") not in ("card", "wear", "edit")  # those keep to the picture they start from, or have nobody in them
-        j["full"] = loras.words(j, rules.with_feel(full, j.get("theme")) if feel else full)
-        if two:
-            j["duo"]["full"] = rules.with_feel(two, j.get("theme"))
+        j["full"] = loras.words(j, full)
         try:
             return loras.put(self.plan(j), j)
         finally:

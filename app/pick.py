@@ -358,7 +358,7 @@ def draw(part, theme, rating, man, now="", others="", seed=None, many=None):
 
 # What takes the whole body does not go with a pose that is low or in the air, and nothing goes with hands that are busy
 WHOLE = re.compile(r"^(?:climbing|swinging on|running|racing|riding|walking|jumping|double jumping|leaping|hopping|dancing|waltzing|tap dancing|belly dancing|surfing|crawling|crossing|doing|flying|landing|pouncing|"
-                   r"stalking|ice skating|snorkeling|hula hooping|spinning (?:around|a hula)|rolling on|kicking|posing|stretching|balancing|steering|dodging|chasing|pitching|bowing (?!a )|stopping|lifting a car|paddling|sweeping|mopping|vacuuming)\b", re.I)
+                   r"stalking|skateboarding|skating|exercising|weightlifting|boxing|playing sports|charging|juggling|snorkeling|hula hooping|spinning (?:around|a hula)|rolling on|kicking|posing|stretching|balancing|steering|dodging|chasing|pitching|bowing (?!a )|stopping|lifting a car|paddling|sweeping|mopping|vacuuming)\b", re.I)
 LOW = re.compile(r"\b(?:sitting|lying|on (?:back|side|stomach)|kneeling|squatting|crouching|seiza|wariza|indian style|knees up|one knee|crossed legs|reclining|all fours|sleeping|legs up|floating|fighting stance|lunging|standing on one leg)\b", re.I)
 
 
@@ -380,15 +380,10 @@ def doing(text, theme, rating, man, seen=()):
         g = {**g, "terms": {**{x: v for x, v in hers.items() if v and not store.NOT_HIS.match(x)}, **g["terms"]}}
     low, own = any(LOW.search(x) for x in had["pose"]), _own(theme, rating)
     good = lambda x: not store.YOUNG.search(x) and not re.match(r"racing (?:driver|champion)", x, re.I) and not (low and WHOLE.match(x)) and sort(x, own) == "actions"
-    busy = lambda x: good(x) and not x.lower().startswith("holding ")  # only holding something is not much of an activity
-    for want in (lambda x: busy(x) and x not in seen, busy, good):
+    for want in (lambda x: good(x) and x not in seen, good):
         if got := d.pick(g, need=True, want=want):
-            x = d.heavy(got[0])
-            return rules.weigh(x, DOING) if x == bare(x) else x
+            return d.heavy(got[0])
     return ""
-
-
-DOING = 1.3  # compared with the same seeds: weaker or further back, the thing is there but they only stand beside it
 
 
 def with_doing(text, x, posed=False):
@@ -397,8 +392,8 @@ def with_doing(text, x, posed=False):
 
 
 def idle(text, theme, man):
-    """A prompt that was made at random, without what the theme gave them to do: every picture gets something else."""
-    acts = {rules.same(x) for m in (False, bool(man)) for x in rules.rules("theme", theme, m)["actions"]["terms"]} if theme in store.themes() else set()
+    """A prompt that was made at random, without what the theme gave them to do and to have: every picture gets something else to do."""
+    acts = {rules.same(x) for m in (False, bool(man)) for k in ("actions", "props") for x, v in rules.rules("theme", theme, m)[k]["terms"].items() if v != rules.ALWAYS} if theme in store.themes() else set()
     return ", ".join(x for x in words(text) if rules.same(bare(x)) not in acts)
 
 

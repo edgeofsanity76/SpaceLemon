@@ -36,8 +36,8 @@ TEMPLATE = "{name}, black hair, long hair, green eyes, smile, red jacket, white 
 # the parts in [ ] are there to be replaced; a part that is left as it is does not go into the theme
 # the look of a new character nobody described: {a|b} picks one at random for each of them
 LOOK = ("adult woman, mature female, {black|blonde|brown|red|white|grey|blue|pink|purple|green|orange} hair, {long hair|medium hair|short hair}, "
-        "{ponytail|twintails|twin braids|side braid|bob cut|wavy hair|straight hair|hair bun|messy hair|hime cut}, {blunt bangs|swept bangs|parted bangs|hair between eyes}, "
-        "{green|blue|brown|yellow|purple|red|grey} eyes, {pale skin|fair skin|tan|dark skin}, {toned|curvy|tall female|narrow waist}, {freckles|mole under eye|glasses|long eyelashes|thick eyebrows}")
+        "{ponytail|twintails|twin braids|side braid|bob cut|wavy hair|straight hair|hair bun|messy hair|hime cut}, "
+        "{green|blue|brown|yellow|purple|red|grey} eyes, {pale skin|fair skin|tan|dark skin}, {toned|curvy|tall female|freckles|mole under eye|glasses|long eyelashes}")
 # the same for men
 TEMPLATE_MAN = "{name}, adult man, male focus, brown hair, short hair, blue eyes, stubble, athletic, light smile, red jacket, white shirt, belt, long trousers, boots, crossed arms, standing, looking at viewer"
 LOOK_MAN = ("adult man, male focus, {black|blonde|brown|red|white|grey|blue|green} hair, {short hair|medium hair|long hair}, {messy hair|hair slicked back|undercut|low ponytail|curly hair|swept bangs}, "
@@ -901,6 +901,17 @@ def grown(full, him=False):
 FIXED = ("rating.txt", "rules.txt")  # in the folder of a rating: its shared prompt and its rules. Everything else there is a list of outfits
 
 
+def _once(text, common):
+    """The prompt without what is said twice. A tag with an influence of its own stays."""
+    plain = lambda x: re.sub(r":[\d.]+$", "", x.strip().strip("()")).strip().lower()
+    seen, out = {plain(x) for x in common.split(",")}, []
+    for x in (y.strip() for y in text.split(",")):
+        if x and (x[0] == "(" or x[-1] == ")" or x.lower() not in seen):
+            out.append(x)
+        seen.add(plain(x))
+    return ", ".join(out) or text
+
+
 def final_prompt(text, common, negative):
     """(prompt, negative) for the engine. Every character is an adult, whatever was edited."""
     tidy = booru
@@ -923,6 +934,7 @@ def final_prompt(text, common, negative):
         common = "1boy, " + ", ".join(x for x in common.split(", ") if x not in ("solo", "1boy"))
         negative = ", ".join(x for x in negative.split(", ") if x not in ("1boy", "sex", "penis"))
     common = common.replace("{sticker}", MARK)
+    text = _once(text, common)
     if MARK in common:
         a, _, b = common.partition(MARK)
         full = ", ".join(x for x in (p.strip().strip(",").strip() for p in (a, text, b)) if x)

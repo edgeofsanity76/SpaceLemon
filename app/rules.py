@@ -25,6 +25,7 @@ SHARE = (0, .03, .12, .45, 1)  # in which part of the pictures a word is meant t
 FULL = .8  # when the words of a group for one word add up to this, there is always one
 CAPS = {"extras": 4, "colours": 3, "props": 2, "world": 3, "details": 12}  # the most words at a time; the other groups have one
 STANCE = ("poses", "views", "faces", "arms")  # together these say how somebody stands and looks:
+FEW = {"extras": 1, "colours": 2, "props": 1, "world": 1}  # what a random prompt gets of them: simple prompts give cleaner drawings
 POSES = 2  # so many of them in one picture. More work against each other. What is under Always comes on top
 CHANCE = (0, .15, .45, .75, 1)  # only for files of an older version, where a group had a frequency too
 NEVER, RARELY, NORMAL, REGULARLY, ALWAYS = range(5)
@@ -287,33 +288,6 @@ def theme_tags(theme):
         return {}
 
 
-FEEL = .7  # measured with the same seeds: at full strength they color the white page and draw things around the character
-THEME_WORDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "theme_words.json")
-
-
-@lru_cache(maxsize=1)
-def _theme_words(stamp):
-    import json
-    with open(THEME_WORDS, encoding="utf-8") as f:
-        return {k: v for k, v in json.load(f).items() if not k.startswith("_")}
-
-
-def with_feel(full, theme):
-    """The prompt for the engine, with the words for the feel of the theme in front of the quality tags.
-    engine.py adds them just before a picture is drawn, so they are never saved or shown."""
-    try:
-        words = _theme_words(os.path.getmtime(THEME_WORDS)).get(theme) or []
-    except (OSError, ValueError):
-        words = []
-    words = [x for x in words if x.lower() not in full.lower()]
-    if not words:
-        return full
-    who = re.search(r"\badult (?:fe)?male\b|\badult (?:wo)?man\b", full, re.I)
-    at = re.compile(r", \(*masterpiece\b", re.I).search(full, who.end() if who else 0)
-    at = at.start() if at else len(full)
-    return f"{full[:at]}, ({', '.join(words)}:{FEEL}){full[at:]}"
-
-
 WORN = ("outfits", "tops", "bottoms", "shoes", "extras")
 ABOVE = ("nsfw+", "nsfw++")  # R and 18+
 STEPS = (("nsfw",), ABOVE)  # PG13 first, then R and 18+ together
@@ -385,6 +359,19 @@ def _knows(path, stamp):
 def _does(path, stamp):
     with open(path, encoding="utf-8-sig") as f:
         return DOES in f.read()
+
+
+def _phrases(theme, man):
+    """What the outfits that came with the app have as actions and is no booru tag, such as 'following big footprints'."""
+    d = mix.data()
+    if _made.get("of") is not d:
+        _made.clear()
+        _made["of"] = d
+    k = "phrases", theme, bool(man)
+    if k not in _made:
+        known = {t for t, _, _ in store._tags()}
+        _made[k] = {x for x in _from_lists("theme", theme, man)["actions"]["terms"] if x.lower() not in known}
+    return _made[k]
 
 
 def for_rating(theme, rating, man=False):
@@ -466,8 +453,10 @@ def rules(kind, name, man=False):
                         "force": {**{x: v for x, v in out["world"]["force"].items() if x not in own}, **{x: v for x, v in own.items() if v != 1}}}
         out = _tidy_theme(name, out, man)
         if not (p and _does(p, os.path.getmtime(p))):
-            had, g = {same(x) for x in out["actions"]["terms"]}, out["actions"]
-            out["actions"] = {**g, "terms": {**g["terms"], **{x: NORMAL for x in store.DOING.get(name, []) if same(x) not in had and not (man and store.NOT_HIS.match(x))}}}
+            g, old = out["actions"], _phrases(name, man) if name in store.DOING else set()  # sentences from the first outfits: the model knows tags
+            left = {x: v for x, v in g["terms"].items() if v == ALWAYS or x not in old}
+            had = {same(x) for x in left}
+            out["actions"] = {**g, "terms": {**left, **{x: NORMAL for x in store.DOING.get(name, []) if same(x) not in had and not (man and store.NOT_HIS.match(x))}}}
         have, first = {same(x) for g in WORN for x in out[g]["terms"]}, _worn_above(name, man)[1]
         for g, more in late(name, man).items():
             new = {x: v for x, v in more.items() if same(x) not in have and first.get(same(x), ABOVE[0]) not in knows}
@@ -643,6 +632,10 @@ def fit(scene, theme, rating, man):
     return ", ".join(dict.fromkeys(out))
 
 
+OPEN = re.compile(r"\b(?:jacket|blazer|coat|vest|cardigan|haori|open [\w-]+)$", re.I)
+UNDER = re.compile(r"\b(?:shirt|top|blouse|sweater|hoodie|bra|dress|gown|corset|bodysuit|leotard|bodice|tunic|turtleneck|t-shirt|robe|kimono|swimsuit|bikini|jumpsuit|overalls|sarashi|breastplate|armor|suit|uniform|costume|sash)$", re.I)
+
+
 class Draw:
     def __init__(self, theme, rating, seed, man):
         self.pg = rating == "sfw"
@@ -665,15 +658,15 @@ class Draw:
         terms = {x: v for x, v in g["terms"].items() if v}
         return 0 if not g["on"] or not terms else 1 if ALWAYS in terms.values() else min(1, self.part(g, terms))
 
-    def pick(self, g, most=1, need=False, want=None, keep=True):
-        """Words of one group: all that are always there, and as many of the others as their frequencies say. need: at least one, if there is any."""
+    def pick(self, g, most=1, need=False, want=None, keep=True, own=False):
+        """Words of one group: all that are always there, and as many of the others as their frequencies say. own: each word by its own frequency, also when it is one at most. need: at least one, if there is any."""
         if not g["on"]:
             return []
         r, ok = self.r, {x: v for x, v in g["terms"].items() if v and (same(x) not in self.no) and (not want or want(x))}
         out, left = [x for x, v in ok.items() if v == ALWAYS], [x for x, v in ok.items() if v != ALWAYS]
         total = self.part(g, ok)
         odds_of = lambda x: g["rare"] if ok[x] == RARELY else SHARE[ok[x]]
-        if most == 1:
+        if most == 1 and not own:
             n = 0 if out else int(need or total >= FULL or r.random() < total)
         else:
             n = min(most, sum(r.random() < odds_of(x) * min(1, most / max(total, .001)) for x in left))
@@ -696,7 +689,7 @@ class Draw:
         return out
 
     def either(self, k):
-        return self.pick(self.rating[k], cap("rating", k)) or self.pick(self.theme[k])
+        return self.pick(self.rating[k]) or self.pick(self.theme[k])
 
     def few(self, out):
         """Not more than two tags for how somebody stands and looks: the pose itself first, then one of the others."""
@@ -719,9 +712,9 @@ class Draw:
         out["actions"] = [] if busy else self.either("actions")
         out["arms"] = [] if out["actions"] else self.either("arms")
         self.few(out)
-        details = self.pick(g["details"], CAPS["details"], want=lambda x: not (self.pg and bare(x)))
+        details = self.pick(g["details"], 1 if self.pg else 4, own=True, want=lambda x: not (self.pg and bare(x)))
         out["details"] = details
-        out["props"], out["world"] = self.pick(t["props"], CAPS["props"], want=lambda x: not store.PLACE.match(x)), self.pick(t["world"], CAPS["world"], want=lambda x: t["world"]["terms"][x] != ALWAYS)
+        out["props"], out["world"] = self.pick(t["props"], FEW["props"], own=True, want=lambda x: not store.PLACE.match(x)), self.pick(t["world"], FEW["world"], own=True, want=lambda x: t["world"]["terms"][x] != ALWAYS)
         # ---- clothes
         worn = []
         if not any(map(bare, details)):  # what is worn comes from the theme
@@ -730,10 +723,12 @@ class Draw:
                 worn = self.pick(t["outfits"], need=True)
             else:
                 worn = [x for k in ("tops", "bottoms") for x in self.pick(t[k], need=True)]
-            worn += self.pick(t["shoes"]) + self.pick(t["extras"], CAPS["extras"])
+            worn += self.pick(t["shoes"]) + self.pick(t["extras"], FEW["extras"], own=True)
         worn = list(dict.fromkeys(worn))
+        if self.pg and any(OPEN.search(x) for x in worn) and not any(UNDER.search(x) and not OPEN.search(x) for x in worn):  # nobody wears only a jacket in PG
+            worn.insert(0, "shirt")
         # ---- colours: a few that go through the whole outfit
-        dyes = self.pick(t["colours"], CAPS["colours"], need=True, keep=False)
+        dyes = self.pick(t["colours"], FEW["colours"], need=True, keep=False)
         out["colours"] = dyes
         out["clothes"] = [f"{r.choice(dyes)} {x}" if dyes and not x.lower().startswith("no ") and wear.PLAIN.match(x) and not wear.TONE.search(x) else x for x in worn]
         on = " ".join(out["clothes"])
