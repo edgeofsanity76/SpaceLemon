@@ -1573,6 +1573,49 @@ class Pieces(unittest.TestCase):
         self.assertEqual(rules.with_feel(full, "a theme of my own"), full)
         self.assertTrue(rules.with_feel("adult man, red hair", "pirate").startswith("adult man, red hair, ("))
 
+    def test_every_theme_has_activities(self):
+        self.assertEqual(set(store.DOING), set(rules._theme_tags(0)))
+        for theme, acts in store.DOING.items():
+            self.assertTrue(len(acts) >= 15 and len(set(acts)) == len(acts), theme)
+            for x in acts:
+                self.assertFalse(store.YOUNG.search(x) or store.PLACE.match(x) or wear.BARE.match(x) or re.search(r"[,()\[\]:|{}]", x) or x != x.lower() or len(x.split()) > 6, x)
+                self.assertEqual((pick.sort(x), wear.parts(x)[0], mix.split("adult woman, red hair, " + x, "Ann")[0]), ("actions", [], "red hair"), x)
+        for man in (False, True):
+            have = rules.rules("theme", "pirate", man)["actions"]["terms"]
+            self.assertTrue(all(x in have for x in store.DOING["pirate"] if not store.NOT_HIS.match(x)))
+
+    def test_an_activity_that_was_taken_out_stays_out(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(rules, "_path", lambda kind, name, man: os.path.join(d, f"{kind} {name}{' men' if man else ''}.txt")):
+            first, *_ = store.DOING["pirate"]
+            old = rules.rules("theme", "pirate", False)
+            with open(rules._path("theme", "pirate", False), "w", encoding="utf-8") as f:  # saved before there were activities
+                f.write("--- ACTIONS ---\nin use: yes\nnormal: holding rope\n")
+            self.assertIn(first, rules.rules("theme", "pirate", False)["actions"]["terms"])
+            left = {**old, "actions": {**old["actions"], "terms": {x: v for x, v in old["actions"]["terms"].items() if x != first}}}
+            rules._write("theme", "pirate", False, {**left, "world": rules._loose(left["world"])})
+            rules._does.cache_clear(), rules._file.cache_clear()
+            got = rules.rules("theme", "pirate", False)["actions"]["terms"]
+            self.assertTrue(first not in got and store.DOING["pirate"][1] in got)
+
+    def test_nothing_chosen_under_actions_is_something_of_the_theme(self):
+        seen = []
+        for i in range(12):
+            x = pick.doing("adult woman, red hair, red coat, standing", "pirate", "sfw", False, seen)
+            self.assertTrue(x and pick.bare(x) not in seen and pick.sort(x, pick._own("pirate", "sfw")) == "actions" and not x.startswith("holding "), x)
+            seen.append(pick.bare(x))
+        for _ in range(40):
+            self.assertFalse(pick.WHOLE.match(pick.doing("adult woman, sitting", "pirate", "sfw", False)))
+        for text in ("adult woman, reading", "adult woman, arms up", "adult woman, jumping"):  # an action, both hands, the whole body
+            self.assertEqual(pick.doing(text, "pirate", "sfw", False), "", text)
+        self.assertTrue(pick.doing("adult man, standing", "pirate", "sfw", True))
+        self.assertEqual(pick.doing("adult woman", "no such theme", "sfw", False), "")
+        self.assertTrue(all(pick.doing("adult woman", "pirate", "sfw", False).endswith(":1.3)") for _ in range(5)))
+        self.assertEqual(pick.with_doing("adult woman, red coat, standing, smile", "(mending a sail:1.3)"), "(mending a sail:1.3), adult woman, red coat, smile")
+        self.assertEqual(pick.with_doing("adult woman, standing", "mending a sail", True), "mending a sail, adult woman, standing")
+        self.assertEqual(pick.idle("adult woman, red coat, (mending a sail:1.2), waving", "pirate", False), "adult woman, red coat, waving")
+        self.assertEqual(pick.without("adult woman, (mending a sail:1.2), standing", "mending a sail"), "adult woman, standing")
+        self.assertEqual(pick.without("adult woman, standing", ""), "adult woman, standing")
+
     def test_theme_words_are_only_in_what_the_engine_gets(self):
         word, seen = rules._theme_words(0)["pirate"][0], []
         e = main.eng.Engine.__new__(main.eng.Engine)

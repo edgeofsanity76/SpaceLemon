@@ -822,6 +822,13 @@ def _without(text, gone):
 
 
 # tags for a place, or for something big that stands around somebody. A picture from Create has none of it. Only whole tags: 'city walker' and 'snow boots' are about the character
+def _doing():
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "theme_actions.json"), encoding="utf-8") as f:
+        return {k: v for k, v in json.load(f).items() if not k.startswith("_")}
+
+
+DOING = _doing()  # {theme: what a character can be doing in it}
+IS_DOING = frozenset(x for v in DOING.values() for x in v)  # 'mending a cloak' is something to do, not clothes
 PLACE = re.compile(
     r"^(?:(?:in|on|at|against|behind) (?:an? |the )?)?(?:"
     r"(?:[\w'-]+ )?(?:background|backdrop|scenery|landscape|cityscape|seascape|skyline|horizon|castle|palace|cathedral|church|temple|shrine|ruins|tavern|dungeon|village|street|alley|rooftop|bedroom|bathroom|kitchen|classroom|room|"

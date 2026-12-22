@@ -1117,7 +1117,7 @@ async def keep_job(j, r):
         job_ = j["stem"].partition(f"_{store.slug(j['rating'])}_{j['theme']}")[2].replace("_", " ").strip()
         if other:
             await work(mix.drop, j["title"])
-        out["learned"] = await work(mix.learn, j["title"], j["theme"], j["rating"], j["prompt"], job_, j.get("look") or "", j.get("intimate") or "")
+        out["learned"] = await work(mix.learn, j["title"], j["theme"], j["rating"], await work(pick.without, j["prompt"], j.get("activity")), job_, j.get("look") or "", j.get("intimate") or "")
         await work(store.add_person, j["title"], out["learned"])
     E.moved(j, new)
     await work(E.forget, j)

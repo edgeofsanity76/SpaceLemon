@@ -22,7 +22,7 @@ G=(r"dress|gown|sundress|minidress|leotard|bodysuit|jumpsuit|catsuit|shirt|t-shi
    r"hair ribbon|hair bow|hair flower|hair ornament|hair stick|hairclip|hairpin|scrunchie|ribbon|epaulettes|badge|name tag|insignia|sunglasses|monocle|eyewear|glasses|mask|backpack|satchel|shoulder bag|handbag|holster|scabbard|quiver|tool belt|pouch|watch|wristwatch|shoulder armor|fur trim|gold trim|lace trim|frills|fishnets|striped|plaid|polka dot|floral print|animal print|leopard print|tropical print|camouflage")
 VERB=re.compile(r"^(?:holding|adjusting|wearing|removing|tying|pulling|lifting|putting on|taking off|grabbing|tipping|untying|fixing|sewing|ironing|folding|polishing|polish|trying|twirling|spinning|playing|touching|throwing|waving|hand|hands|arm|arms|standing|sitting|looking|buttoning|unbuttoning|unzipping|zipping|shining|painting|washing|clutching|tossing|tugging|lacing|hanging|catching|kicking|dangling|hugging|raising|swinging|shaking|reading|carrying|balancing|drying|wringing|cleaning|stirring|drawing|licking|biting)\b",re.I)
 WEAR=re.compile(r"^\(?(?:.*[ -])?(?:"+G+r")(?::[\d.]+)?\)?$|^(?:highleg|strapless|backless|sleeveless|off-shoulder|high-waist|lace-trimmed|fur-trimmed|see-through|latex|leather|denim|pleated|frilled|side slit|clothing cutout|cleavage cutout|open jacket|open coat|open shirt|open robe|tied shirt|taut shirt|off shoulder|rolled up sleeves|sleeves rolled up)\b.*$",re.I)
-def is_wear(t): return bool(WEAR.match(t)) and not VERB.match(t)
+def is_wear(t): return bool(WEAR.match(t)) and not VERB.match(t) and t.lower() not in store.IS_DOING
 # words about clothes that do not end in the name of a piece
 ALSO = re.compile(r"^(?:topless male|jumpsuit around waist|hand wraps|(?:[\w-]+ )*(?:swim trunks|sunglasses|chaps)|(?:[\w-]+ )*(?:haori|parka|turban|jinbei|tabi|tuxedo|scrubs|tabard|cravat|headpiece|oven mitts|feather boa|ninja outfit|arm guards|jodhpurs)|goggles on head|eyewear on head|gas mask around neck|mask around neck|whistle around neck|towel around neck|dog tags|stethoscope|sportswear|knee pads|thigh strap|armband|lanyard|feather boa|shoulder spikes|neon trim|star print|"
                   r"(?:\w+ )?pantsuit|spacesuit|(?:silver|white|black|orange) spacesuit|(?:\w+ )*bathrobe|(?:chinese|egyptian|greek|tactical|winter|medieval|victorian|work|traditional) clothes|sweatband|high tops|bracer|tabi|flippers|bandeau|\w+ bandeau|hat feather|id card|headlamp|large bow|black bow)$", re.I)
@@ -53,7 +53,7 @@ def parts(prompt):
     """(clothes, everything else)"""
     worn, rest = [], []
     for x in mix.tags(store.booru(prompt)):
-        (worn if is_wear(mix.bare(x)) or ALSO.match(mix.bare(x)) else rest).append(x)
+        (worn if is_wear(mix.bare(x)) or ALSO.match(mix.bare(x)) and mix.bare(x).lower() not in store.IS_DOING else rest).append(x)
     return worn, rest
 
 

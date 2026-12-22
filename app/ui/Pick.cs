@@ -267,6 +267,7 @@ partial class Studio
     /// Pose and actions. Special attributes have no box: the theme and rating bring their own, and what a prompt has of them stays in it. from: the number of the first heading
     FrameworkElement Pieces(Cut c, Action<string> changed, Func<(string, string, bool)> of, int from = 0, bool two = false)
     {
+        bool isPic = from == 0; // a picture or a draft that is there already: nothing is added to it
         FrameworkElement one(int i, string part, string name, string tip, string empty, string random, string about)
         {
             var have = c.Of(part); var f = new ContentControl { Focusable = false }; bool own = from > 0 && mMine.TryGetValue(part, out var was) && was.Count > 0 && string.Join(", ", was) != (lastDraw.TryGetValue(part, out var l) ? l : null);
@@ -284,6 +285,6 @@ partial class Studio
             FrameworkElement field() => TagField(part, name, have, () => { own = true; changed(part); }, of, empty, false, new object[] { B(random, roll, "", about + " that fit the theme and rating. Press it again for others"), much() });
             f.Content = field(); return from == 0 ? Field(name, f, tip) : Col(6, H3($"{from + i - (two ? 2 : 0)}. {name}"), Soft(tip), f);
         }
-        return Col(10, two ? null : one(0, "pose", "Pose", "How the body and arms are placed, where we look from, and the expression.", "The app decides", "Random pose", "Picks tags for the pose"), two ? null : one(1, "actions", "Actions", "What the character is doing. One or two work best.", "Nothing in particular", "Random action", "Picks actions"));
+        return Col(10, two ? null : one(0, "pose", "Pose", "How the body and arms are placed, where we look from, and the expression.", "The app decides", "Random pose", "Picks tags for the pose"), two ? null : one(1, "actions", "Actions", isPic ? "What the character is doing. One or two work best." : "What the character is doing. Leave it empty, and every picture gets something from the theme to do.", isPic ? "Nothing in particular" : "Picked at random from the theme", "Random action", "Picks actions"));
     }
 }

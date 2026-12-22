@@ -876,9 +876,12 @@ class Engine:
         extras = str((r["extras"] if r.get("extras") is not None else store.prompt_of(old).get("extras") if old else "") or "")
         both = r.get("duo") if r.get("duo") is not None else store.prompt_of(old).get("duo") if old else None
         both = await off(None, duo.second, both, rating) if both and want_scene else None
+        idle, done = not (old or both or r.get("pose") or r.get("poses")), {}  # what each theme had already
         for (stem, p, c, n, suit), at in zip(todo, where or [(theme, rating)] * len(todo)):
             who = whose.get(stem) or stem.split(f"_{store.slug(at[1])}_")[0].replace("_", " ")
             p = await off(None, mix.with_intimate, p, who, at[1], close.get(whose.get(stem, ""), ""))  # above PG the character's intimate details are in it, as far as the rating allows
+            if idle and where and str(r.get("outfit") or "auto") in ("auto", "random"):
+                p = await off(None, pick.idle, p, at[0], store.man(p))
             for v in vary:
                 whole = ", ".join(x for x in (y.strip().strip(",").strip() for y in (p, extra, v)) if x)
                 if r.get("extras"):  # the other details from Create
@@ -886,9 +889,13 @@ class Engine:
                 store.final_prompt(whole, c, n)
                 for i in range(count):  # checks every prompt before anything starts
                     one, all_ = store.choose(whole), store.choose(c)
+                    act = await off(None, pick.doing, one, *at, store.man(one), done.setdefault(at[0], [])) if idle else ""
+                    if act:  # nothing was chosen: every draft gets something else to do
+                        done[at[0]].append(pick.bare(act))
+                        one = pick.with_doing(one, act, bool(r.get("posed")))
                     scene = wall.scene_for(at[0], rows) if rows is not None else want_scene
                     scene = store.choose(scene) if scene else ""
-                    ready.append((suit, at, i, stem, one, all_, n, scene, *wall.behind(wardrobe.stress(one, r["stress"]) if r.get("stress") else wardrobe.stress(one, suit["words"]) if suit else one, all_, n, scene, light, shot)))
+                    ready.append((act, suit, at, i, stem, one, all_, n, scene, *wall.behind(wardrobe.stress(one, r["stress"]) if r.get("stress") else wardrobe.stress(one, suit["words"]) if suit else one, all_, n, scene, light, shot)))
         stands = [None] if redraw or clothes_only else [pose.check(x) for x in r.get("poses") or [r.get("pose")]]  # a redrawn picture keeps the pose it has
         seed = int(r["seed"]) if str(r.get("seed") or "").strip().isdigit() else None
         follow = face.level(r.get("face"))
@@ -896,7 +903,7 @@ class Engine:
         of = {}  # title -> the picture whose face is followed
         review, batch, made = r.get("review", store.settings()["review"]), uuid.uuid4().hex[:8], []
         stops = self.stops
-        for k, (suit, (theme, rating), i, stem, p, c, n, scene, full, neg) in enumerate(ready):
+        for k, (act, suit, (theme, rating), i, stem, p, c, n, scene, full, neg) in enumerate(ready):
             if self.stops != stops:  # "Stop all" was pressed meanwhile
                 break
             if i == 0:
@@ -905,7 +912,7 @@ class Engine:
                  "title": stem.split(f"_{store.slug(rating)}_")[0].replace("_", " "), "prompt": p, "common": c, "negative": n, "negative_how": how, "negative_own": own if how else "",
                  "full": full, "full_negative": neg, "seed": first + i, "mode": "redraw" if redraw else "dress" if clothes_only else "new", "look": str(r.get("look") or "") if r.get("label") and r.get("look") not in (None, "-") else "",
                  "intimate": close.get(whose.get(stem, ""), ""), "pose": stands[k % len(stands)], "shape": r["shape"] if r.get("shape") in PAGE and not redraw and not clothes_only else "",
-                 "style": look, "scene": scene, "crop": bool(r.get("crop", store.settings()["crop"])) and not scene, **({"light": light, "shot": shot} if scene else {}), "clothing": mine, "extras": ", ".join(pick.there(extras, p)),
+                 "style": look, "scene": scene, "crop": bool(r.get("crop", store.settings()["crop"])) and not scene, **({"light": light, "shot": shot} if scene else {}), "clothing": mine, "activity": act, "extras": ", ".join(pick.there(extras, p)),
                  "amount": min(1.0, max(.1, float(r.get("amount") or .5))), "model": model, "sheet": r.get("sheet") or "", "made": time.time()}
             if both:
                 if both["name"].lower() == j["title"].lower():

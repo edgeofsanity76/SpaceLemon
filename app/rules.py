@@ -317,6 +317,7 @@ def with_feel(full, theme):
 WORN = ("outfits", "tops", "bottoms", "shoes", "extras")
 ABOVE = ("nsfw+", "nsfw++")  # R and 18+
 STEPS = (("nsfw",), ABOVE)  # PG13 first, then R and 18+ together
+DOES = "# With the activities of the theme."  # the same for those: what is not in such a file was taken out
 KNOWS = "# With the clothes of: "  # in a file that was saved with them: what is not there was taken out
 
 
@@ -378,6 +379,12 @@ def _knows(path, stamp):
         text = f.read()
     m = re.search(rf"^{re.escape(KNOWS)}(.*)$", text, re.M)
     return {x.strip() for x in m[1].split(",")} if m else set(ABOVE) if "# With the clothes of R and 18+." in text else set()
+
+
+@lru_cache(maxsize=200)
+def _does(path, stamp):
+    with open(path, encoding="utf-8-sig") as f:
+        return DOES in f.read()
 
 
 def for_rating(theme, rating, man=False):
@@ -458,6 +465,9 @@ def rules(kind, name, man=False):
         out["world"] = {**out["world"], "terms": {**{x: v for x, v in out["world"]["terms"].items() if v != ALWAYS}, **dict.fromkeys(own, ALWAYS)},
                         "force": {**{x: v for x, v in out["world"]["force"].items() if x not in own}, **{x: v for x, v in own.items() if v != 1}}}
         out = _tidy_theme(name, out, man)
+        if not (p and _does(p, os.path.getmtime(p))):
+            had, g = {same(x) for x in out["actions"]["terms"]}, out["actions"]
+            out["actions"] = {**g, "terms": {**g["terms"], **{x: NORMAL for x in store.DOING.get(name, []) if same(x) not in had and not (man and store.NOT_HIS.match(x))}}}
         have, first = {same(x) for g in WORN for x in out[g]["terms"]}, _worn_above(name, man)[1]
         for g, more in late(name, man).items():
             new = {x: v for x, v in more.items() if same(x) not in have and first.get(same(x), ABOVE[0]) not in knows}
@@ -527,6 +537,8 @@ def _write(kind, name, man, groups):
     lines = [f"# The rules of the {kind} {name}, for {'men' if man else 'women'}. The editor in the app writes this file.", "# Every word is in the line of its frequency. (word:1.2) has more impact, (word:0.8) less. In use: no leaves the whole group out."]
     if kind == "theme" and any(late(name, man).values()):
         lines.append(KNOWS + ", ".join(r for r in ("nsfw", *ABOVE) if r in store.ratings()))
+    if kind == "theme" and name in store.DOING:
+        lines.append(DOES)
     for k, g in groups.items():
         lines += ["", f"--- {k.upper()} ---", f"in use: {'yes' if g['on'] else 'no'}", f"rarely means: {g['rare'] * 100:.2f}%"]
         for i in range(4, -1, -1):

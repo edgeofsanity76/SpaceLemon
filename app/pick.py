@@ -104,6 +104,8 @@ def sort(x, own=None):
     """Which piece a tag belongs to. own: {word: piece} from the prompt editor."""
     x = bare(x)
     low = x.lower()
+    if low in store.IS_DOING:
+        return "actions"
     if low in WHO or mix.LOOK.match(x) or mix.BODY.match(x):
         return "look"
     if (wear.is_wear(x) or wear.ALSO.match(x) or wear.BARE.match(x)) and not invent.BUSY_WITH.match(x):  # making a coral necklace is something to do
@@ -352,6 +354,57 @@ def draw(part, theme, rating, man, now="", others="", seed=None, many=None):
     if not got:
         raise store.Problem("This theme and rating have no words for this. Add some in the Prompts tab.")
     return list(dict.fromkeys(map(d.heavy, got)))
+
+
+# What takes the whole body does not go with a pose that is low or in the air, and nothing goes with hands that are busy
+WHOLE = re.compile(r"^(?:climbing|swinging on|running|racing|riding|walking|jumping|double jumping|leaping|hopping|dancing|waltzing|tap dancing|belly dancing|surfing|crawling|crossing|doing|flying|landing|pouncing|"
+                   r"stalking|ice skating|snorkeling|hula hooping|spinning (?:around|a hula)|rolling on|kicking|posing|stretching|balancing|steering|dodging|chasing|pitching|bowing (?!a )|stopping|lifting a car|paddling|sweeping|mopping|vacuuming)\b", re.I)
+LOW = re.compile(r"\b(?:sitting|lying|on (?:back|side|stomach)|kneeling|squatting|crouching|seiza|wariza|indian style|knees up|one knee|crossed legs|reclining|all fours|sleeping|legs up|floating|fighting stance|lunging|standing on one leg)\b", re.I)
+
+
+def doing(text, theme, rating, man, seen=()):
+    """Something to do in this theme, at random, for a prompt that says nothing about it: 'mending a sail'. It fits the
+    pose, and is not in seen if there is anything else. '' when the prompt has an action, or nothing fits."""
+    if theme not in store.themes() or rating not in store.ratings():
+        return ""
+    had = cut(text, theme, rating)
+    if had["actions"] or any(BOTH_ARMS.search(x) or invent.BUSY.match(bare(x)) for x in had["pose"]):
+        return ""
+    d = rules.Draw(theme, rating, random.random(), bool(man))
+    d.have += [rules.same(bare(x)) for x in words(text)]
+    g = d.theme["actions"]
+    if not g["on"]:  # switched off in the prompt editor
+        return ""
+    if man:  # the lists for men are short
+        hers = rules.rules("theme", theme, False)["actions"]["terms"]
+        g = {**g, "terms": {**{x: v for x, v in hers.items() if v and not store.NOT_HIS.match(x)}, **g["terms"]}}
+    low, own = any(LOW.search(x) for x in had["pose"]), _own(theme, rating)
+    good = lambda x: not store.YOUNG.search(x) and not re.match(r"racing (?:driver|champion)", x, re.I) and not (low and WHOLE.match(x)) and sort(x, own) == "actions"
+    busy = lambda x: good(x) and not x.lower().startswith("holding ")  # only holding something is not much of an activity
+    for want in (lambda x: busy(x) and x not in seen, busy, good):
+        if got := d.pick(g, need=True, want=want):
+            x = d.heavy(got[0])
+            return rules.weigh(x, DOING) if x == bare(x) else x
+    return ""
+
+
+DOING = 1.3  # compared with the same seeds: weaker or further back, the thing is there but they only stand beside it
+
+
+def with_doing(text, x, posed=False):
+    """The prompt with something to do in front. posed: the person chose the pose, so a plain 'standing' stays."""
+    return ", ".join([x, *(y for y in words(text) if posed or y.lower() != "standing")])
+
+
+def idle(text, theme, man):
+    """A prompt that was made at random, without what the theme gave them to do: every picture gets something else."""
+    acts = {rules.same(x) for m in (False, bool(man)) for x in rules.rules("theme", theme, m)["actions"]["terms"]} if theme in store.themes() else set()
+    return ", ".join(x for x in words(text) if rules.same(bare(x)) not in acts)
+
+
+def without(text, x):
+    """The prompt without this tag."""
+    return ", ".join(y for y in words(text) if rules.same(bare(y)) != rules.same(bare(x))) if x else text
 
 
 def only_bodily(text):
