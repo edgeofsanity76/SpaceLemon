@@ -49,14 +49,22 @@ INPUT = os.path.join(store.DATA, "input")
 USER = os.path.join(store.DATA, "engine_user")
 NODES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "nodes").replace("'", "''")  # as text in quotes
 GRAPH = store.read_json(os.path.join(os.path.dirname(os.path.abspath(__file__)), "graph.json"), {})
-SIZES = {"portrait tall": (896, 1344), "portrait": (960, 1280), "portrait roomy": (1152, 1280), "landscape": (1280, 960), "landscape roomy": (1280, 1152)}
-PAGE = {"portrait": (896, 1344), "landscape": (1344, 896)}  # the shapes that can be chosen; anything else follows the pose
+# The sizes the model draws best in. Measured with WAI Illustrious on 130 drawings of one character on white, the same prompts and seeds in every size:
+# in 832 x 1216, the upright size SDXL was trained on most, the page stayed white in 20 of 20; in 896 x 1344 in 11 of 20, in 960 x 1280 and 896 x 1152 in 6 of 12,
+# in 1024 x 1536 in 2 of 8, and larger pages ran off the edge more. Lying down, 1344 x 896 did best, and bent over 1024 x 1024.
+SIZES = {"portrait": (832, 1216), "landscape": (1344, 896), "square": (1024, 1024)}
+ROOM = (*SIZES.values(), (768, 1344), (1344, 768), (1152, 1280), (1280, 1152))  # what a figure that was cut off can be tried on
+PAGE = {"portrait": (832, 1216), "landscape": (1344, 896)}  # the shapes that can be chosen; anything else follows the pose
+SCENE = {"portrait": (896, 1344), "landscape": (1344, 896)}  # with a background there is no white page to keep, and more room for the place
+FLAT = re.compile(r"lying|on back|on stomach|on side|reclining")
+LOW = re.compile(r"all fours|crawling|top-down bottom-up|jack-o' challenge|bridge")
 STAGE = {"3": "Loading the model", "212": "Face first", "13": "Drawing", "18": "Enlarging", "25": "Face", "27": "Eyes", "29": "Hands", "72": "Adding detail", "73": "Adding detail", "76": "Enlarging", "77": "Saving", "15": "Cutting out", "37": "Saving", "70": "Saving"}
 LIVE = ("waiting", "working")
 TIMES = os.path.join(store.DATA, "times.json")  # how long things took on this computer
 USUAL = {"draft": 8, "finish": 30, "full": 38, "edit": 10, "wall draft": 12, "wear draft": 8, "group draft": 9, "group finish": 7, "group full": 16, "wall finish": 60, "wall full": 70, "anim quick": 36, "anim high": 96, "anim best": 125, "anim high follow": 65, "anim best follow": 90}  # seconds on an RTX 5070 Ti; for a second of animation
 TRIES = 3         # how often a figure that runs off the page is drawn again, each time on a page that is a little larger
 SHAPES = 2        # when the app chooses the shape, so many other shapes are tried before that
+FOUR = 4          # so many drafts to choose a new character from
 ALONE = 3         # how often a drawing with more than one person is made again
 AGAIN = 2         # how often a drawing with the wrong colour of hair or eyes is made again. When what they should hold is missing it is once
 LITTLE = .2       # a figure that touches the edge over less than this part of the short side is only a little cut off: the missing strip is drawn
@@ -66,13 +74,30 @@ MOST = 1_900_000  # pixels. On a larger page the model starts to draw people twi
 def larger(w, h, n):
     """The page for try n: the same shape, a little more room."""
     k = max(1, min(1 + n / 14, math.sqrt(MOST / (w * h))))
-    return round(w * k / 8) * 8, round(h * k / 8) * 8
+    if k == 1:
+        return w, h
+    near = lambda v: [round(v / 32) * 32 + d for d in (-32, 0, 32)]  # in steps of 32 nothing is left over at the edge
+    fits = [(a, b) for a in near(w * k) for b in near(h * k) if w * h < a * b <= MOST * 1.02]
+    return min(fits, key=lambda s: 20 * abs(math.log(s[0] / s[1] * h / w)) + abs(math.log(s[0] * s[1] / (w * h * k * k))), default=(w, h))
+
+
+def shape_of(prompt):
+    """Which of SIZES suits the pose in this prompt."""
+    has = {re.sub(r":[\d.]+$", "", x.strip().strip("()")) for x in (prompt or "").split(",")}
+    behind = "from behind" in has
+    if any(FLAT.fullmatch(x) for x in has):  # legs in the air, or seen from the feet: lying down, but also fairly high
+        return "square" if behind or has & {"legs up", "upside-down", "spread legs", "m legs", "legs over head", "legs behind head"} else "landscape"
+    if any(LOW.fullmatch(x) for x in has):
+        return "landscape" if not behind else "square"
+    if "split" in has:
+        return "square" if has & {"upside-down", "handstand"} else "landscape"
+    return "square" if "bent over" in has and not behind else "portrait"
 
 
 def other_shape(w, h, sides):
     """The next shape with more room where the figure was cut off: a taller or a wider page."""
     up, across = bool({"top", "bottom"} & set(sides)), bool({"left", "right"} & set(sides))
-    row = sorted(SIZES.values(), key=lambda s: s[0] / s[1])
+    row = sorted(ROOM, key=lambda s: s[0] / s[1])
     more = [s for s in row if (s[0] / s[1] < w / h / 1.08 if up else s[0] / s[1] > w / h * 1.08)]
     return (w, h) if up == across or not more else more[-1] if up else more[0]
 
@@ -638,8 +663,8 @@ class Engine:
             del g["12"]
         else:
             g["12"]["inputs"]["prompt"] = j["full"] + (", lying" if store.level(j["full"]) else "")  # only the size is taken from it: this node knows 'lying' and 'on back', but not 'lying on stomach' or 'sleeping'
-            if j.get("shape") in PAGE:
-                W, H = PAGE[j["shape"]]
+            if j.get("shape") in PAGE or not j.get("scene"):
+                W, H = (SCENE if j.get("scene") else PAGE)[j["shape"]] if j.get("shape") in PAGE else SIZES[shape_of(g["12"]["inputs"]["prompt"])]
                 g["12"] = {"class_type": "EmptyLatentImage", "inputs": {"width": W, "height": H, "batch_size": 1}}
             pose.put(g, j, INPUT)
             if j["phase"] == "draft":
@@ -818,19 +843,26 @@ class Engine:
                 texts[0] = "adult man, male focus, " + texts[0]
             todo = [("_".join(x for x in (name, store.slug(rating), theme, title) if x), *texts)]
             whose[todo[0][0]] = " ".join(parts[0].split())
+            if r.get("four") and r.get("look") not in (None, "-"):  # a new character: some drafts to choose from, each with a face of its own
+                if r.get("vary"):  # the outfit is up to the app, so each wears something else
+                    off_ = asyncio.get_running_loop().run_in_executor
+                    todo += [(todo[0][0], await off_(None, pick.another, texts[0], " ".join(parts[0].split()), theme, rating, bool(r.get("posed"))), *texts[1:]) for _ in range(FOUR - 1)]
+                else:
+                    todo *= FOUR
+        four = len(todo) == FOUR and bool(r.get("four")) and not old and not where
         if rating not in (store.known() if old else store.ratings()):
             raise store.Problem("Choose a rating, so the character is saved in the right folder.")
         model = r.get("model") or store.model()
         if model not in store.models():
             raise store.Problem(f"The model {model} was not found. Choose another one in Advanced.")
-        count = max(1, min(20, int(r.get("count") or 1)))
+        count = 1 if four else max(1, min(20, int(r.get("count") or 1)))
         vary = [x for x in (str(v).strip() for v in r.get("variations") or []) if x] or [""]
         worn, turns = list(dict.fromkeys(str(x or "") for x in r.get("garments") or [])) if where else [], bool(r.get("garment_turns"))
         times = len(vary) * count * (1 if turns else max(1, len(worn)))
         if len(todo) * times > 100:
             raise store.Problem(f"That is {len(todo) * times} pictures at once. The most is 100, so choose fewer.")
         extra, ready = str(r.get("extra") or "").strip(), []
-        same = r.get("clothes", store.settings()["clothes"]) and not (r.get("mode") in ("redraw", "dress") and old)
+        same = r.get("clothes", store.settings()["clothes"]) and not (r.get("mode") in ("redraw", "dress") and old) and not four
         leads = {}  # (character, theme) -> the pictures that show the clothes; [] when the first one is still to be made
         if same and where:  # a batch: everybody gets one set of clothes for each theme
             at_ = sorted(range(len(todo)), key=lambda i: wear.rank(where[i][1]))  # the mildest rating goes first, so it can guide the others
@@ -907,7 +939,7 @@ class Engine:
         follow = face.level(r.get("face"))
         old_face = old if not old or (store.prompt_of(old).get("style") or "") in ("", look) else ""  # the face of a chibi is no guide for another style
         of = {}  # title -> the picture whose face is followed
-        review, batch, made = r.get("review", store.settings()["review"]), uuid.uuid4().hex[:8], []
+        review, batch, made = four or r.get("review", store.settings()["review"]), uuid.uuid4().hex[:8], []
         stops = self.stops
         for k, (act, suit, (theme, rating), i, stem, p, c, n, scene, full, neg) in enumerate(ready):
             if self.stops != stops:  # "Stop all" was pressed meanwhile
@@ -916,7 +948,7 @@ class Engine:
                 first = random.randrange(1, 2 ** 48) if seed is None else seed
             j = {"id": uuid.uuid4().hex[:12], "batch": batch, "library": store.current()["id"], "old": old, "theme": theme, "rating": rating, "stem": stem,
                  "title": stem.split(f"_{store.slug(rating)}_")[0].replace("_", " "), "prompt": p, "common": c, "negative": n, "negative_how": how, "negative_own": own if how else "",
-                 "full": full, "full_negative": neg, "seed": first + i, "mode": "redraw" if redraw else "dress" if clothes_only else "new", "look": str(r.get("look") or "") if r.get("label") and r.get("look") not in (None, "-") else "",
+                 "full": full, "full_negative": neg, "seed": first + (k if four and seed is not None else i), "mode": "redraw" if redraw else "dress" if clothes_only else "new", "look": str(r.get("look") or "") if r.get("label") and r.get("look") not in (None, "-") else "",
                  "intimate": close.get(whose.get(stem, ""), ""), "pose": stands[k % len(stands)], "shape": r["shape"] if r.get("shape") in PAGE and not redraw and not clothes_only else "",
                  "style": look, "scene": scene, "crop": bool(r.get("crop", store.settings()["crop"])) and not scene, **({"light": light, "shot": shot} if scene else {}), "clothing": mine, "activity": act, "extras": ", ".join(pick.there(extras, p)),
                  "amount": min(1.0, max(.1, float(r.get("amount") or .5))), "model": model, "sheet": r.get("sheet") or "", "made": time.time()}
@@ -925,14 +957,18 @@ class Engine:
                     raise store.Problem("Choose somebody else as the second character.")
                 j["duo"], j["pose"] = dict(both), None
                 j["full"], j["duo"]["full"], j["full_negative"] = duo.words(p, theme, rating, both, scene, light, shot, n)
+            if four:
+                j.update(four=batch, vary=bool(r.get("vary")), posed=bool(r.get("posed")))
             if old and r.get("auto") in ("new", "replace"):  # goes into the library by itself
                 j["auto"] = r["auto"]
             if follow != face.OFF:
+                if four:
+                    of[j["title"]] = "", face.first(p, random.randrange(1, 2 ** 48)), None
                 if j["title"] not in of:
                     src = await asyncio.get_running_loop().run_in_executor(None, face.source, j["title"], old_face)
                     draw = None if src or old else face.first(p, random.randrange(1, 2 ** 48))
                     # drafts of the same character that are still here: the new ones follow the same face
-                    twin = draw and next((x for x in reversed(list(self.jobs.values())) if x.get("title") == j["title"] and (x.get("face_new") or {}).get("look") == draw["look"]), None)
+                    twin = draw and next((x for x in reversed(list(self.jobs.values())) if x.get("title") == j["title"] and not self.offered(x) and (x.get("face_new") or {}).get("look") == draw["look"]), None)
                     of[j["title"]] = src, twin["face_new"] if twin else draw, twin
                 j.update(face=follow, face_of=of[j["title"]][0], face_new=of[j["title"]][1])
                 twin = of[j["title"]][2]
@@ -1216,13 +1252,48 @@ class Engine:
             raise store.Problem("There is no draft to finish here.")
         await self.send(j, "finish")
 
+    @staticmethod
+    def offered(j):
+        """One of the drafts that a new character is chosen from, and it is not chosen: nothing follows it."""
+        return bool(j.get("four")) and not j.get("chosen")
+
+    async def choose(self, j):
+        """This draft is the character. It is finished; what is still being drawn beside it is stopped. The other drafts stay until it is saved."""
+        self.need_ready()
+        if not self.offered(j):
+            raise store.Problem("This one is chosen already.")
+        await self.finish(j)
+        j["chosen"] = True
+        self.keep_note(j)
+        for x in [x for x in self.jobs.values() if x.get("four") == j["four"] and self.offered(x) and x["status"] in LIVE + ("failed",)]:
+            await self.cancel(x)
+            await asyncio.get_running_loop().run_in_executor(None, self.forget, x)
+
+    async def four_again(self, four):
+        """None of them is right: other faces, and other outfits when these were up to the app."""
+        self.need_ready()
+        mine = [x for x in self.jobs.values() if x.get("four") == four and self.offered(x) and x["status"] in ("review", "failed")]
+        if not mine:
+            raise store.Problem("These drafts are still being made.")
+        for x in mine:
+            text = None
+            if x.get("vary"):
+                off = asyncio.get_running_loop().run_in_executor
+                text = await off(None, pick.another, x["prompt"], x["title"], x["theme"], x["rating"], bool(x.get("posed")))
+                if x.get("clothing"):
+                    text = await off(None, pick.put_on, text, x["clothing"], x["theme"], x["rating"], store.man(text))
+            if x.get("face_new"):
+                x["face_new"] = {**x["face_new"], "seed": random.randrange(1, 2 ** 48)}
+                self.drop_face(x)
+            await self.again(x, text)
+
     async def new_face(self, j):
         """Another face for a new character. All drafts of the character in this batch are drawn again with it."""
         self.need_ready()
         if not j.get("face_new"):
             raise store.Problem("This character follows a saved face.")
         draw = {**j["face_new"], "seed": random.randrange(1, 2 ** 48)}
-        for x in [x for x in self.jobs.values() if x is j or x["batch"] == j["batch"] and x["title"] == j["title"] and x.get("face_new") and x["status"] == "review"]:
+        for x in [x for x in self.jobs.values() if x is j or not self.offered(j) and x["batch"] == j["batch"] and not self.offered(x) and x["title"] == j["title"] and x.get("face_new") and x["status"] == "review"]:
             x["face_new"] = draw
             self.drop_face(x)
             await self.again(x)

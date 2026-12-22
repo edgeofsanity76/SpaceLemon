@@ -162,7 +162,7 @@ def graph(g, j, folder, extra):
     for i, (_, t) in enumerate(j["faces"]):
         a, b = style.put(j.get("style"), t, j["faces_negative"])
         out[f"8{i}0"], out[f"8{i}1"] = text(extra(a)), text(b)
-        out[f"37{i}"] = {"class_type": "SaveImage", "inputs": {"images": sample(f"8{i}", model, [f"8{i}0", 0], [f"8{i}1", 0], 832, 832), "filename_prefix": f"{j['id']}/face{i}"}}
+        out[f"37{i}"] = {"class_type": "SaveImage", "inputs": {"images": sample(f"8{i}", model, [f"8{i}0", 0], [f"8{i}1", 0], 1024, 1024), "filename_prefix": f"{j['id']}/face{i}"}}
     return out
 
 

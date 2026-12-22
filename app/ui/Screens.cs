@@ -396,7 +396,7 @@ partial class Studio
     {
         foreach (var x in kept.ToList()) if (Item(x.Value.f) != null) seen.Add(x.Key); else if (seen.Contains(x.Key)) kept.Remove(x.Key); // just saved: the list may not have it yet
 
-        var mine = Jobs.Where(j => !OnSheet(j) && IsScene(j) == Scenic && j.kind != "wall" && j.kind != "wear").Reverse().ToList(); cameIn.AddRange(Enumerable.Reverse(mine).Select(j => j.id).Where(id => !cameIn.Contains(id)).ToList()); var drafts = mine.Where(j => j.Draft).ToList(); ticks.IntersectWith(drafts.Select(j => j.id)); var ticked = drafts.Where(j => ticks.Contains(j.id)).ToList();
+        var mine = Jobs.Where(j => !OnSheet(j) && IsScene(j) == Scenic && j.kind != "wall" && j.kind != "wear").Reverse().ToList(); cameIn.AddRange(Enumerable.Reverse(mine).Select(j => j.id).Where(id => !cameIn.Contains(id)).ToList()); var drafts = mine.Where(j => j.Draft && !j.Offered).ToList(); ticks.IntersectWith(drafts.Select(j => j.id)); var ticked = drafts.Where(j => ticks.Contains(j.id)).ToList();
         async Task each(IEnumerable<Job> list, Func<Job, Task> fn) { try { foreach (var j in list) await fn(j); ticks.Clear(); } finally { await Poll(); DrawJobs(); } }
         async Task finish(List<Job> list) { var gone = await Settle(list, "Finishing"); if (gone == null) return; await each(list.Where(j => !gone.Contains(j.id)).ToList(), j => Act(j.id, "finish")); }
         async Task drop(Job j) { if (!SureDrop(j)) return; await Act(j.id, "discard"); await Poll(); DrawJobs(); }
@@ -428,17 +428,17 @@ partial class Studio
             finally { await Task.WhenAll(LoadLib(), LoadSheets()); await Poll(); DrawJobs(); }
             Toast($"{n} saved to {LibName}." + (left > 0 ? $" {Many(left, "animation")} would replace another one, so decide about {(left == 1 ? "it" : "them")} yourself." : "") + (notes.Count > 0 ? " " + notes[0] : ""), "Open Characters", () => { Go("library"); return Task.CompletedTask; });
         }
-        object bulk = mine.Count + kept.Count == 0 ? null : Bar(Fit(T(ticked.Count == 0 ? Many(drafts.Count, "draft") + " to check" : $"{ticked.Count} of {Many(drafts.Count, "draft")} ticked", "text", 14, true), "100 of 100 drafts ticked"),
+        object bulk = mine.Count(j => !j.Offered) + kept.Count == 0 ? null : Bar(Fit(T(ticked.Count == 0 ? Many(drafts.Count, "draft") + " to check" : $"{ticked.Count} of {Many(drafts.Count, "draft")} ticked", "text", 14, true), "100 of 100 drafts ticked"),
             Fit(ticked.Count == 0 ? B("Finish all", () => finish(drafts), "main", null, drafts.Count > 0) : B("Finish ticked", () => finish(ticked), "main"), "Finish ticked"), B("Regenerate ticked", () => each(ticked, Redraw), "", "Tick drafts to draw only those again", ticked.Count > 0),
             B("Finish the others", () => finish(drafts.Where(j => !ticks.Contains(j.id)).ToList()), "", "Finishes the drafts that are not ticked", ticked.Count > 0 && ticked.Count < drafts.Count), B("Discard ticked", async () => { if (Dialog.Sure($"Discard {Many(ticked.Count, "draft")}? This can't be undone.", "Discard")) await each(ticked, j => Act(j.id, "discard")); }, "", null, ticked.Count > 0));
         var loose = mine.Where(j => !j.Live).ToList(); int ready = loose.Count(j => j.Done), live = Jobs.Concat(Fix).Count(j => j.Live);
         var all = Bar(B("Save all", keepAll, "", null, ready > 0), B("Close saved", () => { kept.Clear(); DrawJobs(); }, "", null, kept.Count > 0), B("Stop all", async () => { if (!Dialog.Sure($"Stop {live} {(live == 1 ? "picture or animation that is" : "pictures and animations that are")} being made or waiting? Drafts and finished pictures stay.", "Stop all")) return; int n = (await Api.Post<Halted>("/api/stop", new { })).stopped; await Poll(); DrawJobs(); Toast($"{n} stopped."); }, "", "Stops everything that is being made or waiting. Drafts and finished pictures stay", live > 0),
             B("Discard all", async () =>
             {
-                string what = string.Join(", ", new[] { (drafts.Count, drafts.Count == 1 ? "draft" : "drafts"), (ready, (ready == 1 ? "finished one" : "finished ones") + " you did not save"), (loose.Count - drafts.Count - ready, "that failed or stopped") }.Where(x => x.Item1 > 0).Select(x => $"{x.Item1} {x.Item2}"));
+                string what = string.Join(", ", new[] { (loose.Count(j => j.Draft), loose.Count(j => j.Draft) == 1 ? "draft" : "drafts"), (ready, (ready == 1 ? "finished one" : "finished ones") + " you did not save"), (loose.Count(j => !j.Draft && !j.Done), "that failed or stopped") }.Where(x => x.Item1 > 0).Select(x => $"{x.Item1} {x.Item2}"));
                 if (!Dialog.Sure($"Discard {what}? This can't be undone. Your characters stay as they are.", "Discard all")) return; await each(loose, j => Act(j.id, "discard")); Toast($"{loose.Count} discarded.");
             }, "", "Throws away everything here that is not in Characters yet", loose.Count > 0));
-        var cards = new WrapPanel();
+        var cards = new WrapPanel(); var fours = new HashSet<string>();
         foreach (var j in mine.Concat(kept.Values.Select(x => x.job).Where(j => IsScene(j) == Scenic).Where(j => mine.All(m => m.id != j.id))).OrderByDescending(j => cameIn.IndexOf(j.id)).ToList())
         {
             if (kept.TryGetValue(j.id, out var now) && mine.All(m => m.id != j.id))
@@ -446,10 +446,11 @@ partial class Studio
                 var f = now.f; cards.Children.Add(Tile(j.id + j.Live, One(j.title, "text", 14, true), TileLine(j), Inside(Look(Full(f), j.title), TilePic, Lines(3, $"Saved to {LibName}.", "good"), B("Show in library", () => ShowInLibrary(f), "main", "Opens Characters with this picture"),
                     Icons(B("Take off the page", () => { kept.Remove(j.id); DrawJobs(); }, "", "The picture stays in Characters"), B("Show file", () => Api.Do("/api/show", new { f }), "", "Opens the folder in Windows with this picture selected"), B("Edit this picture", () => EditFile(f, null), "", "Redraw part of it, crop it, or fix it by hand"), B("Make a wallpaper", () => WallFrom(new List<string> { f }), "", "Opens the Wallpaper tab with this picture chosen"), B("Animate", () => AnimateThem(new List<string> { f }), "", "Brings this character to life"))), edge: "good")); continue;
             }
+            if (j.Offered) { if (fours.Add(j.four)) cards.Children.Add(FourTile(mine.Where(x => x.four == j.four).OrderBy(x => cameIn.IndexOf(x.id)).ToList())); continue; }
             if (j.kind == "card") { cards.Children.Add(CardTile(j, drop)); continue; }
             if (j.kind == "anim") { cards.Children.Add(Tile(j.id + j.Live, One(j.title, "text", 14, true), $"{j.theme}, {Rated(j.rating)}, animation", (StackPanel)AnimCard(j))); continue; }
             FrameworkElement title = j.Draft ? Tick(One(j.title, "text", 14, true), ticks.Contains(j.id), on => { if (on) ticks.Add(j.id); else ticks.Remove(j.id); DrawJobs(); }) : (FrameworkElement)One(j.title, "text", 14, true); if (title is CheckBox) AutomationProperties.SetName(title, j.title);
-            var inside = j.Done ? Inside(Look(Draft(j), j.title), TilePic, Warned(j, target(j) is Sheet on_ ? $"Finished. Save it to put it on the sheet \"{on_.name}\"." : "Finished. Save it to keep it."), B("Save to Characters", () => keep(j, false), "main"),
+            var inside = j.Done ? Inside(Look(Draft(j), j.title), TilePic, Warned(j, target(j) is Sheet on_ ? $"Finished. Save it to put it on the sheet \"{on_.name}\"." : j.chosen == true && Jobs.Any(x => x.four == j.four && x.Offered) ? $"Finished. Save it, and this is {j.title}. The other drafts go then." : "Finished. Save it to keep it."), B("Save to Characters", () => keep(j, false), "main"),
                     Icons(B("Retry", async () => { await Again(j); DrawJobs(); }, "", "Not good enough? Throws this finished picture away and draws it again, with a new seed"), EditJob(j), PoseButton(Draft(j), j.title), B("Animate", () => AnimateThem(new List<string> { "job:" + j.id }), "", "Brings this new character to life. You do not have to save it first"),
                         string.IsNullOrEmpty(j.old) ? null : B("Save and remove old", async () => { if (Dialog.Sure($"Save the new picture of {j.title} and move the old one to Removed pictures?", "Save and remove old")) await keep(j, true); }), B("Discard", () => drop(j))),
                     string.IsNullOrEmpty(j.old) || Item(j.old) == null ? null : SmallPic(Full(j.old), j.title + " (old)", "The old picture. Click to see it large"))

@@ -120,8 +120,8 @@ partial class Studio
     {
         var mine = await Api.Get<List<PoseRow>>("/api/poses"); Pose got = null; var board = new PoseBoard(start ?? PoseBoard.Ready[0].pose(), 620); var undoButton = new Button { Content = "Undo", ToolTip = "Takes back your last change to the pose" }; undoButton.Click += (s, e) => board.Back();
         void count() => undoButton.IsEnabled = board.Undo.Count > 0; board.Changed = count; count(); ContentControl list = new ContentControl { Focusable = false }, show = new ContentControl { Focusable = false }, pages = new ContentControl { Focusable = false }; string name = "", chosen = "";
-        var shapes = new[] { ("896x1344", "Tall"), ("960x1280", "Portrait"), ("1152x1280", "Portrait, roomy"), ("1280x1152", "Landscape, roomy"), ("1280x960", "Landscape") };
-        void shape() => pages.Content = Pick(shapes, $"{board.W}x{board.H}", v => { var a = v.Split('x').Select(double.Parse).ToArray(); if (a[0] != board.W || a[1] != board.H) board.Shape(a[0], a[1]); }, "Page shape");
+        var shapes = new[] { ("832x1216", "Portrait"), ("1024x1024", "Square"), ("1344x896", "Landscape") }; string near() => shapes.OrderBy(x => { var a = x.Item1.Split('x').Select(double.Parse).ToArray(); return Math.Abs(Math.Log(a[0] / a[1] * board.H / board.W)); }).First().Item1; // an older pose shows the page it will be drawn on
+        void shape() => pages.Content = Pick(shapes, near(), v => { var a = v.Split('x').Select(double.Parse).ToArray(); if (a[0] != board.W || a[1] != board.H) board.Shape(a[0], a[1]); }, "Page shape");
         async Task read(object body, Func<byte[]> picture)
         {
             Toast("Reading the pose"); var r = await Api.Post<PoseRead>("/api/pose/read", body); r.pose.strength = board.Strength; BitmapSource im = null;

@@ -1014,6 +1014,32 @@ class Shapes(unittest.TestCase):
         self.assertGreater(W / H, 896 / 1344)
         self.assertEqual(engine.other_shape(960, 1280, {"left": .5, "top": .5}), (960, 1280))
 
+    def test_size_for_the_pose(self):
+        """Upright characters get the size that keeps the page white, a scene its larger one, and every size is one the model can draw without a rest."""
+        import engine
+        for text, want in {"standing, red hair": "portrait", "sitting, chair": "portrait", "red hair": "portrait", "(lying:1.1), dress": "landscape", "on back, legs up": "square", "bent over, boots": "square", "bent over, from behind": "portrait", "split": "landscape"}.items():
+            self.assertEqual(engine.shape_of(text), want, text)
+        self.assertEqual((engine.SIZES["portrait"], engine.PAGE["portrait"], engine.SIZES["landscape"]), ((832, 1216), (832, 1216), (1344, 896)))
+        for w, h in [*engine.ROOM, *engine.PAGE.values(), *engine.SCENE.values(), *(engine.larger(*s, n) for s in engine.ROOM for n in range(4))]:
+            self.assertEqual((w % 32, h % 32), (0, 0), (w, h))
+            self.assertTrue(1_000_000 <= w * h <= engine.MOST * 1.03, (w, h))
+
+    def test_older_pose_is_not_stretched(self):
+        """A pose saved on 960 x 1280 is drawn on the upright page of today with the same proportions, and a scene keeps its larger page."""
+        import engine
+        import pose
+        pts = [[.5, .1], [.8, .5]] + [None] * 16
+        for more, page in (({}, engine.SIZES["portrait"]), ({"scene": "beach", "shape": "portrait"}, engine.SCENE["portrait"])):
+            seen = []
+            g = {"10": {}, "11": {}, "12": {}, "3": {}, "13": {"inputs": {}}}
+            with tempfile.TemporaryDirectory() as d, mock.patch.object(os.path, "isfile", lambda x: True), mock.patch.object(pose, "draw", lambda p, W, H: seen.append((p, W, H)) or Image.new("RGB", (8, 8))):
+                pose.put(g, {"id": "a", "pose": {"w": 960, "h": 1280, "strength": .8, "points": pts}, **more}, d)
+            p, W, H = seen[0]
+            self.assertEqual((W, H), page)
+            self.assertEqual((g["12"]["inputs"]["width"], g["12"]["inputs"]["height"]), page)
+            dx, dy = (p["points"][1][0] - p["points"][0][0]) * W, (p["points"][1][1] - p["points"][0][1]) * H
+            self.assertAlmostEqual(dx / dy, .3 * 960 / (.4 * 1280), 3)
+
     def test_pose_on_another_shape(self):
         import pose
         p = {"w": 896, "h": 1344, "strength": .8, "points": [[.5, .1], [.5, .9]] + [None] * 16}
@@ -1136,6 +1162,63 @@ class Retry(unittest.TestCase):
         self.assertFalse(may({"status": "working", "phase": "finish"}))
         self.assertFalse(may({"status": "waiting", "phase": "draft"}))
         self.assertFalse(may({"status": "working", "phase": "edit", "kind": "edit"}))
+
+
+class PickFromFour(unittest.TestCase):
+    """A new character is chosen from four drafts, each with a face, an outfit and something to do of its own."""
+    ASK = {"label": "Zora Quillfeather, sfw, fantasy, ", "theme": "fantasy", "rating": "sfw", "look": "red hair, long hair, green eyes, fair skin", "prompt": "sitting, blue dress, brown boots", "common": "1girl, solo, {prompt}", "four": True, "vary": True, "outfit": "auto"}
+
+    def made(self, d, **more):
+        import asyncio
+        import engine
+        E = engine.Engine()
+        E.ready = True
+
+        async def send(j, phase, again=False):
+            j.update(status="review", phase=phase, prompt_id=None, draft="x.png")
+        E.send, E.keep_note = send, lambda j: None
+        with mock.patch.object(engine, "DRAFTS", d), mock.patch.object(engine, "INPUT", d), mock.patch.object(engine.parts, "need", lambda: None), mock.patch.object(store, "models", lambda: ["m.safetensors"]), mock.patch.object(store, "model", lambda: "m.safetensors"):
+            asyncio.run(E.generate({**self.ASK, **more}))
+        return E, list(E.jobs.values())
+
+    def test_four_different_ones(self):
+        import pick
+        with tempfile.TemporaryDirectory() as d:
+            _, all_ = self.made(d)
+            self.assertEqual((len(all_), len({j["four"] for j in all_}), {j["phase"] for j in all_}), (4, 1, {"draft"}))
+            self.assertEqual(len({j["face_new"]["seed"] for j in all_}), 4)
+            self.assertEqual(len({j["seed"] for j in all_}), 4)
+            self.assertGreaterEqual(len({tuple(pick.cut(j["prompt"], "fantasy", "sfw")["clothes"]) for j in all_}), 3)
+            for j in all_:  # the look is what was asked, and everybody has clothes
+                got = pick.cut(j["prompt"], "fantasy", "sfw")
+                self.assertTrue({"red hair", "long hair", "green eyes", "fair skin"} <= set(got["look"]), j["prompt"])
+                self.assertTrue(got["clothes"], j["prompt"])
+            _, all_ = self.made(d, vary=False)  # an outfit the person chose
+            for j in all_:
+                self.assertTrue({"blue dress", "brown boots"} <= set(pick.words(j["prompt"])), j["prompt"])
+            _, all_ = self.made(d, posed=True, clothing="yellow scarf")  # what the person chose is in all of them
+            for j in all_:
+                self.assertTrue({"sitting", "yellow scarf"} <= set(pick.words(j["prompt"])), j["prompt"])
+            _, all_ = self.made(d, four=False, count=2)
+            self.assertEqual((len(all_), {j.get("four") for j in all_}, len({j["face_new"]["seed"] for j in all_})), (2, {None}, 1))
+
+    def test_choosing_one(self):
+        import asyncio
+        import engine
+        import store
+        with tempfile.TemporaryDirectory() as d:
+            E, (a, b, c, e) = self.made(d)
+            c["status"] = "working"
+            with mock.patch.object(engine, "DRAFTS", d), mock.patch.object(engine, "INPUT", d), mock.patch.object(E, "get", mock.AsyncMock(return_value={"queue_running": []})), mock.patch.object(E, "post", mock.AsyncMock()), mock.patch.object(engine.parts, "need", lambda: None):
+                asyncio.run(E.choose(b))
+                self.assertEqual((b["chosen"], b["phase"]), (True, "finish"))
+                self.assertEqual({x["id"] for x in E.jobs.values()}, {a["id"], b["id"], e["id"]})  # the one that was being drawn is stopped, the others wait
+                with self.assertRaises(store.Problem):
+                    asyncio.run(E.choose(b))
+                was = a["face_new"]["seed"], a["prompt"], b["face_new"]["seed"]
+                asyncio.run(E.four_again(a["four"]))
+                self.assertNotEqual(a["face_new"]["seed"], was[0])
+                self.assertEqual(b["face_new"]["seed"], was[2])
 
 
 class ReadingTags(unittest.TestCase):

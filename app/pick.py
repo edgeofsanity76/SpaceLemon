@@ -244,6 +244,17 @@ def cut(text, theme="", rating="", garment="", name=""):
     return out
 
 
+def another(text, name, theme, rating, posed=False):
+    """The same new character in another automatic outfit of the theme, and another pose unless the person chose it (posed). For drafts to choose from."""
+    man, has = store.man(text), cut(text, theme, rating)
+    new = cut(mix.outfit("", theme, rating, "auto", ", ".join(has["look"]))[1], theme, rating)
+    if store.settings()["clothes"]:  # one set of colours that goes together
+        new["clothes"] = wear.colour(new["clothes"], wear.key(name, theme) + str(random.random())) or new["clothes"]
+    away = {x.lower() for k in ("clothes", *(() if posed else ("pose",))) for x in has[k]}
+    rest = [x for x in words(text) if x.lower() not in away]
+    return ", ".join(dict.fromkeys([*rest, *(() if posed else new["pose"]), *new["clothes"]]))
+
+
 def groups(theme, rating, man):
     """The lists to choose from, for each piece."""
     got = {"look": [{"key": k, "name": n, "one": one, "tags": t.split("|")} for k, n, one, *both in LOOKS if (t := both[bool(man)])]}

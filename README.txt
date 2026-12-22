@@ -52,6 +52,9 @@ Create   Make new characters, one or several at once. They go into Characters wh
          that you keep join the lists, so you can mix them too.
          That is all you need. Generate is always in view at the bottom. Everything else is under More options: reference
          picture, outfit, clothing, pose, actions, extras, style and more. The line below it says what is in use.
+         Pick from four: a new character starts with four quick drafts with the look you asked for, each with another face,
+         outfit and pose. Press "Choose this one" under the best one. The app finishes it, and when you save it the others go.
+         "Draw four others" tries again. Switch it off above Generate to get as many drafts as you ask for, with the same face.
          Outfit:
            Automatic          an outfit that fits the theme and rating, from the words of the Prompts tab.
                               "Another" makes a different one

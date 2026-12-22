@@ -248,7 +248,7 @@ partial class Studio : Window
     {
         State s;
         try { s = await Api.Get<State>("/api/state"); } catch (Problem) { s = new State { fetch = -1, engine = "App closed", jobs = Jobs.Concat(Fix).ToList(), preview = Preview, review = Review, crop = Crop, play = Play, face = FaceLevel, clothes = SameClothes, notify = Notify, updates = Updates, paused = Paused, until = until, left = left0 }; }
-        bool changed = Ready != s.ready; Ready = s.ready; Preview = s.preview; Review = s.review; Crop = s.crop; Play = s.play; FaceLevel = s.face ?? "normal"; SameClothes = s.clothes; if (s.tags != null) RandomTags = s.tags; Jobs = s.jobs.Where(j => j.kind != "edit").ToList(); Fix = s.jobs.Where(j => j.kind == "edit").ToList();
+        bool changed = Ready != s.ready; Ready = s.ready; Preview = s.preview; Review = s.review; Crop = s.crop; Four = s.four; Play = s.play; FaceLevel = s.face ?? "normal"; SameClothes = s.clothes; if (s.tags != null) RandomTags = s.tags; Jobs = s.jobs.Where(j => j.kind != "edit").ToList(); Fix = s.jobs.Where(j => j.kind == "edit").ToList();
         string sig = string.Join(",", Jobs.Select(j => j.id + (j.Live ? "live" : j.status) + j.seed + "." + j.rev)) + Preview;
         foreach (var (k, v) in new[] { ("review", Review), ("preview", Preview) }) switches[k].IsChecked = v;
         Paused = s.paused; left0 = s.left; until = s.until; fetching = s.fetch; int n = s.jobs.Count(j => j.Live); engineStopped = s.engine == "Stopped";
@@ -553,6 +553,7 @@ partial class Studio : Window
         return Col(10, Field("Background", pick, "Fits the theme: the app picks one for every picture. The list has the backgrounds that belong to the theme. It is the file backgrounds.txt in the prompts folder, and you can add your own lines."), own,
             Row(Field("Light and weather", Pick(Lights, Light, v => Light = v, "Light and weather")), Field(many ? "Characters" : "Character", Pick(many ? Shots.Where(x => x.Item1 != "upper" && x.Item1 != "face") : Shots, Shot, v => Shot = v, "How much of the character"), "How much of the picture the character takes")));
     }
+    public bool Four = true; // a new character is chosen from four drafts
     FrameworkElement CropField() => Tick("Allow cropping", Crop, v => { Crop = v; Run(() => Api.Do("/api/option", new { key = "crop", value = v })); }, "On: a character that runs off the picture is kept, with a straight edge where it was cut off. Off: the prompt asks for the whole body, and a character that is still cut off is completed, or drawn again if too much is missing");
     public string FaceLevel = "normal"; public bool SameClothes = true;
     FrameworkElement ClothesField(MixInfo c, bool redraw)
@@ -682,7 +683,7 @@ partial class Studio : Window
         make = Fit(B(Ready ? button : "Engine is starting", async () =>
             {
                 string s = v.seed.Trim(); string no = lacks(); if (no != "") throw new Problem(no); if (s != "" && !s.All(char.IsDigit)) throw new Problem("The seed is a whole number, or empty for a random one.");
-                var made = await Api.Post<Started>("/api/generate", new { old = old ?? "", sheet, theme, label = label?.Invoke(), man = fresh && mMan, rating, prompt = v.cut.Text(!fresh), v.common, look = fresh ? mLook : "-", negative_how = v.how, negative_own = v.own, garment = isOld ? "" : gWear, clothing = isOld ? "" : string.Join(", ", suit), extras = isOld ? null : string.Join(", ", extras), intimate = close && !kept ? string.Join(", ", body) : null, dressed = true, posed = !isOld && mMine.ContainsKey("pose"), reference = isOld ? null : gRef, seed = s, v.mode, v.pose, shape = Shape, scene = isOld ? had : k == 1 ? SceneText() : "", light = isOld ? p.light ?? "" : Light, shot = isOld ? p.shot ?? "full" : Shot, crop = Crop, face = FaceLevel, clothes = SameClothes, amount = Read(v.amount, "How much to change", .1, 1), style = isOld ? null : mStyle, duo = isOld ? null : k == 1 && mDuo != null ? (object)mDuo : "", count = (int)Read(v.count, "How many", 1, 20) });
+                var made = await Api.Post<Started>("/api/generate", new { old = old ?? "", sheet, theme, label = label?.Invoke(), man = fresh && mMan, rating, prompt = v.cut.Text(!fresh), v.common, look = fresh ? mLook : "-", negative_how = v.how, negative_own = v.own, garment = isOld ? "" : gWear, clothing = isOld ? "" : string.Join(", ", suit), extras = isOld ? null : string.Join(", ", extras), intimate = close && !kept ? string.Join(", ", body) : null, dressed = true, posed = !isOld && mMine.ContainsKey("pose"), reference = isOld ? null : gRef, seed = s, v.mode, v.pose, shape = Shape, scene = isOld ? had : k == 1 ? SceneText() : "", light = isOld ? p.light ?? "" : Light, shot = isOld ? p.shot ?? "full" : Shot, crop = Crop, face = FaceLevel, clothes = SameClothes, amount = Read(v.amount, "How much to change", .1, 1), style = isOld ? null : mStyle, duo = isOld ? null : k == 1 && mDuo != null ? (object)mDuo : "", count = fresh && Four ? 1 : (int)Read(v.count, "How many", 1, 20), four = fresh && Four, vary = fresh && gWear == "" && mOutfit != "picture" && (gRef == null || gRef.use == "style") });
                 if (!isOld && ForSheet() != null) foreach (var id in made.jobs) placed[id] = mPlace.Value;
                 await Poll(); if (isOld) Render();
             }, "main", null, Ready), button, "Engine is starting");
@@ -692,7 +693,9 @@ partial class Studio : Window
         {
             var label2 = T("Pictures", "soft", 13); label2.VerticalAlignment = VerticalAlignment.Center; many.Margin = new Thickness(8, 0, 10, 0); reset.Margin = new Thickness(8, 0, 0, 0); make.HorizontalAlignment = HorizontalAlignment.Stretch; make.Width = double.NaN; make.Margin = new Thickness(0);
             foreach (var (e, side) in new (FrameworkElement, Dock)[] { (label2, Dock.Left), (many, Dock.Left), (reset, Dock.Right) }) DockPanel.SetDock(e, side);
-            foot = Col(8, missing, new DockPanel { Children = { label2, many, reset, make } });
+            FrameworkElement four = null; void amounts() { label2.Visibility = many.Visibility = fresh && Four ? Visibility.Collapsed : Visibility.Visible; }
+            if (fresh) four = Tick("Pick from four", Four, on => { Four = on; amounts(); Run(() => Api.Do("/api/option", new { key = "four", value = on })); }, "On: Generate draws four quick drafts, each with another face, outfit and pose. You choose the one that becomes the character. Off: you get as many drafts as you ask for, all with the same face"); amounts();
+            foot = Col(8, missing, four, new DockPanel { Children = { label2, many, reset, make } });
         }
         hint(); return all;
     }
