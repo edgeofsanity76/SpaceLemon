@@ -34,11 +34,11 @@ def _apart(im):
     return found
 
 
-def several(im):
-    """True when the drawing shows more than one person, or the same one more than once. When it can't be told: False."""
+def several(im, got=None):
+    """True when the drawing shows more than one person, or the same one more than once. When it can't be told: False. got: what the tag reader saw, when that is known already."""
     try:
         if read.here():
-            got = read.scores(im)
+            got = got or read.scores(im)
             return max(got.get(x, 0) for x in MANY) >= SURE and got.get("solo", 0) < .5
         return os.path.isfile(pose.READER) and _apart(im) > 1
     except Exception as e:  # the check never stands in the way of a drawing

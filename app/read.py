@@ -24,7 +24,7 @@ JUNK = re.compile(r"^(?:solo(?: focus)?|[1-6]\+?(?:girls?|boys?|others?)|female 
                   r"(?:\w+ )?(?:footwear|headwear)|(?:open|striped|plaid|torn) clothes)$", re.I)
 CHILD = re.compile(r"^(?:child|loli|shota|toddler|baby|aged down|female child|male child|kindergarten uniform)$", re.I)
 SIZES = re.compile(r"^(?:flat chest|(?:small|medium|large|huge|gigantic) breasts)$", re.I)
-_lock, _model = threading.Lock(), None
+_lock, _model, _names = threading.Lock(), None, None
 
 
 def here():
@@ -43,7 +43,18 @@ def _load():
     return _model
 
 
-def scores(im):
+def names():
+    """Every tag the reader knows. Without the reader: none."""
+    global _names
+    if _names is None:
+        if not here():
+            return frozenset()
+        with open(FILES[1], encoding="utf8", newline="") as f:
+            _names = frozenset(r["name"].replace("_", " ") for r in csv.DictReader(f) if r["category"] == "0")
+    return _names
+
+
+def scores(im, least=SURE):
     """{tag: how sure}, only general tags: no names of characters."""
     im = im.convert("RGBA")
     side = max(im.size)
@@ -55,7 +66,7 @@ def scores(im):
         n = way.shape[1]
         a = np.asarray(page.convert("RGB").resize((n, n), Image.BICUBIC), np.float32)[..., ::-1][None]
         got = model.run(None, {way.name: np.ascontiguousarray(a)})[0][0]
-    return {n.replace("_", " "): float(s) for (n, kind), s in zip(names, got) if kind == 0 and s >= SURE and re.search(r"[a-z]{2}", n)}
+    return {n.replace("_", " "): float(s) for (n, kind), s in zip(names, got) if kind == 0 and s >= least and re.search(r"[a-z]{2}", n)}
 
 
 def _too_much(rating):

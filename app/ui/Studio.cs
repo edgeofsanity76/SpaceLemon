@@ -606,8 +606,17 @@ partial class Studio : Window
             !j.own_face ? null : B("New face", async () => { await Act(j.id, "again", new { face = true }); ticks.Remove(j.id); await Refresh(); }, "", "Draws another face, and then every draft of this character again. Regenerate keeps this face"), B("Discard", async () => { if (!SureDrop(j)) return; await Act(j.id, "discard"); await Refresh(); })),
         !j.own_face ? null : SmallPic($"/img/face/{j.id}?v={j.seed}", j.title + " (face)", "The face that new pictures of this character follow"));
 
+    FrameworkElement foot; // Generate and what goes with it: always in view, under the form of Create and Scene
+    static FrameworkElement Gap(FrameworkElement e) { e.Margin = new Thickness(e.Margin.Left, 10, e.Margin.Right, e.Margin.Bottom); return e; }
+    /// The form on the left, with its Generate button below it
+    UIElement Footed(UIElement form, FrameworkElement below)
+    {
+        if (below == null) return form; var bar = new Border { BorderBrush = Brush("line"), BorderThickness = new Thickness(0, 1, 0, 0), Background = Brush("panel"), Padding = new Thickness(14, 10, 14, 12), Child = below }; DockPanel.SetDock(bar, Dock.Bottom);
+        return new DockPanel { Children = { bar, form } };
+    }
+
     /// The prompt form. old = an existing sticker; otherwise label() and theme of a new one
-    FrameworkElement PromptForm(string key, PromptInfo p, string button, string old, string sheet, string theme, string rating, Func<string> label, bool fresh, string faceName = null, string faceImg = null, MixInfo worn = null, object[] extra = null)
+    FrameworkElement PromptForm(string key, PromptInfo p, string button, string old, string sheet, string theme, string rating, Func<string> label, bool fresh, string faceName = null, string faceImg = null, MixInfo worn = null, object[] extra = null, Func<object[]> first = null)
     {
         bool isOld = old != null; string text = p.prompt ?? "", at = theme ?? (isOld ? old.Split('/')[0] : "");
         if (!forms.TryGetValue(key, out var v)) forms[key] = v = new Form { common = p.common ?? "", how = p.negative_how ?? "", own = p.negative_own ?? "", rating = rating ?? "", pose = p.pose };
@@ -625,39 +634,67 @@ partial class Studio : Window
         var body = !close ? null : kept ? Words(worn.intimate) : mMine.TryGetValue("body", out var bo) ? bo : mMine["body"] = Words(mGen?.intimate);
         v.cut.intimate.Clear(); // they belong to the character: the app adds them above PG
         if (!isOld) formCut = v.cut;
-        Button make = null; TextBlock missing = Soft(""); if (fresh) missing.MinHeight = 36; (string, string, bool) of() => (at, rating ?? "", fresh ? mMan : IsMan(text));
+        Button make = null; TextBlock missing = Soft(""); (string, string, bool) of() => (at, rating ?? "", fresh ? mMan : IsMan(text));
         string lacks() // what is still needed before a new character can be drawn
         {
             if (!fresh) return ""; string n = mName.Trim(), look = LookNeeds(Words(mLook)); var same = n == "" ? null : People.FirstOrDefault(x => plain(x.name) == plain(n));
             return same != null ? $"There is already a character called {same.name}. Choose them under Existing, or give the new one another name." : n == "" && look != "" ? $"Give the character a name, and choose {look}." : n == "" ? "Give the character a name first." : look != "" ? $"Choose {look} first, or press the Random look button." : "";
         }
-        void hint() { string no = lacks(); make.IsEnabled = Ready && no == ""; missing.Text = no; missing.Visibility = fresh ? Visibility.Visible : Visibility.Collapsed; }
+        void hint() { string no = lacks(); make.IsEnabled = Ready && no == ""; missing.Text = no; missing.Visibility = no != "" ? Visibility.Visible : Visibility.Collapsed; }
         if (!isOld) formHint = hint;
         void touched(string part) { v.touched = true; if (!isOld) mMine[part] = v.cut.Of(part).ToList(); }
         TextBox seed = Box(v.seed, x => v.seed = x);
         var amount = Field("How much to change: 0.3 a little, 0.5 clearly, 0.7 a lot", Box(v.amount, x => v.amount = x)); amount.Visibility = v.mode == "redraw" ? Visibility.Visible : Visibility.Collapsed;
         var stand = PoseField(() => v.pose, x => v.pose = x, old); stand.Visibility = v.mode == "redraw" ? Visibility.Collapsed : Visibility.Visible;
         var shape = ShapeField(); shape.Visibility = stand.Visibility; int k = !isOld && Scenic ? 1 : 0; bool two = k == 1 && mDuo != null; if (two) stand.Visibility = Visibility.Collapsed; string had = isOld ? p.scene ?? "" : "";
-        var many = Box(v.count, x => v.count = x); many.Width = 60; many.HorizontalAlignment = HorizontalAlignment.Left; AutomationProperties.SetName(many, "How many pictures");
+        var many = Box(v.count, x => v.count = x); many.Width = isOld ? 60 : 46; many.HorizontalAlignment = HorizontalAlignment.Left; many.ToolTip = "How many to make in one go. Each one is different."; AutomationProperties.SetName(many, "How many pictures");
         var begin = !isOld ? null : Line("Start from", Pick(new[] { ("new", "Scratch: a new picture"), ("redraw", "This picture, with changes") }, v.mode, x => { v.mode = x; amount.Visibility = x == "redraw" ? Visibility.Visible : Visibility.Collapsed; shape.Visibility = stand.Visibility = x == "redraw" ? Visibility.Collapsed : Visibility.Visible; }, "Start from"));
-        var more = new Expander { Header = isOld ? "More options" : "Advanced: seed", IsExpanded = v.open, Content = Col(isOld ? FaceField(faceName ?? "", faceImg) : null, isOld ? begin : null, isOld ? amount : null, isOld && had == "" ? CropField() : null, isOld ? shape : null, isOld ? stand : null, Field("Seed (empty: random)", seed, "The number behind the randomness. The same seed and prompt give the same picture. Leave it empty for something new."), p.seed != null ? Bar(B($"Use this picture's seed ({p.seed})", () => seed.Text = p.seed.ToString(), "plain")) : null, isOld ? NegativeField(v.how, v.own, (h, o) => { v.how = h; v.own = o; }) : null, extra) };
-        more.Expanded += (s, e) => v.open = true; more.Collapsed += (s, e) => v.open = false;
-        bool held = isOld || worn != null && worn.locked; var wears = !isOld || v.cut.clothes.Count == 0 ? null : Lines(2, "Wears: " + string.Join(", ", v.cut.clothes.Select(TagText))); int m = k + (isOld ? 0 : 1) + (close ? 1 : 0);
-        var all = Col(10, p.source == "none" ? Note("The prompt of this picture is not known. Choose tags to make a new version.") : null, wears,
-            isOld ? null : ReferenceField(), k == 0 ? null : H3("3. Choose a background"), k == 0 ? null : BackField(theme), isOld ? null : H3($"{3 + k}. How they look"), fresh ? LookBox(() => hint()) : isOld ? Field("Look", TagField("look", "Look", v.cut.look, () => { }, of, "Not known", true)) : TagField("look", "Look", v.cut.look, () => { }, of, "Not known", true),
-            Soft(fresh ? "Once you save a picture of this character, this can't be changed any more. That keeps them the same person." : held ? "How a saved character looks stays the same in every picture." : "This is how the character was made. For another look, make a new character."),
-            !close ? null : H3($"{4 + k}. Intimate details"), !close ? null : kept ? TagField("intimate", "Intimate details", body, () => { }, of, "", true) : Soft(fresh ? "What the body is like, for R and 18+ only" + (Intimate(rating) ? "" : ", so not in this first picture") + ". Leave it empty for a random choice. Once you save a picture, this can't be changed any more." : "Nothing is saved for this character yet. What you choose is saved with the first R or 18+ picture you keep. After that it can't be changed any more."),
+        var number = Field("Seed (empty: random)", seed, "The number behind the randomness. The same seed and prompt give the same picture. Leave it empty for something new."); var same = p.seed != null ? Bar(B($"Use this picture's seed ({p.seed})", () => seed.Text = p.seed.ToString(), "plain")) : null;
+        var more = !isOld ? null : new Expander { Header = "More options", IsExpanded = v.open, Content = Col(FaceField(faceName ?? "", faceImg), begin, amount, had == "" ? CropField() : null, shape, stand, number, same, NegativeField(v.how, v.own, (h, o) => { v.how = h; v.own = o; }), extra) };
+        if (isOld) { more.Expanded += (s, e) => v.open = true; more.Collapsed += (s, e) => v.open = false; }
+        bool held = isOld || worn != null && worn.locked; var wears = !isOld || v.cut.clothes.Count == 0 ? null : Lines(2, "Wears: " + string.Join(", ", v.cut.clothes.Select(TagText)));
+        string used() // what was chosen under More options, for when it is folded
+        {
+            bool has(string part) => mMine.TryGetValue(part, out var l) && l.Count > 0;
+            var on = new[] { (gRef != null, "reference picture"), (gWear != "", "outfit"), (gWear == "" && mOutfit == "picture", "outfit, pose and actions of the picture"), (has("clothes"), "clothing"), (!two && has("pose") && mOutfit != "picture", "pose"), (!two && has("actions") && mOutfit != "picture", "actions"), (has("extras"), "extras"), (close && !kept && has("body"), "intimate details"), (mStyle != "", "style"), (!two && v.pose != null, "set pose"), (Shape != "", "orientation"), (v.how != "", "negative"), (v.seed.Trim() != "", "seed") }.Where(x => x.Item1).Select(x => x.Item2).ToList();
+            return on.Count == 0 ? "Clothing, pose, actions, style and more. All of it is optional." : "In use: " + string.Join(", ", on) + ".";
+        }
+        // built when it is opened: most pictures don't need it
+        FrameworkElement rest() => Col(10, ReferenceField(), first?.Invoke(), H3("Clothing"), Soft("What you choose here goes together with the clothes of the theme: red boots take the place of its shoes, and the rest stays."), ClothingField(v.cut, suit, () => v.touched = true, of, gRef != null && gRef.use != "style"),
+            two ? Soft("With two characters, what they do together takes the place of the pose and the actions.") : null, Pieces(v.cut, touched, of, true, two), H3("Extras"), Soft("Everything that has no box of its own: an animal, a thing, an effect, the light. Type it or choose it."), TagField("extras", "Extras", extras, () => v.touched = true, of, "Nothing extra"),
+            fresh ? null : Field("Look", TagField("look", "Look", v.cut.look, () => { }, of, "Not known", true)), fresh ? null : Soft(held ? "How a saved character looks stays the same in every picture." : "This is how the character was made. For another look, make a new character."),
+            !close ? null : H3("Intimate details"), !close ? null : kept ? TagField("intimate", "Intimate details", body, () => { }, of, "", true) : Soft(fresh ? "What the body is like, for R and 18+ only" + (Intimate(rating) ? "" : ", so not in this first picture") + ". Leave it empty for a random choice. Once you save a picture, this can't be changed any more." : "Nothing is saved for this character yet. What you choose is saved with the first R or 18+ picture you keep. After that it can't be changed any more."),
             !close ? null : kept ? Soft("Saved with the character, so it stays the same. It is used in R and 18+ only.") : IntimateField(body, () => v.touched = true, of, fresh),
-            isOld ? null : H3($"{3 + m}. Clothing"), isOld ? null : Soft("What you choose here goes together with the clothes of the theme: red boots take the place of its shoes, and the rest stays."), isOld ? null : ClothingField(v.cut, suit, () => v.touched = true, of, gRef != null && gRef.use != "style"),
-            two ? Soft("With two characters, what they do together takes the place of the pose and the actions.") : null, Pieces(v.cut, touched, of, isOld ? 0 : 4 + m, two), isOld ? null : H3($"{6 + m - (two ? 2 : 0)}. Extras"), isOld ? null : Soft("Everything that has no box of its own: an animal, a thing, an effect, the light. Type it or choose it."), isOld ? null : TagField("extras", "Extras", extras, () => v.touched = true, of, "Nothing extra"), isOld ? null : H3($"{7 + m - (two ? 2 : 0)}. Options"), Line("Pictures", many, "How many to make in one go. Each one is different."), isOld ? null : FaceField(faceName ?? "", faceImg), isOld || gWear != "" ? null : ClothesField(worn, true), 
-            isOld || k == 1 ? null : CropField(), isOld ? null : shape, isOld ? null : stand, isOld ? null : NegativeField(v.how, v.own, (h, o) => { v.how = h; v.own = o; }), isOld ? null : more,
-            missing, Bar(make = Fit(B(Ready ? button : "Engine is starting", async () =>
+            H3("Options"), StyleField(), FaceField(faceName ?? "", faceImg), gWear != "" ? null : ClothesField(worn, true), k == 1 ? null : CropField(), shape, stand, NegativeField(v.how, v.own, (h, o) => { v.how = h; v.own = o; }), number, same);
+        Expander options = null;
+        if (!isOld)
+        {
+            var say = Soft(used()); say.Margin = new Thickness(0, 2, 0, 0); var head = Col(0, T("More options", "text", 15, true), say); bool open = unfolded.Contains("options");
+            options = new Expander { Header = head, IsExpanded = open, Content = open ? rest() : null }; AutomationProperties.SetName(options, "More options"); say.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+            options.Expanded += (s, e) => { if (e.OriginalSource != options) return; unfolded.Add("options"); say.Visibility = Visibility.Collapsed; if (options.Content == null) options.Content = rest(); };
+            options.Collapsed += (s, e) => { if (e.OriginalSource != options) return; unfolded.Remove("options"); say.Text = used(); say.Visibility = Visibility.Visible; };
+        }
+        FrameworkElement reset = null;
+        var all = Col(10, p.source == "none" ? Note("The prompt of this picture is not known. Choose tags to make a new version.") : null, wears,
+            k == 0 ? null : H3("3. Choose a background"), k == 0 ? null : BackField(theme), fresh ? H3("3. How they look") : null, fresh ? LookBox(() => hint()) : null, !isOld ? null : Field("Look", TagField("look", "Look", v.cut.look, () => { }, of, "Not known", true)), !isOld ? null : Soft("How a saved character looks stays the same in every picture."),
+            !isOld ? null : Pieces(v.cut, touched, of, false), !isOld ? null : Line("Pictures", many, "How many to make in one go. Each one is different."), options,
+            isOld ? missing : null);
+        make = Fit(B(Ready ? button : "Engine is starting", async () =>
             {
                 string s = v.seed.Trim(); string no = lacks(); if (no != "") throw new Problem(no); if (s != "" && !s.All(char.IsDigit)) throw new Problem("The seed is a whole number, or empty for a random one.");
                 var made = await Api.Post<Started>("/api/generate", new { old = old ?? "", sheet, theme, label = label?.Invoke(), man = fresh && mMan, rating, prompt = v.cut.Text(!fresh), v.common, look = fresh ? mLook : "-", negative_how = v.how, negative_own = v.own, garment = isOld ? "" : gWear, clothing = isOld ? "" : string.Join(", ", suit), extras = isOld ? null : string.Join(", ", extras), intimate = close && !kept ? string.Join(", ", body) : null, dressed = true, posed = !isOld && mMine.ContainsKey("pose"), reference = isOld ? null : gRef, seed = s, v.mode, v.pose, shape = Shape, scene = isOld ? had : k == 1 ? SceneText() : "", light = isOld ? p.light ?? "" : Light, shot = isOld ? p.shot ?? "full" : Shot, crop = Crop, face = FaceLevel, clothes = SameClothes, amount = Read(v.amount, "How much to change", .1, 1), style = isOld ? null : mStyle, duo = isOld ? null : k == 1 && mDuo != null ? (object)mDuo : "", count = (int)Read(v.count, "How many", 1, 20) });
                 if (!isOld && ForSheet() != null) foreach (var id in made.jobs) placed[id] = mPlace.Value;
                 await Poll(); if (isOld) Render();
-            }, "main", null, Ready), button, "Engine is starting"), B("Reset", () => { if (!Dialog.Sure("Put the tags and options back? What you changed here is lost.", "Reset")) return; if (fresh) mLook = ""; if (!isOld) mMine.Clear(); forms.Remove(key); Render(); }, "plain", "Puts the tags and options back")), isOld ? more : null); hint(); return all;
+            }, "main", null, Ready), button, "Engine is starting");
+        reset = B("Reset", () => { if (!Dialog.Sure("Put the tags and options back? What you changed here is lost.", "Reset")) return; if (fresh) mLook = ""; if (!isOld) mMine.Clear(); forms.Remove(key); Render(); }, "plain", "Puts the tags and options back");
+        if (isOld) { all.Children.Add(Gap(Bar(make, reset))); all.Children.Add(Gap(more)); }
+        else
+        {
+            var label2 = T("Pictures", "soft", 13); label2.VerticalAlignment = VerticalAlignment.Center; many.Margin = new Thickness(8, 0, 10, 0); reset.Margin = new Thickness(8, 0, 0, 0); make.HorizontalAlignment = HorizontalAlignment.Stretch; make.Width = double.NaN; make.Margin = new Thickness(0);
+            foreach (var (e, side) in new (FrameworkElement, Dock)[] { (label2, Dock.Left), (many, Dock.Left), (reset, Dock.Right) }) DockPanel.SetDock(e, side);
+            foot = Col(8, missing, new DockPanel { Children = { label2, many, reset, make } });
+        }
+        hint(); return all;
     }
 
     /// Old and new next to each other

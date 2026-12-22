@@ -69,7 +69,7 @@ The app never downloads anything before you say yes. It shows the website and li
 
 1. In **Create**, press **New**. Give your character a name and type tags for how they look, or press **Choose** to pick them from lists, or press the shuffle button for a random look. Their look stays the same once you save a picture of them.
 2. Choose a theme, such as *fantasy*, and a rating. *PG* is a good start.
-3. Want something special? Add it under **Clothing**, **Pose**, **Actions** or **Extras**. What you leave empty is up to the app.
+3. Want something special? Open **More options** for your own clothing, pose, actions, style and more. What you leave empty is up to the app.
 4. Press **Generate**. A quick draft appears.
 5. Like it? Press **Finish**. Not quite? Press the round arrow for another one.
 6. Press **Save to Characters**.

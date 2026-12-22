@@ -47,9 +47,11 @@ Create   Make new characters, one or several at once. They go into Characters wh
            Multi      many pictures in one go
          Men: New, then Man. They have looks, outfits and poses of their own, and their own files: "02_fantasy (men).txt". What
          makes somebody a man are the words adult man in the look. Their outfits are for PG; other ratings use the same ones.
-         Then choose the theme, rating and outfit. Any of them go together. When you choose a character, their own theme is chosen
+         Then choose the theme and rating. Any of them go together. When you choose a character, their own theme is chosen
          too. If you had chosen another theme, that one stays. New characters
          that you keep join the lists, so you can mix them too.
+         That is all you need. Generate is always in view at the bottom. Everything else is under More options: reference
+         picture, outfit, clothing, pose, actions, extras, style and more. The line below it says what is in use.
          Outfit:
            Automatic          an outfit that fits the theme and rating, from the words of the Prompts tab.
                               "Another" makes a different one
@@ -113,6 +115,9 @@ Create   Make new characters, one or several at once. They go into Characters wh
          A character that is cut off a little gets the missing part added, and the rest of the picture stays as it is. If more
          is missing, it is drawn again by itself, up to 5 times, on another shape or a slightly larger page (up to 3 times
          when you chose the shape or a pose). The best one is used, in the normal size. Not while cropping is allowed, and not for "This picture, with changes".
+         With "Read tags from pictures" (Advanced, Set up models) every new drawing is compared with its prompt. When the hair
+         or the eyes have clearly another colour, it is drawn again by itself, up to 2 times. When what the character should
+         be holding is missing, once. If the colour is still wrong, the picture says so. Clothes are not compared.
          Pose: "Set a pose" makes new drafts follow a stick figure. Start from a ready-made pose, a picture or one of your
          characters (only the pose is taken from it), then drag the points. Save a pose to use it again. Regenerate keeps the
          pose. A pose counts for new pictures, not for "This picture, with changes".

@@ -915,6 +915,49 @@ class Shapes(unittest.TestCase):
         for x in ({"mode": "redraw"}, {"scene": "beach"}, {"kind": "wear"}):
             self.assertFalse(engine.Engine.may_check({**new, **x}))
 
+    def test_drawing_is_what_was_asked(self):
+        import match
+        import read
+        known = frozenset(("cup", "holding cup", "adjusting headwear"))
+        with mock.patch.object(read, "names", lambda: known):
+            for got, prompt, what in (
+                    ({"blue hair": .9, "green eyes": .8}, "(black hair:1.1), green eyes", set()),  # blue light on black hair
+                    ({"blonde hair": .9, "green eyes": .8}, "long hair, black hair, green eyes", {"hair"}),
+                    ({"blonde hair": .9, "black hair": .3}, "black hair", set()),
+                    ({"blonde hair": .5}, "black hair", set()),  # not sure
+                    ({"red eyes": .9, "red hair": .9}, "light blue eyes, red hair", {"eyes"}),
+                    ({"red eyes": .9, "heterochromia": .8}, "blue eyes", set()),
+                    ({"blonde hair": .9}, "black hair, multicolored hair", set()),
+                    ({"blonde hair": .9}, "long hair", set()),
+                    ({"cup": .6, "solo": .9}, "holding cup", set()),
+                    ({"solo": .9}, "holding cup, smile", {"held"}),
+                    ({"solo": .9}, "adjusting headwear", set()),  # only things they hold
+                    ({"solo": .9}, "holding feather", set()),  # the reader does not know this one
+                    ({}, "black hair, holding cup", set())):  # no reader
+                self.assertEqual(set(match.wrong(got, prompt)), what, (got, prompt))
+        self.assertIn("blonde, but the prompt says black", match.wrong({"blonde hair": .9}, "black hair")["hair"])
+
+    def test_wrong_drawing_is_made_again(self):
+        """The wrong hair: twice. Nothing in the hand: once. Then the best one is used, and only the hair gets a remark."""
+        import engine
+        import match
+        import people
+        from PIL import Image, ImageDraw
+        hair, doing = {"hair": "The hair looks blue."}, {"held": ""}
+        for seen, steps, best, left in (([hair, {}], [1, 0], "1.png", {}), ([hair, hair, hair], [1, 1, 0], "0.png", hair), ([doing, doing], [1, 0], "0.png", doing),
+                                        ([doing, {}], [1, 0], "1.png", {}), ([{**hair, **doing}, doing], [1, 0], "1.png", doing), ([{}], [0], "0.png", {})):
+            with tempfile.TemporaryDirectory() as d, mock.patch.object(engine, "DRAFTS", d), mock.patch.object(people, "several", lambda *a: False), mock.patch.object(match, "seen", lambda im: {}), \
+                    mock.patch.object(match, "wrong", mock.Mock(side_effect=[dict(x) for x in seen])):
+                os.makedirs(os.path.join(d, "a"))
+                j = {"id": "a", "shape": "landscape", "prompt": "x"}
+                for n, step in enumerate(steps):
+                    im = Image.new("RGB", (1344, 896), "white")
+                    ImageDraw.Draw(im).rectangle((500, 200, 700, 700), fill="navy")
+                    im.save(os.path.join(d, "a", f"{n}.png"))
+                    more, name = engine.Engine.settle(j, f"{n}.png")
+                    self.assertEqual(more, bool(step), (seen, n))
+                self.assertEqual((name, j["wrong"]), (best, left))
+
     def test_people_are_counted(self):
         import numpy
         import people
