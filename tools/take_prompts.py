@@ -7,7 +7,7 @@
 - the poses go to app/defaults/poses. In that app they first get plain names, such as Standing 1. 
 - the negative prompt goes to app/defaults/negative.txt
 
-With --poses only the last two, and nothing changes in that app.
+With --poses only the last two, and nothing changes in that app. With --keep-names everything, but the poses in that app keep their names; for when it is open.
 
 Characters, pictures and settings are not taken along. In that app "publisher": true has to be in data/settings.json:
 there the prompts can be changed, and an update does not overwrite them."""
@@ -67,7 +67,7 @@ def write(path, value):
         f.write(value)
 
 
-def main(home, to, only=False):
+def main(home, to, only=False, keep=False):
     os.environ.update(STUDIO_HOME=home, STUDIO_DATA=os.path.join(home, "data"))
     sys.path.insert(0, APP)
     sys.dont_write_bytecode = True
@@ -114,7 +114,7 @@ def main(home, to, only=False):
         write(os.path.join(out, f), text)
     write(os.path.join(out, "published.json"), json.dumps({"themes": themes, "ratings": ratings, "older": older()}, indent=1, ensure_ascii=False) + "\n")
     print(len(themes), "themes,", len(found), "files with words")
-    for a, b in plan(pose.saved()).items():
+    for a, b in {} if keep else plan(pose.saved()).items():
         pose.rename(a, b)
     poses(out)
 
@@ -140,5 +140,5 @@ def poses(out):
 
 
 if __name__ == "__main__":
-    at = [x for x in sys.argv[1:] if x != "--poses"]
-    main(os.path.abspath(at[0]), os.path.abspath(at[1]) if len(at) > 1 else APP, "--poses" in sys.argv)
+    at = [x for x in sys.argv[1:] if not x.startswith("--")]
+    main(os.path.abspath(at[0]), os.path.abspath(at[1]) if len(at) > 1 else APP, "--poses" in sys.argv, "--keep-names" in sys.argv)

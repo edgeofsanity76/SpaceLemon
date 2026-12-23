@@ -33,10 +33,11 @@ rarely: arms up, hands on own knees, outstretched arms, hand on own ass
 --- VIEWS ---
 in use: yes
 rarely means: 3.00%
-normal: from behind, looking back, from below, from above
+normal: from behind, looking back, from below, from above, from side
 
 --- FACES ---
 in use: yes
 rarely means: 3.00%
-normal: light smile, parted lips, one eye closed, seductive smile, smug, biting own lip, smile, licking lips, happy, blush
+regularly: light smile, seductive smile, blush, excited, laughing, curious, half-closed eyes
+normal: parted lips, one eye closed, smug, biting own lip, smile, licking lips, happy, surprised, shy, embarrassed, flustered, determined, serious, pout, raised eyebrow, kind smile, evil grin, sparkling eyes, closed eyes, tongue out, thinking, annoyed, expressionless
 rarely: grin, smirk
