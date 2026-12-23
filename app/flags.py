@@ -328,6 +328,38 @@ def bahamas():
     return im, d
 
 
+def philippines():
+    im, d = across("#0038a8", "#ce1126")
+    d.polygon([(0, 0), (208, 120), (0, 240)], fill=S)
+    star(d, 69, 120, 42, "#fcd116", 8, .5)
+    for x, y in ((18, 32), (18, 208), (180, 120)):
+        star(d, x, y, 13, "#fcd116", turn=math.pi / 2)
+    return im, d
+
+
+def vietnam():
+    im, d = _new("#da251d")
+    star(d, 180, 126, 74, "#ffff00")
+    return im, d
+
+
+def singapore():
+    im, d = across("#ee2536", S)
+    crescent(d, 62, 60, 42, S, "#ee2536", 17, 40)
+    for i in range(5):
+        a = 2 * math.pi * i / 5
+        star(d, 112 + 25 * math.sin(a), 60 - 25 * math.cos(a), 10, S)
+    return im, d
+
+
+def malaysia():
+    im, d = across(*["#cc0001", S] * 7)
+    d.rectangle((0, 0, 180, H * 8 / 14), fill="#010066")
+    crescent(d, 72, 69, 48, "#ffcc00", "#010066", 16, 42)
+    star(d, 122, 69, 37, "#ffcc00", 14, .55)
+    return im, d
+
+
 FLAGS = {
     "england": england, "scotland": scotland, "wales": wales, "ireland": lambda: down("#169b62", S, "#ff883e"), "france": lambda: down("#002654", S, "#ce1126"), "germany": lambda: across(K, "#dd0000", "#ffce00"),
     "netherlands": lambda: across("#ae1c28", S, "#21468b"), "belgium": lambda: down(K, "#fdda24", "#ef3340"), "portugal": portugal, "spain": spain, "italy": lambda: down("#009246", S, "#ce2b37"), "monaco": lambda: across("#ce1126", S),
@@ -335,7 +367,7 @@ FLAGS = {
     "estonia": lambda: across("#0072ce", K, S), "sweden": lambda: nordic("#006aa7", "#fecc02"), "norway": lambda: nordic("#ba0c2f", S, "#00205b"), "iceland": lambda: nordic("#02529c", S, "#dc1e35"),
     "finland": lambda: nordic(S, "#002f6c"), "denmark": lambda: nordic("#c8102e", S), "usa": usa, "canada": canada, "mexico": mexico, "cuba": cuba, "jamaica": jamaica, "bahamas": bahamas, "brazil": brazil, "argentina": argentina,
     "peru": lambda: down("#d91023", S, "#d91023"), "south africa": south_africa, "nigeria": lambda: down("#008753", S, "#008753"), "kenya": kenya, "morocco": morocco, "egypt": egypt, "jordan": jordan, "oman": oman, "turkey": turkey,
-    "india": india, "nepal": nepal, "china": china, "south korea": korea, "japan": japan, "australia": australia, "new zealand": new_zealand,
+    "india": india, "nepal": nepal, "china": china, "south korea": korea, "japan": japan, "philippines": philippines, "vietnam": vietnam, "singapore": singapore, "malaysia": malaysia, "australia": australia, "new zealand": new_zealand,
     # not among the places of the app, but people can write them
     "united kingdom": union, "hungary": lambda: across("#ce2939", S, "#477050"), "bulgaria": lambda: across(S, "#00966e", "#d62612"), "ukraine": lambda: across("#0057b7", "#ffd700"), "lithuania": lambda: across("#fdb913", "#006a44", "#c1272d"),
     "latvia": lambda: across(("#9e3039", 2), (S, 1), ("#9e3039", 2)), "luxembourg": lambda: across("#ef3340", S, "#00a3e0"), "russia": lambda: across(S, "#0039a6", "#d52b1e"), "colombia": lambda: across(("#fcd116", 2), ("#003893", 1), ("#ce1126", 1)),

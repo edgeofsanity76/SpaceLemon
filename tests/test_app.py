@@ -2410,6 +2410,25 @@ class Creating(unittest.TestCase):
         for _ in range(20):
             self.assertFalse(pick.skin(", ".join(pick.together("same", False))))
 
+    def test_where_somebody_new_is_from(self):
+        for home in {x for g in (bio.WORLD, *bio.CITIES.values()) for x in g}:
+            self.assertIn(names.land(home), names.NEW)
+        for i in range(200):
+            theme, man = random.choice([*bio.CITIES, ""]), i % 2 > 0
+            name = names.new(set(), man, "", bio.cities(theme) if i % 3 else ())
+            self.assertIn(names.land(bio.invent("", random.choice([*bio.CITIES, ""]), man, name=name)["home"]), names.NEW, name)
+        self.assertEqual(names.land(bio.invent("", "western", False, name="Amara Okafor")["home"]), "nigeria")  # somebody who is there already stays who they are
+
+    def test_every_picture_has_an_expression(self):
+        for theme in store.themes():
+            for rating in ("sfw", "nsfw"):
+                for man in (False, True):
+                    self.assertTrue(rules.Draw(theme, rating, f"{theme}{man}", man).make()["faces"], (theme, rating, man))
+        self.assertGreater(len(pick.words(pick.with_face("adult woman, red hair, standing, looking to the side", "pirate", "sfw", False))), 4)
+        for x in ("smile", "(kind smile:1.2)", "angry"):
+            self.assertEqual(pick.with_face(f"adult woman, {x}", "pirate", "sfw", False), f"adult woman, {x}")
+        self.assertEqual(pick.with_face("adult woman", "pirate", "sfw", False, "1girl, light smile"), "adult woman")
+
     def test_names_fit_the_home(self):
         lands, last = [x for s in names.SETS for x in s.lands], [x.lower() for s in names.SETS for x in s.last]
         self.assertEqual((len(lands), len(last)), (len(set(lands)), len(set(last))))  # a last name tells one place
@@ -2737,7 +2756,7 @@ class Rules(unittest.TestCase):
 
     def test_defaults_that_come_with_the_app(self):
         """The files in app/defaults can be read, are for adults, and are what a rating or theme starts with."""
-        for f in [x for x in os.listdir(rules.READY) if x.endswith(".txt")]:
+        for f in [x for x in os.listdir(rules.READY) if x.endswith(".txt") and x != "negative.txt"]:
             kind, _, name = f[:-4].partition(" ")
             got = rules._file(os.path.join(rules.READY, f), 0)
             self.assertLessEqual(set(got), {k for k, _, _ in rules.GROUPS[kind]})
@@ -2971,7 +2990,8 @@ class Rules(unittest.TestCase):
                 sure = {x for kind, n in (("theme", theme), ("rating", rating)) for k in rules.STANCE for x, v in rules.rules(kind, n, man)[k]["terms"].items() if v == 4}
                 for i in range(40):
                     got = rules.Draw(theme, rating, i, man).make()
-                    self.assertLessEqual(len([x for k in rules.STANCE for x in got[k] if x not in sure]), 2)
+                    self.assertLessEqual(len([x for k in rules.STANCE for x in got[k] if x not in sure and k != "faces"]), 2)
+                    self.assertGreaterEqual(len(got["faces"]), 1)  # the expression comes on top, and is always there
                 for i in range(15):
                     for many in (None, 1, 2, 6):
                         self.assertLessEqual(len(pick.draw("pose", theme, rating, man, seed=i, many=many)), min(2, many or 2))

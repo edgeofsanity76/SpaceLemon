@@ -20,11 +20,9 @@ ENGINE = os.path.join(HOME, "engine", "ComfyUI")
 RATINGS = ("sfw", "nsfw", "nsfw+", "nsfw++")
 SHOWN = dict(zip(RATINGS, ("PG", "PG13", "R", "18+")))  # what people read. Folders, files and lists keep the short names
 DEFAULT_MODEL = "waiIllustriousSDXL_v160.safetensors"
-# the one negative prompt of everything that is drawn. Another text can be written in Advanced
-NEGATIVE = ("ai-generated, worst quality, worst aesthetic, bad quality, normal quality, average quality, oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, "
-            "watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, "
-            "censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, bad proportions, "
-            "child like, loli")
+# the one negative prompt of everything that is drawn. Another text can be written in Advanced; tools/take_prompts.py makes that the one here
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "defaults", "negative.txt"), encoding="utf-8") as _f:
+    NEGATIVE = " ".join(_f.read().split())
 AGE_NEGATIVE = "(child, loli, shota, teen, aged down, childlike:1.4)"
 YOUNG = re.compile(r"\b(child|children|childlike|kid|kids|loli|lolicon|shota|teen|teenage|teenager|toddler|baby|"
                    r"schoolgirl|school uniform|aged[ -]down|underage|young girl|little girl|preteen|tween|toddlercon|lolidom|shotacon|"

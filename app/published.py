@@ -5,6 +5,7 @@ overwrites the older ones. So they can't be changed in the app: whoever wants so
 copies are never touched. What somebody had changed before this was so becomes a copy by itself.
 
 defaults/<theme or rating> <name>.txt   which words, and how often (rules.py)
+defaults/negative.txt                   the negative prompt of everything that is drawn (store.py)
 defaults/published.json                 the words that are in every picture of a theme, and the shared prompts
 defaults/poses/*.json                   the poses of pictures where nobody chose one. They are read from there (pose.py)"""
 import hashlib

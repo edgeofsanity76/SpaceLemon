@@ -35,9 +35,18 @@ India | Ananya Devika Isha Kavya Lakshmi Meera Nandini Priya Saanvi Tara | Adity
 Nepal | Anjali Bimala Dolma Laxmi Pema Sabina Sunita Yangchen | Bikash Dorje Kiran Pasang Prakash Tenzing | Basnet Bhandari Gurung Karki Rai Sherpa Tamang Thapa
 Japan | Akane Ayame Chiyo Emi Hanako Haruka Kaede Keiko Michiko Natsuki Sakura Yukiko | Akira Daichi Haruto Hiroshi Kaito Kenji Makoto Ren Takeshi Yuto | Fujimoto Hayashi Ishikawa Kobayashi Kurosawa Matsuda Nakamura Okada Sato Shimizu Tanaka Yamamoto
 South Korea | Bora Eunji Hyejin Jiwoo Minseo Nari Seoyeon Soojin Yuna Yejin | Hyunwoo Jihoon Joon Minho Seojun Taeyang | Baek Cho Choi Hwang Jeong Kwon Noh Seo Shin Yoon
-China | Fen Hui Jiahui Lihua Meiling Qing Xiaoling Xiulan Yan Yulan | Bowen Haoran Jianyu Junjie Weimin Zihan | Chen Huang Leung Liu Ng Wang Wong Xu Zhang Zhao"""
+China | Fen Hui Jiahui Lihua Meiling Qing Xiaoling Xiulan Yan Yulan | Bowen Haoran Jianyu Junjie Weimin Zihan | Chen Huang Leung Liu Ng Wang Wong Xu Zhang Zhao
+Philippines | Amihan Bituin Dalisay Ligaya Luningning Marikit Mayumi Tala | Arnel Bayani Crisanto Dakila Jomar Rodel | Bautista Dimaculangan Macaraeg Magsaysay Manalo Pangilinan Salonga Tolentino
+Thailand | Anong Busaba Kanya Malee Nanthida Pimchanok Siriporn Sunisa | Anan Chaiwat Kittisak Narong Somchai Thanawat | Boonmee Chaiyasit Rattanakorn Saetang Srisai Suwannarat Thongchai Wongsakul
+Vietnam | Hoa Huong Lan Linh Mai Ngoc Phuong Thuy | Bao Duc Khanh Minh Quang Tuan | Bui Dang Hoang Nguyen Pham Phan Tran Truong
+Malaysia, Singapore | Huiling Jiaying Kaixin Peishan Shumin Wenhui Xinyi Yiting | Boonkeat Jiahao Junhao Kokwei Weijie Zhiwei | Chua Goh Koh Lim Ong Tan Teo Yeo
+Indonesia | Ayu Citra Dewi Intan Kartika Melati Putri Ratna | Adi Bagus Budi Eka Surya Wayan | Hidayat Kusuma Pratama Santoso Setiawan Siregar Wibowo Wijaya"""
 CITIES = ("Hamburg, Germany", "Krakow, Poland", "Naples, Italy", "Seville, Spain", "Granada, Spain", "Oaxaca, Mexico", "Lima, Peru", "Porto, Portugal", "Salvador, Brazil", "Gothenburg, Sweden", "Oslo, Norway", "Tartu, Estonia", "Kingston, Jamaica", "Wellington, New Zealand", "Durban, South Africa", "Mombasa, Kenya", "Jaipur, India", "Pokhara, Nepal",
-          "Busan, South Korea", "Shanghai, China", "Izmir, Turkey", "Ghent, Belgium", "Lyon, France", "Salzburg, Austria", "Utrecht, Netherlands", "Galway, Ireland", "Swansea, Wales", "Thessaloniki, Greece", "Vancouver, Canada", "Savannah, USA", "Amman, Jordan", "Cluj, Romania", "Brno, Czechia", "Abuja, Nigeria")  # more homes for a name
+          "Busan, South Korea", "Shanghai, China", "Izmir, Turkey", "Ghent, Belgium", "Lyon, France", "Salzburg, Austria", "Utrecht, Netherlands", "Galway, Ireland", "Swansea, Wales", "Thessaloniki, Greece", "Vancouver, Canada", "Savannah, USA", "Amman, Jordan", "Cluj, Romania", "Brno, Czechia", "Abuja, Nigeria",
+          "Cusco, Peru", "Nairobi, Kenya", "Kathmandu, Nepal", "Cairo, Egypt", "Luxor, Egypt", "Alexandria, Egypt", "Rio de Janeiro, Brazil", "Tokyo, Japan", "Seoul, South Korea", "Hong Kong, China", "Osaka, Japan", "Marrakesh, Morocco", "Petra, Jordan", "Muscat, Oman", "Kyoto, Japan", "Kanazawa, Japan", "Nara, Japan", "Varanasi, India", "Nassau, Bahamas", "Port Royal, Jamaica", "Havana, Cuba", "Mexico City, Mexico", "Buenos Aires, Argentina", "Cape Town, South Africa", "Lagos, Nigeria", "Istanbul, Turkey", "Mumbai, India")  # more homes for a name
+# where somebody new comes from: only these. A name or a home that the person typed, or a character that is there already, can be from anywhere
+NEW = {x.lower() for x in ("England", "Scotland", "Ireland", "Wales", "USA", "Canada", "Australia", "New Zealand", "France", "Monaco", "Belgium", "Germany", "Austria", "Switzerland", "Netherlands", "Spain", "Portugal", "Italy", "Greece",
+                            "Sweden", "Norway", "Iceland", "Estonia", "Poland", "Czechia", "Romania", "Japan", "South Korea", "Philippines", "Thailand", "Vietnam", "Malaysia", "Singapore", "Indonesia")}
 
 
 # How often a skin tone is drawn at random for somebody from a country: pale, fair, tan, dark, very dark. Every country has all kinds of people, so
@@ -50,6 +59,7 @@ SHADES = {(4, 6, 1, 0, 0): "Scotland, Ireland, Wales, Sweden, Norway, Iceland, E
           (3, 7, 1, 0, 0): "Japan, South Korea, China, Taiwan",
           (0, 5, 5, 0, 0): "Spain, Italy, Greece, Portugal, Argentina, Chile, Turkey",
           (0, 2, 6, 1, 0): "Mexico, Peru, Colombia, Venezuela, Iran, Lebanon, Jordan, Oman, Egypt, Morocco, Tunisia, Algeria, Saudi Arabia, Syria, Iraq",
+          (1, 5, 4, 1, 0): "Singapore",
           (0, 2, 6, 2, 0): "Nepal, Thailand, Vietnam, Philippines, Indonesia, Malaysia, Cambodia",
           (0, 1, 5, 5, 0): "India, Pakistan, Bangladesh, Sri Lanka",
           (0, 3, 5, 4, 0): "Brazil, Cuba, Dominican Republic",
@@ -96,7 +106,8 @@ def homes(name, wanted, everywhere):
         return wanted
     lands = [x.lower() for x in s.lands]
     here = lambda some: [x for x in some if land(x) in lands]
-    return here(wanted) or here(dict.fromkeys((*everywhere, *CITIES))) or wanted
+    some = here(dict.fromkeys((*everywhere, *CITIES)))
+    return here(wanted) or [x for x in some if land(x) in NEW] or some or wanted
 
 
 def tone(home, r=random):
@@ -113,9 +124,9 @@ def common(skin, home, least=2):
 
 def new(used, man=False, home="", cities=(), r=random):
     """A first and last name that is not in use. home: where they live, if that is known; cities: where they could live"""
-    s = from_(home)
+    s, sets = from_(home), [x for x in SETS if land(x.lands[0]) in NEW]
     for n in range(400):
-        x = s if s and n < 200 else from_(r.choice(cities)) if cities and n < 300 else r.choice(SETS)
+        x = s if s and n < 200 else from_(r.choice(cities)) if cities and n < 300 else r.choice(sets)
         if x and (name := f"{r.choice(x.men if man else x.women)} {r.choice(x.last)}").lower() not in used:
             return name
     return ""

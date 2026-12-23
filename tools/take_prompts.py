@@ -4,7 +4,10 @@
 
 - the words of the themes, of PG and PG13, and the shared prompts go to app/defaults
 - those of R and 18+ go to optional-prompts-18plus (then run tools/pack_prompts.py, and see app/packs.py)
-- the poses go to app/defaults/poses. In that app they first get plain names, such as Standing 1
+- the poses go to app/defaults/poses. In that app they first get plain names, such as Standing 1. 
+- the negative prompt goes to app/defaults/negative.txt
+
+With --poses only the last two, and nothing changes in that app.
 
 Characters, pictures and settings are not taken along. In that app "publisher": true has to be in data/settings.json:
 there the prompts can be changed, and an update does not overwrite them."""
@@ -64,7 +67,7 @@ def write(path, value):
         f.write(value)
 
 
-def main(home, to):
+def main(home, to, only=False):
     os.environ.update(STUDIO_HOME=home, STUDIO_DATA=os.path.join(home, "data"))
     sys.path.insert(0, APP)
     sys.dont_write_bytecode = True
@@ -75,6 +78,10 @@ def main(home, to):
     import store
     if not store.settings()["publisher"]:
         sys.exit('This is not the app where the prompts are made: "publisher" is not true in its data/settings.json.')
+    if store.settings().get("negative"):
+        write(os.path.join(to, "defaults", "negative.txt"), " ".join(store.settings()["negative"].split()) + "\n")
+    if only:
+        return poses(os.path.join(to, "defaults"))
     d = mix.data()
     root = {mix.theme_of(f) for f in os.listdir(os.path.join(TOP, "prompts", "themes"))}
     themes = {t: d.themes[t] for t in sorted(d.themes) if t in root or os.path.isfile(rules._path("theme", t, False))}
@@ -101,26 +108,36 @@ def main(home, to):
             continue
         found.append(f)
     for f in os.listdir(out) if os.path.isdir(out) else ():
-        if f.endswith(".txt"):  # set up in an earlier version, and not any more
+        if f.endswith(".txt") and f != "negative.txt":  # set up in an earlier version, and not any more
             os.remove(os.path.join(out, f))
     for f, text in ready.items():
         write(os.path.join(out, f), text)
     write(os.path.join(out, "published.json"), json.dumps({"themes": themes, "ratings": ratings, "older": older()}, indent=1, ensure_ascii=False) + "\n")
+    print(len(themes), "themes,", len(found), "files with words")
     for a, b in plan(pose.saved()).items():
         pose.rename(a, b)
-    shutil.rmtree(os.path.join(out, "poses"), ignore_errors=True)
+    poses(out)
+
+
+def poses(out):
+    """Only the poses. One without a plain name gets it here; in that app the names only change with the rest."""
+    import pose
+    import store
     rows, above = pose.saved(), []
+    if not rows:
+        sys.exit("There are no poses in that app.")
+    names = plan(rows)
+    shutil.rmtree(os.path.join(out, "poses"), ignore_errors=True)
     for x in rows:
-        p = pose.check(x["pose"])
+        p, name = pose.check(x["pose"]), names.get(x["name"], x["name"])
         p.pop("strength")
         off = [r for r in store.RATINGS if r in store.ratings() and r not in x["ratings"]]
         if {"sfw", "nsfw"} <= set(off):
-            above.append(x["name"])
-        write(os.path.join(out, "poses", x["name"] + ".json"), json.dumps({**p, "off": off}) + "\n")
-    print(len(themes), "themes,", len(found), "files with words,", len(rows), "poses")
-    if above:
-        print("only for R and 18+, because of their tags or your choice:", ", ".join(above))
+            above.append(name)
+        write(os.path.join(out, "poses", name + ".json"), json.dumps({**p, "off": off}) + "\n")
+    print(len(rows), "poses,", len(names), "of them with a new name,", len(above), "only for R and 18+")
 
 
 if __name__ == "__main__":
-    main(os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else APP)
+    at = [x for x in sys.argv[1:] if x != "--poses"]
+    main(os.path.abspath(at[0]), os.path.abspath(at[1]) if len(at) > 1 else APP, "--poses" in sys.argv)

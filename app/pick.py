@@ -435,6 +435,19 @@ def with_pose(text, tags, theme="", rating="", posed=False):
     return ", ".join([*left, *tags])
 
 
+def with_face(text, theme, rating, man, also=""):
+    """The prompt with an expression from the lists, when it has none. also: what else goes with it, such as the prompt that all pictures share"""
+    if theme not in store.themes() or rating not in store.ratings():
+        return text
+    known = {rules.same(x) for g in POSES if g[0] == "faces" for x in g[-1].split("|")}
+    known |= {rules.same(x) for kind, name in (("theme", theme), ("rating", rating)) for m in (False, True) for x in rules.rules(kind, name, m)["faces"]["terms"]}
+    if any(not rules.VIEW.match(x) and (rules.same(x) in known or invent.FACE.match(x)) for x in map(bare, (*words(text), *words(also)))):
+        return text
+    d = rules.Draw(theme, rating, random.random(), bool(man))
+    d.have += [rules.same(bare(x)) for x in words(text)]
+    return ", ".join([*words(text), *map(d.heavy, d.face())])
+
+
 def placed(text, theme="", rating=""):
     """Does the text say how the body is placed, or where we look from?"""
     return with_pose(text, ["looking at viewer", "from side"], theme, rating) != ", ".join([*words(text), "looking at viewer", "from side"])

@@ -732,8 +732,12 @@ class Draw:
     def either(self, k):
         return self.pick(self.rating[k]) or self.pick(self.theme[k])
 
+    def face(self):
+        """Every picture has an expression, unless both lists are empty or not in use."""
+        return self.either("faces") or self.pick(self.rating["faces"], need=True) or self.pick(self.theme["faces"], need=True)
+
     def few(self, out):
-        """Not more than two tags for how somebody stands and looks: the pose itself first, then one of the others."""
+        """Not more than two tags for how somebody stands and looks: the pose itself first, then one of the others. The expression always stays."""
         sure = {x for s in (self.theme, self.rating) for k in STANCE for x, v in s[k]["terms"].items() if v == ALWAYS}
         rest = [(k, x) for k in STANCE for x in out[k] if x not in sure]
         room = max(0, POSES - sum(x in sure for k in STANCE for x in out[k]))
@@ -742,13 +746,13 @@ class Draw:
         self.r.shuffle(others)
         keep = (first + others)[:room]
         for k in STANCE:
-            out[k] = [x for x in out[k] if x in sure or (k, x) in keep]
+            out[k] = [x for x in out[k] if k == "faces" or x in sure or (k, x) in keep]
 
     def make(self):
         r, t, g = self.r, self.theme, self.rating
         out = {"roles": self.pick(t["roles"])}
         bare = lambda x: bool(wear.BARE.match(x))
-        out["poses"], out["views"], out["faces"] = self.either("poses"), self.either("views"), self.either("faces")
+        out["poses"], out["views"], out["faces"] = self.either("poses"), self.either("views"), self.face()
         busy = any(invent.BUSY.match(x) for x in out["poses"])
         out["actions"] = [] if busy else self.either("actions")
         out["arms"] = [] if out["actions"] else self.either("arms")
