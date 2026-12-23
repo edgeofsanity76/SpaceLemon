@@ -30,7 +30,7 @@ def tidy():
     import packs
     import store
     out = {"looks taken out": 0, "lines that were only looks": 0, "lines twice": 0, "lines about the young": 0}
-    for r in sorted(x for x in os.listdir(DIR) if os.path.isdir(os.path.join(DIR, x))):
+    for r in sorted(x for x in os.listdir(DIR) if os.path.isdir(os.path.join(DIR, x)) and x != "themes"):
         for name in sorted(os.listdir(os.path.join(DIR, r))):
             p = os.path.join(DIR, r, name)
             with open(p, encoding="utf-8-sig") as h:

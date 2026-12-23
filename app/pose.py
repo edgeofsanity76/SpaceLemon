@@ -355,17 +355,12 @@ def weight():
 
 
 def _levels():
-    """{tag: the mildest rating that knows it}, from the words of the ratings and themes in Prompts. A theme is for every rating."""
+    """{tag: the mildest rating that knows it, in any theme}"""
     import rules
-    out, order = {}, [x for x in store.RATINGS if x in store.ratings()]
-    for name in store.themes():
-        for man in (False, True):
-            out.update({rules.same(x): 0 for g in rules.rules("theme", name, man).values() for x in g["terms"]})
-    for n, name in enumerate(order):
-        for man in (False, True):
-            for g in rules.rules("rating", name, man).values():
-                for x in g["terms"]:
-                    out.setdefault(rules.same(x), n)
+    out = {}
+    for n, r in enumerate(x for x in store.RATINGS if x in store.ratings()):
+        for x in rules.every(r):
+            out.setdefault(x, n)
     return out
 
 
@@ -435,13 +430,13 @@ def _alike(a, b):
 PREFER = .9  # in so many pictures the pose is one that goes with the rating, when there are any
 
 
-def _wanted(rating, man):
-    """What the lists of a rating say about poses and arms: {tag: how often}. 0 = never, also for the views. Which views it likes says little: most poses look at the viewer"""
+def _wanted(rating, man, theme):
+    """What a theme says about poses and arms in this rating: {tag: how often}. 0 = never: it is in the negative prompt. Which views it likes says little: most poses look at the viewer"""
     import rules
-    if rating not in store.ratings():
+    if rating not in rules.ratings(theme):
         return {}
-    g = rules.rules("rating", rating, man)
-    return {rules.same(x): g[k]["rare"] if v == rules.RARELY else rules.SHARE[v] for k in ("views", "arms", "poses") if g[k]["on"] for x, v in g[k]["terms"].items() if k != "views" or v == rules.NEVER}
+    got = rules.of(theme, rating, man)
+    return {**{rules.same(x): g["rare"] if v == rules.RARELY else rules.SHARE[v] for k in ("arms", "poses") if (g := got["groups"][k])["on"] for x, v in g["terms"].items()}, **dict.fromkeys(rules.said(got["negative"]), 0)}
 
 
 LIKED = 1.2  # what it is worth that a pose goes with the rating, next to pick.WORTH
@@ -462,14 +457,14 @@ class Turns:
             self.times[name] += 1
             self.near |= {x for x, s in self.shapes.items() if _alike(s, self.shapes[name])}
 
-    def fitting(self, rows, rating, man=False):
+    def fitting(self, rows, rating, man=False, theme=""):
         """({what: the poses with it}, {what: how often}, the poses that the rating never wants). what: a tag from the lists of the rating, or '' for a pose
         that is not for milder ratings. These are up to half of the pictures. A tag that few poses have counts less, so that the same ones don't come back all the time"""
         import pick
         import rules
-        if (rating, man) not in self.lists:
-            self.lists[rating, man] = _wanted(rating, man)
-        want, by, odds, never = self.lists[rating, man], {}, {}, []
+        if (rating, man, theme) not in self.lists:
+            self.lists[rating, man, theme] = _wanted(rating, man, theme)
+        want, by, odds, never = self.lists[rating, man, theme], {}, {}, []
         mild = {"nsfw": {"sfw"}, "nsfw+": {"sfw", "nsfw"}, "nsfw++": {"sfw", "nsfw"}}.get(rating, set())
         for x in rows:
             tags = [t for t in (rules.same(pick.bare(y)) for y in x["pose"].get("tags") or []) if t in want]
@@ -492,7 +487,7 @@ class Turns:
         tags = [x["pose"].get("tags") or [] for x in self.rows if rating in x["ratings"]]
         return lambda x: not tags or any(not pick.clash(x, t) for t in tags)
 
-    def deal(self, rating, but=None, man=False, prompt=""):
+    def deal(self, rating, but=None, man=False, prompt="", theme=""):
         """The pose that goes best with the prompt: how they stand, what their hands do, where we look from. Among those that go equally well, one with
         tags from the lists of the rating, as often as the lists say, otherwise at random. None when there is none for this rating.
         but: the name of the one it has now"""
@@ -501,7 +496,7 @@ class Turns:
             return None
         least = min(self.times[x["name"]] for x in rows)
         rows = [x for x in rows if self.times[x["name"]] == least]
-        by, odds, never = self.fitting(rows, rating, man)
+        by, odds, never = self.fitting(rows, rating, man, theme)
         rows = [x for x in rows if x not in never] or rows
         import pick
         acts = [x for x in pick.words(prompt) if pick.clash(x, ["standing", "arms up"]) or pick.clash(x, ["sitting"])]  # what does not go with every pose

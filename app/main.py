@@ -36,6 +36,7 @@ import gpu  # noqa: E402
 import heads  # noqa: E402
 import loras  # noqa: E402
 import mix
+import older  # noqa: E402
 import packs  # noqa: E402
 import parts  # noqa: E402
 import pick
@@ -468,15 +469,8 @@ async def asked(request):
 
 @routes.get("/api/themes")
 async def themes(request):
-    return web.json_response([{"name": k, "prompt": v} for k, v in (await work(store.themes)).items()])
-
-
-@routes.post("/api/themes")
-async def save_theme(request):
-    r = await request.json()
-    if not r.get("new"):
-        await work(published.guard, "theme", store.slug(str(r.get("name") or "")).lower())
-    return web.json_response({"name": await work(store.save_theme, r.get("name"), r.get("prompt"), bool(r.get("new")))})
+    """The themes, each with the ratings it can be drawn in."""
+    return web.json_response([{"name": t, "ratings": list(x)} for t, x in (await work(rules.themes)).items()])
 
 
 @routes.get("/api/people")
@@ -499,7 +493,7 @@ async def rename_person(request):
     return web.json_response({"name": name, "moved": [{"f": a, "now": b} for a, b in here.items() if a != b]})
 
 
-# ---------------------------------------------------------------- the prompt editor: the rules of themes and ratings, and how characters look
+# ---------------------------------------------------------------- the prompt editor: the themes and their ratings
 @routes.get("/api/rules")
 async def all_rules(request):
     return web.json_response(await work(rules.listing))
@@ -508,7 +502,7 @@ async def all_rules(request):
 @routes.get("/api/rules/one")
 async def one_rules(request):
     q = request.query
-    return web.json_response(await work(rules.look, q.get("kind", ""), q.get("name", ""), q.get("man") == "1"))
+    return web.json_response(await work(rules.look, q.get("theme", ""), q.get("rating", ""), q.get("man") == "1"))
 
 
 @routes.get("/api/rules/shares")
@@ -520,13 +514,13 @@ async def rule_shares(request):
 
 @routes.get("/api/rules/file")
 async def rules_file(request):
-    """kind: rating or theme. name, any number of times: only these"""
-    return web.json_response({"text": await work(rules.as_text, request.query.get("kind") or "rating", request.query.getall("name", None))})
+    """Themes as JSON. name, any number of times: only these"""
+    return web.json_response({"text": await work(rules.as_text, request.query.getall("name", None))})
 
 
 @routes.post("/api/rules/file")
 async def take_rules_file(request):
-    """The ratings or themes from a file that was edited. go: change them, not only say what would change"""
+    """Themes from a file. go: take them over, not only say what would change"""
     r = await request.json()
     return web.json_response(await work(rules.from_text, r.get("text"), bool(r.get("go"))))
 
@@ -534,17 +528,17 @@ async def take_rules_file(request):
 @routes.post("/api/rules/{what}")
 async def change_rules(request):
     r, what = await request.json(), request.match_info["what"]
-    kind, name, man = str(r.get("kind") or ""), str(r.get("name") or ""), bool(r.get("man"))
+    theme, rating, name = (str(r.get(k) or "") for k in ("theme", "rating", "name"))
     if what == "save":
-        await work(rules.save, kind, name, man, r.get("groups"))
-    elif what == "shared":
-        await work(rules.save_shared, name, r.get("prompt"))
-    elif what == "reset":
-        await work(rules.reset, kind, name, man)
+        await work(partial(rules.save, theme, rating, bool(r.get("man")), r.get("groups"), r.get("positive"), r.get("negative")))
     elif what == "new":
-        name = await work(rules.new, kind, name, str(r.get("like") or ""))
+        name = await work(rules.new, name, theme)
     elif what == "remove":
-        await work(rules.remove, kind, name)
+        await work(rules.remove, theme)
+    elif what == "rating":
+        name = await work(rules.add_rating, theme, name, str(r.get("like_theme") or theme), str(r.get("like") or ""))
+    elif what == "unrate":
+        await work(rules.remove_rating, theme, rating)
     else:
         raise web.HTTPNotFound()
     return web.json_response({"name": name})
@@ -1690,11 +1684,11 @@ async def main():
         await asyncio.sleep(.5)
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
-    try:  # a new version brings its own prompts and poses
-        if made := await work(published.apply):
+    try:  # lists of an older version become themes of now
+        if made := await work(older.convert):
             print("copies of changed prompts:", ", ".join(made))
     except Exception as e:  # the app works without it, and the next start tries again
-        print("published prompts", type(e).__name__, e)
+        print("older lists", type(e).__name__, e)
     try:
         if shown:
             await work(example.people, shown)

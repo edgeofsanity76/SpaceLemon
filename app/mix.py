@@ -1,12 +1,10 @@
 """Characters, themes and ratings, kept apart so that they can be mixed. All of it is plain text in the prompts folder:
 
 characters/*.txt       Name, job | how she looks                     the file is her own theme
-themes/*.txt           tags that everybody in the theme gets
-rules/*.txt            which words a theme or rating uses, and how often (rules.py). Only those that were edited
-<rating>/rating.txt    the shared prompt of the rating. A negative in it is not used: there is one for everything (store.negative)
+themes/*.json          the themes, each with its ratings (rules.py)
 <rating>/*.txt         Name | outfit, expression and pose            from this theme, for this rating
 
-A prompt is: look + an outfit of the theme for the rating, inside the shared prompt of the rating with the theme's tags.
+A prompt is: look + an outfit of the theme for the rating, inside the positive prompt of the theme for that rating.
 Older lists (Name, rating, theme, job | whole prompt) are understood too: they are taken apart while reading."""
 import os
 import random
@@ -102,9 +100,16 @@ def theme_of(file, rating=""):
     return re.sub(r"^\d+_", "", re.sub(f"_({ends})$", "", MEN.sub("", os.path.splitext(file)[0]), flags=re.I))
 
 
+def folders():
+    """The folders with outfits of characters, one for each rating that has some."""
+    root = store.settings()["prompts"]
+    found = [d.name for d in os.scandir(root) if d.is_dir() and re.fullmatch(r"[^\W_][\w+ -]{0,39}", d.name) and d.name.lower() not in KEEP and not store.YOUNG.search(re.sub(r"[_-]", " ", d.name))]
+    return [r for r in store.RATINGS if r in found] + sorted((r for r in found if r not in store.RATINGS), key=str.lower)
+
+
 def _files():
     root, out = store.settings()["prompts"], []
-    for kind in (*KEEP[:2], *store.ratings()):
+    for kind in (*KEEP[:2], *folders()):
         d = os.path.join(root, kind)
         for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
             if f.lower().endswith(".txt"):
@@ -131,8 +136,7 @@ class Data:
     def __init__(self, files):
         self.people = {}   # name -> {name, theme, job, look}
         self.scenes = {}   # (theme, rating) -> {name: outfit, expression and pose}
-        self.themes = {}   # theme -> its own prompt
-        self.shared = {}   # rating or (theme, rating) -> (shared prompt, negative)
+        self.themes, self.shared = {}, {}   # only in files of an older version: older.py
         also, found, saved = {}, {}, store.read_json(os.path.join(store.DATA, "themes.json"), {})
         for kind, f, p, stamp in files:
             if kind == "themes":
@@ -207,15 +211,19 @@ def data():
 
 
 # ---------------------------------------------------------------- mixing
-def shared(theme, rating):
-    """(shared prompt, negative): the prompt of the rating with the theme's tags in it, and the one negative of everything."""
-    d = data()
-    common, _ = d.shared.get((theme, rating)) or d.shared.get(rating) or d.shared.get((theme, "sfw")) or d.shared.get("sfw") or (store.COMMON, "")
-    extra = d.themes.get(theme)
-    if extra:
-        a, mark, b = common.partition(store.MARK)
-        common = ", ".join(x for x in (p.strip().strip(",").strip() for p in ((a, store.MARK, extra, b) if mark else (a, extra))) if x)
-    return common, store.negative()
+def shared(theme, rating, man=False):
+    """(positive, negative) of a theme in a rating. Words that the person added to the negative prompt in Advanced come on top."""
+    got = rules.of(theme, rating, man)
+    mine, common, no = store.settings()["negative"], got["positive"], got["negative"]
+    if mine and mine != store.NEGATIVE:
+        not_ = rules.said(store.NEGATIVE) | rules.said(no) | rules.said(common)
+        no = ", ".join(x for x in (no, *(y for y in rules.bits(mine) if not rules.said(y) <= not_)) if x)
+    return common, no
+
+
+def avoid(theme, rating, man=False, how="", own=""):
+    """The negative prompt of a picture: the one of its theme and rating, with words added ('add'), or other words in its place ('replace')."""
+    return store.negative(how, own, shared(theme, rating, man)[1])
 
 
 def own_outfits(theme, rating, man=False):
@@ -275,7 +283,7 @@ def label(name, theme, rating, d=None):
 def mix(name, theme, rating, want="", text="", whole=False):
     """text: the prompt of a new character, instead of a name. whole: it still has clothes and a pose in it, that make way for the outfit."""
     man = store.man(data().people.get(name, {}).get("look") if name else text)
-    common, negative = shared(theme, rating)
+    common, negative = shared(theme, rating, man)
     pool = outfits(theme, rating, man)
     out = {"prompt": "", "common": common, "negative": negative, "outfit": "", "scene": "", "own": name in pool, "lent": not own_outfits(theme, rating, man) and not rules.dressed_for(theme, rating, man), "man": man, "label": "",
            "outfits": [{"name": n, "job": data().people.get(base(n), {}).get("job", "")} for n in pool]}
@@ -340,7 +348,7 @@ def intimate_for(name, rating, man=False, new=""):
     mine = intimate(name) or tags(new)
     if not mine or rating in ("sfw", "nsfw") or rating not in store.ratings():
         return []
-    words_of = lambda r: {rules.same(x) for g in rules.rules("rating", r, man).values() for x, v in g["terms"].items() if v}
+    words_of = lambda r: rules.every(r, sexes=(rules.SEXES[bool(man)],))
     here, known = words_of(rating), set().union(*(words_of(r) for r in store.ratings()))
     top = rating in ("nsfw+", "nsfw++") or store.ratings()[-1] == rating
     return [x for x in mine if rules.same(bare(x)) in here or top and rules.same(bare(x)) not in known]
@@ -410,40 +418,6 @@ def look_of(text):
     """Only how somebody looks, from a whole prompt: without clothes, pose and expression."""
     import pick
     return pick.look(text)
-
-
-def save_theme(theme, prompt):
-    d = os.path.join(store.settings()["prompts"], "themes")
-    os.makedirs(d, exist_ok=True)
-    f = next((x for x in sorted(os.listdir(d)) if x.lower().endswith(".txt") and theme_of(x) == theme), f"{theme}.txt")
-    write(os.path.join(d, f), f"# Everybody in the theme {theme} gets these tags.\n{prompt}\n")
-
-
-def export(to):
-    """Writes everything as separate character, theme and rating files into a new folder."""
-    d, names = data(), {}
-    for kind, f, _, _ in _files():
-        if kind not in KEEP and f.lower() not in store.FIXED:
-            names.setdefault(theme_of(f, kind), re.sub(f"_{re.escape(kind)}$", "", MEN.sub("", f[:-4]), flags=re.I))
-    def put(folder, file, text):
-        os.makedirs(os.path.join(to, folder), exist_ok=True)
-        with open(os.path.join(to, folder, file), "x", encoding="utf8") as out:
-            out.write(text)
-    for t, file in names.items():
-        rows = [p for p in d.people.values() if p["theme"] == t]
-        if rows:
-            put("characters", file + ".txt", f"# The characters of {t}: who they are and how they look, without clothes or pose.\n# Name, job | look\n\n--- CHARACTERS ---\n"
-                + "".join(f"{p['name']}{', ' + p['job'] if p['job'] else ''} | {p['look']}\n" for p in rows))
-        put("themes", file + ".txt", f"# Everybody in the theme {t} gets these tags.\n{d.themes.get(t, '')}\n")
-    for r in store.ratings():
-        common, negative = d.shared.get(r, ("", ""))
-        if common:
-            put(r, "rating.txt", f"# What every {r} picture gets. {{prompt}} marks where the character goes.\n\n--- COMMON PROMPT ---\n{common}\n\n--- NEGATIVE ---\n{negative}\n")
-        for (t, g), rows in d.scenes.items():
-            if g == r:
-                own = d.shared.get((t, r))
-                put(r, names[t] + ".txt", f"# Outfits, expressions and poses of {t}, for {r}. Anybody can wear them.\n# Whose it is | outfit, expression, pose\n\n"
-                    + (f"--- COMMON PROMPT ---\n{own[0]}\n\n--- NEGATIVE ---\n{own[1]}\n\n" if own else "") + "--- OUTFITS ---\n" + "".join(f"{base(n)} | {x}\n" for n, x in rows.items()))
 
 
 import invent  # noqa: E402  (these need the functions above)

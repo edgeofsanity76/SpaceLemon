@@ -294,7 +294,7 @@ STILL = re.compile(r"^from (behind|side|above|below|the side)$|^(dutch angle|pov
 def _acts(scene):
     """The expression and the pose: what is left of a scene without the clothes."""
     d = mix.data()
-    themes = {t.replace("_", " ").lower() for t in {*d.themes, *(t for t, _ in d.scenes)}}
+    themes = {t.replace("_", " ").lower() for t in {*store.themes(), *(t for t, _ in d.scenes)}}
     return [w for w in wear.parts(scene)[1] if not wear.BARE.match(w) and not STILL.search(w) and w.lower().replace("_", " ") not in themes]
 
 

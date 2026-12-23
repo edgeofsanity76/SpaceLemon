@@ -38,6 +38,7 @@ import closer  # noqa: E402
 import duo  # noqa: E402
 import rename  # noqa: E402
 import renew  # noqa: E402
+import older  # noqa: E402
 import published  # noqa: E402
 import quirk  # noqa: E402
 import flags  # noqa: E402
@@ -71,6 +72,18 @@ import wear  # noqa: E402
 
 
 store.save_settings(publisher=True)  # most tests change prompts, as on the computer where they are made
+
+
+def part(positive="{prompt}", negative="", **groups):
+    """One rating of a theme, for women or men, with only these tags: {group: {tag: how often}}"""
+    return {"positive": positive, "negative": negative, "groups": {k: {**rules._empty(), "terms": groups.get(k, {})} for k in rules.KEYS}}
+
+
+def themes(**names):
+    """Only these themes: {theme: {rating: part}}"""
+    rules._seen.clear()
+    all_ = {t: {r: {s: p for s in rules.SEXES} for r, p in x.items()} for t, x in names.items()}
+    return mock.patch.object(rules, "themes", lambda: all_)
 
 
 class Content(unittest.TestCase):
@@ -487,8 +500,8 @@ class Content(unittest.TestCase):
                         wall.jobs({**r, "files": bad})
 
     def test_prompts_cover_every_rating(self):
-        for r in ("sfw", "nsfw"):
-            self.assertTrue(os.path.isfile(os.path.join(HOME, "prompts", r, "rating.txt")), r)
+        for t in store.themes():
+            self.assertEqual(rules.ratings(t)[:2], ["sfw", "nsfw"], t)
         self.assertGreater(len(mix.data().people), 100)
 
     def test_characters_are_adults(self):
@@ -825,23 +838,33 @@ class Packs(unittest.TestCase):
             return f.read()
 
     def test_a_zip_adds_a_new_rating(self):
-        z = self.zip({"My pack/nsfw+/rating.txt": "--- COMMON PROMPT ---\n1girl, adult woman, {prompt}\n--- NEGATIVE ---\nchild, teen\n", "My pack/nsfw+/01_beach.txt": "Ann Lee | red coat\nEve Orr | blue coat\n", "My pack/read me.txt": "hello"})
+        """Also a pack of an older version, with a shared prompt for a rating: every theme gets that rating."""
+        z = self.zip({"My pack/nsfw+/rating.txt": "--- COMMON PROMPT ---\n1girl, adult woman, {prompt}, zz glow\n--- NEGATIVE ---\nchild, teen\n", "My pack/nsfw+/01_beach.txt": "Ann Lee | red coat\nEve Orr | blue coat\n", "My pack/read me.txt": "hello"})
         seen = packs.look([z])
-        self.assertEqual([(r["name"], r["files"], r["prompts"], r["new"]) for r in seen["ratings"]], [("nsfw+", 2, 2, True)])
-        self.assertEqual(store.ratings(), ["sfw"])  # looking changes nothing
+        self.assertIn(("nsfw+", 2, 2, True), [(r["name"], r["files"], r["prompts"], r["new"]) for r in seen["ratings"]])
+        self.assertEqual(store.ratings(), ["sfw", "nsfw"])  # looking changes nothing
         self.assertEqual(packs.take([z])["prompts"], 2)
-        self.assertEqual(store.ratings(), ["sfw", "nsfw+"])
-        self.assertIn("child, teen", self.read("nsfw+/rating.txt"))  # the negative prompt stays whole
+        self.assertEqual(store.ratings(), ["sfw", "nsfw", "nsfw+"])
+        for t in ("beach", "fantasy"):
+            self.assertIn("zz glow", rules.of(t, "nsfw+")["positive"])
+        self.assertFalse([f for _, _, fs in os.walk(self.prompts) for f in fs if f == "rating.txt"])
+
+    def test_a_zip_with_themes(self):
+        one = lambda words: json.dumps({"theme": "zz moon", "ratings": {"PG": {"women": {"positive": words, "negative": "", "tops": {"normal": ["shirt"]}}}}})
+        z = self.zip({"Pack/themes/zz_moon.json": one("moon base")})
+        self.assertEqual([(r["name"], r["files"], r["prompts"]) for r in packs.look([z])["ratings"]], [("sfw", 1, 1)])
+        self.assertEqual(packs.take([z])["files"], 1)
+        self.assertEqual(rules.of("zz_moon", "sfw")["positive"], "{prompt}, moon base")
+        packs.take([self.zip({"Pack/themes/zz_moon.json": one("other")})])
+        self.assertEqual(rules.of("zz_moon", "sfw")["positive"], "{prompt}, moon base")  # the person's own stays
 
     def test_own_lines_stay_unless_replaced(self):
-        z = self.zip({"sfw/beach.txt": "ann lee |  Sun hat, smile\nEve Orr | blue coat\n", "sfw/rating.txt": "--- COMMON PROMPT ---\nother\n"})
-        self.assertEqual(packs.look([z])["ratings"][0]["there"], 2)
+        z = self.zip({"sfw/beach.txt": "ann lee |  Sun hat, smile\nEve Orr | blue coat\n"})
+        self.assertEqual(packs.look([z])["ratings"][0]["there"], 1)
         self.assertEqual(packs.take([z])["prompts"], 1)
         self.assertEqual(self.read("sfw/01_beach.txt").splitlines(), ["Ann Lee | sun hat, smile", "Eve Orr | blue coat"])
-        self.assertIn("{prompt}", self.read("sfw/rating.txt"))
         self.assertEqual(packs.take([z])["files"], 0)
         packs.take([z], replace=True)
-        self.assertIn("other", self.read("sfw/rating.txt"))
         kept = [f for d, _, fs in os.walk(os.path.join(store.DATA, "removed")) for f in fs if "prompts_" in d]
         self.assertIn("01_beach.txt", kept)
 
@@ -887,7 +910,7 @@ class Packs(unittest.TestCase):
         self.assertEqual([r["name"] for r in seen["ratings"]], ["nsfw+", "nsfw++"])
         self.assertEqual(seen["left"], 0)
         packs.take([pack_prompts.ZIP])
-        self.assertEqual(store.ratings(), ["sfw", "nsfw+", "nsfw++"])
+        self.assertEqual(store.ratings(), ["sfw", "nsfw", "nsfw+", "nsfw++"])
 
 
 class RandomLook(unittest.TestCase):
@@ -1103,7 +1126,7 @@ class Shapes(unittest.TestCase):
         self.assertEqual(set(some("lying, on back, spread legs")), {"square", "landscape"})
         self.assertEqual(set(some("lying, legs up, spread legs")), {"square"})
         for theme in store.themes():
-            self.assertEqual(set(some(f"{store.themes()[theme]}, sitting, spread legs")), {"portrait", "landscape"}, theme)
+            self.assertEqual(set(some(f"{', '.join(rules.own_words(theme))}, sitting, spread legs")), {"portrait", "landscape"}, theme)
         tall, broad = [[.4, .1], [.6, .9]], [[.1, .3], [.9, .8]]
         self.assertEqual(set(some("spread legs", {"w": 832, "h": 1216, "points": tall})), {"portrait"})
         self.assertEqual(set(some("spread legs", {"w": 832, "h": 1216, "points": broad})), {"portrait", "landscape"})
@@ -1144,14 +1167,14 @@ class Men(unittest.TestCase):
             self.assertEqual(store.man(text), want, text)
 
     def test_shared_prompt_of_a_man(self):
-        c, n = mix.shared("noir", "sfw")
+        c, n = mix.shared("noir", "sfw", True)
         full, neg = store.final_prompt("adult man, beard, black suit", c, n)
         for x in ("1boy", "solo", "adult man", "(mature male:1.2)", "beard"):
             self.assertIn(x, full.split(", "))
         self.assertNotRegex(full, r"1girl|woman|female|long gloves|victory rolls|revealing")
         self.assertEqual(neg, f"{n}, {store.AGE_NEGATIVE}")
-        woman = store.final_prompt("red hair", c, n)
-        self.assertIn("1girl, solo, adult female, adult woman", woman[0])
+        woman = store.final_prompt("red hair", *mix.shared("noir", "sfw"))[0].split(", ")
+        self.assertTrue({"1girl", "(solo:1.3)", "adult female", "adult woman"} <= set(woman))
         with self.assertRaises(store.Problem):
             store.final_prompt("adult man, young boy", c, n)
 
@@ -1163,7 +1186,7 @@ class Men(unittest.TestCase):
             for man in (True, False):
                 self.assertTrue(all((mix.base(n) in men) == man for n in mix.outfits(t, "sfw", man)), t)
         m = mix.mix("", "pirate", "nsfw", text="adult man, red hair")
-        self.assertTrue(m["man"] and m["lent"] and m["scene"])
+        self.assertTrue(m["man"] and not m["lent"] and m["scene"])  # the theme has clothes of its own for this rating
 
     def test_no_shirt_stays_with_the_outfit(self):
         import animate
@@ -1452,7 +1475,7 @@ class PickFromFour(unittest.TestCase):
     def test_an_empty_actions_box_gets_one_from_the_theme(self):
         import pick
         import rules
-        theirs = {rules.same(x) for m in (False, True) for x in rules.rules("theme", "pirate", m)["actions"]["terms"]}
+        theirs = {rules.same(x) for m in (False, True) for x in rules.groups("pirate", "sfw", m)["actions"]["terms"]}
         for i in range(40):
             text = pick.idle(rules.make("pirate", "sfw", i)[1], "pirate", False, "sfw")
             act = pick.doing(text, "pirate", "sfw", False, (), lambda x: not pick.clash(x, ["standing"]))
@@ -1469,7 +1492,7 @@ class PickFromFour(unittest.TestCase):
         import pose
         tags = {"A": ["standing", "hand on own hip"], "B": ["sitting", "looking at viewer"], "C": ["wariza"], "D": ["standing", "from behind", "looking back"], "E": ["lying", "on side"], "F": ["running"], "G": ["standing", "hands up"]}
         rows = [{"name": n, "ratings": store.ratings(), "pose": {"w": 832, "h": 1216, "points": [[.5, .1 + i / 30 * (1 + k / 9)] for i in range(18)], "tags": t}} for k, (n, t) in enumerate(tags.items())]
-        with mock.patch.object(pose, "_wanted", lambda rating, man: {}), mock.patch.object(pose, "_alike", lambda a, b: False):
+        with mock.patch.object(pose, "_wanted", lambda rating, man, theme: {}), mock.patch.object(pose, "_alike", lambda a, b: False):
             for text, want in (("red hat, sitting", "B"), ("contrapposto, hand on own hip", "A"), ("from behind, standing", "D"), ("on stomach", "E"), ("running, park", "F"), ("standing, waving, running shoes", "G")):
                 for _ in range(6):
                     pose._dealt.clear()
@@ -1487,7 +1510,7 @@ class PickFromFour(unittest.TestCase):
         rows = [one(f"P{n}", "zz liked") for n in range(10)] + [one(f"P{n}", "zz other") for n in range(10, 40)] + [one(f"P{n}", "zz bad") for n in range(40, 50)]
         lists = {"zz liked": .45, "zz bad": 0}
         pose._dealt.clear()
-        with mock.patch.object(pose, "_wanted", lambda rating, man: lists):
+        with mock.patch.object(pose, "_wanted", lambda rating, man, theme: lists):
             got = [pose.Turns(rows).deal("sfw") for _ in range(200)]
             self.assertGreater(sum(x["tags"] == ["zz liked"] for x in got), 160)
             self.assertFalse(any(x["tags"] == ["zz bad"] for x in got))
@@ -1649,12 +1672,9 @@ class Backgrounds(unittest.TestCase):
 
     def test_themes_are_simple(self):
         """A theme says what it is in a few words. A list of decorations in every picture fights with the outfit and makes it fussy."""
-        for f in sorted(os.listdir(os.path.join(HOME, "prompts", "themes"))):
-            with open(os.path.join(HOME, "prompts", "themes", f), encoding="utf8") as x:
-                words = ", ".join(y.strip() for y in x if y.strip() and not y.startswith("#"))
-            self.assertTrue(words, f)
-            self.assertLessEqual(len(mix.tags(words)), 3, f)
-            self.assertNotRegex(words, r":\d", f)
+        for t in store.themes():
+            words = [x for x in rules.own_words(t) if x in rules.bits(rules.of(t, "sfw")["positive"]) and x in rules.bits(rules.of(t, "nsfw")["positive"])]
+            self.assertTrue(1 <= len(words) <= 5, (t, words))
 
     def test_create_has_no_scenery(self):
         """What stands around somebody goes, wherever it is written. What they wear, hold or are stays."""
@@ -1667,7 +1687,7 @@ class Backgrounds(unittest.TestCase):
         self.assertTrue(store.whole(full, neg)[0].startswith("(white background, "))
         self.assertIn("castle", wall.behind("red hair, castle", self.C, self.N, "hills")[0])  # Scene keeps its places
         for t in store.themes():
-            self.assertEqual([x for x in rules.theme_tags(t).get("props", []) if store.PLACE.match(x)], [])
+            self.assertFalse([x for i in range(9) for x in rules.Draw(t, "sfw", i, False).make()["props"] if store.PLACE.match(x)], t)
         self.assertEqual([x for x in pick.KNOWN if store.PLACE.match(x)], [])
 
     def test_create_stresses_one_character(self):
@@ -1929,9 +1949,9 @@ class Pieces(unittest.TestCase):
     def test_random_tags_fit_the_theme_and_rating(self):
         for theme, man in (("fantasy", False), ("pirate", True)):
             for part, keys in (("pose", ("poses", "arms", "views", "faces")), ("actions", ("actions",)), ("special", ("details", "props", "roles"))):
-                mine = {x for kind, n in (("theme", theme), ("rating", "sfw")) for k in keys for x, v in rules.rules(kind, n, man).get(k, {"terms": {}})["terms"].items() if v}
+                mine = {x for k in keys for x in rules.groups(theme, "sfw", man)[k]["terms"]}
                 if man:  # and what anybody can do in this theme
-                    mine |= {x for k in keys if k in ("actions", "props") for x in rules.rules("theme", theme, False)[k]["terms"] if not store.NOT_HIS.match(x)}
+                    mine |= {x for k in keys if k in ("actions", "props") for x in rules.groups(theme, "sfw", False)[k]["terms"] if not store.NOT_HIS.match(x)}
                 seen, now = set(), ""
                 for i in range(25):
                     got = pick.draw(part, theme, "sfw", man, now, seed=i)
@@ -1952,24 +1972,25 @@ class Pieces(unittest.TestCase):
             self.assertFalse(pick.bodily(x), x)
 
     def test_intimate_details_only_for_r_and_18(self):
-        rule = lambda kind, name, man=False: {k: {"on": True, "rare": 0, "terms": {}, "force": {}} for k in ("details", "props", "roles", "actions", "poses", "arms", "views", "faces")} | ({"details": {"on": True, "rare": 0, "terms": {"small navel": 2, "small navel peek": 2}, "force": {}}} if kind == "rating" else {})
-        with mock.patch.object(pick.rules, "rules", rule), mock.patch.object(pick.rules, "used_in", lambda theme, man=False: set()), mock.patch.object(pick.store, "themes", lambda: ["fantasy"]), mock.patch.object(pick.store, "ratings", lambda: ["sfw", "nsfw", "nsfw+", "nsfw++"]):
+        p = part(details={"small navel": 2, "small navel peek": 2})
+        self.addCleanup(rules._seen.clear)
+        with themes(fantasy={r: p for r in store.RATINGS}):
             self.assertEqual(pick.cut("small navel, small navel peek", "fantasy", "nsfw+")["intimate"], ["small navel"])  # a part of the body, not what the clothes do
             self.assertEqual(pick.cut("small navel", "fantasy", "nsfw")["special"], ["small navel"])
             self.assertEqual([g["tags"] for g in pick.groups("fantasy", "nsfw++", False)["intimate"]], [["small navel"]])
             self.assertIn(["small navel peek"], [g["tags"] for g in pick.groups("fantasy", "nsfw++", False)["special"]])
             self.assertEqual(pick.groups("fantasy", "nsfw", False)["intimate"], [])
         self.assertRaises(store.Problem, pick.draw, "intimate", "fantasy", "sfw", False)
-        many = {"small navel": 2, "puffy nipples": 2, "large nipples": 2, "dark nipples": 2, "round butt": 2}
-        rule2 = lambda kind, name, man=False: {k: {"on": True, "rare": 0, "terms": {}, "force": {}} for k in ("details", "props", "roles", "actions", "poses", "arms", "views", "faces")} | ({"details": {"on": True, "rare": 0, "terms": many, "force": {}}} if kind == "rating" else {})
-        with mock.patch.object(pick.rules, "rules", rule2), mock.patch.object(pick.store, "themes", lambda: ["fantasy"]), mock.patch.object(pick.store, "ratings", lambda: ["sfw", "nsfw", "nsfw+", "nsfw++"]):
+        p = part(details={"small navel": 2, "large navel": 2, "wide navel": 2, "deep navel": 2})
+        with themes(fantasy={r: p for r in store.RATINGS}):
             for i in range(20):
                 got = pick.draw("intimate", "fantasy", "nsfw++", False, seed=i, many=4)
-                self.assertEqual(sum("nipples" in x for x in got), 1, got)
+                self.assertEqual(sum("navel" in x for x in got), 1, got)
 
     def test_always_tags_have_no_box(self):
-        rule = lambda kind, name, man=False: {k: {"on": True, "rare": 0, "terms": {}, "force": {}} for k in ("details", "props", "roles", "actions", "poses", "arms", "views", "faces", "world")} | ({"world": {"on": True, "rare": 0, "terms": {"(pirate:1.3)": 4, "tricorne": 4}, "force": {}}} if kind == "theme" else {})
-        with mock.patch.object(pick.rules, "rules", rule), mock.patch.object(pick.store, "themes", lambda: {"pirate": ""}), mock.patch.object(pick.store, "ratings", lambda: ["sfw"]):
+        """What the positive prompt says anyway is not offered again."""
+        self.addCleanup(rules._seen.clear)
+        with themes(pirate={"sfw": part("adult woman, {prompt}, (pirate:1.3), tricorne")}):
             got = pick.cut("adult woman, (pirate:1.3), tricorne, smile, standing", "pirate", "sfw")
         self.assertEqual(got["always"], ["(pirate:1.3)", "tricorne"])
         self.assertNotIn("tricorne", got["clothes"] + got["special"] + got["look"])
@@ -1988,17 +2009,12 @@ class Pieces(unittest.TestCase):
         store.library_changed()
 
     def test_special_attributes_fit_the_theme(self):
-        rating = {k: {"on": True, "rare": 0, "terms": {}, "force": {}} for k in ("details", "clothes", "actions", "poses", "arms", "views", "faces")}
-        rating["details"]["terms"] = {"bikini pull": 2, "nun cosplay": 2, "underboob": 2}
-        with mock.patch.object(rules, "rules", lambda kind, name, man=False: rating), mock.patch.object(rules.store, "themes", lambda: {"medieval": "", "beach": ""}), mock.patch.object(rules, "used_in", lambda theme, man=False: {"underboob", "bikini pull"} if theme == "beach" else {"underboob"}):
-            self.assertEqual(set(rules.fitting("medieval", "nsfw")["details"]["terms"]), {"underboob"})
-            self.assertEqual(set(rules.fitting("beach", "nsfw")["details"]["terms"]), {"bikini pull", "underboob"})
         self.assertFalse(rules.worn_with("bikini pull", "nun habit, long dress"))
         self.assertTrue(rules.worn_with("bikini pull", "red bikini"))
-        self.assertIn("eyepatch", rules.theme_tags("pirate")["props"])
-        for theme, v in rules._theme_tags(0).items():
-            for x in v["roles"] + v["props"]:
-                self.assertFalse(store.YOUNG.search(x), x)
+        for t in store.themes():
+            for man in (False, True):
+                for g in rules.groups(t, "sfw", man).values():
+                    self.assertFalse([x for x in g["terms"] if store.YOUNG.search(x)], t)
         self.assertEqual(rules.ORDER[:3], ("world", "roles", "clothes"))
 
     def test_extras(self):
@@ -2024,7 +2040,6 @@ class Pieces(unittest.TestCase):
         self.assertEqual(pick.sort("fair skin"), "look")
 
     def test_every_theme_has_activities(self):
-        self.assertEqual(set(store.DOING), set(rules._theme_tags(0)))
         known = {t for t, _, _ in store._tags()}
         for theme, acts in store.DOING.items():
             self.assertEqual([x for x in acts if x not in known], [], theme)
@@ -2032,9 +2047,9 @@ class Pieces(unittest.TestCase):
             for x in acts:
                 self.assertFalse(store.YOUNG.search(x) or store.PLACE.match(x) or wear.BARE.match(x) or re.search(r"[,\[\]:|{}]", x) or x != x.lower() or len(x.split()) > 6, x)
                 self.assertEqual((pick.sort(x), wear.parts(x)[0], mix.split("adult woman, red hair, " + x, "Ann")[0]), ("actions", [], "red hair"), x)
-        for man in (False, True):
-            have = rules.rules("theme", "pirate", man)["actions"]["terms"]
-            self.assertTrue(all(x in have for x in store.DOING["pirate"] if not store.NOT_HIS.match(x)))
+        for t in store.themes():
+            for man in (False, True):
+                self.assertGreater(len(rules.groups(t, "sfw", man)["actions"]["terms"]), 5, (t, man))
 
     def test_random_prompts_are_simple(self):
         for theme in store.themes():
@@ -2052,19 +2067,6 @@ class Pieces(unittest.TestCase):
         full = store.final_prompt("adult woman, red hair, mature female, red hair, (smile:1.2)", "1girl, solo, adult woman, (mature female:1.2), {sticker}, smile", "")[0]
         self.assertEqual([full.count(x) for x in ("adult woman", "mature female", "red hair", "(smile:1.2)")], [1, 1, 1, 1], full)
 
-    def test_an_activity_that_was_taken_out_stays_out(self):
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(rules, "_path", lambda kind, name, man: os.path.join(d, f"{kind} {name}{' men' if man else ''}.txt")):
-            first, *_ = store.DOING["pirate"]
-            old = rules.rules("theme", "pirate", False)
-            with open(rules._path("theme", "pirate", False), "w", encoding="utf-8") as f:  # saved before there were activities
-                f.write("--- ACTIONS ---\nin use: yes\nnormal: holding rope\n")
-            self.assertIn(first, rules.rules("theme", "pirate", False)["actions"]["terms"])
-            left = {**old, "actions": {**old["actions"], "terms": {x: v for x, v in old["actions"]["terms"].items() if x != first}}}
-            rules._write("theme", "pirate", False, {**left, "world": rules._loose(left["world"])})
-            rules._does.cache_clear(), rules._file.cache_clear()
-            got = rules.rules("theme", "pirate", False)["actions"]["terms"]
-            self.assertTrue(first not in got and store.DOING["pirate"][1] in got)
-
     def test_nothing_chosen_under_actions_is_something_of_the_theme(self):
         seen = []
         for i in range(9):
@@ -2079,7 +2081,7 @@ class Pieces(unittest.TestCase):
         self.assertEqual(pick.doing("adult woman", "no such theme", "sfw", False), "")
         self.assertEqual(pick.with_doing("adult woman, red coat, standing, smile", "(mending a sail:1.3)"), "(mending a sail:1.3), adult woman, red coat, smile")
         self.assertEqual(pick.with_doing("adult woman, standing", "mending a sail", True), "mending a sail, adult woman, standing")
-        self.assertEqual(pick.idle("adult woman, red coat, (holding map:1.2), waving", "pirate", False), "adult woman, red coat, waving")
+        self.assertEqual(pick.idle("adult woman, red coat, (holding map:1.2), waving", "pirate", False, "sfw"), "adult woman, red coat, waving")
         self.assertEqual(pick.without("adult woman, (mending a sail:1.2), standing", "mending a sail"), "adult woman, standing")
         self.assertEqual(pick.without("adult woman, standing", ""), "adult woman, standing")
 
@@ -2140,9 +2142,9 @@ class Pieces(unittest.TestCase):
             self.assertEqual(pick.born("fantasy", False), "")
 
     def test_intimate_details_stay_with_the_character(self):
-        terms = {"sfw": {}, "nsfw": {"zz mild": 1}, "nsfw+": {"zz mild": 1, "zz more": 1}, "nsfw++": {"zz more": 1, "zz most": 2}}
-        rule = lambda kind, name, man=False: {"details": {"on": True, "rare": 0, "terms": terms[name], "force": {}}}
-        with tempfile.TemporaryDirectory() as t, mock.patch.object(mix.store, "settings", lambda: {"prompts": t}), mock.patch.object(mix.store, "ratings", lambda: list(terms)), mock.patch.object(mix.rules, "rules", rule):
+        self.addCleanup(rules._seen.clear)
+        p = {"sfw": part(), "nsfw": part(details={"zz mild": 1}), "nsfw+": part(details={"zz mild": 1, "zz more": 1}), "nsfw++": part(details={"zz more": 1, "zz most": 2})}
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(mix.store, "settings", lambda: {"prompts": t}), themes(fantasy=p):
             mix.keep_intimate("Ann Reed", "zz mild, zz more, zz most, zz own, schoolgirl")
             self.assertEqual(mix.intimate("Ann Reed"), ["zz mild", "zz more", "zz most", "zz own"])
             self.assertEqual(mix.intimate_for("Ann Reed", "sfw"), [])
@@ -2179,7 +2181,7 @@ class Pieces(unittest.TestCase):
                         self.assertTrue(1 <= len(got) <= min(many, most), (part, many, got))
                         if many <= 3 or part != "pose":
                             self.assertTrue(1 <= len(got) <= min(many, most), (theme, part, many, got))  # fewer when the theme has no more that fit
-                        roles = {x for x, v in rules.rules("theme", theme, man)["roles"]["terms"].items() if v}
+                        roles = set(rules.groups(theme, "sfw", man)["roles"]["terms"])
                         self.assertLessEqual(len(roles & set(got)), 1)
         self.assertFalse(pick._beside("faces", "light smile", [("faces", "grin")]))
         self.assertTrue(pick._beside("faces", "closed eyes", [("faces", "grin")]))
@@ -2702,7 +2704,7 @@ class Creating(unittest.TestCase):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
             self._prints(d, [("Ann Reed", "western", False), ("Bea Holt", "beach", False)])
             p = prints.deal("deck", {"rating": "sfw"})
-            with mock.patch.object(prints.mix, "shared", lambda t, g: ("{prompt}", "")):
+            with mock.patch.object(prints.mix, "shared", lambda *a: ("{prompt}", "")):
                 asked = [prints.costume("deck", i) for i in (10, 11, 12, 53)]
             for a, word in zip(asked, ("squire", "queen", "king", "jester")):
                 self.assertIn(word, a["prompt"])
@@ -2870,46 +2872,46 @@ class Published(unittest.TestCase):
         for p in (mock.patch.object(pose, "DIR", os.path.join(self.at, "poses")), mock.patch.object(published, "_record", lambda: os.path.join(self.at, "published.json"))):
             p.start()
             self.addCleanup(p.stop)
-        mix._looked = -9.0
+        rules._again()
 
     def tearDown(self):
         store.save_settings(prompts=self.was, publisher=True)
-        mix._looked = -9.0
+        rules._again()
 
     def test_read_only_but_a_copy_can_be_changed(self):
-        now = rules.rules("theme", "beach")
-        for do in (lambda: rules.save("theme", "beach", False, now), lambda: rules.reset("theme", "beach", False), lambda: rules.save_shared("sfw", "{prompt}, x"),
-                   lambda: rules.remove("theme", "beach"), lambda: published.guard("rating", "sfw")):
-            with self.assertRaises(store.Problem):
-                do()
-        new = rules.new("theme", "my beach", "beach")
-        self.assertEqual(rules.rules("theme", new)["outfits"]["terms"], now["outfits"]["terms"])
-        got = rules.clean("theme", rules.rules("theme", new))
-        got["outfits"]["terms"]["purple cape"] = rules.ALWAYS
-        rules.save("theme", new, False, got)
-        self.assertIn("purple cape", rules.rules("theme", new)["outfits"]["terms"])
-        above = {rules.same(x) for g in rules.late("beach").values() for x in g}
-        self.assertTrue(above)
-        self.assertEqual(above, {rules.same(x) for g in rules.late(new).values() for x in g})  # clothes above PG stay above PG in the copy
-        self.assertFalse(above & {rules.same(x) for g in rules.WORN for x in rules.for_rating(new, "sfw")[g]["terms"]})
+        now = copy.deepcopy(rules.groups("beach", "sfw"))
+        for do in (lambda: rules.save("beach", "sfw", False, now), lambda: rules.save("beach", "sfw", False, positive="x"), lambda: rules.remove("beach"), lambda: rules.add_rating("beach", "cosy", "beach", "sfw"),
+                   lambda: rules.remove_rating("beach", "sfw")):
+            self.assertRaises(store.Problem, do)
+        new = rules.new("my beach", "beach")
+        self.assertEqual((rules.ratings(new), rules.groups(new, "sfw")), (rules.ratings("beach"), now))
+        now["outfits"]["terms"]["purple cape"] = rules.REGULARLY
+        rules.save(new, "sfw", False, now)
+        self.assertIn("purple cape", rules.groups(new, "sfw")["outfits"]["terms"])
+        self.assertNotIn("purple cape", {**rules.groups(new, "nsfw")["outfits"]["terms"], **rules.groups(new, "sfw", True)["outfits"]["terms"]})  # only this one part
         rows = {x["name"]: x for x in rules.listing()["themes"]}
         self.assertTrue(rows["beach"]["fixed"] and not rows[new]["fixed"] and rows[new]["own"])
+        got = rules.from_text(rules.as_text(["beach"]).replace("{prompt}", "{prompt}, zz"))
+        self.assertEqual((got["rows"], len(got["left"])), ([], 1))  # and a file does not change it either
 
     def test_older_changes_become_a_copy(self):
-        store.save_settings(publisher=True)
-        got = rules.clean("theme", rules.rules("theme", "beach"))
-        got["outfits"]["terms"]["purple cape"] = rules.ALWAYS
-        rules.save("theme", "beach", False, got)
-        rules.save_shared("sfw", "{prompt}, my own words")
-        store.save_settings(publisher=False)
-        made = published.apply()
-        self.assertEqual(sorted(made), ["My PG", "my_beach"])
-        mix._looked = -9.0
-        self.assertIn("purple cape", rules.rules("theme", "my_beach")["outfits"]["terms"])
-        self.assertNotIn("purple cape", rules.rules("theme", "beach")["outfits"]["terms"])
-        self.assertIn("my own words", rules.shared("My PG"))
-        self.assertEqual(rules.shared("sfw"), published.everything()["ratings"]["sfw"])
-        self.assertEqual(published.apply(), [])
+        """The text lists of 1.8 become JSON once. What somebody changed in a theme or rating of the app becomes a copy, and the old files are kept."""
+        d = os.path.join(self.at, "p", "rules")
+        os.makedirs(d, exist_ok=True)
+        os.makedirs(os.path.join(self.at, "p", "themes"), exist_ok=True)
+        for name, text in {"theme beach.txt": "--- OUTFITS ---\nalways: purple cape\nnormal: sundress\nnever: bikini\n", "theme zz_own.txt": "--- SHOES ---\nnormal: zz clogs\n", "../themes/zz_own.txt": "moon base\n"}.items():
+            with open(os.path.join(d, name), "w", encoding="utf8") as f:
+                f.write(text)
+        self.assertEqual(len(older.waiting()), 3)
+        self.assertEqual(older.convert(), ["my_beach"])
+        self.assertEqual((older.waiting(), older.convert()), ([], []))
+        got = rules.of("my_beach", "sfw")
+        self.assertIn("purple cape", got["positive"])
+        self.assertIn("bikini", rules.said(got["negative"]))
+        self.assertEqual(list(got["groups"]["outfits"]["terms"]), ["sundress"])
+        self.assertNotIn("purple cape", rules.of("beach", "sfw")["positive"])
+        self.assertIn("moon base", rules.said(rules.of("zz_own", "nsfw")["positive"]))
+        self.assertEqual(sorted(f for d_, _, fs in os.walk(os.path.join(store.DATA, "removed")) if "before_json_" in d_ for f in fs if f.startswith("theme ")), ["theme beach.txt", "theme zz_own.txt"])
 
     def test_ratings_of_a_pose_come_from_the_words(self):
         levels = {rules.same(x): n for x, n in (("sitting", 0), ("bent over", 1), ("zz only r", 2))}
@@ -2943,7 +2945,6 @@ class Published(unittest.TestCase):
         self.assertEqual({x[0] for _ in range(60) for x in engine.deal_themes(["A"], ["beach"], {"A": "gothic"}, True).values()}, {"beach", "gothic"})
 
     def test_default_poses_are_apart(self):
-        published.apply()
         self.assertEqual(pose.saved(), [])  # nothing to edit or choose
         there = pose.defaults()
         self.assertGreater(len(there), 20)
@@ -2958,11 +2959,15 @@ class Published(unittest.TestCase):
         store.save_settings(publisher=True)
         self.assertEqual([x["name"] for x in pose.defaults()], ["Mine"])
 
-    def test_nothing_happens_where_they_are_made(self):
+    def test_where_they_are_made_all_can_be_changed(self):
         store.save_settings(publisher=True)
-        self.assertEqual(published.apply(), [])
-        self.assertFalse(os.path.exists(pose.DIR))
-        self.assertFalse(published.fixed("theme", "beach"))
+        self.assertFalse(published.fixed("beach"))
+        rules.save("beach", "sfw", False, positive="{prompt}, zz mine")
+        self.assertEqual(rules.of("beach", "sfw")["positive"], "{prompt}, zz mine")
+        self.assertEqual(rules.ratings("beach"), ["sfw", "nsfw"])
+        store.save_settings(publisher=False)  # on another computer the one of the app counts
+        rules._again()
+        self.assertNotIn("zz mine", rules.of("beach", "sfw")["positive"])
 
     def test_names_of_poses_are_plain(self):
         spec = importlib.util.spec_from_file_location("take_prompts", os.path.join(HOME, "tools", "take_prompts.py"))
@@ -2973,164 +2978,128 @@ class Published(unittest.TestCase):
                          {"IMG 77": "Standing 2", "mine": "Sitting 1", "x": "Pose 1"})
         for f in os.listdir(os.path.join(published.DEFAULTS, "poses")):
             self.assertRegex(f, r"^(" + "|".join(x.capitalize() for x in (*take.NAMES, "pose")) + r") \d+\.json$")
-        self.assertEqual(take.mark("a, (b:1.2)"), published.mark("a (b 1.2)"))
 
 
 class Rules(unittest.TestCase):
-    def test_ratings_in_a_file(self):
-        """Everything goes out and comes back the same. What was edited changes, what is not in the file stays."""
-        with tempfile.TemporaryDirectory() as d:
-            root = os.path.join(d, "prompts")
-            shutil.copytree(store.settings()["prompts"], root)
-            now = {**store.settings(), "prompts": root}
-            with mock.patch.object(store, "settings", lambda: now), mock.patch.object(store, "DATA", d), mock.patch.object(rules.published, "fixed", lambda kind, name: False):
-                mix._looked = -9.0
-                text = rules.as_text()
-                self.assertEqual(rules.from_text("\ufeff" + text.replace("\n", "\r\n")), {"rows": [], "left": []})
-                small = "=== PG - women ===\n--- POSES ---\nin use: yes\nrarely means: 2%\nalways:\nregularly: standing,\n  (sitting:1.2), zz new pose\nnever: lying\n"
-                was = rules.clean("rating", rules.rules("rating", "sfw"))
-                (row,) = rules.from_text(small)["rows"]
-                self.assertEqual((row["name"], row["part"], row["added"], row["other"]), ("sfw", "women", ["zz new pose"], True))
-                self.assertEqual(rules.clean("rating", rules.rules("rating", "sfw")), was)  # only looked at
-                rules.from_text(small, True)
-                got = rules.rules("rating", "sfw")
-                self.assertEqual(got["poses"]["terms"], {"standing": 3, "sitting": 3, "zz new pose": 3, "lying": 0})
-                self.assertEqual((got["poses"]["force"], got["poses"]["rare"], got["faces"]["terms"]), ({"sitting": 1.2}, .02, was["faces"]["terms"]))
-                rules.from_text("=== PG13 - shared prompt ===\n1girl, {prompt}, zz clean lines\n", True)
-                self.assertEqual(rules.shared("nsfw"), "1girl, {prompt}, zz clean lines")
-                for bad, line in (("standing", 1), ("=== PG - women ===\nnormal: standing", 2), ("=== PG - women ===\n--- POSE ---", 2), ("=== PG - women ===\n--- POSES ---\nregulary: standing", 3),
-                                  ("=== PG - women ===\n--- POSES ---\nnormal: standing\nregulary: sitting", 4), ("=== PG - women ===\n--- POSES ---\nnormal: standing\nnever: standing", 4)):
-                    with self.assertRaisesRegex(store.Problem, f"Line {line}:"):
-                        rules.from_text(bad, True)
-                for bad in ("", "=== PG - women ===\n--- POSES ---\nnormal: child"):
-                    self.assertRaises(store.Problem, rules.from_text, bad, True)
-                # a rating that is not here yet is made, with only the words of the file
-                fresh = "=== ZZ+ - shared prompt ===\n{prompt}, zz light\n=== ZZ+ - women ===\n--- POSES ---\nnormal: standing, zz bow\n"
-                r = rules.from_text(fresh)["rows"]
-                self.assertEqual([(x["name"], x["part"], x["fresh"], x["added"]) for x in r], [("ZZ+", "shared prompt", True, []), ("ZZ+", "women", True, ["standing", "zz bow"])])
-                self.assertNotIn("ZZ+", store.ratings())
-                rules.from_text(fresh, True)
-                mix._looked = -9.0
-                self.assertIn("ZZ+", store.ratings())
-                self.assertEqual((rules.shared("ZZ+"), list(rules.rules("rating", "ZZ+")["poses"]["terms"])), ("{prompt}, zz light", ["standing", "zz bow"]))
-                self.assertEqual(rules.from_text(fresh), {"rows": [], "left": []})
-                rules.from_text("=== ZZ two - men ===\n--- POSES ---\nnormal: standing", True)  # without a shared prompt it gets the one of PG
-                mix._looked = -9.0
-                self.assertEqual(rules.shared("ZZ two"), rules.shared("sfw"))
-                for bad in ("=== zz+ - women ===\n--- POSES ---\nnormal: standing", "=== teen - women ===\n--- POSES ---\nnormal: standing", "=== fantasy - women ===\n--- POSES ---\nnormal: standing",
-                            "=== ZZ three - shared prompt ===\nschoolgirl", "=== ZZ three - women ===\n--- POSES ---\nnormal: schoolgirl"):
-                    self.assertRaises(store.Problem, rules.from_text, bad, True)
-                self.assertNotIn("ZZ three", store.ratings())
-                # themes: all, or only some
-                every = rules.as_text("theme")
-                self.assertEqual(every.count("\n=== Theme "), 2 * len(store.themes()))
-                self.assertEqual(rules.from_text(every), {"rows": [], "left": []})
-                self.assertEqual(rules.as_text("theme", ["fantasy", "beach"]).count("\n=== Theme "), 4)
-                self.assertRaises(store.Problem, rules.as_text, "theme", ["zz none"])
-                self.assertRaises(store.Problem, rules.as_text, "zz")
-                late = set(rules.late("fantasy")["tops"])
-                rows = rules.from_text("=== Theme Fantasy - women ===\n--- WORLD ---\nalways: high fantasy, zz mist\n--- HATS ---".replace("\n--- HATS ---", "") + "\n=== theme fantasy - men ===\n--- SHOES ---\nnormal: zz clogs", True)["rows"]
-                self.assertEqual([(r["kind"], r["name"], r["part"]) for r in rows], [("theme", "fantasy", "women"), ("theme", "fantasy", "men")])
-                mix._looked = -9.0
-                for man in (False, True):  # what is always there is one list for both, also when only one of them was written
-                    self.assertEqual({x for x, v in rules.rules("theme", "fantasy", man)["world"]["terms"].items() if v == rules.ALWAYS}, {"high fantasy", "zz mist"})
-                self.assertEqual(list(rules.rules("theme", "fantasy", True)["shoes"]["terms"]), ["zz clogs"])
-                self.assertEqual(set(rules.late("fantasy")["tops"]), late)  # clothes for higher ratings are still only for those
-                # a theme that is not here yet is made, with only the words of the file
-                fresh = "=== Theme ZZ Moon base - women ===\n--- WORLD ---\nalways: moon base, (zz glow:1.2)\n--- SHOES ---\nnormal: zz moon boots\n--- EXTRAS ---\nnormal: thighhighs, gloves\n--- TOPS ---\nnormal: see-through shirt, crop top\n"
-                r = rules.from_text(fresh)["rows"][0]
-                self.assertEqual((r["name"], r["fresh"], r["added"], r["gone"]), ("zz_moon_base", True, ["moon base", "zz glow", "zz moon boots", "thighhighs", "gloves", "see-through shirt", "crop top"], []))
-                self.assertNotIn("zz_moon_base", store.themes())
-                rules.from_text(fresh, True)
-                mix._looked = -9.0
-                self.assertIn("zz_moon_base", store.themes())
-                self.assertEqual(list(rules.rules("theme", "zz_moon_base")["shoes"]["terms"]), ["zz moon boots"])
-                self.assertEqual(rules.rules("theme", "zz_moon_base", True)["world"]["force"], {"zz glow": 1.2})
-                mild = rules._too_much("zz_moon_base", "sfw")  # only what is revealing is not for PG
-                self.assertIn("see-through shirt", mild)
-                self.assertFalse({"thighhighs", "gloves", "crop top"} & mild)
-                self.assertEqual(rules.from_text(fresh), {"rows": [], "left": []})
-                for bad in ("=== Theme zz teen - women ===\n--- WORLD ---\nalways: x", "=== Theme zz two - women ===\n--- SHOES ---\nnormal: boots",
-                            "=== Theme zz two - women ===\n--- WORLD ---\nalways: schoolgirl", "=== Theme fantasy - women ===\n--- HATS ---", "=== Theme fantasy - shared prompt ===\nx",
-                            "=== Theme beach - women ===\n--- WORLD ---\nalways: zz a\n=== Theme beach - men ===\n--- WORLD ---\nalways: zz b"):
-                    self.assertRaises(store.Problem, rules.from_text, bad, True)
-            with mock.patch.object(rules.published, "fixed", lambda kind, name: True):
-                self.assertEqual((len(rules.from_text(small)["left"]), rules.from_text(small)["rows"]), (1, []))
-            mix._looked = -9.0
-
-    def test_note_about_pg_outfits(self):
-        """Create says that PG clothes are used only when the theme has none for the rating."""
-        for more, lent in (({"tops": {"zz velvet top": 2}}, False), ({"tops": {}}, True)):
-            with mock.patch.object(rules, "late", lambda theme, man=False: more), mock.patch.object(mix, "own_outfits", lambda *a: {}):
-                self.assertEqual(mix.mix("", "fantasy", "nsfw+", "auto", "adult woman, red hair")["lent"], lent)
-                self.assertTrue(mix.mix("", "fantasy", "nsfw", "auto", "adult woman, red hair")["lent"])
-
-    def test_clothes_of_r_and_18_stay_there(self):
-        """They are in the theme, a picture of PG or PG13 does not use them, and one that was taken out stays out."""
-        for theme in store.themes():  # with the lists of PG13 that come with the app
-            only = rules._too_much(theme, "sfw")
-            self.assertTrue(rules.dressed_for(theme, "nsfw"), theme)
-            self.assertFalse(rules._too_much(theme, "nsfw"), theme)
-            for i in range(4):
-                self.assertFalse((only - {"shirt"}) & {rules.same(x) for x in rules.Draw(theme, "sfw", i, False).make()["clothes"]}, theme)  # a shirt goes under a jacket
-        more = {g: {} for g in rules.WORN} | {"tops": {"zz velvet top": rules.ALWAYS}}
-        with mock.patch.object(rules, "late", lambda theme, man=False: more if theme == "fantasy" and not man else {}):
-            self.assertIn("zz velvet top", rules.rules("theme", "fantasy")["tops"]["terms"])
-            for g in ("sfw", "nsfw"):
-                self.assertNotIn("zz velvet top", rules.for_rating("fantasy", g)["tops"]["terms"])
-            self.assertIn("zz velvet top", rules.for_rating("fantasy", "nsfw+")["tops"]["terms"])
-            got = copy.deepcopy(rules.rules("theme", "fantasy"))
-            del got["tops"]["terms"]["zz velvet top"]
-            rules.save("theme", "fantasy", False, got)
-            self.assertIn("zz velvet top", rules.rules("theme", "fantasy")["tops"]["terms"])  # R was not here yet when this was saved
-            with mock.patch.object(store, "ratings", lambda: ["sfw", "nsfw", "nsfw+"]):
-                rules.save("theme", "fantasy", False, got)
-            self.assertNotIn("zz velvet top", rules.rules("theme", "fantasy")["tops"]["terms"])
-            rules.reset("theme", "fantasy", False)
-
-    def test_defaults_that_come_with_the_app(self):
-        """The files in app/defaults can be read, are for adults, and are what a rating or theme starts with."""
-        for f in [x for x in os.listdir(rules.READY) if x.endswith(".txt") and x != "negative.txt"]:
-            kind, _, name = f[:-4].partition(" ")
-            got = rules._file(os.path.join(rules.READY, f), 0)
-            self.assertLessEqual(set(got), {k for k, _, _ in rules.GROUPS[kind]})
-            self.assertFalse([x for g in got.values() for x in g["terms"] if store.YOUNG.search(x)])
-            if name in (store.themes() if kind == "theme" else store.ratings()):
-                now = rules.rules(kind, name)
-                self.assertTrue(all(now[k]["terms"].get(x) == v for k, g in got.items() if k not in ("world", "roles", "props", "actions") for x, v in g["terms"].items()), f)
-
-    def test_the_theme_decides_the_clothes(self):
-        """A rating has no group for how much is worn, and an older file that still has one is read without it."""
-        import rules
-        self.assertNotIn("dress", rules.rules("rating", "sfw"))
-        self.assertNotIn("dress", rules.clean("rating", {"dress": {"terms": {"nothing": 4}}}))
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(rules, "_path", lambda kind, name, man=False: os.path.join(d, f"{kind} {name}.txt")):
-            with open(os.path.join(d, "rating sfw.txt"), "w", encoding="utf8") as x:
-                x.write("--- DRESS ---\nAlways: nothing\n--- FACES ---\nAlways: smile\n")
-            self.assertEqual(rules.rules("rating", "sfw")["faces"]["terms"], {"smile": rules.ALWAYS})
-            for n in range(12):
-                self.assertTrue(rules.Draw("medieval", "sfw", n, False).make()["clothes"])
-
-    """The words of themes and ratings, and how often they are used."""
+    """The themes with their ratings, and how often their words are used."""
 
     def setUp(self):
         self.was, self.at = store.settings()["prompts"], tempfile.mkdtemp(dir=TMP.name)
         shutil.copytree(self.was, os.path.join(self.at, "p"))
         store.save_settings(prompts=os.path.join(self.at, "p"))
-        mix._looked = -9.0
+        rules._again()
 
     def tearDown(self):
         store.save_settings(prompts=self.was)
-        mix._looked = -9.0
+        rules._again()
 
     def words(self, n=60, theme="fantasy", rating="sfw", man=False):
         return [[rules.same(x) for x in mix.tags(rules.make(theme, rating, i, man)[1])] for i in range(n)]
 
-    def change(self, kind, name, man=False, **groups):
-        got = copy.deepcopy(rules.rules(kind, name, man))
-        for k, what in groups.items():
-            what(got[k])
-        rules.save(kind, name, man, got)
+    def change(self, theme, rating="sfw", man=False, positive=None, negative=None, **groups):
+        got = copy.deepcopy(rules.groups(theme, rating, man))
+        for k, terms in groups.items():
+            got[k] = {**got[k], **terms} if "terms" in terms or "on" in terms else {**got[k], "terms": terms, "force": {}}
+        rules.save(theme, rating, man, got, positive, negative)
+
+    def test_what_comes_with_the_app(self):
+        """The files in app/defaults/themes can be read, are for adults, and have only PG and PG13: the rest is an optional download."""
+        self.assertGreater(len(published.shipped()), 30)
+        for t, x in published.shipped().items():
+            self.assertEqual(list(x), ["sfw", "nsfw"], t)
+            for r, both in x.items():
+                for man, s in enumerate(rules.SEXES):
+                    p = both[s]
+                    self.assertEqual(p["positive"].count("{prompt}"), 1)
+                    self.assertTrue({"adult man" if man else "adult woman", "solo"} <= rules.said(p["positive"]), (t, r, s))
+                    self.assertFalse(rules.said(p["positive"]) & rules.said(p["negative"]), (t, r, s))
+                    self.assertFalse(store.YOUNG.search(p["positive"]))
+                    self.assertTrue(rules.dressed_for(t, r, bool(man)), (t, r, s))
+                    self.assertFalse([w for g in p["groups"].values() for w in g["terms"] if store.YOUNG.search(w)])
+            with open(os.path.join(published.THEMES, t + ".json"), encoding="utf8") as f:
+                self.assertEqual(rules.written(rules.raw(t, x)), f.read(), t)  # written the way the app writes it
+
+    def test_positive_and_negative_of_every_rating(self):
+        self.change("fantasy", "nsfw", positive="1girl, zz mist", negative="boots, (zz a, zz b:1.2)")
+        self.assertEqual(mix.shared("fantasy", "nsfw"), ("{prompt}, 1girl, zz mist", "boots, (zz a, zz b:1.2)"))
+        self.assertNotIn("zz mist", mix.shared("fantasy", "nsfw", True)[0] + mix.shared("fantasy", "sfw")[0])
+        self.assertFalse([x for x in self.words(60, rating="nsfw") if "boots" in x])  # what is in the negative prompt is never picked
+        name = next(n for n, x in mix.own_outfits("fantasy", "sfw").items() if "boots" in mix.tags(x))
+        self.assertIn("boots", mix.mix(name, "fantasy", "sfw", name)["prompt"])
+        self.change("fantasy", "sfw", negative="boots")
+        self.assertNotIn("boots", mix.tags(mix.mix(name, "fantasy", "sfw", name)["prompt"]))  # not from an outfit of the lists either
+        for bad in (dict(positive="{prompt}, child"), dict(roles={"schoolgirl teen": 2})):
+            self.assertRaises(store.Problem, lambda: self.change("fantasy", **bad))
+
+    def test_a_theme_has_its_own_ratings(self):
+        self.assertEqual(rules.new("Cherry Blossom", "fantasy"), "cherry_blossom")
+        self.assertEqual(rules.add_rating("cherry_blossom", "cosy", "beach", "nsfw"), "cosy")
+        self.assertEqual((rules.ratings("cherry_blossom"), rules.ratings("fantasy")), (["sfw", "nsfw", "cosy"], ["sfw", "nsfw"]))
+        self.assertEqual(rules.of("cherry_blossom", "cosy"), rules.of("beach", "nsfw"))
+        self.assertEqual(rules.add_rating("cherry_blossom", "R", "cherry_blossom", "sfw"), "nsfw+")
+        self.assertEqual(store.ratings(), ["sfw", "nsfw", "nsfw+", "cosy"])
+        self.assertGreater(len(rules.make("cherry_blossom", "cosy", 1)[1]), 20)
+        p = mix.mix("", "cherry_blossom", "cosy", "auto", "red hair, green eyes")
+        self.assertTrue(p["prompt"] and p["common"] and p["negative"])
+        for do in (lambda: rules.add_rating("cherry_blossom", "PG", "beach", "sfw"), lambda: rules.add_rating("cherry_blossom", "teen", "beach", "sfw"), lambda: rules.add_rating("cherry_blossom", "x", "beach", "cosy"),
+                   lambda: rules.new("cherry blossom", "beach"), lambda: rules.new("teen", "beach"), lambda: rules.remove("fantasy"), lambda: rules.look("fantasy", "cosy", False)):
+            self.assertRaises(store.Problem, do)
+        for r in ("nsfw", "nsfw+", "sfw"):
+            rules.remove_rating("cherry_blossom", r)
+        self.assertRaises(store.Problem, rules.remove_rating, "cherry_blossom", "cosy")  # the last one
+        self.assertEqual(rules.ratings("cherry_blossom"), ["cosy"])
+        rules.remove("cherry_blossom")
+        self.assertNotIn("cherry_blossom", store.themes())
+        self.assertNotIn("cosy", store.ratings())
+        self.assertIn("cosy", store.known())  # its pictures stay in the library
+
+    def test_a_theme_that_is_gone(self):
+        """An old picture can be drawn again when its theme or rating is not there any more."""
+        for man in (False, True):
+            c, n = mix.shared("zz_gone", "sfw", man)
+            self.assertTrue(c.count("{prompt}") == 1 and "simple background" in c and n)
+            self.assertIn("adult man" if man else "adult woman", store.final_prompt("red hair" + (", male focus, adult man" if man else ""), *mix.shared("fantasy", "zz gone", man))[0])
+
+    def test_themes_in_a_file(self):
+        """All goes out and comes back the same. A theme in a file takes the place of the one that is here."""
+        text = rules.as_text()
+        self.assertEqual(rules.from_text("\ufeff" + text.replace("\n", "\r\n")), {"rows": [], "left": []})
+        one = json.loads(rules.as_text(["fantasy"]))
+        self.assertEqual((one["format"], one["theme"], list(one["ratings"]), list(one["ratings"]["PG"])), (1, "fantasy", ["PG", "PG13"], ["women", "men"]))
+        self.assertEqual([x["theme"] for x in json.loads(rules.as_text(["fantasy", "beach"]))["themes"]], ["beach", "fantasy"])
+        self.assertRaises(store.Problem, rules.as_text, ["zz none"])
+        w = one["ratings"]["PG"]["women"]
+        w["poses"] = {"rarely_percent": 2, "regularly": ["standing", "(sitting:1.2)"], "rarely": ["zz new pose"]}
+        w["negative"] += ", zz fog"
+        del one["ratings"]["PG13"]
+        was = copy.deepcopy(rules.groups("fantasy", "sfw"))
+        a, b, = rules.from_text(json.dumps(one))["rows"]
+        self.assertEqual((a["name"], a["rating"], a["part"], a["added"], a["prompts"], a["what"]), ("fantasy", "sfw", "women", ["zz new pose"], ["negative"], ""))
+        self.assertEqual((b["rating"], b["what"]), ("nsfw", "removed"))
+        self.assertEqual(rules.groups("fantasy", "sfw"), was)  # only looked at
+        rules.from_text(json.dumps(one), True)
+        got = rules.groups("fantasy", "sfw")
+        self.assertEqual((got["poses"]["terms"], got["poses"]["force"], got["poses"]["rare"]), ({"standing": 3, "sitting": 3, "zz new pose": 1}, {"sitting": 1.2}, .02))
+        self.assertEqual((got["faces"], rules.ratings("fantasy")), (was["faces"], ["sfw"]))
+        self.assertEqual(rules.from_text(json.dumps(one)), {"rows": [], "left": []})
+        # a new one, only for women: men get the same without what is only for women
+        new = {"theme": "ZZ Moon base", "ratings": {"Snug": {"women": {"positive": "1girl, adult woman, {prompt}, moon base", "negative": "hat", "shoes": {"in_use": False, "normal": ["zz moon boots"]}}}}}
+        self.assertEqual({(x["name"], x["rating"], x["what"]) for x in rules.from_text("```json\n" + json.dumps(new) + "\n```", True)["rows"]}, {("zz_moon_base", "Snug", "new theme")})
+        self.assertEqual((rules.ratings("zz_moon_base"), rules.groups("zz_moon_base", "Snug", True)["shoes"]["on"]), (["Snug"], False))
+        self.assertTrue({"1boy", "adult man", "moon base"} <= rules.said(rules.of("zz_moon_base", "Snug", True)["positive"]))
+
+    def test_a_file_that_is_not_right(self):
+        """Nothing is changed, and the message says where it is."""
+        good = {"positive": "{prompt}, x", "negative": "", "tops": {"normal": ["shirt"]}}
+        theme = lambda w, name="zz two", **more: json.dumps({"theme": name, "ratings": {"PG": {"women": w}, **more}})
+        for bad, said in (("", "not right as JSON"), ("{\n\"theme\": \"a\"\n\"ratings\": 1}", "Line 3"), ("[]", "no themes"), ("=== PG - women ===", "not right as JSON"), ("{\"theme\": \"zz two\"}", "not a file with themes"),
+                          (theme({**good, "hats": {}}), "no group \"hats\""), (theme({**good, "tops": {"always": ["shirt"]}}), "positive prompt"), (theme({**good, "tops": {"never": ["shirt"]}}), "negative prompt"),
+                          (theme({**good, "tops": {"normal": "shirt"}}), "list of tags"), (theme({**good, "tops": {"normal": ["shirt"], "rarely": ["shirt"]}}), "two frequencies"), (theme({"negative": ""}), "\"positive\""),
+                          (theme({**good, "tops": {"normal": ["schoolgirl"]}}), "adults only"), (theme({**good, "positive": "schoolgirl"}), "adults only"), (theme(good, "zz teen"), "adults only"), (theme(good, teen={"women": good}), "name"),
+                          (theme(good, sfw={"women": good}), "twice"), (theme(good).replace("\"women\"", "\"girls\""), "women")):
+            with self.assertRaisesRegex(store.Problem, said, msg=bad):
+                rules.from_text(bad, True)
+        self.assertNotIn("zz_two", store.themes())
 
     def test_every_theme_gives_an_outfit(self):
         for t in store.themes():
@@ -3153,96 +3122,34 @@ class Rules(unittest.TestCase):
         self.assertGreater(len({rules.make("fantasy", "sfw", i)[1] for i in range(30)}), 25)
 
     def test_frequencies(self):
-        levels = {"silver crown": 4, "moon brooch": 3, "star brooch": 1, "sun brooch": 0}
-        self.change("theme", "fantasy", extras=lambda g: g.update(terms=dict(levels), rare=.03, force={"moon brooch": 1.3}))
+        levels = {"moon brooch": 3, "star brooch": 1}
+        self.change("fantasy", extras={"terms": dict(levels), "rare": .03, "force": {"moon brooch": 1.3}})
         rows = self.words(200)
         n = {x: sum(x in r for r in rows) for x in levels}
-        self.assertEqual((n["silver crown"], n["sun brooch"]), (200, 0))
         self.assertGreater(n["moon brooch"], 4 * n["star brooch"])
         self.assertGreater(n["star brooch"], 0)
         self.assertTrue(70 < n["moon brooch"] < 115, n)  # regularly: in about half of the pictures
         self.assertIn("(moon brooch:1.3)", ", ".join(rules.make("fantasy", "sfw", i)[1] for i in range(20)))
-        self.assertEqual(rules.shares("fantasy", "sfw", False)["silver crown"], 100)
+        self.assertTrue(30 < rules.shares("fantasy", "sfw", False)["moon brooch"] < 60)
 
     def test_group_that_is_never_used(self):
-        self.change("theme", "fantasy", shoes=lambda g: g.update(on=False))
-        shoes = set(rules.rules("theme", "fantasy")["shoes"]["terms"])
+        self.change("fantasy", shoes={"on": False})
+        shoes = set(rules.groups("fantasy", "sfw")["shoes"]["terms"])
+        self.assertTrue(shoes)
         self.assertFalse([r for r in self.words() if shoes & set(r)])
 
     def test_a_few_rare_words_are_rare(self):
-        self.change("theme", "fantasy", outfits=lambda g: g.update(terms={"star gown": 1, "moon gown": 1}, rare=.03, force={}), props=lambda g: g.update(terms={"tiny lantern": 2}, force={}))
+        self.change("fantasy", outfits={"star gown": 1, "moon gown": 1}, props={"tiny lantern": 2})
         rows = self.words(300)
         self.assertLess(sum(bool({"star gown", "moon gown"} & set(r)) for r in rows), 45)
         self.assertTrue(15 < sum("tiny lantern" in r for r in rows) < 65)
 
-    def test_rules_of_an_older_version(self):
-        def write(kind, name, text):
-            p = rules._path(kind, name, False)
-            os.makedirs(os.path.dirname(p), exist_ok=True)
-            with open(p, "w", encoding="utf8") as f:
-                f.write(text)
-        write("theme", "fantasy", "--- SHOES ---\nhow often: always\nhow many: 1 to 1\nregularly: boots\nrarely: sandals\nnever: heels\n\n--- OUTFITS ---\nhow often: rarely\nhow many: 1 to 1\nnormal: gown, (robe:1.2)\n\n--- PROPS ---\nhow often: never\nhow many: 1 to 2\nnormal: moss\n")
-        got = rules.rules("theme", "fantasy")
-        self.assertEqual((got["shoes"]["on"], got["props"]["on"], got["shoes"]["terms"]["heels"]), (True, False, 0))
-        self.assertGreater(got["shoes"]["terms"]["boots"], got["shoes"]["terms"]["sandals"])
-        self.assertEqual(got["outfits"]["force"], {"robe": 1.2})
-        d = rules.Draw("fantasy", "sfw", 1, False)
-        self.assertGreater(d.likely(got["shoes"]), .8)
-        self.assertLess(d.likely(d.theme["outfits"]), .3)  # as a PG picture has it
-        rules.save("theme", "fantasy", False, copy.deepcopy(got))
-        self.assertEqual(rules.rules("theme", "fantasy"), got)
-
-    def test_rating_goes_before_theme(self):
-        self.change("rating", "sfw", poses=lambda g: g.update(terms={"standing": 4}))
-        for r in self.words():
-            self.assertIn("standing", r)
-
-    def test_never_counts_for_outfits_from_the_lists_too(self):
-        name = next(n for n, x in mix.own_outfits("fantasy", "sfw").items() if "boots" in mix.tags(x))
-        self.assertIn("boots", mix.mix(name, "fantasy", "sfw", name)["prompt"])
-        self.change("theme", "fantasy", shoes=lambda g: g["terms"].update(boots=0))
-        self.assertNotIn("boots", mix.tags(mix.mix(name, "fantasy", "sfw", name)["prompt"]))
-
-    def test_saved_rules_read_back_the_same(self):
-        for kind, name in (("theme", "fantasy"), ("rating", "sfw")):
-            was = copy.deepcopy(rules.rules(kind, name))
-            rules.save(kind, name, False, was)
-            self.assertTrue(rules.edited(kind, name))
-            self.assertEqual(rules.rules(kind, name), was)
-            rules.reset(kind, name, False)
-            self.assertEqual((rules.edited(kind, name), rules.rules(kind, name)), (False, was))
-
-    def test_always_words_of_the_world_are_the_theme_prompt(self):
-        self.change("theme", "fantasy", world=lambda g: g["terms"].update({"glowing mist": 4, "(high fantasy:1.3)": 4}))
-        self.assertIn("glowing mist", store.themes()["fantasy"])
-        self.assertIn("(high fantasy:1.3)", store.themes()["fantasy"])
-
     def test_adults_only(self):
-        for bad in ("schoolgirl teen", "child"):
-            with self.assertRaises(store.Problem):
-                self.change("theme", "fantasy", roles=lambda g: g["terms"].update({bad: 2}))
-        with self.assertRaises(store.Problem):
-            rules.new("rating", "teen", "sfw")
-        with self.assertRaises(store.Problem):
-            rules.save_shared("sfw", "{prompt}, child")
-
-    def test_new_theme_and_rating(self):
-        self.assertEqual(rules.new("theme", "Cherry Blossom", "fantasy"), "cherry_blossom")
-        self.assertEqual(rules.new("rating", "cosy", "sfw"), "cosy")
-        self.assertIn("cosy", store.ratings())
-        self.assertNotIn("rules", store.ratings())
-        self.assertGreater(len(rules.make("cherry_blossom", "cosy", 1)[1]), 20)
-        p = mix.mix("", "cherry_blossom", "cosy", "auto", "red hair, green eyes")
-        self.assertTrue(p["prompt"] and p["common"] and p["negative"])
-        with self.assertRaises(store.Problem):
-            rules.new("rating", "cosy", "sfw")
-        for kind, name in (("theme", "fantasy"), ("rating", "sfw")):
-            with self.assertRaises(store.Problem):
-                rules.remove(kind, name)
-        rules.remove("rating", "cosy")
-        rules.remove("theme", "cherry_blossom")
-        self.assertNotIn("cosy", store.ratings())
-        self.assertNotIn("cherry_blossom", store.themes())
+        for man in (False, True):
+            self.change("fantasy", man=man, positive="{prompt}", negative="")  # whatever a theme says
+            full, neg = store.final_prompt(("adult man, male focus, " if man else "") + "red hair", *mix.shared("fantasy", "sfw", man))
+            self.assertIn("adult man" if man else "adult woman", full)
+            self.assertIn(store.AGE_NEGATIVE, neg)
 
     def test_differences_in_a_prompt(self):
         import rewrite
@@ -3290,6 +3197,7 @@ class Rules(unittest.TestCase):
 
     def test_redrawn_with_the_negative_of_today(self):
         import engine
+        self.change("fantasy", negative="blurry, text")
         E, got = engine.Engine(), []
         E.ready = True
 
@@ -3298,19 +3206,22 @@ class Rules(unittest.TestCase):
         E.send = send
         for how, own, want in (("", "", "blurry, text"), ("add", "hat", "blurry, text, hat"), ("replace", "hat", "hat")):
             j = {"id": "a", "status": "review", "phase": "draft", "prompt": "red hair", "negative": "old words", "full_negative": "(cropped:1.2), old words", "negative_how": how, "negative_own": own}
-            with mock.patch.object(engine.parts, "need", lambda: None), mock.patch.object(store, "settings", lambda was=store.settings(): {**was, "negative": "blurry, text"}):
+            with mock.patch.object(engine.parts, "need", lambda: None):
+                j.update(theme="fantasy", rating="sfw")
                 asyncio.run(E.again(j))
             self.assertEqual(got.pop(), f"{want}, {store.AGE_NEGATIVE}")
 
-    def test_one_negative_prompt(self):
-        self.assertEqual({mix.shared(t, r)[1] for t in ("fantasy", "gothic") for r in store.ratings()}, {store.NEGATIVE})
+    def test_negative_prompts(self):
+        """Every theme and rating has its own. The one in Advanced is for what has no theme, and words that were added to it go everywhere."""
+        self.change("fantasy", "sfw", negative="zz fog")
+        self.assertEqual(mix.shared("fantasy", "sfw")[1], "zz fog")
+        self.assertEqual((mix.avoid("fantasy", "sfw", False, "add", "hat, glasses"), mix.avoid("fantasy", "sfw", False, "replace", "hat")), ("zz fog, hat, glasses", "hat"))
         self.assertEqual(store.negative("add", "hat, glasses"), store.NEGATIVE + ", hat, glasses")
-        self.assertEqual(store.negative("replace", "hat"), "hat")
         with self.assertRaises(store.Problem):
             store.negative("replace", " ")
-        store.save_negative("blurry, text")
+        store.save_negative(store.NEGATIVE + ", zz rain")
         try:
-            self.assertEqual((store.negative(), mix.mix("", "fantasy", "sfw", "auto", "red hair")["negative"]), ("blurry, text",) * 2)
+            self.assertEqual(mix.mix("", "fantasy", "sfw", "auto", "red hair")["negative"], "zz fog, zz rain")
             self.assertIn("childlike", store.final_prompt("red hair", "", store.negative("replace", "hat"))[1])  # adults, whatever was written
         finally:
             store.save_negative("")
@@ -3321,33 +3232,22 @@ class Rules(unittest.TestCase):
     def test_two_tags_for_the_pose_at_most(self):
         for theme, man in (("fantasy", False), ("pirate", True)):
             for rating in store.ratings():
-                sure = {x for kind, n in (("theme", theme), ("rating", rating)) for k in rules.STANCE for x, v in rules.rules(kind, n, man)[k]["terms"].items() if v == 4}
                 for i in range(40):
                     got = rules.Draw(theme, rating, i, man).make()
-                    self.assertLessEqual(len([x for k in rules.STANCE for x in got[k] if x not in sure and k != "faces"]), 2)
+                    self.assertLessEqual(len([x for k in rules.STANCE for x in got[k] if k != "faces"]), 2)
                     self.assertGreaterEqual(len(got["faces"]), 1)  # the expression comes on top, and is always there
                 for i in range(15):
                     for many in (None, 1, 2, 6):
                         self.assertLessEqual(len(pick.draw("pose", theme, rating, man, seed=i, many=many)), min(2, many or 2))
-        # what is always there stays, also when it is more than two
-        self.change("rating", "sfw", **{k: lambda g: g.update(terms={}) for k in ("poses", "views", "faces")})
-        self.change("theme", "fantasy", poses=lambda g: g.update(terms={"standing": 4}), views=lambda g: g.update(terms={"from side": 4}), faces=lambda g: g.update(terms={"smile": 4, "grin": 3}))
-        for words in self.words(20):
-            self.assertTrue({"standing", "from side", "smile"} <= set(words))
-            self.assertNotIn("grin", words)
 
     def test_what_is_shown_comes_first(self):
-        keys = [g["key"] for g in rules.look("rating", "sfw", False)["groups"]]
-        self.assertEqual(keys[0], "details")
-        self.assertNotIn("clothes", keys)
+        got = rules.look("fantasy", "sfw", False)
+        self.assertEqual([g["key"] for g in got["groups"]][:2], ["details", "roles"])
+        self.assertTrue(got["positive"] and got["negative"])
 
     def test_names_of_ratings(self):
         self.assertEqual([store.shown(x) for x in (*store.RATINGS, "cosy")], ["PG", "PG13", "R", "18+", "cosy"])
         self.assertEqual([store.inner(x) for x in ("pg", "PG-13", "R", "18+", "sfw", "cosy")], ["sfw", "nsfw", "nsfw+", "nsfw++", "sfw", "cosy"])
-        with self.assertRaises(store.Problem):
-            rules.new("rating", "PG", "sfw")
-        self.assertEqual(rules.new("rating", "R", "sfw"), "nsfw+")
-        self.assertIn("nsfw+", store.ratings())
 
 
 if __name__ == "__main__":

@@ -1,0 +1,258 @@
+{
+  "format": 1,
+  "theme": "medieval",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, medieval, medieval clothes, revealing clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2), nipples, covered nipples",
+        "details": {
+          "rarely_percent": 3.0,
+          "regularly": ["cleavage", "cleavage cutout"],
+          "normal": ["midriff", "sideboob", "midriff peek", "unzipped", "bare shoulders"],
+          "rarely": ["bouncing breasts", "partially unbuttoned", "barefoot", "underboob", "strap slip", "collarbone", "bursting breasts", "taut clothes", "dirty face", "facepaint", "sweater tucked in", "strawberry", "red cross"]
+        },
+        "roles": {
+          "normal": ["knight", "princess", "barmaid", "nun", "noblewoman", "archer"]
+        },
+        "outfits": {
+          "rarely_percent": 3.0,
+          "normal": ["dress", "tunic", "robe"],
+          "rarely": ["armored dress", "long dress", "open robe", "taut dress", "gown", "leotard", "off-shoulder dress"]
+        },
+        "tops": {
+          "rarely_percent": 0.1,
+          "regularly": ["shirt", "corset"],
+          "normal": ["taut shirt"],
+          "rarely": ["vest", "tied shirt", "breastplate", "open vest"]
+        },
+        "bottoms": {
+          "rarely_percent": 0.1,
+          "regularly": ["pants", "skirt"],
+          "normal": ["long skirt"],
+          "rarely": ["shorts"]
+        },
+        "shoes": {
+          "rarely_percent": 3.0,
+          "regularly": ["boots"],
+          "normal": ["footwear", "armored boots", "sandals"],
+          "rarely": ["high heels"]
+        },
+        "extras": {
+          "rarely_percent": 3.0,
+          "normal": ["headscarf", "cape", "hood", "chainmail", "off shoulder", "side slit"],
+          "rarely": ["choker", "gauntlets", "hair ribbon", "detached sleeves", "hat", "hat feather", "thighhighs", "apron", "cross necklace", "quiver", "short sleeves", "tiara", "veil", "white apron"]
+        },
+        "colours": {
+          "regularly": ["brown", "white"],
+          "normal": ["black", "blue", "grey", "purple", "red", "green", "orange", "pink", "yellow"]
+        },
+        "actions": {
+          "rarely_percent": 1.83,
+          "normal": ["holding sword", "holding shield", "holding polearm", "holding bow (weapon)", "reading", "holding candle", "holding basket", "holding cup", "holding flag", "holding lantern"],
+          "rarely": ["holding axe", "holding bag", "holding crossbow", "holding fan", "holding fish", "holding mace", "holding sack", "holding scepter", "holding torch", "praying"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["happy", "determined", "excited", "surprised", "curious", "smug", "smirk", "kind smile"],
+          "normal": ["seductive smile", "light smile", "smile", "half-closed eyes", "shy", "embarrassed", "light blush", "serious", "pout", "raised eyebrow", "nervous smile", "sparkling eyes", "one eye closed", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "sad", "scared", "frown", "expressionless", "parted lips"],
+          "rarely": ["evil grin", "grin", "laughing", "worried", "biting own lip", "crazy smile", "evil smile", "licking lips"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "sitting", "standing"],
+          "normal": ["on stomach", "leaning back"],
+          "rarely": ["lying", "crossed legs", "leaning forward", "walking", "contrapposto", "knees up", "on side", "standing on one leg", "feet up", "fighting stance", "jumping", "leaning to the side", "legs apart", "on back", "on one knee", "running", "squatting", "stool", "dancing", "indian style", "lunging", "seiza"]
+        },
+        "arms": {
+          "rarely_percent": 2.0,
+          "rarely": ["arms behind head", "crossed arms", "hand in own hair", "hand on own hip"]
+        },
+        "views": {
+          "normal": ["facing viewer", "from below", "from side", "from above", "from behind", "looking back", "profile"]
+        },
+        "props": {
+          "rarely_percent": 2.0,
+          "normal": ["sword", "shield", "tiara", "goblet", "candle", "banner", "torch", "lute", "basket", "crest"],
+          "rarely": ["nun", "traditional nun"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, trousers, medieval, medieval clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2)",
+        "roles": {
+          "regularly": ["medieval blacksmith"],
+          "normal": ["medieval bard", "medieval knight", "medieval lord", "knight", "princess", "barmaid", "nun", "noblewoman", "archer"]
+        },
+        "outfits": {
+          "regularly": ["tunic"]
+        },
+        "shoes": {
+          "regularly": ["boots"]
+        },
+        "extras": {
+          "regularly": ["leather apron"],
+          "normal": ["belt", "blue tabard", "cape", "chainmail", "cloak", "feathered hat", "fur-trimmed cloak", "gloves", "gold crown", "topless male"]
+        },
+        "colours": {
+          "regularly": ["brown", "black", "red"],
+          "normal": ["blue", "green", "grey"]
+        },
+        "actions": {
+          "regularly": ["holding hammer"],
+          "normal": ["holding sword", "holding shield", "holding polearm", "holding bow (weapon)", "reading", "holding candle", "holding basket", "holding cup", "praying", "holding flag", "holding lantern"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["confident smile", "determined", "grin", "happy", "light smile", "serious"],
+          "rarely": ["curious", "laughing", "one eye closed", "smile", "smirk"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "rarely": ["crossed legs", "fighting stance", "leaning to the side", "on one knee", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "normal": ["hand on own hip"],
+          "rarely": ["arms on own knee", "crossed arms", "hand on own chin", "hand on own head", "hands in pockets", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["sword", "shield", "tiara", "goblet", "candle", "banner", "torch", "lute", "basket", "crest"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, medieval, medieval clothes, revealing clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2)",
+        "details": {
+          "rarely_percent": 2.99,
+          "regularly": ["sideboob", "breasts out", "one breast out", "underboob", "clothes lift"],
+          "normal": ["nipples", "areola slip", "bouncing breasts", "breasts squeezed together", "covered nipples", "cleavage", "large areolae", "nipple slip"],
+          "rarely": ["ass", "partially unbuttoned", "shirt lift", "dress pull", "barefoot", "pants pull", "downblouse", "unzipped", "bent over", "breast lift", "arm across chest", "covering breasts", "dress lift", "shorts pull", "strap slip", "skirt lift", "arm support", "leotard pull", "bursting breasts", "clothes pull", "sweater lift", "selfie", "sports bra lift", "yoga", "one-piece swimsuit pull", "strawberry", "v", "finger gun", "hula hoop", "own hands together", "teacup", "torn clothes", "victorian", "bikini pull", "spikes", "dirty face", "facepaint", "robot joints", "antennae", "fringe trim", "bandaged arm", "bikini top lift", "kimono pull", "pole dancing", "red cross"]
+        },
+        "roles": {
+          "normal": ["knight", "princess", "barmaid", "nun", "noblewoman", "archer"]
+        },
+        "outfits": {
+          "rarely_percent": 3.0,
+          "normal": ["dress", "tunic", "robe"],
+          "rarely": ["armored dress", "long dress", "open robe", "taut dress", "gown", "leotard", "off-shoulder dress", "lace bra", "lace panties", "red panties", "black panties", "no bra", "see-through dress"]
+        },
+        "tops": {
+          "rarely_percent": 0.1,
+          "regularly": ["shirt", "corset"],
+          "normal": ["taut shirt", "see-through shirt"],
+          "rarely": ["vest", "tied shirt", "breastplate", "open vest", "no shirt"]
+        },
+        "bottoms": {
+          "rarely_percent": 0.1,
+          "regularly": ["pants", "skirt"],
+          "normal": ["long skirt"],
+          "rarely": ["shorts"]
+        },
+        "shoes": {
+          "rarely_percent": 3.0,
+          "regularly": ["boots"],
+          "normal": ["footwear", "armored boots", "sandals"],
+          "rarely": ["high heels"]
+        },
+        "extras": {
+          "rarely_percent": 3.0,
+          "normal": ["headscarf", "cape", "hood", "chainmail", "off shoulder", "side slit"],
+          "rarely": ["choker", "gauntlets", "hair ribbon", "detached sleeves", "hat", "hat feather", "thighhighs", "apron", "cross necklace", "quiver", "short sleeves", "tiara", "veil", "white apron"]
+        },
+        "colours": {
+          "regularly": ["brown", "white"],
+          "normal": ["black", "blue", "grey", "purple", "red", "green", "orange", "pink", "yellow"]
+        },
+        "actions": {
+          "rarely_percent": 1.83,
+          "normal": ["holding sword", "holding shield", "holding polearm", "holding bow (weapon)", "reading", "holding candle", "holding basket", "holding cup", "holding flag", "holding lantern"],
+          "rarely": ["holding axe", "holding bag", "holding crossbow", "holding fan", "holding fish", "holding mace", "holding sack", "holding scepter", "holding torch", "praying"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["light smile", "seductive smile", "smile", "smug", "excited", "laughing", "curious", "shy", "light blush"],
+          "normal": ["parted lips", "happy", "licking lips", "smirk", "biting own lip", "surprised", "embarrassed", "flustered", "determined", "serious", "pout", "raised eyebrow", "nervous smile", "kind smile", "evil grin", "sparkling eyes", "half-closed eyes", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "frown"],
+          "rarely": ["one eye closed", "grin", "crazy smile", "evil smile", "expressionless"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "standing", "on stomach", "squatting"],
+          "normal": ["sitting", "leaning back", "knees up", "stool", "on side", "walking", "running"],
+          "rarely": ["leaning forward", "contrapposto", "indian style", "feet up", "on one knee", "crossed legs", "on back", "standing on one leg", "twisted torso", "leaning to the side", "jumping", "seiza", "legs apart", "fighting stance", "lunging", "dancing", "stretching", "doing a tree pose"]
+        },
+        "arms": {
+          "rarely_percent": 2.92,
+          "regularly": ["hand on own cheek"],
+          "normal": ["hand on own ass", "hand in own hair", "hand on own thigh", "hands on own knees", "hand on own hip"],
+          "rarely": ["arms up", "head rest", "arms behind head", "crossed arms"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "normal": ["profile", "from side", "from above", "from behind", "looking back"],
+          "rarely": ["from below"]
+        },
+        "props": {
+          "rarely_percent": 2.0,
+          "normal": ["sword", "shield", "tiara", "goblet", "candle", "banner", "torch", "lute", "basket", "crest"],
+          "rarely": ["nun", "traditional nun"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, trousers, medieval, medieval clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2)",
+        "roles": {
+          "regularly": ["medieval blacksmith"],
+          "normal": ["medieval bard", "medieval knight", "medieval lord", "knight", "princess", "barmaid", "nun", "noblewoman", "archer"]
+        },
+        "outfits": {
+          "regularly": ["tunic"]
+        },
+        "shoes": {
+          "regularly": ["boots"]
+        },
+        "extras": {
+          "regularly": ["leather apron"],
+          "normal": ["belt", "blue tabard", "cape", "chainmail", "cloak", "feathered hat", "fur-trimmed cloak", "gloves", "gold crown", "topless male"]
+        },
+        "colours": {
+          "regularly": ["brown", "black", "red"],
+          "normal": ["blue", "green", "grey"]
+        },
+        "actions": {
+          "regularly": ["holding hammer"],
+          "normal": ["holding sword", "holding shield", "holding polearm", "holding bow (weapon)", "reading", "holding candle", "holding basket", "holding cup", "praying", "holding flag", "holding lantern"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["confident smile", "determined", "grin", "happy", "light smile", "serious"],
+          "rarely": ["curious", "laughing", "one eye closed", "smile", "smirk"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "rarely": ["crossed legs", "fighting stance", "leaning to the side", "on one knee", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "normal": ["hand on own hip"],
+          "rarely": ["arms on own knee", "crossed arms", "hand on own chin", "hand on own head", "hands in pockets", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["sword", "shield", "tiara", "goblet", "candle", "banner", "torch", "lute", "basket", "crest"]
+        }
+      }
+    }
+  }
+}

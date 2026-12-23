@@ -7,8 +7,8 @@ public class CardWords { public string name, line, profile; }
 
 partial class Studio
 {
-    List<StyleRow> styles = new List<StyleRow>(); List<ThemeRow> together = new List<ThemeRow>(); string mStyle = ""; Duo mDuo; string duoOwn = "";
-    async Task LoadStyles() { if (styles.Count == 0) styles = await Api.Get<List<StyleRow>>("/api/styles"); if (together.Count == 0) together = await Api.Get<List<ThemeRow>>("/api/together"); }
+    List<StyleRow> styles = new List<StyleRow>(); List<NamedPrompt> together = new List<NamedPrompt>(); string mStyle = ""; Duo mDuo; string duoOwn = "";
+    async Task LoadStyles() { if (styles.Count == 0) styles = await Api.Get<List<StyleRow>>("/api/styles"); if (together.Count == 0) together = await Api.Get<List<NamedPrompt>>("/api/together"); }
     string StyleName(string id) => string.IsNullOrEmpty(id) ? "Standard" : styles.FirstOrDefault(x => x.id == id)?.name ?? "Standard";
     static string StyleUrl(string id) => "/img/style/" + (string.IsNullOrEmpty(id) ? "none" : id);
     /// The line under the name of a tile: theme, rating, style and who else is there

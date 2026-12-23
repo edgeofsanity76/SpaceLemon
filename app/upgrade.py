@@ -44,7 +44,7 @@ def lists():
         return 0
     root, n = store.settings()["prompts"], 0
     with store.lock, mix.lock:
-        for kind in ("characters", *store.ratings()):
+        for kind in ("characters", *mix.folders()):
             d = os.path.join(root, kind)
             for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
                 p = os.path.join(d, f)

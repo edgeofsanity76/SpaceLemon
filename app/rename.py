@@ -83,7 +83,7 @@ def _lists(old, new):
     mix.rename_intimate(old, new)
     bio.rename(old, new)
     root = store.settings()["prompts"]
-    for kind in ("characters", *store.ratings()):
+    for kind in ("characters", *mix.folders()):
         d = os.path.join(root, kind)
         for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
             if not f.lower().endswith(".txt") or f.lower() in store.FIXED:

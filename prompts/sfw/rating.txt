@@ -1,4 +1,0 @@
-# What every sfw picture gets. {prompt} marks where the character goes.
-
---- COMMON PROMPT ---
-1girl, solo, adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, revealing clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality

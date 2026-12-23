@@ -40,7 +40,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
          A picture is a mix of three things:
            Character  who it is and how they look: body, hair, eyes, marks
            Theme      the outfits, expressions and poses, and tags that everybody in the theme gets
-           Rating     which outfits of the theme are used, and the shared prompt
+           Rating     how much is shown. A theme has its own ratings, each with a positive and a negative prompt
          Start with who you want to draw, at the top:
            Existing   click the card to see all characters with their faces. Search by name, theme, or only those with a picture
            New        invent a character
@@ -273,12 +273,10 @@ Where things are
   Cricut sheets\        exported sheets
   Cards and calendars\  saved decks, trading cards and calendars
   data\settings.json    folders, model and LoRAs. model_folders lists other folders with models
-  prompts\              characters, themes and ratings, as plain text:
+  prompts\              characters, outfits and themes, as text and JSON:
     characters\         Name, job | look. The file is the theme they come from
-    themes\             tags for everybody in a theme
-    rules\              your own themes and ratings from the Prompts tab: each tag with how often it is used, and its impact
-    sfw\, nsfw\ ...     one folder for each rating, with rating.txt (shared prompt) and
-                        for each theme: Name | outfit, expression, pose
+    themes\             your own themes, one JSON file each: its ratings, with their prompts and tags
+    sfw\, nsfw\ ...     one folder for each rating, with outfits for characters: Name | outfit, expression, pose
   data\detailers.json   the detailers
   data\poses\           the poses you saved
   data\faces\           the faces that were drawn first for new characters

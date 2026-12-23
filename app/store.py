@@ -78,9 +78,9 @@ def settings():
     return s
 
 
-def negative(how="", own=""):
-    """The negative prompt: the one for everything, with words added ('add'), or other words in its place ('replace')."""
-    all_, own = settings()["negative"] or NEGATIVE, " ".join(str(own or "").split()).strip(" ,")[:6000]
+def negative(how="", own="", base=""):
+    """The negative prompt: the one of the theme and rating (base, see mix.shared), or without a theme the one in Advanced. With words added ('add'), or other words in its place ('replace')."""
+    all_, own = base or settings()["negative"] or NEGATIVE, " ".join(str(own or "").split()).strip(" ,")[:6000]
     if how == "replace":
         if not own:
             raise Problem("Write the negative prompt for this picture, or choose the standard one.")
@@ -338,10 +338,9 @@ def forget_library(i):
 
 
 def ratings():
-    """The rating folders: exactly the folders inside the prompts folder."""
-    root = settings()["prompts"]
-    found = [d.name for d in os.scandir(root) if d.is_dir() and re.fullmatch(r"[^\W_][\w+ -]{0,39}", d.name) and d.name.lower() not in ("characters", "themes", "rules") and not YOUNG.search(re.sub(r"[_-]", " ", d.name))]
-    return [r for r in RATINGS if r in found] + sorted((r for r in found if r not in RATINGS), key=str.lower) or ["sfw"]
+    """Every rating that some theme has."""
+    import rules
+    return rules.ratings() or ["sfw"]
 
 
 def shown(rating):
@@ -355,7 +354,8 @@ def inner(name):
 
 def known():
     """Every rating a picture can have: also those whose prompts folder is gone, so their pictures stay in the library."""
-    return list(dict.fromkeys([*ratings(), *RATINGS, *settings().get("ratings", [])]))
+    import mix
+    return list(dict.fromkeys([*ratings(), *RATINGS, *settings().get("ratings", []), *mix.folders()]))
 
 
 @lru_cache(maxsize=8)
@@ -575,9 +575,10 @@ def set_rating(rel, rating):
         except ValueError:
             pass
     source = meta.pop("source", "")
+    his = man(meta.get("prompt") or "")
     if meta.get("prompt"):  # the shared part belongs to the rating, unless the person wrote their own
-        if source != "picture" or meta.get("common") == mix.shared(theme, was)[0]:
-            meta["common"] = mix.shared(theme, rating)[0]
+        if source != "picture" or meta.get("common") == mix.shared(theme, was, his)[0]:
+            meta["common"] = mix.shared(theme, rating, his)[0]
     if rating not in RATINGS and rating not in settings().get("ratings", []):
         save_settings(ratings=[*settings().get("ratings", []), rating])
     d = os.path.join(settings()["library"], theme, name, rating)
@@ -661,11 +662,9 @@ def restore(kept, rel):
 
 # ---------------------------------------------------------------- themes and prompts. The lists themselves: mix.py
 def themes():
-    """{theme: its own prompt}: the themes of the prompt lists and the library, and the ones the person made."""
-    import mix
-    d = mix.data()
-    names = {t for t, _ in d.scenes} | {p["theme"] for p in d.people.values()} | {x["theme"] for x in library()} | set(d.themes)
-    return {t: d.themes.get(t, "") for t in sorted(names) if t}
+    """The names of the themes that can be chosen. The themes themselves: rules.py"""
+    import rules
+    return list(rules.themes())
 
 
 def filled(text):
@@ -674,30 +673,11 @@ def filled(text):
     return ", ".join(x for x in (p.strip() for p in re.split(r"[,\n]", text)) if x) if re.search(r",\s*,|^\s*,|,\s*$", text) else text.strip()
 
 
-def save_theme(name, prompt, new):
-    """Makes a theme, or changes the prompt of one. The prompt is put into everything made in that theme."""
-    have, name, prompt = themes(), slug(name).lower()[:40], filled(prompt)
-    if not re.search("[a-z]", name):
-        raise Problem("Give the theme a name with letters.")
-    if YOUNG.search(name.replace("_", " ")) or YOUNG.search(booru(prompt)):
-        raise Problem("These characters are adults only. Take the word for a child or teenager out of the theme.")
-    if new and name in have:
-        raise Problem(f"There is already a theme called {name}.")
-    if not new and name not in have:
-        raise Problem("That theme was not found.")
-    if name in ratings():
-        raise Problem(f"{name} is already the name of a rating folder.")
-    if new and not prompt:
-        raise Problem("Write a theme prompt: the tags that every character in this theme should have.")
-    import mix
-    mix.save_theme(name, prompt)
-    return name
-
-
 def prompt_of(rel):
     p = _prompt_of(rel)
-    how, own = p.get("negative_how") or "", p.get("negative_own") or ""  # older pictures had a negative of their rating: they get the one for everything now
-    return {**p, "negative": negative(how, own), "negative_how": how, "negative_own": own, "common": str(p.get("common") or "").replace("{sticker}", MARK)}
+    how, own = p.get("negative_how") or "", p.get("negative_own") or ""
+    import mix
+    return {**p, "negative": mix.avoid(rel.split("/")[0], rating_of(rel), man(p.get("prompt") or ""), how, own), "negative_how": how, "negative_own": own, "common": str(p.get("common") or "").replace("{sticker}", MARK)}
 
 
 def _prompt_of(rel):

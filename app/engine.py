@@ -892,6 +892,7 @@ class Engine:
             was = pick.look(store.prompt_of(old)["prompt"] or "")
             if was and texts[0].strip() and not r.get("auto"):
                 texts[0] = pick.hold(texts[0], was)
+            texts[2] = mix.avoid(theme, rating, store.man(texts[0]), how, own)
             todo = [(f"{m[1]}_{store.slug(rating)}_{m[3]}", *texts)]
             whose[todo[0][0]] = next((x for x in mix.data().people if store.slug(x) == m[1]), "")
         elif r.get("people") or r.get("names"):
@@ -900,12 +901,15 @@ class Engine:
             names = [x for x in names if store.slug(x)]
             for x in names if fresh else ():
                 self.not_taken(x)
+            ratings_of = lambda: [x for x in store.ratings() if not r.get("themes") or any(x in rules.ratings(store.slug(t).lower()) for t in r["themes"])]
             rates = [x for x in r.get("ratings") or [] if x in store.ratings()]
             if fresh and not rates:
-                rates = store.ratings()[:1]
+                rates = ratings_of()[:1]
             homes = {x: mix.person(x)["theme"] for x in names} if r.get("own_theme") and not fresh else {}
             for x, those in deal_themes(names, [store.slug(t).lower() for t in r.get("themes") or []], homes, r.get("theme_turns") is True).items():
-                want += [(x, t, g) for t in those for g in rates]
+                want += [(x, t, g) for t in those for g in rates if g in rules.ratings(t)]  # a theme only has its own ratings
+            if not want and rates:
+                raise store.Problem("The chosen themes don't have this rating. Choose another rating or theme.")
             if not want:
                 raise store.Problem("Choose at least one character, one theme and one rating folder.")
             if len(want) > 100:
@@ -929,7 +933,8 @@ class Engine:
                 bios[x] = bio.fill(None, looks[x], at_, bool(r.get("man")), name=x)
                 looks[x] = bio.refine(looks[x], bios[x], bool(r.get("man")))
             for x, t, g in want:
-                c, n = mix.shared(t, g)[0], texts[2]
+                his = bool(r.get("man")) or store.man(looks[x]) if fresh else mix.person(x)["man"]
+                c, n = mix.shared(t, g, his)[0], mix.avoid(t, g, his, how, own)
                 if fresh:
                     scene = mix.outfit("", t, g, keep, mix.split(looks[x], x)[0])[1] if keep in ("random", "auto") else ""
                     todo.append((f"{store.slug(x)}_{store.slug(g)}_{t}", mix.join(mix.split(looks[x], x)[0], scene) if scene else looks[x], c, n))
@@ -968,6 +973,7 @@ class Engine:
             texts[0] = texts[0].replace("{name}", parts[0])
             if r.get("man") and not store.man(texts[0]) and texts[0].strip():  # the form is set to a man
                 texts[0] = "adult man, male focus, " + texts[0]
+            texts[2] = mix.avoid(theme, rating, store.man(texts[0]), how, own)
             todo = [("_".join(x for x in (name, store.slug(rating), theme, title) if x), *texts)]
             whose[todo[0][0]] = " ".join(parts[0].split())
             if r.get("four") and r.get("look") not in (None, "-"):  # a new character: some drafts to choose from, each with a face of its own
@@ -1073,7 +1079,7 @@ class Engine:
                         done[at[0]] += map(pick.bare, pick.words(act))
                     whole_ = pick.with_doing(one, act, True) if act else one
                     if free[-1]:  # the prompt is there: now the pose that goes with it best
-                        stand = turns.deal(at[1], man=store.man(whole_), prompt=whole_)
+                        stand = turns.deal(at[1], man=store.man(whole_), prompt=whole_, theme=at[0])
                     asked.append(pick.stance(whole_) if free[-1] else [])
                     if act:
                         one = pick.with_doing(one, act, bool(r.get("posed") or stand))
@@ -1474,7 +1480,7 @@ class Engine:
             rest = pick.without(rest, t)
         rest = ", ".join([rest, *(x for x in j.get("asked") or [] if x not in pick.words(rest))])
         tried = [x for x in j.get("tried") or [] if x != was.get("name")][-4:] + ([was["name"]] if was.get("name") else [])
-        if got := pose.Turns(rows, [*others, *tried]).deal(j["rating"], was.get("name"), store.man(text), rest):
+        if got := pose.Turns(rows, [*others, *tried]).deal(j["rating"], was.get("name"), store.man(text), rest, j.get("theme") or ""):
             j["tried"] = tried
             for t in was.get("tags") or (pick.words(j["activity"]) if j.get("activity") and not was else []):  # something to do was chosen for a picture without a pose, and may not go with this one
                 text = pick.without(text, t)
@@ -1544,7 +1550,7 @@ class Engine:
             edits = j["edits"]
         own = j.get("kind") not in ("wear", "card") and not j.get("whole")
         if own:  # the negative prompt as it is now, in Advanced or for this picture
-            j["negative"] = store.negative(j.get("negative_how") or "", j.get("negative_own") or "")
+            j["negative"] = mix.avoid(j.get("theme") or "", j.get("rating") or "", store.man(prompt or j["prompt"]), j.get("negative_how") or "", j.get("negative_own") or "")
             j["full_negative"] = store.avoided(j["negative"])
         if prompt is not None and prompt.strip() != j["prompt"].strip():
             if not j.get("whole") and j.get("kind") != "wear":

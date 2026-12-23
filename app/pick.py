@@ -195,11 +195,11 @@ def put_on(text, mine, theme="", rating="", man=False):
     is_worn = lambda x: sort(x) == "clothes" and not wear.BARE.match(bare(x))
     left = [x for x in had if rules.same(bare(x)) not in names and not (is_worn(x) and place(x) in gone) and not (at & set(OUT) and wear.BARE.match(bare(x)))]
     more = []
-    if any(is_worn(x) and place(x) == "full" for x in had) and theme in store.themes() and rating in store.ratings():
+    if any(is_worn(x) and place(x) == "full" for x in had) and rating in rules.ratings(theme):
         for a, b, k in (("top", "bottom", "bottoms"), ("bottom", "top", "tops")):  # the theme had one piece, such as a dress: now the other half is missing
             if a in at and b not in at and "full" not in at:
                 d = rules.Draw(theme, rating, "|".join(sorted(names)), man)
-                more = wear.colour(d.pick(d.theme[k], need=True, want=lambda x: place(x) == b and not store.YOUNG.search(x)), "|".join(sorted(names)))
+                more = wear.colour(d.pick(d.g[k], need=True, want=lambda x: place(x) == b and not store.YOUNG.search(x)), "|".join(sorted(names)))
     return ", ".join([*left, *more, *mine])
 
 
@@ -218,23 +218,19 @@ def with_extras(text, mine):
 
 def _own(theme, rating):
     out = {}
-    for kind, name in (("theme", theme), ("rating", rating)):
-        if name and name in (store.themes() if kind == "theme" else store.ratings()):
-            for man in (False, True):
-                for k, g in rules.rules(kind, name, man).items():
-                    if k in FROM:
-                        out.update({rules.same(x): "intimate" if k == "details" and kind == "rating" and name in INTIMATE and bodily(x) else FROM[k] for x in g["terms"]})
+    for man in (False, True) if rating in rules.ratings(theme) else ():
+        for k, g in rules.groups(theme, rating, man).items():
+            if k in FROM:
+                out.update({rules.same(x): "intimate" if k == "details" and rating in INTIMATE and bodily(x) else FROM[k] for x in g["terms"]})
     return out
 
 
 def always(theme, rating):
-    """The words that the theme and rating put into every picture (the Always column in Prompts). They need no box in Create."""
-    out = set()
-    for kind, name in (("theme", theme), ("rating", rating)):
-        if name and name in (store.themes() if kind == "theme" else store.ratings()):
-            for man in (False, True):
-                out |= {rules.same(bare(x)) for g in rules.rules(kind, name, man).values() for x, v in g["terms"].items() if v == rules.ALWAYS}
-    return out
+    """The words that every picture of this theme and rating gets from its positive prompt. They need no box in Create. A pose stays: the person can have chosen it."""
+    if rating not in rules.ratings(theme):
+        return set()
+    own = _own(theme, rating)
+    return {x for man in (False, True) for x in rules.said(rules.of(theme, rating, man)["positive"]) if sort(x, own) != "pose"}
 
 
 def cut(text, theme="", rating="", garment="", name=""):
@@ -264,9 +260,9 @@ def groups(theme, rating, man):
     """The lists to choose from, for each piece."""
     got = {"look": [{"key": k, "name": n, "one": one, "tags": t.split("|")} for k, n, one, *both in LOOKS if (t := both[bool(man)])]}
     later = rating == "+"  # a new character: the intimate details of R and 18+, kept for later
-    sets = [(name, rules.for_rating(x, rating if rating != "+" else rules.ABOVE[0], man) if kind == "theme" else rules.fitting(theme, x, man)) for kind, x, name in (("theme", theme, "theme"), *((("rating", r, "rating") for r in INTIMATE if r in store.ratings()) if later else [("rating", rating, "rating")])) if x]
+    sets = [rules.groups(theme, r, man) for r in ([r for r in INTIMATE if r in rules.ratings(theme)] if later else [rating]) if r in rules.ratings(theme)]
     def some(key):
-        rows = [(v, x) for _, s in sets for x, v in s.get(key, {"terms": {}})["terms"].items() if v > 0]
+        rows = [(v, x) for s in sets for x, v in s[key]["terms"].items()]
         return list(dict.fromkeys(x for _, x in sorted(rows, key=lambda r: -r[0])))
     got["pose"] = [{"key": k, "name": n, "one": k != "poses", "tags": list(dict.fromkeys([*some(k), *t.split("|")]))} for k, n, t in POSES]
     plain = lambda rows: [{"key": "", "name": n, "one": False, "tags": t.split("|")} for _, n, t in rows]
@@ -325,10 +321,10 @@ def draw(part, theme, rating, man, now="", others="", seed=None, many=None):
     if part not in ("pose", "actions", "special", "intimate"):
         raise store.Problem("There is nothing to draw at random here.")
     if rating == "+":  # a new character: the intimate details of R and 18+, kept for later
-        rating = random.choice([r for r in INTIMATE if r in store.ratings()] or ["-"])
+        rating = random.choice([r for r in INTIMATE if r in rules.ratings(theme)] or ["-"])
     if part == "intimate" and rating not in INTIMATE:
         raise store.Problem("Intimate details are only for R and 18+.")
-    if theme not in store.themes() or rating not in store.ratings():
+    if rating not in rules.ratings(theme):
         raise store.Problem("Choose a theme and a rating first.")
     d = rules.Draw(theme, rating, random.random() if seed is None else seed, bool(man))
     d.have += [rules.same(bare(x)) for x in words(others)]
@@ -349,29 +345,28 @@ def draw(part, theme, rating, man, now="", others="", seed=None, many=None):
                     return got
         return []
     if man:  # the lists for men are short: what anybody can do or hold in this theme goes too
-        hers = rules.rules("theme", theme, False)
+        hers = rules.groups(theme, rating, False)
         for k in ("actions", "props"):
-            more = {x: v for x, v in hers[k]["terms"].items() if v and not store.NOT_HIS.match(x)}
-            d.theme = {**d.theme, k: {**d.theme[k], "terms": {**more, **d.theme[k]["terms"]}}}
-    both = lambda k: (d.rating.get(k), d.theme.get(k))
+            more = {x: v for x, v in hers[k]["terms"].items() if not store.NOT_HIS.match(x)}
+            d.g = {**d.g, k: {**d.g[k], "terms": {**more, **d.g[k]["terms"]}}}
     if many or part == "pose":
         many = max(1, min(MOST[part], int(many or MOST[part])))
         order = ("poses", *d.r.sample(["faces", "views", "arms"], 3)) if part == "pose" else ORDER[part]  # the pose first, then one of the others
         for k in order * 2:  # the second time round for what another list did not have
             most = 1 if k in ONCE else 2 if k == "details" and part == "special" else MOST[part]  # special attributes are mostly of the theme: what the rating shows is at most two of them
             if len(got_) < many and sum(g == k for g, _ in got_) < most:
-                one(*both(k), name=k)
+                one(d.g[k], name=k)
         got = [x for _, x in got_][:many]
     elif part == "actions":
-        got = one(d.theme.get("actions")) or one(*both("actions"))  # what belongs to the theme
+        got = one(d.g["actions"])
         if got and d.r.random() < SECOND:
             before, good_ = list(got), good
             good = lambda x: good_(x) and at_once(x, before[0])
-            got = [*before, *one(d.theme.get("actions"))]
+            got = [*before, *one(d.g["actions"])]
     elif part == "intimate":
-        got = one(d.rating.get("details"), most=2)
+        got = one(d.g["details"], most=2)
     else:  # something of the rating and something of the theme
-        got = one(d.rating.get("details"), most=2) + one(*d.r.sample([d.theme["props"], d.theme["roles"]], 2))
+        got = one(d.g["details"], most=2) + one(*d.r.sample([d.g["props"], d.g["roles"]], 2))
     if not got:
         raise store.Problem("This theme and rating have no words for this. Add some in the Prompts tab.")
     return list(dict.fromkeys(map(d.heavy, got)))
@@ -398,19 +393,19 @@ def doing(text, theme, rating, man, seen=(), able=None):
     """able: says whether there is a pose for it, when the app chooses the pose after this. Then the pose in the prompt is no reason to do nothing. Now and then it is
     two things that go together, with a comma. Something to do in this theme, at random, for a prompt that says nothing about it: 'mending a sail'. It fits the
     pose, and is not in seen if there is anything else. '' when the prompt has an action, or nothing fits."""
-    if theme not in store.themes() or rating not in store.ratings():
+    if rating not in rules.ratings(theme):
         return ""
     had = cut(text, theme, rating)
     if had["actions"] or not able and any(BOTH_ARMS.search(x) or invent.BUSY.match(bare(x)) for x in had["pose"]):
         return ""
     d = rules.Draw(theme, rating, random.random(), bool(man))
     d.have += [rules.same(bare(x)) for x in words(text)]
-    g = d.theme["actions"]
+    g = d.g["actions"]
     if not g["on"]:  # switched off in the prompt editor
         return ""
     if man:  # the lists for men are short
-        hers = rules.rules("theme", theme, False)["actions"]["terms"]
-        g = {**g, "terms": {**{x: v for x, v in hers.items() if v and not store.NOT_HIS.match(x)}, **g["terms"]}}
+        hers = rules.groups(theme, rating, False)["actions"]["terms"]
+        g = {**g, "terms": {**{x: v for x, v in hers.items() if not store.NOT_HIS.match(x)}, **g["terms"]}}
     low, own = not able and any(LOW.search(x) for x in had["pose"]), _own(theme, rating)
     good = lambda x: not store.YOUNG.search(x) and not re.match(r"racing (?:driver|champion)", x, re.I) and not (low and WHOLE.match(x)) and sort(x, own) == "actions" and (not able or able(x))
     for want in (lambda x: good(x) and x not in seen, good):
@@ -432,11 +427,10 @@ def still(act, text):
 
 
 def idle(text, theme, man, rating=""):
-    """A prompt that was made at random, without what the theme gave them to do and to have: every picture gets something else to do. In PG and PG13 also
-    without the actions of the rating, such as waving: those of the theme say more."""
-    acts = {rules.same(x) for m in (False, bool(man)) for k in ("actions", "props") for x, v in rules.rules("theme", theme, m)[k]["terms"].items() if v != rules.ALWAYS} if theme in store.themes() else set()
-    if acts and rating in ("sfw", "nsfw") and rating in store.ratings() and rules.rules("theme", theme, False)["actions"]["on"]:
-        acts |= {rules.same(x) for m in (False, bool(man)) for x, v in rules.rules("rating", rating, m)["actions"]["terms"].items() if v != rules.ALWAYS}
+    """A prompt that was made at random, without what the theme gave them to do and to have: every picture gets something else to do."""
+    if rating not in rules.ratings(theme):
+        return text
+    acts = {rules.same(x) for m in {False, bool(man)} for k in ("actions", "props") for x in rules.groups(theme, rating, m)[k]["terms"]}
     return ", ".join(x for x in words(text) if rules.same(bare(x)) not in acts)
 
 
@@ -458,12 +452,9 @@ def clash(x, tags):
 def _placing(theme="", rating=""):
     """A function that says what a tag places: "body", "arms", "view" or None"""
     sort_of, kinds = lambda x: rules.same(bare(x)), {k: {rules.same(x) for g in POSES if g[0] == k for x in g[-1].split("|")} for k in ("poses", "arms", "views")}
-    for kind, name in (("theme", theme), ("rating", rating)):
-        if name and name in (store.themes() if kind == "theme" else store.ratings()):
-            for man in (False, True):
-                for k, g in rules.rules(kind, name, man).items():
-                    if k in kinds:
-                        kinds[k] |= {rules.same(x) for x, v in g["terms"].items() if v != rules.ALWAYS}
+    for man in (False, True) if rating in rules.ratings(theme) else ():
+        for k in kinds:
+            kinds[k] |= {rules.same(x) for x in rules.groups(theme, rating, man)[k]["terms"]}
     stances = {rules.same(x) for x in STANCES}
 
     def places(x):
@@ -567,10 +558,10 @@ def give_way(common, prompt):
 
 def with_face(text, theme, rating, man, also=""):
     """The prompt with an expression from the lists, when it has none. also: what else goes with it, such as the prompt that all pictures share"""
-    if theme not in store.themes() or rating not in store.ratings():
+    if rating not in rules.ratings(theme):
         return text
     known = {rules.same(x) for g in POSES if g[0] == "faces" for x in g[-1].split("|")}
-    known |= {rules.same(x) for kind, name in (("theme", theme), ("rating", rating)) for m in (False, True) for x in rules.rules(kind, name, m)["faces"]["terms"]}
+    known |= {rules.same(x) for m in (False, True) for x in rules.groups(theme, rating, m)["faces"]["terms"]}
     if any(not rules.VIEW.match(x) and (rules.same(x) in known or invent.FACE.match(x)) for x in map(bare, (*words(text), *words(also)))):
         return text
     d = rules.Draw(theme, rating, random.random(), bool(man))

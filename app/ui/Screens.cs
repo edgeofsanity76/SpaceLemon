@@ -196,8 +196,8 @@ partial class Studio
     async Task<Action> CreateView()
     {
         Into(View == "scene" ? "scene" : "create"); bool scenic = Scenic; if (scenic && (mLabel == "new" || mLabel == "fresh")) mLabel = mLast.StartsWith("p:") ? mLast : ""; if (scenic && !mLast.StartsWith("p:")) mLast = "";
-        await LoadFolders(); await LoadGarments(); await LoadStyles(); if (!Ratings.Contains(mRating)) mRating = Ratings.FirstOrDefault() ?? "sfw";
-        if (mTheme == null || !Themes.ContainsKey(mTheme)) mTheme = Themes.Keys.FirstOrDefault() ?? "";
+        await LoadFolders(); await LoadGarments(); await LoadStyles(); if (mTheme == null || !Themes.ContainsKey(mTheme)) mTheme = Themes.Keys.FirstOrDefault() ?? "";
+        if (!RatingsOf(mTheme).Contains(mRating)) { mRating = RatingsOf(mTheme).FirstOrDefault() ?? "sfw"; StyleFits(mRating); } // only what the theme has
         if (People.Count == 0 && mLabel == "" && !scenic) mLabel = "new";
         string who = mLabel.StartsWith("p:") ? mLabel.Substring(2) : ""; if (who != "" && !People.Any(p => p.name == who)) { who = ""; mLabel = ""; }
         // an outfit that was picked at random stays until the choice changes
@@ -226,14 +226,14 @@ partial class Studio
                 // the theme goes along with the character, unless the person had put the last one in another theme
                 if ((who == "" || mTheme == home) && Themes.ContainsKey(now)) mTheme = now; mVer = null; mGen = null; mPlace = null; mGot = ""; mOutfit = "auto"; mMine.Clear(); mLabel = mLast = "p:" + n; Render();
             }
-            ComboBox themes = null; themes = Pick(Themes.Keys.Select(x => (x, x)).Concat(new[] { ("+new", "New theme...") }), mTheme, v => { if (v == "+new") { themes.SelectedIndex = Themes.Keys.ToList().IndexOf(mTheme); Run(async () => { ruleList = await Api.Get<RuleList>("/api/rules"); rKind = "theme"; rName = mTheme; rKey = ""; Go("rules"); NewRules(null); }); } else if (v != mTheme) { mTheme = v; Run(async () => { if (!batch && !fresh) await Refit(mRating); moved(); }); } });
+            ComboBox themes = null; themes = Pick(Themes.Keys.Select(x => (x, x)).Concat(new[] { ("+new", "New theme...") }), mTheme, v => { if (v == "+new") { themes.SelectedIndex = Themes.Keys.ToList().IndexOf(mTheme); Run(async () => { ruleList = await Api.Get<RuleList>("/api/rules"); rName = mTheme; rKey = ""; Go("rules"); NewRules(null); }); } else if (v != mTheme) { mTheme = v; if (!RatingsOf(v).Contains(mRating)) { mRating = RatingsOf(v).FirstOrDefault() ?? "sfw"; StyleFits(mRating); } Run(async () => { if (!batch && !fresh) await Refit(mRating); moved(); }); } });
             var name = Box(mName, v => { mName = v; formHint?.Invoke(); ToneSoon(); }, "First and last name", 60);
             FrameworkElement outfits() => Field("Outfit", Join(OutfitPick(mVer != null || mGen != null ? ("picture", "As in this picture") : ("", ""), mOutfit, v => { gWear = v.StartsWith("g:") ? v.Substring(2) : ""; if (gWear == "") mOutfit = v; Render(); }),
                     B("Another", () => { mOutfit = "auto"; mGot = ""; Render(); }, "", "Makes another automatic outfit and pose. Tags you chose yourself stay")), "Automatic makes an outfit that fits the theme and rating. Or choose one you saved on the Outfits tab. The app also suggests a pose; you can change it below.");
             foot = null; object form = batch ? Batch(mLabel == "fresh", kind) : mLabel == "" ? null : PromptForm(key, mOutfit == "picture" ? ver : new PromptInfo { prompt = start, common = c.common }, "Generate", null, "", mTheme, mRating,
                 () => fresh ? string.Join(", ", new[] { mName, mRating, mTheme }.Select(x => x.Replace(",", " "))) : c.label, fresh, who, who == "" ? null : Face(who), c, null, () => new object[] { outfits() });
             string called(Person p) => p.name + (string.IsNullOrEmpty(p.job) ? "" : ", " + p.job);
-            var theme = Row(Field("Theme", themes, "The world the character is in. It decides the kind of clothes and poses. Its words are changed in the Prompts tab."), Field("Rating", RatingPick(mRating, v => Run(async () => { if (v == mRating) return; mRating = v; StyleFits(v); if (!batch) await Refit(v); moved(); })), "How revealing the picture is. It decides which outfits and poses are used, and the folder the picture is saved in."));
+            var theme = Row(Field("Theme", themes, "The world the character is in. It decides the kind of clothes and poses. Its words are changed in the Prompts tab."), Field("Rating", RatingPick(mRating, v => Run(async () => { if (v == mRating) return; mRating = v; StyleFits(v); if (!batch) await Refit(v); moved(); }), mTheme), "How revealing the picture is. The list has the ratings of this theme. It decides which outfits and poses are used, and the folder the picture is saved in."));
             bool ask = who == "" && !fresh && !batch; // nothing else matters until there is a character
             var side = Col(10, scenic ? Col(4, Join(H2("Scene"), HelpButton("scene")), Soft("Your characters in a place, drawn together with a background.")) : Join(H2("Create"), B("Import prompts", ImportPrompts, "", "Adds prompt files for a rating that you downloaded: a zip file, a folder or text files"), B("Prompts folder", () => Api.Do("/api/open-prompts"), "", "Opens the text files with the characters, themes and ratings, if you want to edit them yourself. The app picks up your changes when you come back")),
                 scenic ? Tabs(batch ? "several" : "one", kind, ("one", "One character", "One of your characters in a scene"), ("several", "Multi", "Many scenes in one go"), ("group", "Group", "Two to twelve of your characters together in one picture")) : Tabs(batch ? "several" : fresh ? "new" : "one", kind, ("one", "Existing", "A character you already have, in a new picture"), ("new", "New", "Invent a character"), ("several", "Multi", "Many pictures in one go")),
@@ -305,8 +305,8 @@ partial class Studio
     FrameworkElement Batch(bool fresh, Action<string> kind)
     {
         mRatings.IntersectWith(Ratings); var count = Soft(""); count.MinHeight = 36; var who = new StackPanel(); var into = fresh ? mThemes : mInto; into.IntersectWith(Themes.Keys); var groups = new List<(string home, List<Person> rows, Expander box)>(); Button go = null; FrameworkElement body = null; List<string> lines(string s) => s.Split('\n').Select(x => x.Trim()).Where(x => x != "").ToList();
-        List<string> themes() => Themes.Keys.Where(into.Contains).ToList(); List<string> ratings() => Ratings.Where(mRatings.Contains).ToList(); int ticked(List<Person> g) => g.Count(r => mMany.Contains(r.name));
-        List<string> varied() => mVary.Where(x => x.Count > 0).Select(x => string.Join(", ", x)).ToList(); (string, string, bool) of() => (into.FirstOrDefault() ?? "", Ratings.FirstOrDefault(mRatings.Contains) ?? "sfw", fresh && mMan);
+        List<string> themes() => Themes.Keys.Where(into.Contains).ToList(); List<string> can() => fresh || !mOwn ? into.Count == 0 ? Ratings : Ratings.Where(r => into.Any(t => RatingsOf(t).Contains(r))).ToList() : Ratings; List<string> ratings() => can().Where(mRatings.Contains).ToList(); int ticked(List<Person> g) => g.Count(r => mMany.Contains(r.name));
+        List<string> varied() => mVary.Where(x => x.Count > 0).Select(x => string.Join(", ", x)).ToList(); (string, string, bool) of() => (into.FirstOrDefault() ?? "", can().FirstOrDefault(mRatings.Contains) ?? can().FirstOrDefault() ?? "sfw", fresh && mMan);
         int people() => fresh ? lines(mNames).Distinct(StringComparer.OrdinalIgnoreCase).Count() : groups.Sum(g => ticked(g.rows)); int each() => int.TryParse(mEach, out var n) && n >= 1 ? Math.Min(100, n) : 1;
         var back = new ContentControl { Focusable = false }; string backFor = null;
         void total()
@@ -376,10 +376,10 @@ partial class Studio
             var some = Box(mPick, v => mPick = v); some.Width = 50; AutomationProperties.SetName(some, "How many at random");
             top = Col(10, Field("Characters", Framed(who, 300)), Bar(B("All", () => { foreach (var g in groups) foreach (var r in g.rows) mMany.Add(r.name); fill(); }), B("None", () => { mMany.Clear(); fill(); }), some, B("Pick at random", random, "", "Ticks this many, from the lists that are open, or from all of them if none is open")));
         }
-        var tickT = new WrapPanel(); var tickR = new WrapPanel(); Action changed = () => total();
+        var tickT = new WrapPanel(); var tickR = new WrapPanel(); Action changed = null; changed = () => { rates(); total(); };
         void boxes() { tickT.Children.Clear(); if (!fresh) { var o = Tick("The theme they belong to", mOwn, on => { mOwn = on; changed(); }, "Makes every character in their own theme"); o.Width = 328; o.Margin = new Thickness(0, 3, 4, 3); tickT.Children.Add(o); } foreach (var n in Themes.Keys) { var t = Tick(n, into.Contains(n), on => { if (on) into.Add(n); else into.Remove(n); changed(); }); AutomationProperties.SetName(t, "Theme " + n); t.Width = 162; t.Margin = new Thickness(0, 3, 4, 3); tickT.Children.Add(t); } }
-        foreach (var n in Ratings) { var t = Tick(Rated(n), mRatings.Contains(n), on => { if (on) mRatings.Add(n); else mRatings.Remove(n); changed(); }); AutomationProperties.SetName(t, "Rating " + n); t.Margin = new Thickness(0, 3, 16, 3); tickR.Children.Add(t); }
-        boxes(); var sets = Col(10, Field("Themes", Framed(tickT, 150)), Bar(B("All themes", () => { into.UnionWith(Themes.Keys); boxes(); changed(); }), B("No themes", () => { into.Clear(); mOwn = false; boxes(); changed(); })), Field("Ratings", tickR));
+        void rates() { string has = string.Join("|", can()); if (tickR.Tag as string == has) return; tickR.Tag = has; tickR.Children.Clear(); foreach (var n in can()) { var t = Tick(Rated(n), mRatings.Contains(n), on => { if (on) mRatings.Add(n); else mRatings.Remove(n); changed(); }); AutomationProperties.SetName(t, "Rating " + n); t.Margin = new Thickness(0, 3, 16, 3); tickR.Children.Add(t); } } // those that a ticked theme has
+        rates(); boxes(); var sets = Col(10, Field("Themes", Framed(tickT, 150)), Bar(B("All themes", () => { into.UnionWith(Themes.Keys); boxes(); changed(); }), B("No themes", () => { into.Clear(); mOwn = false; boxes(); changed(); })), Field("Ratings", tickR));
         var vary = new StackPanel();
         void varieties()
         {

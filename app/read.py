@@ -102,14 +102,7 @@ MOST = 12  # as many as a pose keeps
 
 def _poses():
     """What the person's own lists call a pose, in any theme and rating."""
-    out = set()
-    for kind, names in (("theme", store.themes()), ("rating", store.ratings())):
-        for name in names:
-            for man in (False, True):
-                for k, g in rules.rules(kind, name, man).items():
-                    if k in ("poses", "arms", "views"):
-                        out |= {rules.same(x) for x in g["terms"]}
-    return out
+    return set().union(*(rules.every(r, ("poses", "arms", "views")) for r in store.ratings()))
 
 
 def of_pose(x, own=()):
@@ -159,7 +152,7 @@ def _too_much(rating):
     if rating not in order:
         return set()
     def shows(names):
-        return {rules.same(x) for r in names for man in (False, True) for x in rules.rules("rating", r, man).get("details", {"terms": {}})["terms"]}
+        return set().union(*(rules.every(r, ("details",)) for r in names))
     at = order.index(rating)
     return shows(order[at + 1:]) - shows(order[:at + 1])
 

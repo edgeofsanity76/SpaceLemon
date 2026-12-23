@@ -16,6 +16,7 @@ import detail
 import face
 import group
 import mix
+import rules
 import store
 import style
 
@@ -169,7 +170,7 @@ def scenes():
 def fitting(theme, rows):
     """The backgrounds that belong to a theme. A theme of the person that no line names gets those of a theme with the same word in it: pirate_queens those of pirate. Only then the ones for every theme."""
     key = re.sub(r"^\d+_", "", theme.lower())
-    said = set(re.findall(r"[a-z0-9]+", f"{key} {mix.data().themes.get(theme, '')}".lower()))
+    said = set(re.findall(r"[a-z0-9]+", f"{key} {' '.join(rules.own_words(theme))}".lower()))
     return [x for x in rows if key in x["themes"]] or [x for x in rows if any(set(t.split("_")) <= said for t in x["themes"])] or [x for x in rows if not x["themes"]] or rows
 
 

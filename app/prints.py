@@ -216,7 +216,7 @@ def costume(kind, i):
     end = ", standing, looking at viewer"
     if b := s.get("born"):
         theme = next((t for t in (plan["themes"][i // 13], "medieval", *store.themes()) if t in store.themes()), "")
-        return {"label": f"{b['name']}, {plan['rating']}, {theme}, ", "theme": theme, "man": b["man"], "look": b["look"], "prompt": DRESS[rank(i)][0 if b["man"] else 1].format(dye) + end, "common": mix.shared(theme, plan["rating"])[0], **same}
+        return {"label": f"{b['name']}, {plan['rating']}, {theme}, ", "theme": theme, "man": b["man"], "look": b["look"], "prompt": DRESS[rank(i)][0 if b["man"] else 1].format(dye) + end, "common": mix.shared(theme, plan["rating"], b["man"])[0], **same}
     x = next((x for x in store.library() if x["f"] == s["f"]), None)
     if not x:
         raise store.Problem("The picture of this character is gone. Choose somebody else for this card.")
@@ -227,7 +227,7 @@ def costume(kind, i):
     man = p["man"] if p else store.man(had.get("prompt") or "")
     words = mix.join(look, DRESS[rank(i)][0 if man else 1].format(dye))
     # simple and fixed: a crown should not depend on what a theme likes
-    return {"label": f"{x['name']}, {plan['rating']}, {x['theme']}, ", "theme": x["theme"], "man": man, "prompt": words + end, "common": mix.shared(x["theme"], plan["rating"])[0], **same}
+    return {"label": f"{x['name']}, {plan['rating']}, {x['theme']}, ", "theme": x["theme"], "man": man, "prompt": words + end, "common": mix.shared(x["theme"], plan["rating"], man)[0], **same}
 
 
 def _who(s):

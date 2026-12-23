@@ -1,8 +1,9 @@
 """Prompt files for ratings that somebody downloads or gets from somebody else: a zip file, a folder or single text files.
 
 A pack looks like the prompts folder:
-<rating>/rating.txt    the shared prompt and the negative of the rating
+themes/*.json          themes with their ratings (rules.py). A rating that a theme does not have yet is added to it
 <rating>/*.txt         Name | outfit, expression and pose, one file for each theme
+An older pack has a rating.txt and rules.txt for a rating: every theme gets that rating (older.py).
 
 Nothing is unpacked as it is: only text with lines the app knows is taken over, under a name the app makes."""
 import hashlib
@@ -13,7 +14,9 @@ import urllib.request
 import zipfile
 
 import mix
+import older
 import published
+import rules
 import store
 
 MOST, LARGEST, WHOLE = 2000, 5_000_000, 200_000_000  # files in a pack, bytes in a file, bytes together
@@ -23,7 +26,7 @@ HEAD = re.compile(r"\s*-{2,}\s*([A-Za-z ]+?)\s*-{2,}\s*")
 def _from_zip(p):
     try:
         with zipfile.ZipFile(p) as z:
-            rows = [i for i in z.infolist() if not i.is_dir() and i.filename.lower().endswith(".txt") and i.file_size <= LARGEST]
+            rows = [i for i in z.infolist() if not i.is_dir() and i.filename.lower().endswith((".txt", ".json")) and i.file_size <= LARGEST]
             if len(rows) > MOST or sum(i.file_size for i in rows) > WHOLE:
                 raise store.Problem("There is too much in this zip.")
             for i in rows:
@@ -41,7 +44,7 @@ def _from_folder(p):
         dirs[:] = [] if rel.count(os.sep) >= 4 else sorted(x for x in dirs if not x.startswith("."))
         for f in sorted(files):
             q = os.path.join(d, f)
-            if f.lower().endswith(".txt") and os.path.getsize(q) <= LARGEST:
+            if f.lower().endswith((".txt", ".json")) and os.path.getsize(q) <= LARGEST:
                 n += 1
                 if n > MOST:
                     raise store.Problem("There are too many files in this folder. Choose the folder of the prompts itself.")
@@ -85,7 +88,7 @@ def _rating(name):
 
 
 def _read(paths):
-    """-> ({rating, or '' where it is not clear: {file: (lines, prompts, shared)}}, lines left out)"""
+    """-> ({rating, or '' where it is not clear: {file: (lines, prompts, shared)}}, lines left out, {theme: its ratings})"""
     every = []
     for p in paths or []:
         p = os.path.abspath(str(p))
@@ -93,16 +96,20 @@ def _read(paths):
             every += _from_folder(p)
         elif p.lower().endswith(".zip") and os.path.isfile(p):
             every += _from_zip(p)
-        elif p.lower().endswith(".txt") and os.path.isfile(p) and os.path.getsize(p) <= LARGEST:
+        elif p.lower().endswith((".txt", ".json")) and os.path.isfile(p) and os.path.getsize(p) <= LARGEST:
             with open(p, "rb") as f:
                 every.append(([os.path.basename(p)], f.read()))
         else:
             raise store.Problem("Choose a zip file, a folder or text files.")
     own = {tuple(w[:-1]) for w, _ in every if len(w) > 1 and w[-1].lower() == "rating.txt"}  # a folder with a rating.txt is a rating
     sure = {x.lower() for x in (*store.ratings(), *store.RATINGS)}
-    got, left = {}, 0
+    got, left, themes = {}, 0, {}
     for where, raw in every:
         folder = store.inner(where[-2]) if len(where) > 1 else ""
+        if where[-1].lower().endswith(".json"):
+            if (folder.lower() == "themes" or len(where) == 1) and "__MACOSX" not in where:
+                themes.update(rules._from_text(raw.decode("utf-8-sig", "replace")))
+            continue
         if folder.lower() in mix.KEEP or "__MACOSX" in where:
             continue
         name = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", where[-1]).strip(" .")
@@ -116,9 +123,9 @@ def _read(paths):
         if lines and not store.YOUNG.search(re.sub(r"[_-]", " ", name)):
             rating = _rating(folder) if folder.lower() in sure or tuple(where[:-1]) in own else ""
             got.setdefault(rating, {})[name] = (lines, rows, shared)
-    if not got:
+    if not got and not themes:
         raise store.Problem("No prompt files for ratings were found here. A pack has a folder for each rating, with text files inside.")
-    return got, left
+    return got, left, themes
 
 
 def _place(rating, name):
@@ -135,10 +142,13 @@ def _place(rating, name):
 
 def look(paths):
     """What is in a pack, before anything is changed."""
-    got, left = _read(paths)
+    got, left, themes = _read(paths)
     here = store.ratings()
-    return {"ratings": [{"name": r, "files": len(fs), "prompts": sum(x[1] for x in fs.values()), "new": r not in here,
-                         "there": sum(_place(r, f)[1] for f in fs) if r else 0} for r, fs in sorted(got.items())],
+    count = lambda x: sum(len(g["terms"]) for g in x["women"]["groups"].values())
+    more = [{"name": r, "files": sum(r in x for x in themes.values()), "prompts": sum(count(x[r]) for x in themes.values() if r in x), "new": r not in here, "themes": True, "there": sum(r in x and r in rules.ratings(t) for t, x in themes.items())}
+            for r in rules._order({r for x in themes.values() for r in x})]
+    return {"ratings": [*more, *({"name": r, "files": len(fs), "prompts": sum(x[1] for x in fs.values()), "new": r not in here,
+                         "there": sum(_place(r, f)[1] for f in fs) if r else 0} for r, fs in sorted(got.items()))],
             "left": left, "choices": list(dict.fromkeys([*store.RATINGS, *here]))}
 
 
@@ -163,7 +173,7 @@ def _added(was, lines):
 
 def take(paths, rating="", replace=False):
     """Adds a pack. A file that is there gets the new lines only, or is replaced; the old one goes to data/removed."""
-    got, left = _read(paths)
+    got, left, themes = _read(paths)
     if "" in got:
         if rating not in {*store.RATINGS, *store.ratings()}:
             raise store.Problem("Choose the rating these files are for.")
@@ -194,7 +204,18 @@ def take(paths, rating="", replace=False):
                     f.write("\n".join(lines) + "\n")
                 os.replace(p + ".part", p)
                 files, prompts = files + 1, prompts + rows
-    return {"ratings": sorted(got), "files": files, "prompts": prompts, "left": left}
+        came = published.shipped()
+        for t, new in themes.items():
+            now = rules.themes().get(t, {})
+            locked = set(now) if published.here() or not replace else set(came.get(t, ())) if published.fixed(t) else set()  # what came with the app, and at home everything, stays as it is
+            if add := {r: x for r, x in new.items() if r not in locked}:
+                own = {r: x for r, x in now.items() if not published.fixed(t) or r not in came[t]}
+                rules._copy_away(t)
+                rules.write(t, {r: {**own, **add}[r] for r in rules._order({**own, **add})})
+                files, prompts = files + 1, prompts + len(add)
+    mix._looked = -9.0
+    older.convert()
+    return {"ratings": rules._order({*got, *(r for x in themes.values() for r in x)}), "files": files, "prompts": prompts, "left": left}
 
 
 # ---------------------------------------------------------------- the optional R and 18+ prompts
@@ -230,8 +251,6 @@ def get_extra(agreed):
     with open(p, "wb") as f:
         f.write(raw)
     try:
-        if not published.here():
-            published.copies(EXTRA["ratings"])  # what the person changed in them goes on as a rating of their own
         got = take([p], "", True)
         published.got_pack(EXTRA["sha256"])
         return got

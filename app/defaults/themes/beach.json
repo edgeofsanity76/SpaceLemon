@@ -1,0 +1,272 @@
+{
+  "format": 1,
+  "theme": "beach",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, summer beach fashion, revealing clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2), nipples, covered nipples",
+        "details": {
+          "rarely_percent": 3.0,
+          "regularly": ["cleavage", "cleavage cutout"],
+          "normal": ["midriff", "sideboob", "midriff peek", "unzipped", "bare shoulders"],
+          "rarely": ["bouncing breasts", "partially unbuttoned", "barefoot", "underboob", "strap slip", "collarbone", "bursting breasts", "taut clothes", "dirty face", "facepaint", "sweater tucked in", "strawberry", "red cross"]
+        },
+        "roles": {
+          "rarely_percent": 1.85,
+          "normal": ["lifeguard", "surfer", "beach volleyball player"],
+          "rarely": ["beach ball"]
+        },
+        "outfits": {
+          "rarely_percent": 3.0,
+          "regularly": ["sundress", "taut dress", "white one-piece swimsuit", "micro bikini", "slingshot swimsuit", "sling bikini top", "thong bikini", "bikini", "bikini pull"],
+          "normal": ["dress"],
+          "rarely": ["purple bikini", "blue bikini", "green bikini", "highleg one-piece swimsuit", "pink one-piece swimsuit", "black one-piece swimsuit", "blue one-piece swimsuit", "grey bikini", "grey one-piece swimsuit", "pink bikini", "purple one-piece swimsuit", "red bikini", "white bikini", "yellow bikini", "black bikini", "competition swimsuit", "one-piece swimsuit", "orange bikini", "shell bikini", "yellow one-piece swimsuit"]
+        },
+        "tops": {
+          "regularly": ["crop top"],
+          "normal": ["hawaiian shirt", "taut shirt"]
+        },
+        "bottoms": {
+          "rarely_percent": 0.1,
+          "regularly": ["denim shorts", "sarong"],
+          "normal": ["shorts"],
+          "rarely": ["grass skirt"]
+        },
+        "shoes": {
+          "regularly": ["sandals"]
+        },
+        "extras": {
+          "rarely_percent": 3.0,
+          "regularly": ["sunglasses"],
+          "normal": ["sun hat", "hair flower", "eyewear on head", "side slit"],
+          "rarely": ["flower necklace", "goggles on head", "choker", "flippers", "hair ribbon", "hairband", "shell necklace", "swim cap"]
+        },
+        "colours": {
+          "rarely_percent": 3.0,
+          "regularly": ["white", "purple"],
+          "normal": ["grey", "black", "blue", "green", "pink", "red", "orange", "yellow"],
+          "rarely": ["brown"]
+        },
+        "actions": {
+          "rarely_percent": 1.6,
+          "normal": ["holding beachball", "holding surfboard", "holding drink", "eating", "holding ice cream", "surfing", "splashing", "holding water gun", "holding popsicle", "holding swim ring", "adjusting headwear"],
+          "rarely": ["applying sunscreen", "holding bucket", "holding clipboard", "holding jar", "holding paddle", "holding paintbrush", "holding palette", "holding shell", "holding umbrella", "holding whistle", "swimming"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["happy", "determined", "excited", "surprised", "curious", "smug", "smirk", "kind smile"],
+          "normal": ["seductive smile", "light smile", "smile", "half-closed eyes", "shy", "embarrassed", "light blush", "serious", "pout", "raised eyebrow", "nervous smile", "sparkling eyes", "one eye closed", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "sad", "scared", "frown", "expressionless"],
+          "rarely": ["evil grin", "grin", "laughing", "worried", "biting own lip", "evil smile", "licking lips", "parted lips", "crazy smile"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "sitting", "standing"],
+          "normal": ["on stomach"],
+          "rarely": ["lying", "crossed legs", "jumping", "leaning back", "leaning forward", "standing on one leg", "knees up", "legs apart", "contrapposto", "fighting stance", "leaning to the side", "on back", "on one knee", "running", "squatting", "stool", "walking", "dancing", "dancing hula", "diving", "doing a tree pose", "feet up", "indian style", "lunging", "seiza", "stretching"]
+        },
+        "arms": {
+          "rarely_percent": 1.85,
+          "rarely": ["arms up", "crossed arms", "finger to mouth", "hand on own hip", "hand on own thigh"]
+        },
+        "views": {
+          "normal": ["facing viewer", "from below", "from side", "from above", "from behind", "looking back", "profile"]
+        },
+        "props": {
+          "rarely_percent": 1.23,
+          "normal": ["eyewear on head", "surfboard", "beach umbrella", "beach towel", "sun hat", "water drop", "inflatable ring", "beach ball", "sunglasses", "shell necklace"],
+          "rarely": ["palm tree", "seashell", "surfer"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, summer beach fashion, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2)",
+        "roles": {
+          "regularly": ["surfer"],
+          "normal": ["beach bartender", "lifeguard", "volleyball player", "beach volleyball player"]
+        },
+        "outfits": {
+          "normal": ["black and blue wetsuit"]
+        },
+        "tops": {
+          "regularly": ["hawaiian shirt", "tank top"]
+        },
+        "bottoms": {
+          "regularly": ["board shorts", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["sandals"]
+        },
+        "extras": {
+          "regularly": ["topless male"],
+          "normal": ["necklace", "shell necklace", "whistle around neck", "wristbands"]
+        },
+        "colours": {
+          "regularly": ["blue", "black", "orange", "red", "white"]
+        },
+        "actions": {
+          "regularly": ["holding surfboard"],
+          "normal": ["holding beachball", "holding drink", "eating", "holding ice cream", "surfing", "splashing", "holding water gun", "holding popsicle", "holding swim ring", "adjusting headwear"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["confident smile", "grin", "happy", "laughing", "light smile", "one eye closed"],
+          "rarely": ["curious", "determined", "serious", "smile", "smirk"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "rarely": ["crossed legs", "fighting stance", "leaning to the side", "on one knee", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "normal": ["crossed arms"],
+          "rarely": ["arms on own knee", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "regularly": ["sunglasses on head"],
+          "normal": ["sunglasses", "eyewear on head", "surfboard", "beach umbrella", "beach towel", "shell necklace", "sun hat", "seashell", "water drop", "inflatable ring", "beach ball"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, summer beach fashion, revealing clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2)",
+        "details": {
+          "rarely_percent": 2.99,
+          "regularly": ["sideboob", "breasts out", "one breast out", "underboob", "clothes lift"],
+          "normal": ["nipples", "areola slip", "bouncing breasts", "breasts squeezed together", "covered nipples", "cleavage", "large areolae", "nipple slip"],
+          "rarely": ["ass", "partially unbuttoned", "shirt lift", "dress pull", "barefoot", "pants pull", "downblouse", "unzipped", "bent over", "breast lift", "arm across chest", "covering breasts", "dress lift", "shorts pull", "strap slip", "skirt lift", "arm support", "leotard pull", "bursting breasts", "clothes pull", "sweater lift", "selfie", "sports bra lift", "yoga", "one-piece swimsuit pull", "strawberry", "v", "finger gun", "hula hoop", "own hands together", "teacup", "torn clothes", "victorian", "bikini pull", "spikes", "dirty face", "facepaint", "medieval", "robot joints", "antennae", "fringe trim", "bandaged arm", "bikini top lift", "kimono pull", "pole dancing", "red cross"]
+        },
+        "roles": {
+          "rarely_percent": 1.85,
+          "normal": ["lifeguard", "surfer", "beach volleyball player"],
+          "rarely": ["beach ball"]
+        },
+        "outfits": {
+          "rarely_percent": 3.0,
+          "regularly": ["sundress", "taut dress", "white one-piece swimsuit", "see-through dress", "micro bikini", "slingshot swimsuit", "sling bikini top", "thong bikini", "bikini", "bikini pull"],
+          "normal": ["dress"],
+          "rarely": ["purple bikini", "blue bikini", "green bikini", "highleg one-piece swimsuit", "pink one-piece swimsuit", "black one-piece swimsuit", "blue one-piece swimsuit", "grey bikini", "grey one-piece swimsuit", "pink bikini", "purple one-piece swimsuit", "red bikini", "white bikini", "yellow bikini", "black bikini", "competition swimsuit", "one-piece swimsuit", "orange bikini", "shell bikini", "yellow one-piece swimsuit", "black panties", "no bra", "red panties"]
+        },
+        "tops": {
+          "regularly": ["crop top"],
+          "normal": ["hawaiian shirt", "taut shirt", "see-through shirt"]
+        },
+        "bottoms": {
+          "rarely_percent": 0.1,
+          "regularly": ["denim shorts", "sarong"],
+          "normal": ["shorts"],
+          "rarely": ["grass skirt"]
+        },
+        "shoes": {
+          "regularly": ["sandals"]
+        },
+        "extras": {
+          "rarely_percent": 3.0,
+          "regularly": ["sunglasses"],
+          "normal": ["sun hat", "hair flower", "eyewear on head", "side slit"],
+          "rarely": ["flower necklace", "goggles on head", "choker", "flippers", "hair ribbon", "hairband", "shell necklace", "swim cap", "see-through clothes"]
+        },
+        "colours": {
+          "rarely_percent": 3.0,
+          "regularly": ["white", "purple"],
+          "normal": ["grey", "black", "blue", "green", "pink", "red", "orange", "yellow"],
+          "rarely": ["brown"]
+        },
+        "actions": {
+          "rarely_percent": 1.6,
+          "normal": ["holding beachball", "holding surfboard", "holding drink", "eating", "holding ice cream", "surfing", "splashing", "holding water gun", "holding popsicle", "holding swim ring", "adjusting headwear"],
+          "rarely": ["applying sunscreen", "holding bucket", "holding clipboard", "holding jar", "holding paddle", "holding paintbrush", "holding palette", "holding shell", "holding umbrella", "holding whistle", "swimming"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["light smile", "seductive smile", "smile", "smug", "excited", "laughing", "curious", "shy", "light blush"],
+          "normal": ["parted lips", "happy", "licking lips", "smirk", "biting own lip", "surprised", "embarrassed", "flustered", "determined", "serious", "pout", "raised eyebrow", "nervous smile", "kind smile", "evil grin", "sparkling eyes", "half-closed eyes", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "frown"],
+          "rarely": ["one eye closed", "grin", "evil smile", "crazy smile"]
+        },
+        "poses": {
+          "rarely_percent": 2.94,
+          "regularly": ["kneeling", "standing", "on stomach", "squatting"],
+          "normal": ["sitting", "leaning back", "knees up", "stool", "on side", "walking", "running"],
+          "rarely": ["leaning forward", "contrapposto", "indian style", "feet up", "on one knee", "crossed legs", "on back", "standing on one leg", "twisted torso", "leaning to the side", "jumping", "seiza", "legs apart", "fighting stance", "lunging", "dancing", "stretching", "doing a tree pose", "dancing hula", "diving"]
+        },
+        "arms": {
+          "rarely_percent": 2.92,
+          "regularly": ["hand on own cheek"],
+          "normal": ["hand on own ass", "hand in own hair", "hand on own thigh", "hands on own knees", "hand on own hip"],
+          "rarely": ["arms up", "head rest", "crossed arms", "finger to mouth"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "normal": ["profile", "from side", "from above", "from behind", "looking back"],
+          "rarely": ["from below"]
+        },
+        "props": {
+          "rarely_percent": 1.23,
+          "normal": ["eyewear on head", "surfboard", "beach umbrella", "beach towel", "sun hat", "water drop", "inflatable ring", "beach ball", "sunglasses", "shell necklace"],
+          "rarely": ["palm tree", "seashell", "surfer"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, summer beach fashion, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2)",
+        "roles": {
+          "regularly": ["surfer"],
+          "normal": ["beach bartender", "lifeguard", "volleyball player", "beach volleyball player"]
+        },
+        "outfits": {
+          "normal": ["black and blue wetsuit"]
+        },
+        "tops": {
+          "regularly": ["hawaiian shirt", "tank top"]
+        },
+        "bottoms": {
+          "regularly": ["board shorts", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["sandals"]
+        },
+        "extras": {
+          "regularly": ["topless male"],
+          "normal": ["necklace", "shell necklace", "whistle around neck", "wristbands"]
+        },
+        "colours": {
+          "regularly": ["blue", "black", "orange", "red", "white"]
+        },
+        "actions": {
+          "regularly": ["holding surfboard"],
+          "normal": ["holding beachball", "holding drink", "eating", "holding ice cream", "surfing", "splashing", "holding water gun", "holding popsicle", "holding swim ring", "adjusting headwear"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["confident smile", "grin", "happy", "laughing", "light smile", "one eye closed"],
+          "rarely": ["curious", "determined", "serious", "smile", "smirk"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "rarely": ["crossed legs", "fighting stance", "leaning to the side", "on one knee", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "normal": ["crossed arms"],
+          "rarely": ["arms on own knee", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "regularly": ["sunglasses on head"],
+          "normal": ["sunglasses", "eyewear on head", "surfboard", "beach umbrella", "beach towel", "shell necklace", "sun hat", "seashell", "water drop", "inflatable ring", "beach ball"]
+        }
+      }
+    }
+  }
+}

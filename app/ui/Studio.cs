@@ -77,7 +77,8 @@ partial class Studio : Window
 {
     public static Studio Me;
     public string View = "create"; public List<LibItem> Lib = new List<LibItem>(); public List<Job> Jobs = new List<Job>(), Fix = new List<Job>(), Costumes = new List<Job>(); int dressed; public List<Sheet> Sheets = new List<Sheet>(); public Sheet Sheet;
-    public List<string> Ratings = new List<string>(); public SortedDictionary<string, string> Themes = new SortedDictionary<string, string>(StringComparer.Ordinal); public bool Ready, Preview = true, Review = true, Crop, Play = true;
+    public List<string> Ratings = new List<string>(); public SortedDictionary<string, List<string>> Themes = new SortedDictionary<string, List<string>>(StringComparer.Ordinal); // each with its ratings
+    public bool Ready, Preview = true, Review = true, Crop, Play = true;
     string template = "", standard = "", templateMan = "", standardMan = "", themeTemplate = "", themeStandard = "", pick; List<SizeRow> sizes = new List<SizeRow>(); readonly Dictionary<string, Form> forms = new Dictionary<string, Form>(); readonly Dictionary<string, string> redo = new Dictionary<string, string>(); readonly HashSet<string> ticks = new HashSet<string>();
     readonly Dictionary<string, PromptInfo> prompts = new Dictionary<string, PromptInfo>(); readonly HashSet<Action> live = new HashSet<Action>(); readonly Dictionary<string, double> scrolls = new Dictionary<string, double>();
     readonly StackPanel nav = new StackPanel { Orientation = Orientation.Horizontal }; readonly Grid root = new Grid(); readonly ContentControl left = new ContentControl(), centre = new ContentControl(), right = new ContentControl(); readonly Border leftBox, rightBox; readonly ColumnDefinition leftCol = new ColumnDefinition(), rightCol = new ColumnDefinition();
@@ -193,7 +194,7 @@ partial class Studio : Window
     {
         List<string> paths = null;
         new Dialog("Import prompts", d => Col(14, T("Add outfits and poses for a rating. They come as a zip file, as a folder with a folder for each rating inside, or as text files."), Soft("You see what is in it before anything is added. Only import files from a source you trust."),
-            Bar(B(T("Choose a zip or text files", "dark", 14, true), () => { var o = new Microsoft.Win32.OpenFileDialog { Filter = "Prompt files|*.zip;*.txt", Title = "Choose prompt files", Multiselect = true }; if (o.ShowDialog(d) == true) { paths = o.FileNames.ToList(); d.Close(); } }, "main", "A zip file you downloaded, or one or more text files"),
+            Bar(B(T("Choose a zip or text files", "dark", 14, true), () => { var o = new Microsoft.Win32.OpenFileDialog { Filter = "Prompt files|*.zip;*.txt;*.json", Title = "Choose prompt files", Multiselect = true }; if (o.ShowDialog(d) == true) { paths = o.FileNames.ToList(); d.Close(); } }, "main", "A zip file you downloaded, or one or more text files"),
                 B(T("Choose a folder"), () => { using (var f = new System.Windows.Forms.FolderBrowserDialog { Description = "Choose the folder with the prompt files.", ShowNewFolderButton = false }) if (f.ShowDialog() == System.Windows.Forms.DialogResult.OK) { paths = new List<string> { f.SelectedPath }; d.Close(); } }, "", "A folder with a folder for each rating, or the folder of one rating"), B("Cancel", () => d.Close()))), 560).ShowDialog();
         return paths == null ? Task.CompletedTask : ImportFrom(paths);
     }
@@ -375,9 +376,11 @@ partial class Studio : Window
     /// The ratings a picture can have: the prompts folders, and what is in the library
     public List<string> AllRatings => Ratings.Concat(Lib.Select(x => x.rating).Where(x => !string.IsNullOrEmpty(x)).Distinct()).Distinct().ToList();
     /// Reads the folders again. True if a rating folder or theme came or went
-    async Task<bool> LoadFolders() { string seen() => string.Join("|", Ratings) + "||" + string.Join("|", Themes.Keys); var was = seen(); Ratings = (await Api.Get<Named>("/api/ratings")).ratings; await LoadThemes(); People = (await Api.Get<List<Person>>("/api/people")).OrderBy(p => p.name, StringComparer.CurrentCultureIgnoreCase).ToList(); return was != seen(); }
+    async Task<bool> LoadFolders() { string seen() => string.Join("|", Themes.Select(x => x.Key + ":" + string.Join(",", x.Value))); var was = seen(); Ratings = (await Api.Get<Named>("/api/ratings")).ratings; await LoadThemes(); People = (await Api.Get<List<Person>>("/api/people")).OrderBy(p => p.name, StringComparer.CurrentCultureIgnoreCase).ToList(); return was != seen(); }
     public List<Person> People = new List<Person>();
-    async Task LoadThemes() { Themes = new SortedDictionary<string, string>((await Api.Get<List<ThemeRow>>("/api/themes")).ToDictionary(x => x.name, x => x.prompt), StringComparer.Ordinal); }
+    async Task LoadThemes() { Themes = new SortedDictionary<string, List<string>>((await Api.Get<List<ThemeRow>>("/api/themes")).ToDictionary(x => x.name, x => x.ratings), StringComparer.Ordinal); }
+    /// The ratings that a theme has. One that is gone, such as that of an old picture, has no say
+    public List<string> RatingsOf(string theme) => Themes.TryGetValue(theme ?? "", out var r) ? r : Ratings;
     public LibItem Item(string f) => f != null && f.StartsWith("job:") ? Jobs.Where(j => "job:" + j.id == f).Select(j => new LibItem { f = f, name = j.title, rating = j.rating, theme = j.theme }).FirstOrDefault() : Lib.FirstOrDefault(x => x.f == f);
     /// The picture of an animation: in the library, or a new one in Create that is not saved yet
     string Still(Job j) => Jobs.FirstOrDefault(x => "job:" + x.id == j.old) is Job made ? Draft(made) : Full(j.old);
@@ -585,12 +588,12 @@ partial class Studio : Window
     {
         var words = TagArea(own, 3, v => { own = v; changed(how, own); }, "For example: hat, glasses"); AutomationProperties.SetName(words, "Negative prompt for this picture"); words.Visibility = how == "" ? Visibility.Collapsed : Visibility.Visible;
         var pick = Pick(new[] { ("", "Standard"), ("add", "Standard, and these words"), ("replace", "Only these words") }, how, v => { how = v; changed(how, own); words.Visibility = v == "" ? Visibility.Collapsed : Visibility.Visible; if (v != "") words.Focus(); }, "Negative prompt");
-        return Col(6, Line("Negative", pick, "What should not be in the picture. Standard is the one negative prompt for everything; you edit it in Advanced. Add words to it, or use only your own. Your choice is saved with the picture."), words);
+        return Col(6, Line("Negative", pick, "What should not be in the picture. Standard is the negative prompt of the theme for this rating; you edit it in Prompts. Add words to it, or use only your own. Your choice is saved with the picture."), words);
     }
     /// The list of ratings
-    public ComboBox RatingPick(string value, Action<string> changed)
+    public ComboBox RatingPick(string value, Action<string> changed, string theme = null)
     {
-        return Pick(Same(Ratings.Contains(value) || string.IsNullOrEmpty(value) ? Ratings : Ratings.Concat(new[] { value })), value, changed);
+        var all = theme == null ? Ratings : RatingsOf(theme); return Pick(Same(all.Contains(value) || string.IsNullOrEmpty(value) ? all : all.Concat(new[] { value })), value, changed, "Rating");
     }
     string lastLook = "", lastTone = ""; // the random look that was filled in last, and the skin tone that the app chose in it
     Action<string> retone; readonly DispatcherTimer toneTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) }; bool toneSet;
@@ -792,4 +795,5 @@ partial class Studio : Window
         };
     }
 }
-public class ThemeRow { public string name, prompt; }
+public class ThemeRow { public string name; public List<string> ratings; }
+public class NamedPrompt { public string name, prompt; }

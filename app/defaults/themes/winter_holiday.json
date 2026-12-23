@@ -1,0 +1,235 @@
+{
+  "format": 1,
+  "theme": "winter_holiday",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, winter holiday, cozy winter clothes, revealing clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2), nipples, covered nipples, thick eyebrows",
+        "details": {
+          "rarely_percent": 3.0,
+          "regularly": ["cleavage", "cleavage cutout"],
+          "normal": ["midriff", "sideboob", "midriff peek", "unzipped", "bare shoulders"],
+          "rarely": ["bouncing breasts", "partially unbuttoned", "barefoot", "underboob", "strap slip", "collarbone", "bursting breasts", "taut clothes", "dirty face", "facepaint", "sweater tucked in", "strawberry", "red cross"]
+        },
+        "roles": {
+          "normal": ["cabin host", "carol singer", "gift maker", "gingerbread baker", "ice skater", "reindeer keeper", "skier", "sled driver", "snow queen", "tree decorator"]
+        },
+        "outfits": {
+          "normal": ["light blue dress", "long white dress", "overalls", "santa dress"]
+        },
+        "tops": {
+          "normal": ["fur coat", "long red coat", "ski jacket", "striped sweater", "sweater", "turtleneck sweater"]
+        },
+        "bottoms": {
+          "normal": ["blue jeans", "pants", "plaid skirt", "ski pants"]
+        },
+        "shoes": {
+          "normal": ["boots", "snow boots"]
+        },
+        "extras": {
+          "normal": ["gloves", "santa hat", "beanie", "fur cape", "fur hat", "goggles on head", "ice skates", "knitted mittens", "knitted socks", "red apron", "red parka", "scarf", "silver crown", "white earmuffs", "white fur trim"]
+        },
+        "colours": {
+          "regularly": ["white", "black", "blue", "brown", "green", "red"]
+        },
+        "actions": {
+          "normal": ["holding lantern", "holding gift", "holding cup", "fighting", "skating", "holding candy", "holding candle", "knitting", "holding bell", "holding sack", "holding star", "holding cookie"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["happy", "determined", "excited", "surprised", "curious", "smug", "smirk", "kind smile"],
+          "normal": ["seductive smile", "light smile", "smile", "half-closed eyes", "shy", "embarrassed", "light blush", "serious", "pout", "raised eyebrow", "nervous smile", "sparkling eyes", "one eye closed", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "sad", "scared", "frown", "expressionless", "confident smile", "gentle smile", "open mouth"],
+          "rarely": ["evil grin", "grin", "laughing", "worried"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "sitting", "standing"],
+          "normal": ["on stomach", "standing on one leg", "walking"],
+          "rarely": ["lying"]
+        },
+        "arms": {
+          "normal": ["arms up", "hand up", "hands on own hips", "outstretched arms"]
+        },
+        "views": {
+          "normal": ["facing viewer", "from below", "from side", "from above"]
+        },
+        "props": {
+          "normal": ["santa hat", "mittens", "earmuffs", "snowflakes", "gift box", "candy cane", "hot chocolate", "fur trim", "scarf"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, winter holiday, cozy winter clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2)",
+        "roles": {
+          "normal": ["cabin host", "gift bringer", "ice fisher", "lumberjack", "ski instructor", "snowboarder", "skier", "ice skater"]
+        },
+        "outfits": {
+          "normal": ["red santa suit"]
+        },
+        "tops": {
+          "regularly": ["ski jacket"],
+          "normal": ["fur-lined vest", "knitted sweater", "plaid shirt"]
+        },
+        "bottoms": {
+          "regularly": ["ski pants"],
+          "normal": ["blue jeans", "pants", "trousers"]
+        },
+        "shoes": {
+          "regularly": ["boots"],
+          "normal": ["snow boots"]
+        },
+        "extras": {
+          "regularly": ["beanie", "gloves", "goggles on head"],
+          "normal": ["fur hat", "green parka", "santa hat", "scarf", "white fur trim"]
+        },
+        "colours": {
+          "regularly": ["black", "red", "white"],
+          "normal": ["brown", "green", "grey", "yellow"]
+        },
+        "actions": {
+          "normal": ["holding fishing rod", "holding gift", "holding cup", "fighting", "skating", "holding candy", "holding candle", "knitting", "holding bell", "holding sack", "holding star", "holding cookie"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["laughing", "light smile", "confident smile", "grin"],
+          "rarely": ["curious", "determined", "gentle smile", "happy", "one eye closed", "serious", "smile", "smirk"]
+        },
+        "poses": {
+          "rarely_percent": 1.93,
+          "regularly": ["standing"],
+          "normal": ["sitting"],
+          "rarely": ["crossed legs", "fighting stance", "leaning to the side", "on one knee", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "rarely": ["arms on own knee", "crossed arms", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["santa hat", "scarf", "mittens", "earmuffs", "snowflakes", "gift box", "candy cane", "hot chocolate", "fur trim"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, winter holiday, cozy winter clothes, revealing clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2), thick eyebrows",
+        "details": {
+          "rarely_percent": 2.99,
+          "regularly": ["sideboob", "breasts out", "one breast out", "underboob", "clothes lift"],
+          "normal": ["nipples", "areola slip", "bouncing breasts", "breasts squeezed together", "covered nipples", "cleavage", "large areolae", "nipple slip"],
+          "rarely": ["ass", "partially unbuttoned", "shirt lift", "dress pull", "barefoot", "pants pull", "downblouse", "unzipped", "bent over", "breast lift", "arm across chest", "covering breasts", "dress lift", "shorts pull", "strap slip", "skirt lift", "arm support", "leotard pull", "bursting breasts", "clothes pull", "sweater lift", "selfie", "sports bra lift", "yoga", "one-piece swimsuit pull", "strawberry", "v", "finger gun", "hula hoop", "own hands together", "teacup", "torn clothes", "victorian", "bikini pull", "spikes", "dirty face", "facepaint", "medieval", "robot joints", "antennae", "fringe trim", "bandaged arm", "bikini top lift", "kimono pull", "pole dancing", "red cross"]
+        },
+        "roles": {
+          "normal": ["cabin host", "carol singer", "gift maker", "gingerbread baker", "ice skater", "reindeer keeper", "skier", "sled driver", "snow queen", "tree decorator"]
+        },
+        "outfits": {
+          "normal": ["light blue dress", "long white dress", "overalls", "santa dress", "dress", "lace bra", "bodysuit", "leotard"]
+        },
+        "tops": {
+          "normal": ["fur coat", "long red coat", "ski jacket", "striped sweater", "sweater", "turtleneck sweater", "shirt", "jacket", "no shirt", "see-through shirt"]
+        },
+        "bottoms": {
+          "normal": ["blue jeans", "pants", "plaid skirt", "ski pants", "skirt", "shorts", "denim shorts", "pencil skirt"]
+        },
+        "shoes": {
+          "normal": ["boots", "snow boots", "high heels", "sandals", "footwear", "sneakers"]
+        },
+        "extras": {
+          "normal": ["gloves", "santa hat", "beanie", "fur cape", "fur hat", "goggles on head", "ice skates", "knitted mittens", "knitted socks", "red apron", "red parka", "scarf", "silver crown", "white earmuffs", "white fur trim", "choker", "thighhighs", "pantyhose", "hair ribbon"]
+        },
+        "colours": {
+          "regularly": ["white", "black", "blue", "brown", "green", "red"]
+        },
+        "actions": {
+          "normal": ["holding lantern", "holding gift", "holding cup", "fighting", "skating", "holding candy", "holding candle", "knitting", "holding bell", "holding sack", "holding star", "holding cookie"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["light smile", "seductive smile", "smile", "smug", "excited", "laughing", "curious", "shy", "light blush"],
+          "normal": ["parted lips", "happy", "licking lips", "smirk", "biting own lip", "surprised", "embarrassed", "flustered", "determined", "serious", "pout", "raised eyebrow", "nervous smile", "kind smile", "evil grin", "sparkling eyes", "half-closed eyes", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "frown", "confident smile", "gentle smile", "open mouth"],
+          "rarely": ["one eye closed", "grin"]
+        },
+        "poses": {
+          "rarely_percent": 2.86,
+          "regularly": ["kneeling", "standing", "on stomach", "squatting"],
+          "normal": ["sitting", "leaning back", "knees up", "stool", "on side", "walking", "running"],
+          "rarely": ["leaning forward", "contrapposto", "indian style", "feet up", "on one knee", "crossed legs", "on back", "standing on one leg", "twisted torso", "leaning to the side", "jumping", "seiza", "legs apart", "fighting stance", "lunging", "dancing", "stretching", "doing a tree pose"]
+        },
+        "arms": {
+          "rarely_percent": 2.92,
+          "regularly": ["hand on own cheek"],
+          "normal": ["hand on own ass", "hand in own hair", "hand on own thigh", "hands on own knees", "hand on own hip", "hand up", "hands on own hips", "outstretched arms"],
+          "rarely": ["arms up", "head rest"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "normal": ["profile", "from side", "from above", "from behind", "looking back"],
+          "rarely": ["from below"]
+        },
+        "props": {
+          "normal": ["santa hat", "mittens", "earmuffs", "snowflakes", "gift box", "candy cane", "hot chocolate", "fur trim", "scarf"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, winter holiday, cozy winter clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2)",
+        "roles": {
+          "normal": ["cabin host", "gift bringer", "ice fisher", "lumberjack", "ski instructor", "snowboarder", "skier", "ice skater"]
+        },
+        "outfits": {
+          "normal": ["red santa suit"]
+        },
+        "tops": {
+          "regularly": ["ski jacket"],
+          "normal": ["fur-lined vest", "knitted sweater", "plaid shirt"]
+        },
+        "bottoms": {
+          "regularly": ["ski pants"],
+          "normal": ["blue jeans", "pants", "trousers"]
+        },
+        "shoes": {
+          "regularly": ["boots"],
+          "normal": ["snow boots"]
+        },
+        "extras": {
+          "regularly": ["beanie", "gloves", "goggles on head"],
+          "normal": ["fur hat", "green parka", "santa hat", "scarf", "white fur trim"]
+        },
+        "colours": {
+          "regularly": ["black", "red", "white"],
+          "normal": ["brown", "green", "grey", "yellow"]
+        },
+        "actions": {
+          "normal": ["holding fishing rod", "holding gift", "holding cup", "fighting", "skating", "holding candy", "holding candle", "knitting", "holding bell", "holding sack", "holding star", "holding cookie"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["laughing", "light smile", "confident smile", "grin"],
+          "rarely": ["curious", "determined", "gentle smile", "happy", "one eye closed", "serious", "smile", "smirk"]
+        },
+        "poses": {
+          "rarely_percent": 1.93,
+          "regularly": ["standing"],
+          "normal": ["sitting"],
+          "rarely": ["crossed legs", "fighting stance", "leaning to the side", "on one knee", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "rarely": ["arms on own knee", "crossed arms", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["santa hat", "scarf", "mittens", "earmuffs", "snowflakes", "gift box", "candy cane", "hot chocolate", "fur trim"]
+        }
+      }
+    }
+  }
+}
