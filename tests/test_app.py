@@ -37,6 +37,7 @@ import duo  # noqa: E402
 import rename  # noqa: E402
 import renew  # noqa: E402
 import published  # noqa: E402
+import quirk  # noqa: E402
 import around  # noqa: E402
 import blend  # noqa: E402
 import group  # noqa: E402
@@ -2163,9 +2164,21 @@ class Creating(unittest.TestCase):
                 self.assertGreaterEqual(int(b["age"]), 22)
                 self.assertEqual(bio.check(b), b)
                 self.assertRegex(b["home"], r"^[A-Z][\w ]+, [A-Z][\w ]+$")  # city, country
-                self.assertIn(b["extra"], [x for g in bio.QUIRKS.values() for x in g])
             self.assertFalse({"video games", "coffee", "photography"} & set(tall["likes"].split(", ")))
         self.assertGreaterEqual(int(bio.invent("old man", "noir", True, r)["age"]), 60)
+
+    def test_extra_info_is_never_the_same(self):
+        got = [bio.invent("adult woman", ("fantasy", "scifi", "")[i % 3], False)["extra"] for i in range(400)]
+        self.assertEqual(len({quirk._plain(x) for x in got}), 400)
+        for x in got:
+            self.assertEqual(bio.check({"extra": x})["extra"], x)
+        a, b = bio.of("Zz Quirk One", "red hair", "beach"), bio.of("Zz Quirk Two", "red hair", "beach")
+        self.assertNotEqual(a["extra"], b["extra"])
+        self.assertEqual(bio.of("Zz Quirk One", "red hair", "beach"), a)  # somebody who is there keeps it
+        self.assertEqual(bio.fill({"extra": "Owns a boat"}, "", "beach", False)["extra"], "Owns a boat")
+        for k, xs in quirk.PARTS.items():
+            self.assertEqual(len(set(xs)), len(xs), k)
+        self.assertLessEqual(max(len(re.sub(r"\{(\w+)\}", lambda m: max(quirk.PARTS[m[1]], key=len), x)) for x in quirk.LINES), bio.LONG["extra"])
 
     def test_bio_shapes_the_look(self):
         self.assertEqual(bio.refine("adult woman, red hair", {"age": "30", "height": "182", "figure": "88-64-90"}, False), "adult woman, red hair, tall female, medium breasts")

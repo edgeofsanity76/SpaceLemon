@@ -7,6 +7,7 @@ import re
 
 import mix
 import names
+import quirk
 import store
 
 PARTS = ("age", "height", "figure", "likes", "home", "extra")
@@ -115,8 +116,14 @@ def tone(name, theme, home="", now="", r=random):
     return now if now and any(names.common(now, x) for x in some) else names.tone(r.choice(some), r)
 
 
-def invent(look, theme, man, r=random, name=""):
-    """A bio that goes with this look, and a home that goes with the name."""
+def quirk_(theme, name=""):
+    """Something odd that nobody else has. name: somebody without a bio, who keeps the same one"""
+    own = [*QUIRKS.get(theme, ())] * 3
+    return quirk.new([*QUIRKS["any"], *(QUIRKS["old"] if theme in OLD else () if theme in NEW else QUIRKS["new"]), *own], [b["extra"] for b in store.read_json(_file(), {}).values() if isinstance(b, dict) and b.get("extra")], name)
+
+
+def invent(look, theme, man, r=random, name="", extra=""):
+    """A bio that goes with this look, and a home that goes with the name. extra: when there is one already"""
     has = lambda p: re.search(p, look or "", re.I)
     b = {"age": r.randint(62, 74) if has(r"\bold (?:wo)?man\b|wrinkles") else r.randint(45, 56) if has(r"\bmature male\b") else r.choice((r.randint(22, 30), r.randint(25, 38), r.randint(30, 44)))}
     tall = has(r"\btall\b") or r.random() < .12
@@ -136,14 +143,14 @@ def invent(look, theme, man, r=random, name=""):
     pool = [*LIKES["any"], *(LIKES["old"] if theme in OLD else () if theme in NEW else LIKES["new"])]
     b["likes"] = ", ".join(r.sample(pool, 3))
     b["home"] = r.choice(places(name, theme, look))
-    b["extra"] = r.choice([*QUIRKS["any"], *(QUIRKS["old"] if theme in OLD else () if theme in NEW else QUIRKS["new"]), *QUIRKS.get(theme, ()) * 6])  # one of the theme about one time in four
+    b["extra"] = extra or quirk_(theme)
     return {k: str(b[k]) for k in PARTS}
 
 
 def fill(b, look, theme, man, r=random, name=""):
     """What the person wrote, and the rest at random."""
     mine = check(b)
-    new = invent(", ".join([look or "", *tags({k: mine[k] for k in ("height", "age", "figure")}, look, man)]), theme, man, r, name)
+    new = invent(", ".join([look or "", *tags({k: mine[k] for k in ("height", "age", "figure")}, look, man)]), theme, man, r, name, mine["extra"])
     return {k: mine[k] or new[k] for k in PARTS}
 
 
@@ -200,7 +207,8 @@ def of(name, look="", theme="", man=False):
     if b := saved(name):
         return b
     p = mix.data().people.get(name) or {"look": look, "theme": theme, "man": man}
-    return invent(p.get("look") or look, p.get("theme") or theme, p.get("man", man), random.Random(store._plain(name)), name)
+    theme = p.get("theme") or theme
+    return invent(p.get("look") or look, theme, p.get("man", man), random.Random(store._plain(name)), name, quirk_(theme, name))
 
 
 def keep(name, b, first=False):
@@ -223,6 +231,7 @@ def rename(old, new):
         if was is not None:
             all_[new] = all_.pop(was)
             store.write_json(_file(), all_)
+        quirk.rename(old, new)
 
 
 def lines(b):
