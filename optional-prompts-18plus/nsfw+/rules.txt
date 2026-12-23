@@ -1,4 +1,4 @@
-# The rules of the rating nsfw+, as they come with the app. Changes made in the app are kept elsewhere.
+# The rules of the rating nsfw+, for women. The editor in the app writes this file.
 # Every word is in the line of its frequency. (word:1.2) has more impact, (word:0.8) less. In use: no leaves the whole group out.
 
 --- DETAILS ---
