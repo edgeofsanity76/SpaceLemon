@@ -562,19 +562,24 @@ def playing(plan, i):
     return im
 
 
+def pattern(c, w, h, step=62):
+    """The net on the back of a card, in any size. It comes back every step dots, in both directions."""
+    net = Image.new("RGB", (w, h), c)
+    d, light, r = ImageDraw.Draw(net), mixed(c, (255, 255, 255), .82), 11
+    for k in range(-(h // step + 1) * step, w + h + step, step):
+        d.line((k, 0, k + h, h), fill=mixed(c, (255, 255, 255), .45), width=4)
+        d.line((k - h % step, h, k - h % step + h, 0), fill=mixed(c, (255, 255, 255), .45), width=4)
+    for y in range(-step, h + step, step // 2):
+        for x in range(-step, w + step, step):
+            cx = x + (step // 2 if (y // (step // 2)) % 2 else 0)
+            d.ellipse((cx - r / 2, y - r / 2, cx + r / 2, y + r / 2), fill=light)
+    return net
+
+
 def back(plan):
     c = rgb(plan["back"])
     light, im = mixed(c, (255, 255, 255), .82), Image.new("RGB", (CW, CH), (255, 254, 250))
-    net = Image.new("RGB", (CW, CH), c)
-    d, step = ImageDraw.Draw(net), 62
-    for k in range(-CH, CW + CH, step):
-        d.line((k, 0, k + CH, CH), fill=mixed(c, (255, 255, 255), .45), width=4)
-        d.line((k, CH, k + CH, 0), fill=mixed(c, (255, 255, 255), .45), width=4)
-    r = 11
-    for y in range(-step, CH + step, step // 2):
-        for x in range(-step, CW + step, step):
-            cx = x + (step // 2 if (y // (step // 2)) % 2 else 0)
-            d.ellipse((cx - r / 2, y - r / 2, cx + r / 2, y + r / 2), fill=light)
+    net = pattern(c, CW, CH)
     half = net.crop((0, 0, CW, CH // 2))  # the same whichever way it is held
     net.paste(half.rotate(180), (0, CH - CH // 2))
     m = 40
@@ -748,18 +753,60 @@ def _pdf(pages, path):
     os.replace(path + ".part", path)
 
 
+def clean(t):
+    return re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", t).strip(" .")
+
+
+def _new_folder(plan, end=""):
+    """The place for a set that is saved. An earlier one stays."""
+    name = clean(plan["name"]) or (f"Calendar {plan['year']}" if plan["kind"] == "year" else KINDS[plan["kind"]])
+    if plan["rating"] != "sfw":
+        name += f" - {card.SHOWN.get(plan['rating'], store.slug(plan['rating']))}"
+    to, n = os.path.join(TO, name + end), 1
+    while os.path.exists(to):
+        n += 1
+        to = os.path.join(TO, f"{name}{end} ({n})")
+    return to
+
+
+# Print Then Cut: the largest picture inside the cutting marks is 18.29 x 26.97 cm on A4 and 18.90 x 25.25 cm on US Letter
+# (help.cricut.com, "How large can I Print Then Cut?", August 2026). The cards lie on their side, then most of them fit.
+# From one card to the next is a whole number of steps of the pattern on the back, so every card gets the same back.
+CUT = {"A4": (2, 4), "Letter": (2, 3)}
+STEP, RIGHT, DOWN = 60, 1080, 780
+
+
+def cut_page(cards, paper):
+    """Cards with round corners and room around each of them, on nothing: Design Space then cuts along every card."""
+    cols, rows = CUT[paper]
+    im = Image.new("RGBA", ((cols - 1) * RIGHT + CH, (rows - 1) * DOWN + CW))
+    for k, c in enumerate(cards):
+        im.paste(rounded(c).transpose(Image.ROTATE_90), (k % cols * RIGHT, k // cols * DOWN))
+    return im.crop(im.getchannel("A").getbbox())  # Design Space takes empty edges off, and the width that is set has to be right
+
+
+def cricut(kind):
+    """The cards as pages for Print Then Cut, and a page with the pattern of the back for the other side of the paper."""
+    plan = get(kind)
+    if kind == "year":
+        raise store.Problem("A calendar has nothing to cut out. Save it and print the pages.")
+    many, per = len(plan["slots"]), CUT[plan["paper"]][0] * CUT[plan["paper"]][1]
+    with ThreadPoolExecutor(4) as pool:
+        cards = list(pool.map(lambda i: draw(plan, i), range(many)))
+        to, files = _new_folder(plan, " for Cricut"), []
+        os.makedirs(to)
+        for n, im in enumerate(pool.map(lambda k: cut_page(cards[k:k + per], plan["paper"]), range(0, many, per)), 1):
+            w, h = im.width / DPI * 2.54, im.height / DPI * 2.54
+            files.append({"file": f"Page {n:02} - SET WIDTH {w:.2f}cm.png", "w": round(w, 2), "h": round(h, 2)})
+            im.save(os.path.join(to, files[-1]["file"]), dpi=(DPI, DPI), compress_level=4)
+    _pdf([pattern(rgb(plan["back"]), *PAPER[plan["paper"]], STEP)], os.path.join(to, "Backs.pdf"))
+    return {"folder": to, "cards": many, "pages": len(files), "files": files, "paper": "US Letter" if plan["paper"] == "Letter" else plan["paper"]}
+
+
 def save(kind):
     """Everything as pictures and as pages to print, in a folder of its own."""
     plan = get(kind)
-    clean = lambda t: re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", t).strip(" .")
-    name = clean(plan["name"]) or (f"Calendar {plan['year']}" if kind == "year" else KINDS[kind])
-    if plan["rating"] != "sfw":
-        name += f" - {card.SHOWN.get(plan['rating'], store.slug(plan['rating']))}"
-    to, n = os.path.join(TO, name), 1
-    while os.path.exists(to):
-        n += 1
-        to = os.path.join(TO, f"{name} ({n})")
-    many = len(plan["slots"])
+    to, many = _new_folder(plan), len(plan["slots"])
     with ThreadPoolExecutor(4) as pool:
         cards = list(pool.map(lambda i: draw(plan, i), range(many)))
         os.makedirs(os.path.join(to, "Pictures"))

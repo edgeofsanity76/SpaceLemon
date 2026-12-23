@@ -511,6 +511,8 @@ class Engine:
                         continue
                 if done == "done" and not j.get("kind") and not j.get("scene"):
                     await asyncio.get_running_loop().run_in_executor(None, self.tidy, os.path.join(DRAFTS, j["id"], name))
+                    if j["status"] not in LIVE or j["id"] not in self.jobs or j["prompt_id"] != pid:  # stopped meanwhile
+                        continue
                 said = ""
                 if j.get("kind") == "card":
                     j.update(views=name, face_files=[h["outputs"][f"37{i}"]["images"][0]["filename"] for i in range(len(j["faces"]))])
@@ -552,7 +554,7 @@ class Engine:
         """White that was left between curls and strands of hair goes. When anything is wrong the picture stays as it was."""
         try:
             with Image.open(path) as im:
-                new, dpi = gaps.clean(im), im.info.get("dpi")
+                new, dpi = gaps.clean(im, True), im.info.get("dpi")
             if new:
                 new.save(path + ".part", "PNG", **({"dpi": dpi} if dpi else {}))
                 os.replace(path + ".part", path)

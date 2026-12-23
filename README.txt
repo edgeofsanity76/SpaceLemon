@@ -153,7 +153,8 @@ Edit     Brush over part of a character and redraw only that part, or crop, eras
          The arrow beside it brings back what was removed.
          Magic wand: click an area to mark everything in that colour. Then "Erase marked" (or the Delete key), "Paint marked" or
          "Redraw". The slider decides how different a colour may be.
-         Clean the hair: takes away white that was left between curls and strands. New pictures get this when they are finished.
+         Clean the hair: takes away white that was left between curls and strands, or between an arm and the body. New pictures
+         get this when they are finished.
 Characters  All your characters by name, each with a headshot. Click one to see it, double-click to see only that character's
          pictures. "Show all pictures" switches to all pictures. Filter by theme, rating and character, or search a name.
          Tick pictures (or Ctrl+click, and Shift+click for a row) and press "Put on a character sheet" to make a new sheet
@@ -206,6 +207,7 @@ Animate  (in Characters, and on finished characters in Create) Makes a short mov
 Cards    Playing cards, trading cards and a calendar with your characters. Playing cards: a full deck, with characters dressed as
          jacks, queens, kings and jokers. Trading cards: a rarity, numbers and the bio. Calendar: a character for every month.
          Click a card to change it. Save set makes a folder in "Cards and calendars", with pictures and a PDF to print.
+         Export for Cricut makes pages for Print Then Cut, and tells you which width to set in Design Space.
 Sheets   Make a character sheet from a theme, then print or export it. Click a character to draw it again, or press "Open in
          Create" for all options: what you save there takes the place on the sheet. The bin beside a sheet deletes it.
          Several at once: say how many, and choose the characters or let the app pick them at random.

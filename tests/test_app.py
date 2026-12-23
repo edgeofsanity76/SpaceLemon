@@ -28,11 +28,13 @@ sys.path.insert(0, os.path.join(HOME, "app"))
 
 import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
+from scipy import ndimage as ndi  # noqa: E402
 import animate  # noqa: E402
 import bio  # noqa: E402
 import care  # noqa: E402
 import card  # noqa: E402
 import clips  # noqa: E402
+import closer  # noqa: E402
 import duo  # noqa: E402
 import rename  # noqa: E402
 import renew  # noqa: E402
@@ -160,6 +162,34 @@ class Content(unittest.TestCase):
         self.assertTrue(mask[560, 250])
         self.assertFalse(mask[235, 455])
         self.assertFalse(mask[900:].any())
+
+    def test_a_closer_look_finds_gaps_between_arm_and_body(self):
+        im = Image.new("RGBA", (900, 2000))
+        d = ImageDraw.Draw(im)
+        d.rectangle((200, 100, 700, 1900), fill=(240, 200, 180, 255), outline=(30, 15, 10, 255), width=8)
+        for y in (300, 700, 1100):  # a gap, a button, and one where the looks don't agree
+            d.ellipse((300, y, 380, y + 90), fill="white", outline=(30, 15, 10, 255), width=7)
+        d.ellipse((500, 1500, 560, 1560), fill="white")  # shine: no line around it
+        seen = []
+
+        def figure(model, rgb):
+            seen.append(rgb.shape)
+            return np.full(rgb.shape[:2], .5, np.float32)
+        with mock.patch.object(closer, "_figure", figure):
+            self.assertIsNone(closer.find(im, object()))
+            self.assertEqual(len(seen), 6)  # two looks at each of the three with a line
+        far = lambda y: lambda self, x, at, m: (np.full((2 * m, 2 * m), 0. if abs(at - y) < 60 else 1., np.float32), max(0, x - m), max(0, at - m))
+        with mock.patch.object(closer.Looks, "at", far(345)):
+            mask = closer.find(im, object())
+        self.assertTrue(mask[345, 340])
+        self.assertFalse(mask[600:].any())
+        looks = lambda *v: lambda i: v[i]
+        self.assertTrue(closer.judge(looks(.1, .1, 1), .95))
+        self.assertFalse(closer.judge(looks(.1, .1, 1), .7))
+        self.assertTrue(closer.judge(looks(.02, .97, .1), 1))
+        self.assertFalse(closer.judge(looks(.02, .97, .9), 1))
+        self.assertFalse(closer.judge(looks(.02, .97, .1), .8))  # shine on a shoe
+        self.assertFalse(closer.judge(looks(1, 1, 0), 1))
 
     def test_white_in_loops_at_the_outline_goes_too(self):
         im = Image.new("RGBA", (900, 2000))
@@ -2564,8 +2594,28 @@ class Creating(unittest.TestCase):
             self.assertEqual((got["cards"], got["pages"], len(os.listdir(os.path.join(got["folder"], "Pictures")))), (5, 1, 6))
             self.assertTrue(os.path.isfile(os.path.join(got["folder"], "Backs to print.pdf")))
             self.assertRaises(store.Problem, prints.folder, d)
+            self.assertRaises(store.Problem, prints.cricut, "year")
+            cut = prints.cricut("trade")
+            self.assertEqual((cut["cards"], cut["pages"], cut["paper"]), (5, 1, "A4"))
+            self.assertTrue(cut["folder"].endswith("First for Cricut"))
+            with Image.open(os.path.join(cut["folder"], cut["files"][0]["file"])) as im:
+                self.assertIn(f"SET WIDTH {im.width / 300 * 2.54:.2f}cm", cut["files"][0]["file"])
+                parts, sizes = ndi.label(np.asarray(im.getchannel("A")) > 128)[0], (prints.CH, prints.CW)
+                self.assertEqual([(s[1].stop - s[1].start, s[0].stop - s[0].start) for s in ndi.find_objects(parts)], [sizes] * 5)  # every card by itself, at its own size
             for bad in ({"count": "0"}, {"rating": "nsfw"}, {"names": ["Nobody"]}):
                 self.assertRaises(store.Problem, prints.deal, "trade", {"rating": "sfw", **bad})
+
+    def test_cards_for_cricut_fit_inside_the_marks(self):
+        blank = [Image.new("RGB", (prints.CW, prints.CH), "red")] * 8
+        for paper, most in (("A4", (18.29, 26.97)), ("Letter", (18.90, 25.25))):
+            c, r = prints.CUT[paper]
+            im = prints.cut_page(blank[:c * r], paper)
+            self.assertLessEqual(im.width / 300 * 2.54, most[0])
+            self.assertLessEqual(im.height / 300 * 2.54, most[1])
+        self.assertEqual((prints.RIGHT % prints.STEP, prints.DOWN % prints.STEP), (0, 0))
+        net = np.asarray(prints.pattern((140, 29, 47), 2480, 3508, prints.STEP))
+        one = net[200:200 + prints.CW, 200:200 + prints.CH]
+        self.assertTrue(np.array_equal(one, net[200 + prints.DOWN:][:prints.CW, 200 + prints.RIGHT:][:, :prints.CH]))  # every back is the same
 
     def test_a_character_card_in_another_rating(self):
         x, p = {"f": "western/a/sfw/a.png", "name": "Ann Reed", "theme": "western", "rating": "sfw"}, {"prompt": "adult woman, red hair, green eyes, brown vest, blue jeans", "style": ""}

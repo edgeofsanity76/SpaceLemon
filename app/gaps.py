@@ -5,6 +5,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 from scipy.spatial import ConvexHull
 
+import closer
 import heads
 
 
@@ -147,9 +148,12 @@ def find(im, box=None):
     return out if out.any() else None
 
 
-def clean(im):
-    """-> the picture without these patches, or None when there are none"""
+def clean(im, close=False):
+    """-> the picture without these patches, or None when there are none. close: also look at every other white patch from close by. It takes a few seconds"""
     mask = find(im)
+    if close and closer.here():
+        more = closer.find(im)
+        mask = more if mask is None else mask if more is None else mask | more
     if mask is None:
         return None
     px = np.array(im.convert("RGBA"))

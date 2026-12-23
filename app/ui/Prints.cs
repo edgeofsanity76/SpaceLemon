@@ -3,7 +3,7 @@ using System; using System.Collections.Generic; using System.Linq; using System.
 
 public class PrintCard { public int i; public string f, name, title, rare, key; public bool costume, dressed, gone; }
 public class PrintSet { public string kind, rating, theme, name, paper, back; public List<string> themes; public bool every, costume, wide; public int year; public List<PrintCard> cards; }
-public class PrintSaved { public string folder; public int cards, pages; }
+public class PrintSaved { public string folder, paper; public int cards, pages; public List<ExportFile> files; }
 
 partial class Studio
 {
@@ -63,7 +63,7 @@ partial class Studio
         var name = Late(p.name ?? "", v => Run(() => ChangePrint(new { name = v }))); name.Width = 190; AutomationProperties.SetName(name, "Name"); name.ToolTip = "The name of the folder it is saved in" + (pKind == "trade" ? ", and of the set on the cards" : "");
         var paper = Pick(new[] { ("A4", "A4"), ("Letter", "Letter") }, p.paper, v => Run(() => ChangePrint(new { paper = v })), "Paper"); paper.Width = 90; ComboBox back = null; if (pKind != "year") { back = Pick(Backs, p.back, v => Run(() => ChangePrint(new { back = v })), "Colour of the back"); back.Width = 120; }
         int failed = Costumes.Count(j => j.print.kind == pKind && j.status == "failed");
-        printBox.Content = Keep(Col(12, Bar(H2(pKind == "deck" ? "Playing cards" : pKind == "trade" ? "Trading cards" : $"Calendar {p.year}"), Label("Name", name.ToolTip as string), name, Label("Paper", "For the pages to print"), paper, back == null ? null : Label("Back", "The colour of the back of the cards"), back, Fit(B("Save set", () => SavePrints(busy), "main", "Saves every card as a picture, and the pages to print as a PDF"), "Save set")),
+        printBox.Content = Keep(Col(12, Bar(H2(pKind == "deck" ? "Playing cards" : pKind == "trade" ? "Trading cards" : $"Calendar {p.year}"), Label("Name", name.ToolTip as string), name, Label("Paper", "For the pages to print"), paper, back == null ? null : Label("Back", "The colour of the back of the cards"), back, Fit(B("Save set", () => SavePrints(busy), "main", "Saves every card as a picture, and the pages to print as a PDF"), "Save set"), pKind == "year" ? null : Fit(B(T("Export for Cricut"), () => CutPrints(busy), "", "Makes pages for Print Then Cut: the machine cuts out every card"), "Export for Cricut")),
             busy > 0 ? Note($"{Many(busy, "costume")} still being drawn. Each one appears on its card by itself.") : null, failed > 0 ? Note(Col(6, T($"{Many(failed, "costume")} could not be drawn.", "bad"), Bar(B("Try again", async () => { foreach (var j in Costumes.Where(j => j.print.kind == pKind && j.status == "failed").ToList()) await ChangePrint(new { j.print.i, again = true }); })))) : null,
             Soft("Click a card to see it large and to change it."), rows), "prints:" + pKind);
     }
@@ -73,6 +73,17 @@ partial class Studio
         Toast("Saving. This takes a few seconds."); var r = await Api.Post<PrintSaved>($"/api/prints/{pKind}/save");
         new Dialog("Saved", d => Col(12, T(pKind == "year" ? "Every month is a picture, and Pages to print.pdf has all twelve." : $"{Many(r.cards, "card")}, each as a picture with round corners, and as {Many(r.pages, "page")} to print with lines that show where to cut."),
             Soft(pKind == "year" ? "Print at 100%, not \"fit to page\", for the best sharpness." : "Print Pages to print.pdf at 100%, not \"fit to page\", so the cards are 63 x 88 mm. For backs, put the pages in again and print Backs to print.pdf on the other side: it is the same for every page."), Bar(B("Open folder", () => Api.Do("/api/prints-folder", new { r.folder }), "main"), B("Close", () => d.Close())))).ShowDialog();
+    }
+    async Task CutPrints(int busy)
+    {
+        if (busy > 0 && !Dialog.Sure($"{Many(busy, "costume")} still being drawn. Those cards are saved with the picture they have now, or without one. Export anyway?", "Export")) return;
+        Toast("Making the pages. This takes a few seconds."); var r = await Api.Post<PrintSaved>($"/api/prints/{pKind}/cricut"); var same = r.files.GroupBy(f => (f.w, f.h)).ToList(); int at = 1;
+        string pages(IGrouping<(double, double), ExportFile> g) { int a = at, b = at + g.Count() - 1; at = b + 1; return a == b ? $"Page {a}" : $"Pages {a} to {b}"; }
+        new Dialog("Ready for Design Space", d => Col(12, T($"{Many(r.cards, "card")} on {Many(r.pages, "page")} of {r.paper}. The machine cuts out every card at 63 x 88 mm."),
+            H3("1. The backs"), T("Print Backs.pdf on thick paper, once for every page of cards. The pattern fills the whole page, so it always lines up. You can skip this step."),
+            H3("2. The cards"), T($"In Design Space, choose the page size {r.paper} for Print Then Cut. Upload a page as Print Then Cut, and set this width:"), same.Select(g => T($"{pages(g)}: {N(g.Key.Item1)} cm  ({N(g.Key.Item2)} cm high)", "lemon", 15, true)),
+            H3("3. Print and cut"), T("Put the paper in the printer so that the cards come on the empty side. Then cut them with the cards facing up."), Soft("Do one page first to see whether everything fits."),
+            Bar(B("Open folder", () => Api.Do("/api/prints-folder", new { r.folder }), "main"), B("Close", () => d.Close())))).ShowDialog();
     }
     /// One card, large, with what can be changed about it
     void PrintDialog(int i)

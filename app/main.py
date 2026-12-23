@@ -994,6 +994,11 @@ async def save_prints(request):
     return web.json_response(await work(prints.save, request.match_info["kind"]))
 
 
+@routes.post("/api/prints/{kind}/cricut")
+async def cut_prints(request):
+    return web.json_response(await work(prints.cricut, request.match_info["kind"]))
+
+
 @routes.post("/api/prints-folder")
 async def open_prints(request):
     os.startfile(await work(prints.folder, (await request.json()).get("folder")))
@@ -1347,10 +1352,10 @@ async def edit_redraw(request):
 async def edit_clear(request):
     """Removes the background inside the marked area."""
     r = await request.json()
-    if r.get("hair"):  # the whole picture: white between the strands
-        new = await work(lambda: gaps.clean(edit.picture(r.get("image"))))
+    if r.get("hair"):  # the whole picture: every closed-in piece of the page
+        new = await work(lambda: gaps.clean(edit.picture(r.get("image")), True))
         if not new:
-            raise store.Problem("No white was found between the hair. Use the magic wand for what you still see.")
+            raise store.Problem("No leftover white was found. Use the magic wand for what you still see.")
         return web.json_response({"image": await work(edit.png, new)})
     im, marked = await work(edit.picture, r.get("image")), await work(edit.picture, r.get("mask"))
     return web.json_response({"image": await work(lambda: edit.png(edit.unback(im, marked, max(5, min(120, float(r.get("amount") or 30))), bool(r.get("solid")))))})

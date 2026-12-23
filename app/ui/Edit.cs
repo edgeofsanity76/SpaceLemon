@@ -248,13 +248,13 @@ class Editor
         if (!P.Marked) throw new Problem("Mark a part first, with the magic wand or the brush."); var all = new Int32Rect(0, 0, P.W, P.H); var one = P.Fill(c); var mark = new Patch { Mark = true, Box = all, Before = (byte[])P.Mark.Clone(), After = Paper.Blank(P.W * P.H) };
         P.Paste(true, all, mark.After); Remember(new UndoStep { Parts = { one, mark } }); Draw();
     }
-    /// Looks for white between the strands of hair in the whole picture
+    /// Looks for leftover white in the whole picture
     public async Task Hair()
     {
         var of = Doc; int w = P.W, h = P.H; byte[] a = (byte[])P.Px.Clone();
         var d = await Task.Run(async () => { var r = await Api.Post<Painted>("/api/edit/clear", new { image = Paper.Png(a, w, h), hair = true }); return Paper.Read(Pics.Decode(Convert.FromBase64String(r.image.Substring(r.image.IndexOf(',') + 1)), 0)); });
         if (Doc != of || d.Length != P.Px.Length || !P.Px.SequenceEqual(a)) throw new Problem("The picture changed in the meantime. Press the button again.");
-        var all = new Int32Rect(0, 0, w, h); haired = new UndoStep { Parts = { new Patch { Box = all, Before = a, After = d } } }; P.Paste(false, all, d); Remember(haired); Draw(); S.Toast("The white between the hair is gone.");
+        var all = new Int32Rect(0, 0, w, h); haired = new UndoStep { Parts = { new Patch { Box = all, Before = a, After = d } } }; P.Paste(false, all, d); Remember(haired); Draw(); S.Toast("The leftover white is gone.");
     }
     double reach = 30; UndoStep cleared, haired;
     bool Back => Again || haired != null && undo.Count > 0 && undo[undo.Count - 1] == haired;
