@@ -1384,7 +1384,7 @@ class Engine:
         mine = [x for x in self.jobs.values() if x.get("four") == four and self.offered(x) and x["status"] in ("review", "failed")]
         if not mine:
             raise store.Problem("These drafts are still being made.")
-        poses = await asyncio.get_running_loop().run_in_executor(None, pose.saved) if any(x.get("stand") == "saved" for x in mine) else []
+        poses = await asyncio.get_running_loop().run_in_executor(None, pose.saved)
         for x in mine:
             text = None
             if x.get("vary"):
@@ -1392,16 +1392,30 @@ class Engine:
                 text = await off(None, pick.another, x["prompt"], x["title"], x["theme"], x["rating"], bool(x.get("posed")))
                 if x.get("clothing"):
                     text = await off(None, pick.put_on, text, x["clothing"], x["theme"], x["rating"], store.man(text))
-            if x.get("stand") == "saved" and (new := pose.deal(poses, x["rating"])):  # the pose was up to the app too
-                text = x["prompt"] if text is None else text
-                for t in x["pose"]["tags"]:
-                    text = pick.without(text, t)
-                text = await asyncio.get_running_loop().run_in_executor(None, pick.with_pose, text, new["tags"], x["theme"], x["rating"])
-                x["pose"] = new
+            if x.get("stand") == "saved":  # the pose was up to the app too
+                text = await asyncio.get_running_loop().run_in_executor(None, self.other_pose, x, x["prompt"] if text is None else text, poses)
             if x.get("face_new"):
                 x["face_new"] = {**x["face_new"], "seed": random.randrange(1, 2 ** 48)}
                 self.drop_face(x)
             await self.again(x, text)
+
+    @staticmethod
+    def other_pose(j, text, rows=None):
+        """The prompt with another one of the saved poses, for a draft that got its pose from the app. When the person changed the tags of the pose in this
+        prompt, those decide, and the stick figure goes."""
+        had = {rewrite.key(x) for x in j["pose"]["tags"]}
+        new = rewrite.difference(j["prompt"], text)
+        if had & {k for k, x in new.items() if x is None} or pick.placed(", ".join(x for k, x in new.items() if x and k not in had), j["theme"], j["rating"]):
+            j["pose"] = None
+            j.pop("stand")
+            return text
+        if got := pose.deal(pose.saved() if rows is None else rows, j["rating"], j["pose"].get("name")):
+            for t in j["pose"]["tags"]:
+                text = pick.without(text, t)
+            text = pick.with_pose(text, got["tags"], j["theme"], j["rating"])
+            j["edits"] = {k: x for k, x in (j.get("edits") or {}).items() if k not in had}  # what was changed about the old pose
+            j["pose"] = got
+        return text
 
     async def new_face(self, j):
         """Another face for a new character. All drafts of the character in this batch are drawn again with it."""
@@ -1442,8 +1456,8 @@ class Engine:
         """A saved character, who keeps their look."""
         return bool(j.get("old") or j.get("kind") == "wall" or j["title"] in mix.data().people and not store.stranger(j["title"]))
 
-    async def again(self, j, prompt=None, full=None):
-        """Not happy with the draft: draw it again with a new seed, and with another prompt when it was changed."""
+    async def again(self, j, prompt=None, full=None, stand=False):
+        """Not happy with the draft: draw it again with a new seed, and with another prompt when it was changed. stand: with another saved pose too"""
         self.need_ready()
         if j["status"] not in ("review", "failed", "done"):
             raise store.Problem("This character is still being made.")
@@ -1456,6 +1470,10 @@ class Engine:
             prompt, edits = await asyncio.get_running_loop().run_in_executor(None, self.rewritten, j, full)
         elif edits and prompt is not None:  # what was changed in the tags of the character now counts more than an older change
             edits = {k: x for k, x in edits.items() if k not in rewrite.difference(j["prompt"], prompt)}
+        if stand and j.get("stand") == "saved":
+            j["edits"] = edits or {}
+            prompt = await asyncio.get_running_loop().run_in_executor(None, self.other_pose, j, j["prompt"] if prompt is None else prompt)
+            edits = j["edits"]
         own = j.get("kind") not in ("wear", "card") and not j.get("whole")
         if own:  # the negative prompt as it is now, in Advanced or for this picture
             j["negative"] = store.negative(j.get("negative_how") or "", j.get("negative_own") or "")
@@ -1511,6 +1529,9 @@ class Engine:
             else:
                 await self.post("/queue", {"delete": [pid]})
             j["seed"] = random.randrange(1, 2 ** 48)
+            if j.get("stand") == "saved":
+                j["prompt"] = await asyncio.get_running_loop().run_in_executor(None, self.other_pose, j, j["prompt"])
+                j["full"], j["full_negative"] = wall.behind(j["prompt"], j["common"], j["negative"], j.get("scene"), j.get("light") or "", j.get("shot") or "full")
             if j.get("redo"):
                 j["redo"]["seed"] = j["seed"]
             new = j.get("face_new")

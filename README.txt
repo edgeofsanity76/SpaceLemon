@@ -129,8 +129,8 @@ Create   Make new characters, one or several at once. They go into Characters wh
          New characters follow one of your saved poses, chosen at random, and get its tags. Choose tags under Pose, set
          a pose or press "From the prompt" to decide yourself. Advanced, under Poses, has the weight and the ratings.
          Pose: "Set a pose" makes new drafts follow a stick figure. Start from a ready-made pose, a picture or one of your
-         characters (only the pose is taken from it), then drag the points. Save a pose to use it again. Regenerate keeps the
-         pose. A pose counts for new pictures, not for "This picture, with changes".
+         characters (only the pose is taken from it), then drag the points. Save a pose to use it again. Regenerate keeps a
+         pose you set yourself, and picks another one when the app chose it. A pose counts for new pictures, not for "This picture, with changes".
          "Save pose" on a draft, a finished picture or a picture in Characters finds its pose and keeps it for later.
          "My poses" shows all saved poses. There you can import many at once, from pictures or a whole folder: check them, give
          them one name if you like, and save. Only the pose is kept, not the picture. Advanced has them too, under Poses: rename

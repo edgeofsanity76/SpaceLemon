@@ -630,7 +630,7 @@ partial class Studio : Window
     /// A draft waiting for a decision: finish it, or draw it again
     StackPanel Review1(Job j) => Inside(Look(Draft(j), j.title + " (draft)"), TilePic, Warned(j, IsScene(j) ? "Quick draft. Finish adds detail and enlarges it." : "Quick draft. Finish adds detail, enlarges it and removes the background."),
         B("Finish", async () => { if (await Settle(new[] { j }, "Finishing") == null) return; await Act(j.id, "finish"); ticks.Remove(j.id); await Refresh(); }, "main"),
-        Icons(B("Regenerate", async () => { await Redraw(j); await Refresh(); }, "", "Draws another draft with the same prompt and the same face"), EditJob(j), PoseButton(Draft(j), j.title), TagsButton(j),
+        Icons(B("Regenerate", async () => { await Redraw(j); await Refresh(); }, "", j.stand == "saved" ? "Draws another draft with the same face, in another of your saved poses" : "Draws another draft with the same prompt and the same face"), EditJob(j), PoseButton(Draft(j), j.title), TagsButton(j),
             !j.own_face ? null : B("New face", async () => { await Act(j.id, "again", new { face = true }); ticks.Remove(j.id); await Refresh(); }, "", "Draws another face, and then every draft of this character again. Regenerate keeps this face"), B("Discard", async () => { if (!SureDrop(j)) return; await Act(j.id, "discard"); await Refresh(); })),
         !j.own_face ? null : SmallPic($"/img/face/{j.id}?v={j.seed}", j.title + " (face)", "The face that new pictures of this character follow"));
 

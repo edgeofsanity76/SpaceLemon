@@ -1247,6 +1247,7 @@ class PickFromFour(unittest.TestCase):
         import asyncio
         import pick
         import pose
+        import rewrite
         import store
         import engine
         p = {"w": 832, "h": 1216, "strength": .8, "points": [[.5, .1 + n / 30] for n in range(18)]}
@@ -1272,6 +1273,30 @@ class PickFromFour(unittest.TestCase):
             for c in again.await_args_list:  # none is right: other poses too, and the old one leaves the prompt
                 j, text = c.args
                 self.assertEqual([x for x in pick.words(text) if x in tags.values()], j["pose"]["tags"])
+            async def redraw(j, prompt, **more):
+                with mock.patch.object(engine.parts, "need", lambda: None), mock.patch.object(engine, "INPUT", d), mock.patch.object(E, "send", mock.AsyncMock()):
+                    j["status"] = "review"
+                    await E.again(j, prompt, **more)
+            j = all_[0]
+            for _ in range(12):  # Regenerate: never the same pose twice in a row
+                was = j["pose"]["name"]
+                j["edits"] = {rewrite.key(j["pose"]["tags"][0]): f"({j['pose']['tags'][0]}:1.3)"}
+                asyncio.run(redraw(j, j["prompt"], stand=True))
+                self.assertNotIn(j["pose"]["name"], (was, "Off"))
+                self.assertEqual([x for x in pick.words(j["prompt"]) if x in tags.values()], j["pose"]["tags"])
+                self.assertIn(j["pose"]["tags"][0], j["full"])
+                self.assertEqual(j["edits"], {})
+            was = j["pose"]
+            asyncio.run(redraw(j, j["prompt"]))  # another face only
+            self.assertEqual(j["pose"], was)
+            asyncio.run(redraw(j, j["prompt"] + ", red hat", stand=True))
+            self.assertTrue(j["pose"] and "red hat" in j["prompt"])
+            asyncio.run(redraw(j, pick.without(j["prompt"], j["pose"]["tags"][0]) + ", crossed arms", stand=True))  # the person says how they stand
+            self.assertEqual((j["pose"], j.get("stand")), (None, None))
+            self.assertIn("crossed arms", j["prompt"])
+            _, (j, *_) = self.made(d, pose=p, stand="saved")
+            asyncio.run(redraw(j, j["prompt"], stand=True))  # a pose that was set stays
+            self.assertEqual(j["pose"]["points"], p["points"])
             own = {**p, "tags": ["crossed arms"]}
             for ask, want in (({"pose": own}, ["crossed arms"]), ({"stand": ""}, None), ({"extra": "sitting"}, None)):  # what the person chose goes first
                 _, all_ = self.made(d, **{"stand": "saved", **ask})

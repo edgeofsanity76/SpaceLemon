@@ -332,9 +332,9 @@ def saved():
 _dealt = set()  # what was used lately, so that all of them get a turn
 
 
-def deal(rows, rating):
-    """One of the saved poses (rows) for a new picture with this rating, at random. None when there is none for it."""
-    rows = [x for x in rows if rating in x["ratings"]]
+def deal(rows, rating, but=None):
+    """One of the saved poses (rows) for a new picture with this rating, at random. None when there is none for it. but: the name of the one it has now"""
+    rows = [x for x in rows if rating in x["ratings"] and x["name"] != but]
     if not rows:
         return None
     left = [x for x in rows if x["name"] not in _dealt]
