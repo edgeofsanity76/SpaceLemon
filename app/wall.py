@@ -271,6 +271,8 @@ WHITE = "(white background, simple background:1.2)"
 
 def behind(prompt, common, negative, scene, light="", shot="full"):
     """(prompt, negative) for the engine: from Create on a white page, from Scene with a background."""
+    import pick
+    common = pick.give_way(common, prompt)
     if not scene:
         full, negative = store.final_prompt(*alone(prompt, common), negative)
         return f"{WHITE}, {single(full, store.man(prompt), 1.2)}", negative

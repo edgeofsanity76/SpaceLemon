@@ -432,12 +432,24 @@ def _alike(a, b):
     return len(both) >= 8 and sum(abs(x[k] - y[k]) for x, y in both for k in (0, 1)) / len(both) / 2 < .05
 
 
+PREFER = .9  # in so many pictures the pose is one that goes with the rating, when there are any
+
+
+def _wanted(rating, man):
+    """What the lists of a rating say about poses and arms: {tag: how often}. 0 = never, also for the views. Which views it likes says little: most poses look at the viewer"""
+    import rules
+    if rating not in store.ratings():
+        return {}
+    g = rules.rules("rating", rating, man)
+    return {rules.same(x): g[k]["rare"] if v == rules.RARELY else rules.SHARE[v] for k in ("views", "arms", "poses") if g[k]["on"] for x, v in g[k]["terms"].items() if k != "views" or v == rules.NEVER}
+
+
 class Turns:
     """Deals out poses (rows) for pictures that are made together: every pose once, and only then again. One that looks like a pose that was dealt
     already comes after the others. used: the names that are taken from the start"""
     def __init__(self, rows, used=()):
         self.rows, self.shapes = rows, {x["name"]: _shape(x["pose"]) for x in rows}
-        self.times, self.near = dict.fromkeys(self.shapes, 0), set()
+        self.times, self.near, self.lists = dict.fromkeys(self.shapes, 0), set(), {}
         for name in used:
             self.take(name)
 
@@ -446,13 +458,48 @@ class Turns:
             self.times[name] += 1
             self.near |= {x for x, s in self.shapes.items() if _alike(s, self.shapes[name])}
 
-    def deal(self, rating, but=None):
-        """A pose for this rating, at random. None when there is none for it. but: the name of the one it has now"""
+    def fitting(self, rows, rating, man=False):
+        """({what: the poses with it}, {what: how often}, the poses that the rating never wants). what: a tag from the lists of the rating, or '' for a pose
+        that is not for milder ratings. These are up to half of the pictures. A tag that few poses have counts less, so that the same ones don't come back all the time"""
+        import pick
+        import rules
+        if (rating, man) not in self.lists:
+            self.lists[rating, man] = _wanted(rating, man)
+        want, by, odds, never = self.lists[rating, man], {}, {}, []
+        mild = {"nsfw": {"sfw"}, "nsfw+": {"sfw", "nsfw"}, "nsfw++": {"sfw", "nsfw"}}.get(rating, set())
+        for x in rows:
+            tags = [t for t in (rules.same(pick.bare(y)) for y in x["pose"].get("tags") or []) if t in want]
+            if any(not want[t] for t in tags):
+                never.append(x)
+                continue
+            for t in tags:
+                by.setdefault(t, []).append(x)
+                odds[t] = min(want[t], .05 * len(by[t]))
+            if mild & set(store.ratings()) and not mild & set(x["ratings"]):
+                by.setdefault("", []).append(x)
+        if "" in by:
+            part = min(.5, len(by[""]) / 40)
+            odds[""] = part / (1 - part) * (sum(odds.values()) or 1)
+        return by, odds, never
+
+    def deal(self, rating, but=None, man=False, prompt=""):
+        """A pose for this rating, at random. Those with tags from the lists of the rating come first, as often as the lists say. None when there is none for it.
+        but: the name of the one it has now. prompt: what somebody does there; a pose in which that is possible goes first"""
         rows = [x for x in self.rows if rating in x["ratings"] and x["name"] != but]
         if not rows:
             return None
         least = min(self.times[x["name"]] for x in rows)
         rows = [x for x in rows if self.times[x["name"]] == least]
+        by, odds, never = self.fitting(rows, rating, man)
+        rows = [x for x in rows if x not in never] or rows
+        import pick
+        acts = [x for x in pick.words(prompt) if pick.clash(x, ["standing", "arms up"]) or pick.clash(x, ["sitting"])]  # what does not go with every pose
+        if acts:
+            able = [x for x in rows if not any(pick.clash(a, x["pose"].get("tags") or []) for a in acts)]
+            rows = able or rows
+            by = {t: some for t, xs in by.items() if (some := [x for x in xs if x in able])} if able else by
+        if by and random.random() < PREFER:
+            rows = by[random.choices(list(by), [odds[t] for t in by])[0]]
         rows = [x for x in rows if x["name"] not in self.near] or rows
         left = [x for x in rows if x["name"] not in _dealt]  # what earlier pictures did not have comes first
         if not left:

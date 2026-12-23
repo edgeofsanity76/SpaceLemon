@@ -1426,6 +1426,23 @@ class PickFromFour(unittest.TestCase):
         self.assertTrue(pick.placed("red hat, (sitting:1.1)"))
         self.assertFalse(pick.placed("red hat, umbrella"))
 
+    def test_poses_that_go_with_the_rating_come_first(self):
+        up = [[.5, .1], [.5, .2], [.4, .2], [.35, .35], [.35, .5], [.6, .2], [.65, .35], [.65, .5], [.45, .5], [.45, .7], [.45, .9], [.55, .5], [.55, .7], [.55, .9], None, None, None, None]
+        def one(n, *tags):
+            return {"name": n, "ratings": store.ratings(), "pose": {"w": 832, "h": 1216, "points": [x and [x[0] + (int(n[1:]) % 7) * .03 * (i % 3), x[1]] for i, x in enumerate(up)], "tags": list(tags)}}
+        rows = [one(f"P{n}", "zz liked") for n in range(10)] + [one(f"P{n}", "zz other") for n in range(10, 40)] + [one(f"P{n}", "zz bad") for n in range(40, 50)]
+        lists = {"zz liked": .45, "zz bad": 0}
+        pose._dealt.clear()
+        with mock.patch.object(pose, "_wanted", lambda rating, man: lists):
+            got = [pose.Turns(rows).deal("sfw") for _ in range(200)]
+            self.assertGreater(sum(x["tags"] == ["zz liked"] for x in got), 160)
+            self.assertFalse(any(x["tags"] == ["zz bad"] for x in got))
+            t = pose.Turns(rows)
+            self.assertEqual(len({t.deal("sfw")["name"] for _ in range(50)}), 50)  # together: all of them once, first the ones it likes
+            arms = [one("P1", "standing", "crossed arms"), one("P2", "standing")]
+            self.assertEqual({pose.Turns(arms).deal("sfw", prompt="red hair, holding sword")["name"] for _ in range(20)}, {"P2"})
+            self.assertEqual(pose.Turns(arms[:1]).deal("sfw", prompt="red hair, holding sword")["name"], "P1")
+
     def test_several_get_a_skin_tone_from_home(self):
         import names
         import pick
@@ -2482,6 +2499,14 @@ class Creating(unittest.TestCase):
         self.assertEqual(got, ["adult woman", "red hair", "smile", "looking at viewer", "holding book", "blue dress", "sitting", "crossed legs"])
         self.assertNotIn("looking at viewer", pick.with_pose(text, ["sitting", "from side"]))
         self.assertEqual(pick.with_pose(text, []), text)
+        # where the two differ the pose counts, also over what the person chose
+        self.assertEqual(pick.with_pose("red hair, standing, arms up, dancing", ["sitting"], posed=True), "red hair, arms up, sitting")
+        self.assertEqual(pick.with_pose("red hair, holding sword, sleeping", ["standing", "hand on own hip"]), "red hair, holding sword, standing, hand on own hip")
+        self.assertEqual(pick.with_pose("red hair, holding sword", ["standing", "crossed arms"]), "red hair, standing, crossed arms")
+        self.assertEqual(pick.with_pose("red hair, running", ["running"]), "red hair, running")
+        full = wall.behind("red hair, sitting", "1girl, solo, (standing, thick outlines:1.2), looking back, {prompt}, masterpiece", "", "")[0]
+        self.assertNotIn("standing", full)
+        self.assertTrue(all(x in full for x in ("sitting", "thick outlines:1.2", "looking back", "masterpiece")), full)
         self.assertIn("(arms up:1.2)", pick.with_pose(text, ["sitting"], posed=True))
         self.assertEqual([x for x in read.POSE if not pick.allowed("pose", x)], [])
         with mock.patch.object(read, "here", lambda: True):

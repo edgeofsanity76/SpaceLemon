@@ -1064,7 +1064,7 @@ class Engine:
                     stand = stands[len(ready) % len(stands)]
                     free.append(bool(mine_) and not pick.placed(f"{extra}, {v}, {own_pose}", *at))
                     if free[-1]:
-                        stand = turns.deal(at[1])
+                        stand = turns.deal(at[1], man=store.man(one), prompt=one)
                     act = await off(None, pick.doing, one, *at, store.man(one), done.setdefault(at[0], [])) if idle and not stand else ""
                     likes = [x for x in bio.acts(bios.get(whose.get(stem, "")) or bio.saved(whose.get(stem, ""))) if x not in done.get(at[0], [])] if act else []
                     if likes and random.random() < .5:  # something they like, instead of something from the theme
@@ -1462,7 +1462,7 @@ class Engine:
         others = [x["pose"].get("name") for x in list(self.jobs.values()) if x is not j and x.get("batch") == j.get("batch") and x.get("pose")]  # they were made together
         if rows is None:
             rows = pose.saved() if j.get("stand") == "mine" else pose.defaults()
-        if got := pose.Turns(rows, others).deal(j["rating"], was.get("name")):
+        if got := pose.Turns(rows, others).deal(j["rating"], was.get("name"), store.man(text), text):
             for t in was.get("tags") or ([j["activity"]] if j.get("activity") and not was else []):  # something to do was chosen for a picture without a pose, and may not go with this one
                 text = pick.without(text, t)
             text = pick.with_pose(text, got["tags"], j["theme"], j["rating"])

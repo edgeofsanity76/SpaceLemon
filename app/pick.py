@@ -412,14 +412,21 @@ def idle(text, theme, man):
     return ", ".join(x for x in words(text) if rules.same(bare(x)) not in acts)
 
 
-def with_pose(text, tags, theme="", rating="", posed=False):
-    """The prompt with the tags of the pose it follows. They take the place of how the body is placed there, so that the words and the figure say the same;
-    where we look from only changes when the pose says something about it. posed: the person chose tags for the pose, and those stay."""
-    if rating in ("sfw", "nsfw"):
-        import read
-        tags = [x for x in tags if not read.SPICY.search(bare(x))]
-    if not tags:
-        return text
+REST = re.compile(r"^(?:sleeping|bathing|swimming|floating|freediving)\b", re.I)
+HANDS = re.compile(r"^(?:hugging|carrying|playing (?:\w+ )?(?:guitar|piano|instrument|violin|flute|drums|games)|taking picture|aiming|drawing bow|cooking|writing)\b", re.I)
+TWO = re.compile(r"\b(?:arms (?:up|behind|crossed|at sides)|crossed arms|hands (?:on|in|up|behind)|own hands|outstretched arms|spread arms|heart hands|all fours|handstand)\b", re.I)
+
+
+def clash(x, tags):
+    """Can't somebody do this in a pose with these tags? Running does not go with a pose, sleeping not with standing, and both hands can't be busy twice."""
+    x, tags = bare(x), [bare(t) for t in tags]
+    if any(rules.same(x) == rules.same(t) for t in tags):
+        return False
+    return bool(WHOLE.match(x) or REST.match(x) and any(store._UP.match(t) for t in tags) or (HANDS.match(x) or x.lower().startswith("holding ")) and any(TWO.search(t) for t in tags))
+
+
+def _placing(theme="", rating=""):
+    """A function that says what a tag places: "body", "arms", "view" or None"""
     sort_of, kinds = lambda x: rules.same(bare(x)), {k: {rules.same(x) for g in POSES if g[0] == k for x in g[-1].split("|")} for k in ("poses", "arms", "views")}
     for kind, name in (("theme", theme), ("rating", rating)):
         if name and name in (store.themes() if kind == "theme" else store.ratings()):
@@ -427,12 +434,50 @@ def with_pose(text, tags, theme="", rating="", posed=False):
                 for k, g in rules.rules(kind, name, man).items():
                     if k in kinds:
                         kinds[k] |= {rules.same(x) for x, v in g["terms"].items() if v != rules.ALWAYS}
-    kinds["arms"] |= {rules.same(x) for x in STANCES}
-    view = lambda x: sort_of(x) in kinds["views"] or bool(rules.VIEW.match(bare(x)))
-    body = lambda x: not view(x) and (sort_of(x) in kinds["poses"] | kinds["arms"] or bool(invent.STANCE.match(bare(x))))
-    names, seen = {sort_of(x) for x in tags}, any(view(x) for x in tags)
-    left = [x for x in words(text) if sort_of(x) not in names and (posed or not (body(x) or seen and view(x)))]
+    stances = {rules.same(x) for x in STANCES}
+
+    def places(x):
+        s, b = sort_of(x), bare(x)
+        if s in kinds["views"] or rules.VIEW.match(b):
+            return "view"
+        if s in kinds["poses"] or not (s in kinds["arms"] or s in stances or invent.STANCE.match(b)):
+            return "body" if s in kinds["poses"] else None
+        return "arms" if s in kinds["arms"] or invent.ARMS.search(b) else "body"
+    return places
+
+
+def with_pose(text, tags, theme="", rating="", posed=False):
+    """The prompt with the tags of the pose it follows. Where the two say something different, the pose counts: its tags take the place of how the body is placed there,
+    and what can't be done in that pose goes. Where we look from only changes when the pose says something about it. posed: the person chose tags for the pose; those
+    that say something the pose does not say stay."""
+    if rating in ("sfw", "nsfw"):
+        import read
+        tags = [x for x in tags if not read.SPICY.search(bare(x))]
+    if not tags:
+        return text
+    places, names = _placing(theme, rating), {rules.same(bare(x)) for x in tags}
+    has = {places(x) for x in tags} - {None}
+    away = has if posed else has | {"body", "arms"}
+    left = [x for x in words(text) if rules.same(bare(x)) not in names and places(x) not in away and not clash(x, tags)]
     return ", ".join([*left, *tags])
+
+
+class _Not:
+    """For wall.drop: what a shared prompt says about the pose, when the prompt of the picture says it already"""
+    def __init__(self, prompt):
+        self.places = _placing()
+        self.said = [bare(x) for x in words(prompt)]
+        self.has = {self.places(x) for x in self.said} - {None}
+
+    def match(self, x):
+        x = re.sub(r":[\d.]+$", "", x)
+        return self.places(x) in self.has and x.lower() not in {y.lower() for y in self.said}
+
+
+def give_way(common, prompt):
+    """The shared prompt without a pose, arms or view that differ from those of the picture."""
+    import wall
+    return wall.drop(common, _Not(prompt))
 
 
 def with_face(text, theme, rating, man, also=""):
