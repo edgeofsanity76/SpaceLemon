@@ -26,6 +26,7 @@ import edit
 import face
 import group
 import gaps
+import gpu
 import loras
 import pick
 import pose
@@ -33,6 +34,7 @@ import rules
 import match
 import mix
 import parts
+import rewrite
 import people
 import store
 import style
@@ -158,6 +160,7 @@ class Engine:
         self.kept = lambda j: None  # called for a finished picture that goes into the library by itself
         self.times = store.read_json(TIMES, {})
         self.log = None
+        self.card, self.changing = "", False  # the id of the graphics card that draws; changing: the engine starts anew on another one
         animate.JOBS, animate.DRAFTS = self.jobs, DRAFTS
         for d in os.listdir(DRAFTS) if os.path.isdir(DRAFTS) else []:  # finished stickers that were not looked at yet
             j = store.read_json(os.path.join(DRAFTS, d, "job.json"), None)
@@ -190,6 +193,9 @@ class Engine:
         cmd += ["--extra-model-paths-config", paths]
         env = {**os.environ, "STUDIO_PID": str(os.getpid()), "YOLO_CONFIG_DIR": USER, "YOLO_AUTOINSTALL": "false", "YOLO_OFFLINE": "true",
                "PYTHONIOENCODING": "utf8", "HF_HUB_OFFLINE": "1"}
+        self.card = gpu.chosen()
+        if self.card:
+            env["CUDA_VISIBLE_DEVICES"] = self.card
         self.ready, self.message = False, "Starting"
         self.log = open(os.path.join(store.DATA, "logs", "engine.log"), "w", encoding="utf8")
         self.proc = subprocess.Popen(cmd, cwd=os.path.join(root, "ComfyUI"), env=env, stdout=self.log, stderr=subprocess.STDOUT,
@@ -198,6 +204,31 @@ class Engine:
     def stop(self):
         if self.proc and self.proc.poll() is None:
             self.proc.terminate()
+
+    async def use(self, want):
+        """Draws on another graphics card from now on. "" leaves the choice to the driver."""
+        loop = asyncio.get_running_loop()
+        want = await loop.run_in_executor(None, gpu.check, want)
+        if self.live():
+            raise store.Problem("Pictures are being made. Wait until they are finished, or stop them, and then choose another graphics card.")
+        if want == (store.settings().get("gpu") or "") or self.changing:
+            return
+        self.changing, self.ready, self.message = True, False, "Starting"
+        try:
+            await loop.run_in_executor(None, lambda: store.save_settings(gpu=want))
+            self.stop()
+            await loop.run_in_executor(None, self.gone)
+            await loop.run_in_executor(None, self.start)
+        finally:
+            self.changing = False
+
+    def gone(self):
+        """Waits until the engine has let go of the graphics card."""
+        try:
+            self.proc.wait(20)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait(10)
 
     async def get(self, path):
         async with self.http.get(URL + path, timeout=aiohttp.ClientTimeout(total=20)) as r:
@@ -214,12 +245,18 @@ class Engine:
         asyncio.create_task(self.listen())
         while True:
             try:
-                if self.proc.poll() is not None:
+                if self.changing:
+                    pass
+                elif self.proc.poll() is not None:
                     self.ready, self.message = False, "Stopped"
                     for j in self.live():
                         self.fail(j, "The drawing engine stopped. Use 'Restart engine', then try again.")
                 elif not self.ready:
-                    await self.get("/system_stats")
+                    now = await self.get("/system_stats")
+                    if self.changing:  # that was the old one
+                        continue
+                    if not self.card:
+                        self.card = await asyncio.get_running_loop().run_in_executor(None, gpu.named, ((now.get("devices") or [{}])[0]).get("name"))
                     self.ready, self.message = True, "Ready"
                 else:
                     if self.until and time.time() >= self.until:
@@ -604,6 +641,8 @@ class Engine:
         j["full"] = loras.words(j, full)
         try:
             g = loras.put(self.plan(j), j)
+            if j.get("edits") and said(g)["prompt"]:  # the person changed the full prompt of this draft
+                g["10"]["inputs"]["text"] = rewrite.put(g["10"]["inputs"]["text"], j["edits"])
             if j["phase"] != "finish" and not j.get("grow"):  # finishing and drawing more page go on with the picture, so what drew it stays the answer
                 j["sent"] = said(g)
             return g
@@ -833,6 +872,9 @@ class Engine:
                     texts[0] = "adult man, male focus, " + texts[0]
                 store.final_prompt(texts[0], "", "")  # every choice is checked, also the ones that are not picked
             # what is picked at random for a new character stays the same in all her pictures
+            body = ", ".join(pick.only_bodily(r.get("intimate")))  # intimate details that were chosen for all of them
+            if not fresh and body and any(g in pick.INTIMATE for _, _, g in want):  # only for those who have none yet
+                close.update({x: body for x in names if not mix.intimate(x)})
             looks, todo, where = (pick.spread(store.choose(texts[0].replace("{name}", "")), names, bool(r.get("man"))) if r.get("spread") else {x: pick.complete(store.choose(texts[0].replace("{name}", "")), bool(r.get("man"))) for x in names}) if fresh else {}, [], []
             for x, t, g in want:
                 c, n = mix.shared(t, g)[0], texts[2]
@@ -840,7 +882,7 @@ class Engine:
                     scene = mix.outfit("", t, g, keep, mix.split(looks[x], x)[0])[1] if keep in ("random", "auto") else ""
                     todo.append((f"{store.slug(x)}_{store.slug(g)}_{t}", mix.join(mix.split(looks[x], x)[0], scene) if scene else looks[x], c, n))
                     if x not in close:
-                        close[x] = pick.born(t, bool(r.get("man")), next((k for k in rates if k in pick.INTIMATE), "+"))
+                        close[x] = body or pick.born(t, bool(r.get("man")), next((k for k in rates if k in pick.INTIMATE), "+"))
                 else:
                     todo.append((store.slug(mix.label(x, t, g)), mix.mix(x, t, g, keep)["prompt"], c, n))
                 whose[todo[-1][0]] = x
@@ -1329,7 +1371,30 @@ class Engine:
         if os.path.exists(face.file(j, INPUT)):
             os.remove(face.file(j, INPUT))
 
-    async def again(self, j, prompt=None):
+    def rewritten(self, j, full):
+        """(the tags of the character, the changes to the full prompt) after the person changed the full prompt of a draft"""
+        if j.get("kind") not in (None, "", "wall") or j.get("whole") or j.get("group"):
+            raise store.Problem("The full prompt of this one can't be changed.")
+        new = rewrite.difference(self.asked(j)["prompt"], rewrite.check(full))
+        mine = {rewrite.key(x) for x in rewrite.parts(j["prompt"])}
+        if self.known(j):
+            look = {rewrite.key(x): x for x in rewrite.parts(pick.look(j["prompt"]))}
+            if gone := [look[k] for k, x in new.items() if x is None and k in look]:
+                raise store.Problem(f"The look of {j['title']} is saved with them and stays the same. Put this back: {', '.join(map(pick.bare, gone))}.")
+            added = [x for k, x in new.items() if x and k not in mine and "," not in x]
+            held = {rewrite.key(x) for x in rewrite.parts(pick.hold(", ".join([j["prompt"], *added]), pick.look(j["prompt"])))}
+            if odd := [x for x in added if rewrite.key(x) not in held]:
+                raise store.Problem(f"The look of {j['title']} is saved with them and stays the same. Take this out: {', '.join(map(pick.bare, odd))}.")
+        before = j.get("edits") or {}
+        own = {k: x for k, x in new.items() if k in mine or x and k not in before and "," not in x}
+        return rewrite.put(j["prompt"], own), {**before, **new}
+
+    @staticmethod
+    def known(j):
+        """A saved character, who keeps their look."""
+        return bool(j.get("old") or j.get("kind") == "wall" or j["title"] in mix.data().people and not store.stranger(j["title"]))
+
+    async def again(self, j, prompt=None, full=None):
         """Not happy with the draft: draw it again with a new seed, and with another prompt when it was changed."""
         self.need_ready()
         if j["status"] not in ("review", "failed", "done"):
@@ -1338,6 +1403,11 @@ class Engine:
             j["seed"] = random.randrange(1, 2 ** 48)
             j.pop("follow", None)  # another movement
             return await self.send(j, "anim")
+        edits = j.get("edits")
+        if full is not None:
+            prompt, edits = await asyncio.get_running_loop().run_in_executor(None, self.rewritten, j, full)
+        elif edits and prompt is not None:  # what was changed in the tags of the character now counts more than an older change
+            edits = {k: x for k, x in edits.items() if k not in rewrite.difference(j["prompt"], prompt)}
         own = j.get("kind") not in ("wear", "card") and not j.get("whole")
         if own:  # the negative prompt as it is now, in Advanced or for this picture
             j["negative"] = store.negative(j.get("negative_how") or "", j.get("negative_own") or "")
@@ -1347,7 +1417,7 @@ class Engine:
                 now = pick.cut(prompt)["look"]
                 if store.man(j["prompt"]) and not store.man(prompt):
                     prompt = "adult man, male focus, " + prompt
-                if j.get("old") or j.get("kind") == "wall" or j["title"] in mix.data().people and not store.stranger(j["title"]):  # a saved character keeps their look
+                if self.known(j):  # a saved character keeps their look
                     prompt = pick.hold(prompt, pick.look(j["prompt"]))
                 else:
                     pick.check_look(", ".join(now))
@@ -1371,6 +1441,7 @@ class Engine:
                 if draw["look"] != j["face_new"]["look"]:  # other hair or eyes: the old face would work against it
                     j["face_new"] = draw
                     self.drop_face(j)
+        j["edits"] = edits or {}
         j["seed"] = random.randrange(1, 2 ** 48)
         await self.send(j, "full" if j["phase"] == "full" or j.get("onward") else "draft")
 

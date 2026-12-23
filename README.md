@@ -207,6 +207,7 @@ In the **Detailers** tab you can:
 | "The driver of your graphics card is too old" | Get the newest one from [nvidia.com](https://www.nvidia.com/drivers), then start the app again |
 | A download stops | Press **Download** again. It continues where it stopped |
 | A website asks you to sign in | Press **I will download them myself** and use your browser |
+| The computer has more than one NVIDIA card, and the wrong one draws | Open **Advanced** and choose the other one under **Graphics card** |
 | "Restart engine" at the top | Click it. If it comes back, close other programs that use the graphics card, such as games |
 | A strange hand or face | Open the picture in **Edit** and redraw that part |
 

@@ -13,11 +13,13 @@ static class Meter
     [DllImport("nvml.dll")] static extern int nvmlInit_v2();
     [DllImport("nvml.dll")] static extern int nvmlDeviceGetCount_v2(out uint n);
     [DllImport("nvml.dll")] static extern int nvmlDeviceGetHandleByIndex_v2(uint i, out IntPtr card);
+    [DllImport("nvml.dll", CharSet = CharSet.Ansi)] static extern int nvmlDeviceGetHandleByUUID(string id, out IntPtr card);
     [DllImport("nvml.dll")] static extern int nvmlDeviceGetUtilizationRates(IntPtr card, out Busy b);
     [DllImport("nvml.dll")] static extern int nvmlDeviceGetMemoryInfo(IntPtr card, out Vram v);
 
     public class Now { public double cpu = -1, gpu = -1, ram, ramAll, vram, vramAll; }
-    static long idle0, all0; static IntPtr card; static bool looked;
+    static long idle0, all0; static IntPtr card; static bool looked; static string of = "";
+    public static string Id = ""; // the card that draws; "" while that is not known
 
     /// Not for two threads at once. The first reading has no CPU number: it is the difference between two
     public static Now Read()
@@ -27,7 +29,7 @@ static class Meter
         var m = new Mem { size = (uint)Marshal.SizeOf(typeof(Mem)) }; if (GlobalMemoryStatusEx(ref m)) { n.ramAll = m.total / GB; n.ram = (m.total - m.free) / GB; }
         try
         {
-            if (!looked) { looked = true; Find(); }
+            string id = Id; if (!looked || id != of) { looked = true; of = id; Find(id); }
             if (card != IntPtr.Zero)
             {
                 if (nvmlDeviceGetUtilizationRates(card, out var b) == 0) n.gpu = b.gpu;
@@ -37,10 +39,11 @@ static class Meter
         catch (Exception e) when (e is DllNotFoundException || e is EntryPointNotFoundException || e is BadImageFormatException) { card = IntPtr.Zero; } // no NVIDIA driver
         return n;
     }
-    /// With more than one card: the one with the most memory
-    static void Find()
+    /// The card that draws. As long as that is not known: the one with the most memory
+    static void Find(string id)
     {
-        if (nvmlInit_v2() != 0 || nvmlDeviceGetCount_v2(out var many) != 0) return; ulong most = 0;
+        card = IntPtr.Zero; if (nvmlInit_v2() != 0 || nvmlDeviceGetCount_v2(out var many) != 0) return; ulong most = 0;
+        if (id != "" && nvmlDeviceGetHandleByUUID(id, out var it) == 0) { card = it; return; }
         for (uint i = 0; i < many; i++) if (nvmlDeviceGetHandleByIndex_v2(i, out var c) == 0 && nvmlDeviceGetMemoryInfo(c, out var v) == 0 && v.total > most) { most = v.total; card = c; }
     }
 }

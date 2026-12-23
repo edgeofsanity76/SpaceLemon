@@ -2,7 +2,8 @@
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using System.Threading.Tasks; using System.Windows; using System.Windows.Automation; using System.Windows.Controls; using static U;
 
 public class Lora { public string file, name, use, words, note; public bool on, missing; public double strength; }
-public class AdvInfo { public string standard, own, use; public bool found; public List<string> models; public List<Lora> loras; }
+public class GpuCard { public string id, name; public double gb; public bool old; }
+public class AdvInfo { public List<GpuCard> cards; public string gpu, gpu_used; public bool gpu_stopped; public string standard, own, use; public bool found; public List<string> models; public List<Lora> loras; }
 
 public class IdeaModel { public string file, name; }
 public class IdeaInfo { public string use; public List<IdeaModel> models; public Dictionary<string, string> rules, standard; }
@@ -21,6 +22,17 @@ partial class Studio
             async Task model(string m) { await Api.Do("/api/model", new { model = m }); await LoadAdvanced(); Render(); Toast("New pictures are drawn with " + Plainly(m == "" ? adv.standard : m) + "."); }
             var choose = Pick(new[] { ("", "Choose a model") }.Concat(adv.models.Where(x => x != adv.standard).Select(x => (x, Plainly(x)))), adv.own, v => { if (v != "" && v != adv.own) Run(() => model(v)); }, "Another model"); choose.Width = 380; choose.HorizontalAlignment = HorizontalAlignment.Left; choose.Visibility = aOther ? Visibility.Visible : Visibility.Collapsed;
             var other = Tick("Use another model", aOther, on => { aOther = on; choose.Visibility = on ? Visibility.Visible : Visibility.Collapsed; if (!on && adv.own != "") Run(() => model("")); }, "Off: the app draws with the WAI model it is designed for");
+            string cardName(GpuCard x) { var same = adv.cards.Where(y => y.name == x.name && y.gb == x.gb).ToList(); return $"{x.name.Replace("NVIDIA ", "")}, {x.gb:0} GB" + (same.Count > 1 ? $" (card {same.IndexOf(x) + 1})" : ""); }
+            object[] cardRows()
+            {
+                var all = adv.cards ?? new List<GpuCard>(); var fit = all.Where(x => !x.old).ToList(); var used = all.FirstOrDefault(x => x.id == adv.gpu_used); bool gone = adv.gpu != "" && all.All(x => x.id != adv.gpu);
+                async Task use(string id) { try { await Api.Do("/api/gpu", new { id }); Toast(id == "" ? "The engine starts again and chooses the card itself." : $"The engine starts again on the {cardName(all.First(x => x.id == id))}."); } finally { await LoadAdvanced(); await Poll(); Render(); } }
+                var pick = fit.Count < 2 && adv.gpu == "" ? null : Pick(new[] { ("", "Automatic") }.Concat(fit.Select(x => (x.id, cardName(x)))), gone ? "" : adv.gpu, v => { if (v != adv.gpu) Run(() => use(v)); }, "Graphics card"); if (pick != null) { pick.Width = 380; pick.HorizontalAlignment = HorizontalAlignment.Left; }
+                return new object[] { H3("Graphics card"), pick, all.Count == 0 ? T("No NVIDIA graphics card was found.", "bad") : pick == null ? T(cardName(all[0])) : used == null || adv.gpu != "" && !gone ? null : T("In use: " + cardName(used)),
+                    gone ? T("The card you chose is not in this computer now, so the engine chooses one itself.", "bad") : adv.gpu_stopped && adv.gpu != "" ? T("The engine stopped on this card. Choose another one, or Automatic.", "bad") : null,
+                    pick == null ? all.Count == 0 ? null : Soft("The card that draws. With more than one NVIDIA card in the computer, you choose here which one it is.") : Soft("The card that draws. The one with the most memory is usually best. After a change the engine starts again, which takes a moment. You can't change it while pictures are being made."),
+                    all.Any(x => x.old) ? Soft("Too old for this app: " + string.Join(", ", all.Where(x => x.old).Select(cardName)) + ".") : null };
+            }
             Border box(params object[] inside) => new Border { Background = Brush("panel"), BorderBrush = Brush("line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 14, 16, 14), Child = Col(10, inside) };
 
             var rows = new StackPanel(); var count = Soft(""); var films = new StackPanel(); var filmCount = Soft("");
@@ -59,6 +71,7 @@ partial class Studio
             var page = Col(14, Join(H2("Advanced"), B("Folders", ModelFolders, "", "Open the folders for models and LoRAs, to add your own"), setup, again),
                 box(H3("Model"), T(adv.use == adv.standard ? $"{Plainly(adv.standard)}, the model this app is designed for" : $"{Plainly(adv.use)}, instead of {Plainly(adv.standard)}"), adv.found ? null : T("The file of this model is missing. Press Set up models to get it, or choose another one.", "bad"), other, choose,
                     Soft("This app is designed for the WAI model: the prompts and settings are tuned for it. Other Illustrious models also work, but pictures can look different. Drafts you already have keep the model they were drawn with.")),
+                box(cardRows()),
                 box(H3("Negative prompt"), Soft("What should not be in a picture. It is the same for every theme and rating. In Create you can add words to it, or use other ones, for one picture."), Fold("negative", "Read or change it", "The text of the negative prompt", false, area,
                     Bar(B("Save negative prompt", () => keepNot(not), "main", "New pictures use this text"), B("Standard negative prompt", async () => { if (Dialog.Sure("Put back the negative prompt that came with the app? Your text is replaced.", "Put back")) await keepNot(""); }, "", "Puts back the negative prompt that came with the app", negative.text != negative.standard)))),
                 box(Join(H3("LoRAs"), find), Soft("Small add-ons that teach the model a style, a background or an object. Switch one on, and it is used for everything you make from then on. Start with one at 0.8: several at once can spoil the picture."), count, rows),

@@ -35,6 +35,7 @@ public class TagPrompt : ContentControl
         toggle.Click += (s, e) => { asText = !asText; Show(); };
         Content = new StackPanel { Children = { slot, toggle } }; Show();
     }
+    double tall = 260; public double Tall { set { tall = value; Show(); } } // how high it gets before it scrolls
     public string Text { get => asText ? raw : string.Join(", ", have); set { raw = value ?? ""; have = Studio.PromptWords(raw); Show(); changed(raw); } }
     void Tell() { raw = string.Join(", ", have); changed(raw); }
     void Show()
@@ -52,7 +53,7 @@ public class TagPrompt : ContentControl
         type.LostKeyboardFocus += (s, e) => { if (type.Text.Trim() != "") add(); };
         draw();
         var box = new Border { Background = Brush("raise"), CornerRadius = new CornerRadius(8), Padding = new Thickness(8, 8, 0, 2), MinHeight = Math.Max(44, rows * 26), Cursor = Cursors.IBeam,
-            Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 260, Focusable = false, Content = wrap } };
+            Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = tall, Focusable = false, Content = wrap } };
         AutomationProperties.SetName(box, AutomationProperties.GetName(this)); box.MouseLeftButtonDown += (s, e) => { type.Focus(); e.Handled = true; };
         slot.Content = box;
     }
@@ -215,7 +216,7 @@ partial class Studio
         bool saved = People.Any(p => plain(p.name) == plain(j.title)) || !string.IsNullOrEmpty(j.old) || j.kind == "wall", man = IsMan(j.prompt); var inside = new ContentControl { Focusable = false, MinHeight = 420 };
         async Task fill()
         {
-            if (inside.Content != null) return; var c = (await CutUp(redo.TryGetValue(j.id, out var t) ? t : j.prompt, j.theme, j.rating, j.garment ?? "")).Copy(); void put() => redo[j.id] = (man ? "adult man, male focus, " : "adult woman, ") + c.Text(); (string, string, bool) of() => (j.theme, j.rating, man);
+            if (inside.Content != null) return; var c = (await CutUp(redo.TryGetValue(j.id, out var t) ? t : j.prompt, j.theme, j.rating, j.garment ?? "")).Copy(); void put() => SetOwn(j, (man ? "adult man, male focus, " : "adult woman, ") + c.Text()); (string, string, bool) of() => (j.theme, j.rating, man);
             inside.Content = Col(8, saved ? null : Field("Look", TagField("look", "Look", c.look, put, of, "Nothing chosen")), Pieces(c, x => put(), of, false), Soft("Press Regenerate to draw it with these tags."));
         }
         Run(fill); return inside;

@@ -32,30 +32,37 @@ partial class Studio
         return new Border { Background = Brush("panel"), BorderBrush = Brush("line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 6, 6), Child = t };
     }
 
-    /// j: a draft whose own tags can be changed here. drawn: what happens when it is drawn again
+    readonly Dictionary<string, string> fulls = new Dictionary<string, string>(); // the full prompt of a draft, changed but not drawn yet. It has the changes in redo in it too
+    /// The text with what differs between two other prompts: what is gone, new, or has another influence
+    static string Carry(string text, string was, string now)
+    {
+        string k(string x) => Bare(x).Trim().ToLower(); var a = PromptWords(was); var b = PromptWords(now); var have = PromptWords(text);
+        foreach (var x in a.Where(x => b.All(y => k(y) != k(x)))) have.RemoveAll(y => k(y) == k(x));
+        foreach (var x in b.Where(x => !a.Contains(x))) { int i = have.FindIndex(y => k(y) == k(x)); if (i >= 0) have[i] = x; else have.Add(x); }
+        return string.Join(", ", have);
+    }
+    /// Other tags of the character, not drawn yet
+    void SetOwn(Job j, string text) { if (fulls.TryGetValue(j.id, out var f)) fulls[j.id] = Carry(f, redo.TryGetValue(j.id, out var was) ? was : j.prompt, text); redo[j.id] = text; }
+    void SetFull(Job j, string was, string text) { redo[j.id] = Carry(redo.TryGetValue(j.id, out var own) ? own : j.prompt, fulls.TryGetValue(j.id, out var f) ? f : was, text); fulls[j.id] = text; }
+
+    /// j: a draft whose prompt can be changed here. drawn: what happens when it is drawn again
     async void FillAsked(ContentControl inside, string query, Job j, Action drawn)
     {
         Asked a; inside.Content = T("Looking it up", "soft", 13);
         try { a = await Api.Get<Asked>("/api/asked?" + query); } catch (Problem e) { inside.Content = T(e.Message, "soft", 13); return; }
-        bool may = j != null && j.Draft && string.IsNullOrEmpty(j.kind) && !j.whole; string before = may ? (redo.TryGetValue(j.id, out var t) ? t : j.prompt) ?? "" : "";
-        var own = PromptWords(before); string plain(string x) => Bare(x).Trim().ToLower(); var mine = new HashSet<string>(PromptWords(may ? j.prompt : "").Where(x => !Who.Contains(plain(x))).Select(plain));
-        var tags = new WrapPanel(); Button again = null;
-        void draw()
+        bool may = j != null && j.Draft && (string.IsNullOrEmpty(j.kind) || j.kind == "wall") && !j.whole && (j.group == null || j.group.Count == 0); FrameworkElement tags; Button again = null, reset = null;
+        if (may)
         {
-            tags.Children.Clear(); var left = own.Where(x => mine.Contains(plain(x))).ToList(); var shown = new HashSet<string>();
-            foreach (var x in PromptWords(a.prompt))
-            {
-                if (!mine.Contains(plain(x))) { tags.Children.Add(ReadChip(x)); continue; }
-                var now = left.FirstOrDefault(y => plain(y) == plain(x)); if (now != null && shown.Add(plain(x))) tags.Children.Add(TagChip(now, own, changed, false)); // one that was taken out is gone
-            }
-            if (again != null) again.IsEnabled = string.Join(", ", own) != string.Join(", ", PromptWords(j.prompt));
+            string start() => fulls.TryGetValue(j.id, out var f) ? f : redo.TryGetValue(j.id, out var own) ? Carry(a.prompt, j.prompt, own) : a.prompt; string now = start(); TagPrompt box = null;
+            void state() { bool other = string.Join(", ", PromptWords(now)) != string.Join(", ", PromptWords(a.prompt)); reset.IsEnabled = other; again.Content = T(other ? "Regenerate with this" : "Regenerate", "dark", 14, true); }
+            again = B(T("Regenerate", "dark", 14, true), async () => { await Redraw(j); drawn?.Invoke(); await Refresh(); }, "main", "Draws it again with this prompt");
+            reset = B("Reset", () => { fulls.Remove(j.id); redo.Remove(j.id); now = a.prompt; FillAsked(inside, query, j, drawn); }, "", "Puts the prompt back as it was drawn");
+            box = TagArea(now, 9, v => { SetFull(j, now, v); now = v; state(); }); box.Tall = 460; AutomationProperties.SetName(box, "Full prompt"); tags = box; state();
         }
-        void changed() { redo[j.id] = string.Join(", ", own); draw(); }
-        if (may) again = B(T("Regenerate", "dark", 14, true), async () => { await Redraw(j); drawn?.Invoke(); await Refresh(); }, "main", "Draws it again with these tags");
-        draw();
+        else { var w = new WrapPanel(); foreach (var x in PromptWords(a.prompt)) w.Children.Add(ReadChip(x)); tags = w; }
         FrameworkElement fixedTags(string text) { var w = new WrapPanel(); foreach (var x in PromptWords(text)) w.Children.Add(ReadChip(x)); return w; }
-        var copy = B("Copy the prompt", () => { Clipboard.SetText(a.prompt); Toast("Prompt copied."); }, "", "Copies the full prompt as text");
-        string say = (a.exact ? "Exactly what the model was told, in this order." : "This picture is from before the app kept the full prompt. This is worked out from what was saved with it.") + (may ? " Tags with a cross can be changed here. The app adds the others to every picture." : "");
-        inside.Content = Col(10, T(say, "soft", 13), tags, Bar(again, copy), string.IsNullOrEmpty(a.second) ? null : Col(8, H3("The second person"), fixedTags(a.second)), string.IsNullOrEmpty(a.negative) ? null : Col(8, H3("Negative prompt"), a.exact && a.yours ? T("The one from Advanced, or the one you gave this picture. The app only adds the last group, which keeps everybody an adult.", "soft", 13) : null, fixedTags(a.negative)));
+        var copy = B("Copy the prompt", () => { Clipboard.SetText(may && fulls.TryGetValue(j.id, out var f) ? f : a.prompt); Toast("Prompt copied."); }, "", "Copies the full prompt as text");
+        string say = (a.exact ? "Exactly what the model was told, in this order." : "This picture is from before the app kept the full prompt. This is worked out from what was saved with it.") + (may ? " Change anything, then press Regenerate. \"Adult\" always stays." : "");
+        inside.Content = Col(10, T(say, "soft", 13), tags, Bar(again, reset, copy), string.IsNullOrEmpty(a.second) ? null : Col(8, H3("The second person"), fixedTags(a.second)), string.IsNullOrEmpty(a.negative) ? null : Col(8, H3("Negative prompt"), a.exact && a.yours ? T("The one from Advanced, or the one you gave this picture. The app only adds the last group, which keeps everybody an adult.", "soft", 13) : null, fixedTags(a.negative)));
     }
 }

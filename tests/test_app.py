@@ -1237,6 +1237,41 @@ class PickFromFour(unittest.TestCase):
             _, all_ = self.made(d, four=False, count=2)
             self.assertEqual((len(all_), {j.get("four") for j in all_}, len({j["face_new"]["seed"] for j in all_})), (2, {None}, 1))
 
+    def test_several_get_the_intimate_details_that_were_chosen(self):
+        import pick
+        ask = {"label": "", "look": None, "four": False, "man": False, "prompt": "red hair, green eyes", "themes": ["fantasy"], "ratings": ["sfw"], "outfit": "auto", "clothing": ""}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pick, "born", lambda *a: "freckled skin"):
+            _, all_ = self.made(d, **ask, names=["Zora Quill", "Zelda Quill"], intimate="(small navel:1.3), red dress")
+            self.assertEqual([j["intimate"] for j in all_], ["(small navel:1.3)"] * 2)
+            self.assertFalse([j for j in all_ if "navel" in j["prompt"]])  # not in PG
+            _, all_ = self.made(d, **ask, names=["Zora Quill", "Zelda Quill"])
+            self.assertEqual([j["intimate"] for j in all_], ["freckled skin"] * 2)
+
+    def test_the_full_prompt_of_a_draft_can_be_changed(self):
+        import asyncio
+        import engine
+        with tempfile.TemporaryDirectory() as d:
+            E, all_ = self.made(d)
+            j = all_[0]
+            j.update(status="review", prompt="adult woman, red hair, long hair, green eyes, fair skin, jeans", scene="")
+            j["sent"] = {"prompt": "(white background, simple background:1.2), 1girl, adult female, adult woman, red hair, long hair, green eyes, fair skin, jeans", "negative": "", "second": ""}
+            full = "(white background, simple background:1.4), adult woman, red hair, long hair, green eyes, fair skin, (skirt:1.2), blue_scarf, (snow, ice:1.1)"
+            with mock.patch.object(engine.parts, "need", lambda: None):
+                asyncio.run(E.again(j, full=full))
+                self.assertEqual(j["prompt"], "adult woman, red hair, long hair, green eyes, fair skin, (skirt:1.2), blue scarf")
+                g = {n: {"class_type": "CLIPTextEncode", "inputs": {"text": x}} for n, x in (("10", j["sent"]["prompt"]), ("11", "bad"))}
+                with mock.patch.object(E, "plan", lambda j: g), mock.patch.object(engine.loras, "put", lambda g, j: g), mock.patch.object(engine.loras, "chosen", lambda *a: []):
+                    E.build(j)
+                self.assertEqual(j["sent"]["prompt"], "(white background, simple background:1.4), adult female, adult woman, red hair, long hair, green eyes, fair skin, (skirt:1.2), blue scarf, (snow, ice:1.1)")
+                j["status"] = "review"
+                for bad in (full + ", teen", full + ", (hat", "", "adult woman, jeans"):
+                    with self.assertRaises(store.Problem):
+                        asyncio.run(E.again(j, full=bad))
+                with mock.patch.object(E, "known", lambda j: True):  # saved: the look stays
+                    for bad in (full.replace("red hair", "blue hair"), full.replace("green eyes, ", "")):
+                        with self.assertRaisesRegex(store.Problem, "stays the same"):
+                            asyncio.run(E.again(j, full=bad))
+
     def test_choosing_one(self):
         import asyncio
         import engine
@@ -2292,6 +2327,32 @@ class Rules(unittest.TestCase):
         rules.remove("theme", "cherry_blossom")
         self.assertNotIn("cosy", store.ratings())
         self.assertNotIn("cherry_blossom", store.themes())
+
+    def test_differences_in_a_prompt(self):
+        import rewrite
+        was, now = "(1girl, solo:1.2), adult female, red hair, coat", "(1girl, solo:1.3), (red hair:1.1), hat"
+        d = rewrite.difference(was, now)
+        self.assertEqual(d, {"1girl, solo": "(1girl, solo:1.3)", "red hair": "(red hair:1.1)", "coat": None, "hat": "hat"})
+        self.assertEqual(rewrite.put(was, d), "(1girl, solo:1.3), adult female, (red hair:1.1), hat")
+        self.assertEqual(rewrite.put("adult female, boots", {"adult female": None}), "adult female, boots")
+        self.assertEqual(rewrite.put(was, {}), was)
+
+    def test_graphics_cards(self):
+        import gpu
+        two = "GPU-aa, NVIDIA GeForce RTX 3060, 12288, 8.6\nGPU-bb, NVIDIA GeForce RTX 4090, 24564, 8.9\nGPU-cc, NVIDIA GeForce GTX 1080, 8192, 6.1\nno devices"
+        rows = gpu.read(two)
+        self.assertEqual([(x["id"], x["gb"], x["old"]) for x in rows], [("GPU-aa", 12, False), ("GPU-bb", 24, False), ("GPU-cc", 8, True)])
+        self.assertEqual(gpu.read(""), [])
+        self.assertFalse(gpu.read("GPU-aa, NVIDIA GeForce RTX 3060, 12288")[0]["old"])  # an older driver
+        have = {**store.settings(), "gpu": "GPU-aa"}
+        with mock.patch.object(gpu, "cards", lambda again=False: rows), mock.patch.object(store, "settings", lambda: have):
+            self.assertEqual((gpu.chosen(), gpu.main()["gb"], gpu.main("GPU-bb")["gb"]), ("GPU-aa", 12, 24))
+            have["gpu"] = "GPU-gone"  # taken out of the computer: automatic
+            self.assertEqual((gpu.chosen(), gpu.main()["gb"]), ("", 24))
+            self.assertEqual((gpu.check("GPU-bb"), gpu.check("")), ("GPU-bb", ""))
+            for bad in ("GPU-gone", "GPU-cc"):
+                self.assertRaises(store.Problem, gpu.check, bad)
+            self.assertEqual(gpu.named("cuda:0 NVIDIA GeForce RTX 4090 : native"), "GPU-bb")
 
     def test_negative_prompt_word_for_word(self):
         """What is in Advanced, or what was written for one picture, is what the model gets. Only the words that keep everybody an adult follow it."""

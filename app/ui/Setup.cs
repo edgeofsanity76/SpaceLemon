@@ -18,9 +18,9 @@ static class Gpu
     {
         try
         {
-            var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "nvidia-smi.exe"), $"--query-gpu={what} --format=csv,noheader,nounits") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true });
+            var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "nvidia-smi.exe"), (Meter.Id == "" ? "" : $"--id={Meter.Id} ") + $"--query-gpu={what} --format=csv,noheader,nounits") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true });
             var t = p.StandardOutput.ReadToEndAsync(); if (!p.WaitForExit(10000)) { p.Kill(); return ""; }
-            return p.ExitCode == 0 ? t.Result.Trim().Split('\n')[0].Trim() : "";
+            return p.ExitCode == 0 ? t.Result.Trim() : "";
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is InvalidOperationException || e is IOException) { return ""; }
     }
@@ -37,7 +37,7 @@ static class Gpu
     public static async Task<(string text, bool driver)> Look()
     {
         var line = Environment.GetEnvironmentVariable("STUDIO_GPU") ?? await Task.Run(() => { var a = Ask("name,memory.total,driver_version,compute_cap"); return a != "" ? a : Ask("name,memory.total,driver_version"); });
-        return Say(line);
+        var all = line.Split('\n').Select(x => Say(x.Trim())).ToList(); return all.Any(x => x.text == null) ? (null, false) : all[0]; // with more cards, one that is good enough will do
     }
     public static FrameworkElement Show((string text, bool driver) x) => x.text == null ? null : U.Note(x.driver ? U.Col(6, U.T(x.text, "bad"), Studio.Link("Get the driver from nvidia.com", Drivers)) : U.T(x.text, "bad"), "bad");
 }

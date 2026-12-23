@@ -55,8 +55,8 @@ Create   Make new characters, one or several at once. They go into Characters wh
          Pick from four: a new character starts with four quick drafts with the look you asked for, each with another face,
          outfit and pose. Press "Choose this one" under the best one. The app finishes it, and when you save it the others go.
          "Draw four others" tries again. Switch it off above Generate to get as many drafts as you ask for, with the same face.
-         Full prompt: click a picture to see it large, with everything the model was told beside it. In a draft of a character
-         you can change its tags there and draw it again.
+         Full prompt: click a picture to see it large, with everything the model was told beside it. In a draft
+         you can change all of it there, as tags or as text, and draw it again.
          Outfit:
            Automatic          an outfit that fits the theme and rating, from the words of the Prompts tab.
                               "Another" makes a different one
@@ -87,7 +87,9 @@ Create   Make new characters, one or several at once. They go into Characters wh
          rating. Each character looks the same in all of them. "The theme they belong to" is the one they come from.
          "Pick at random" ticks some for you. New characters can get
          random names. Their look: "Same for all" gives everybody the tags you choose. "Spread across them" shares
-         them out: choose red, blonde and black hair, and each gets one. What you don't choose is random. More options: tags for every picture, variations
+         them out: choose red, blonde and black hair, and each gets one. What you don't choose is random.
+         Intimate details, for R and 18+: for all new ones, or random for each when it is empty. With My characters they
+         only count for those who have none yet. More options: tags for every picture, variations
          (everybody is made once for each line) and poses in turn.
          Face: a new picture of a character who is already in Characters follows their face, so they stay the same
          person in another outfit, theme or rating. Choose how closely; the app remembers it. It uses the face
@@ -223,7 +225,8 @@ Wallpaper  Draws a saved character with a complete background, in the size of a 
          decide for which characters it is offered, here and in Create.
 Detailers  The close-up repairs done when a character is finished. Switch them on or off, change their order and strength,
          or add your own with a YOLO detection model (.pt). Only add files from a source you trust.
-Advanced  Another model instead of WAI Illustrious v16.0, which the app is designed for, Set up models, and LoRAs: switch them on, set the strength, the
+Advanced  Graphics card: with more than one NVIDIA card, which one draws. The engine starts again after a change.
+         Another model instead of WAI Illustrious v16.0, which the app is designed for, Set up models, and LoRAs: switch them on, set the strength, the
          trigger words, and whether they are used for characters, wallpapers or both.
          LoRAs for animations have their own list. They must be made for Wan 2.2 I2V 14B (Wan 2.1 14B often works too). Two files
          with high and low in their names are used as one. They count for new animations, at most 3 at a time.

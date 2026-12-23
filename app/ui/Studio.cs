@@ -250,7 +250,7 @@ partial class Studio : Window
     {
         State s;
         try { s = await Api.Get<State>("/api/state"); } catch (Problem) { s = new State { fetch = -1, engine = "App closed", jobs = Jobs.Concat(Fix).ToList(), preview = Preview, review = Review, crop = Crop, play = Play, face = FaceLevel, clothes = SameClothes, notify = Notify, updates = Updates, paused = Paused, until = until, left = left0 }; }
-        bool changed = Ready != s.ready; Ready = s.ready; Preview = s.preview; Review = s.review; Crop = s.crop; Four = s.four; Play = s.play; FaceLevel = s.face ?? "normal"; SameClothes = s.clothes; if (s.tags != null) RandomTags = s.tags; Jobs = s.jobs.Where(j => j.kind != "edit").ToList(); Fix = s.jobs.Where(j => j.kind == "edit").ToList();
+        Meter.Id = s.gpu ?? Meter.Id; bool changed = Ready != s.ready; Ready = s.ready; Preview = s.preview; Review = s.review; Crop = s.crop; Four = s.four; Play = s.play; FaceLevel = s.face ?? "normal"; SameClothes = s.clothes; if (s.tags != null) RandomTags = s.tags; Jobs = s.jobs.Where(j => j.kind != "edit").ToList(); Fix = s.jobs.Where(j => j.kind == "edit").ToList();
         string sig = string.Join(",", Jobs.Select(j => j.id + (j.Live ? "live" : j.status) + j.seed + "." + j.rev)) + Preview;
         foreach (var (k, v) in new[] { ("review", Review), ("preview", Preview) }) switches[k].IsChecked = v;
         Paused = s.paused; left0 = s.left; until = s.until; fetching = s.fetch; int n = s.jobs.Count(j => j.Live); engineStopped = s.engine == "Stopped";
@@ -418,7 +418,7 @@ partial class Studio : Window
         return all;
     }
     public Task Act(string id, string what, object body = null) => Api.Do($"/api/jobs/{id}/{what}", body);
-    async Task Redraw(Job j) { await Act(j.id, "again", new { prompt = redo.TryGetValue(j.id, out var t) ? t : j.prompt }); redo.Remove(j.id); ticks.Remove(j.id); }
+    async Task Redraw(Job j) { await Act(j.id, "again", fulls.TryGetValue(j.id, out var f) ? new { full = f } : (object)new { prompt = redo.TryGetValue(j.id, out var t) ? t : j.prompt }); redo.Remove(j.id); fulls.Remove(j.id); ticks.Remove(j.id); }
     Button EditJob(Job j) => B("Edit", () => OpenEdit(new Doc { title = j.title, src = Draft(j), job = j.id, solid = j.Draft, prompt = j.prompt, rating = j.rating }), "", "Redraw part of it, crop it, or fix it by hand");
     public async Task OpenEdit(Doc d) { d.from = View; if (await editor.Open(d)) { View = "edit"; Render(); } }
     public async Task EditFile(string f, string sheet) => await OpenEdit(new Doc { title = NameOf(f), src = Full(f), old = f, sheet = sheet ?? "", rating = Item(f)?.rating, prompt = (await PromptOf(f)).prompt });

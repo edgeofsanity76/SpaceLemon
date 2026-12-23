@@ -26,7 +26,7 @@ public class Job
     public bool Draft => status == "review";
     public bool Done => status == "done";
 }
-public class State { public Dictionary<string, int> tags; public bool notify = true, updates = true, paused; public double until, left; public List<KeptNow> saved; public int fetch = -1; public string engine, model; public string face; public bool clothes; public bool ready, review, preview, crop, play, four = true; public List<Job> jobs; }
+public class State { public Dictionary<string, int> tags; public bool notify = true, updates = true, paused; public double until, left; public List<KeptNow> saved; public int fetch = -1; public string engine, model, gpu; public string face; public bool clothes; public bool ready, review, preview, crop, play, four = true; public List<Job> jobs; }
 public class PromptInfo { public Duo duo; public List<Duo> group; public string prompt, common, negative_how, negative_own, source, model, shape, scene, light, shot, style, extras; public long? seed; public Pose pose; }
 public class Person { public string name, theme, job; public bool man; }
 public class Sifted { public List<string> names; public Dictionary<string, string> home; }

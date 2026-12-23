@@ -5,7 +5,6 @@ import json
 import os
 import shutil
 import ssl
-import subprocess
 import threading
 import time
 import urllib.error
@@ -13,6 +12,7 @@ import urllib.parse
 import urllib.request
 
 import face
+import gpu
 import store
 
 TRY = os.environ.get("STUDIO_PARTS")  # another list, only for trying things out
@@ -51,25 +51,9 @@ def _part(p):
     return {**{k: p[k] for k in ("id", "name", "need", "about")}, "files": files, "here": all(x["here"] for x in files) or bool(usable), "own": usable if usable and usable != store.DEFAULT_MODEL and not all(x["here"] for x in files) else ""}
 
 
-_card = None
-
-
-def card():
-    """Name and memory of the graphics card, or ''."""
-    global _card
-    if _card is None:
-        try:
-            got = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10, creationflags=subprocess.CREATE_NO_WINDOW).stdout
-            rows = [x.rsplit(",", 1) for x in got.strip().splitlines() if "," in x]
-            _card = {"name": rows[0][0].strip(), "gb": round(int(rows[0][1]) / 1024)} if rows else {"name": "", "gb": 0}
-        except (OSError, ValueError, subprocess.SubprocessError):
-            _card = {"name": "", "gb": 0}
-    return _card
-
-
 def state():
     rows = [_part(p) for p in LIST]
-    return {"parts": rows, "ready": all(p["here"] for p in rows if p["need"] == "needed"), "free": shutil.disk_usage(store.HOME).free, "card": card(), "root": ROOT, "now": dict(NOW)}
+    return {"parts": rows, "ready": all(p["here"] for p in rows if p["need"] == "needed"), "free": shutil.disk_usage(store.HOME).free, "card": gpu.main(), "root": ROOT, "now": dict(NOW)}
 
 
 def need():

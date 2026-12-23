@@ -27,6 +27,7 @@ import export as export_  # noqa: E402
 import face  # noqa: E402
 import find  # noqa: E402
 import gaps  # noqa: E402
+import gpu  # noqa: E402
 import heads  # noqa: E402
 import loras  # noqa: E402
 import mix
@@ -167,7 +168,7 @@ async def state(request):
     show = ("id", "status", "stage", "part", "old", "theme", "rating", "title", "seed", "mode", "sheet", "made", "error", "warn", "took", "phase", "batch", "kind", "rev", "step", "pose", "shape", "style", "duo", "group", "scene", "light", "shot", "garment", "clothing", "extras", "intimate", "ref", "look", "prompt", "common", "negative", "negative_how", "negative_own", "model", "face_of", "w", "h", "quality", "seconds", "auto", "four", "chosen")
     s = store.settings()
     now = parts.NOW
-    return web.json_response({"fetch": -1 if not now["busy"] else round(100 * now["done"] / max(1, now["total"])), "engine": E.message, "ready": E.ready, "review": s["review"], "preview": s["preview"], "crop": s["crop"], "four": s["four"], "play": s["play"], "face": s["face"], "clothes": s["clothes"], "notify": s["notify"], "updates": s["updates"], "tags": s["tags"],
+    return web.json_response({"fetch": -1 if not now["busy"] else round(100 * now["done"] / max(1, now["total"])), "engine": E.message, "gpu": E.card, "ready": E.ready, "review": s["review"], "preview": s["preview"], "crop": s["crop"], "four": s["four"], "play": s["play"], "face": s["face"], "clothes": s["clothes"], "notify": s["notify"], "updates": s["updates"], "tags": s["tags"],
                               "paused": E.paused, "until": E.until or 0, "left": sum(E.left(j) for j in E.live()), "saved": SAVED[-20:],
                               "jobs": [{**{k: j.get(k) for k in show}, "whole": bool(j.get("whole")), "held": bool(j.get("after")) and not j.get("prompt_id"), "retry": E.may_restart(j), "left": E.left(j), "place": E.place(j), "redo": E.may_redo(j), "better": E.may_follow(j), "redoing": (j.get("redo") or {}).get("part", 0), "own_face": bool(j.get("face_new")) and os.path.isfile(face.file(j, eng.INPUT)), "frame": E.frames.get(j["id"], (0,))[0]} for j in sorted(E.jobs.values(), key=lambda j: j["made"])]})
 
@@ -190,7 +191,13 @@ async def set_model(request):
 @routes.get("/api/advanced")
 async def advanced(request):
     have = await work(store.models)
-    return web.json_response({"use": await work(store.model), "standard": store.DEFAULT_MODEL, "own": store.settings()["own_model"], "found": store.model() in have, "models": have, "loras": await work(loras.load)})
+    return web.json_response({"cards": await work(gpu.cards, True), "gpu": store.settings()["gpu"], "gpu_used": E.card, "gpu_stopped": E.message == "Stopped", "use": await work(store.model), "standard": store.DEFAULT_MODEL, "own": store.settings()["own_model"], "found": store.model() in have, "models": have, "loras": await work(loras.load)})
+
+
+@routes.post("/api/gpu")
+async def set_gpu(request):
+    await E.use((await request.json()).get("id"))
+    return web.json_response({})
 
 
 # ---------------------------------------------------------------- the model files
@@ -1031,7 +1038,7 @@ async def again(request):
         for x in [x for x in E.jobs.values() if x.get("old") == "job:" + job(request)["id"]]:
             await E.cancel(x)
             await work(E.forget, x)
-    await (E.new_face(job(request)) if r.get("face") else E.again(job(request), r.get("prompt")))
+    await (E.new_face(job(request)) if r.get("face") else E.again(job(request), r.get("prompt"), r.get("full")))
     return web.json_response({})
 
 
