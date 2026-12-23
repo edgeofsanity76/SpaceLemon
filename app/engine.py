@@ -1032,7 +1032,7 @@ class Engine:
         kept = ((store.prompt_of(old).get("pose") or {}).get("tags") if old else None) or []  # the prompt of the old picture has these already, or the person took them out
         # a new picture follows one of the default poses, unless the person chose something else
         mine_ = await off(None, {"saved": pose.defaults, "mine": pose.saved}[r["stand"]]) if r.get("stand") in ("saved", "mine") and stands == [None] and not (old or both or look == "chibi") and pose.here() else []
-        figures = []
+        turns, figures = pose.Turns(mine_), []
         idle, done = not (old or both or r.get("pose") or r.get("poses")), {}  # what each theme had already
         for (stem, p, c, n, suit), at in zip(todo, where or [(theme, rating)] * len(todo)):
             who = whose.get(stem) or stem.split(f"_{store.slug(at[1])}_")[0].replace("_", " ")
@@ -1048,7 +1048,7 @@ class Engine:
                     one, all_ = store.choose(whole), store.choose(c)
                     stand = stands[len(ready) % len(stands)]
                     if mine_ and not pick.placed(f"{extra}, {v}", *at):
-                        stand = pose.deal(mine_, at[1])
+                        stand = turns.deal(at[1])
                     act = await off(None, pick.doing, one, *at, store.man(one), done.setdefault(at[0], [])) if idle and not stand else ""
                     likes = [x for x in bio.acts(bios.get(whose.get(stem, "")) or bio.saved(whose.get(stem, ""))) if x not in done.get(at[0], [])] if act else []
                     if likes and random.random() < .5:  # something they like, instead of something from the theme
@@ -1422,8 +1422,7 @@ class Engine:
                 self.drop_face(x)
             await self.again(x, text)
 
-    @staticmethod
-    def other_pose(j, text, rows=None):
+    def other_pose(self, j, text, rows=None):
         """The prompt with another one of the default poses, for a draft that got its pose from the app. When the person changed the tags of the pose in this
         prompt, those decide, and the stick figure goes."""
         had = {rewrite.key(x) for x in j["pose"]["tags"]}
@@ -1432,7 +1431,8 @@ class Engine:
             j["pose"] = None
             j.pop("stand")
             return text
-        if got := pose.deal(pose.defaults() if rows is None else rows, j["rating"], j["pose"].get("name")):
+        others = [x["pose"].get("name") for x in list(self.jobs.values()) if x is not j and x.get("batch") == j.get("batch") and x.get("pose")]  # they were made together
+        if got := pose.Turns(pose.defaults() if rows is None else rows, others).deal(j["rating"], j["pose"].get("name")):
             for t in j["pose"]["tags"]:
                 text = pick.without(text, t)
             text = pick.with_pose(text, got["tags"], j["theme"], j["rating"])

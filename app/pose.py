@@ -408,18 +408,54 @@ def defaults():
 _dealt = set()  # what was used lately, so that all of them get a turn
 
 
-def deal(rows, rating, but=None):
-    """One of the default poses (rows) for a new picture with this rating, at random. None when there is none for it. but: the name of the one it has now"""
-    rows = [x for x in rows if rating in x["ratings"] and x["name"] != but]
-    if not rows:
-        return None
-    left = [x for x in rows if x["name"] not in _dealt]
-    if not left:
-        _dealt.difference_update(x["name"] for x in rows)
-        left = rows
-    x = random.choice(left)
-    _dealt.add(x["name"])
-    return {**check(x["pose"]), "name": x["name"]}
+def _shape(p):
+    """The figure around its middle, at one size, to compare it with others"""
+    w, h = p.get("w") or 832, p.get("h") or 1216
+    q = [(x[0] * w, x[1] * h) if x else None for x in p["points"][:14]]
+    there = [x for x in q if x]
+    if not there:
+        return []
+    mx, my = (sum(x[k] for x in there) / len(there) for k in (0, 1))
+    size = max(max(abs(x - mx), abs(y - my)) for x, y in there) or 1
+    return [((x[0] - mx) / size, (x[1] - my) / size) if x else None for x in q]
+
+
+def _alike(a, b):
+    """Two poses that look the same in a picture. a, b: from _shape"""
+    both = [(x, y) for x, y in zip(a, b) if x and y]
+    return len(both) >= 8 and sum(abs(x[k] - y[k]) for x, y in both for k in (0, 1)) / len(both) / 2 < .05
+
+
+class Turns:
+    """Deals out poses (rows) for pictures that are made together: every pose once, and only then again. One that looks like a pose that was dealt
+    already comes after the others. used: the names that are taken from the start"""
+    def __init__(self, rows, used=()):
+        self.rows, self.shapes = rows, {x["name"]: _shape(x["pose"]) for x in rows}
+        self.times, self.near = dict.fromkeys(self.shapes, 0), set()
+        for name in used:
+            self.take(name)
+
+    def take(self, name):
+        if name in self.times:
+            self.times[name] += 1
+            self.near |= {x for x, s in self.shapes.items() if _alike(s, self.shapes[name])}
+
+    def deal(self, rating, but=None):
+        """A pose for this rating, at random. None when there is none for it. but: the name of the one it has now"""
+        rows = [x for x in self.rows if rating in x["ratings"] and x["name"] != but]
+        if not rows:
+            return None
+        least = min(self.times[x["name"]] for x in rows)
+        rows = [x for x in rows if self.times[x["name"]] == least]
+        rows = [x for x in rows if x["name"] not in self.near] or rows
+        left = [x for x in rows if x["name"] not in _dealt]  # what earlier pictures did not have comes first
+        if not left:
+            _dealt.difference_update(x["name"] for x in rows)
+            left = rows
+        x = random.choice(left)
+        _dealt.add(x["name"])
+        self.take(x["name"])
+        return {**check(x["pose"]), "name": x["name"]}
 
 
 def allow(names, ratings, auto=False):

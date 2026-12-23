@@ -132,7 +132,8 @@ Create   Make new characters, one or several at once. They go into Characters wh
          be holding is missing, once. If the colour is still wrong, the picture says so. Clothes are not compared.
          When you choose no pose, a new picture gets one of the default poses that came with the app, with its tags. Those
          can't be changed or chosen. Choose tags under Pose, set a pose, choose one of "My poses" or press "From the prompt"
-         to decide yourself. Advanced, under Poses, has the weight.
+         to decide yourself. Advanced, under Poses, has the weight. When you make many pictures at once, every pose is used
+         once before one comes back.
          Pose: "Set a pose" makes new drafts follow a stick figure. Start from a ready-made pose, a picture or one of your
          characters (only the pose is taken from it), then drag the points. Save a pose to use it again. Regenerate keeps a
          pose you set yourself, and picks another one when the app chose it. A pose counts for new pictures, not for "This picture, with changes".

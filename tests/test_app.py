@@ -1312,6 +1312,26 @@ class PickFromFour(unittest.TestCase):
             _, all_ = self.made(d, four=False, count=2)
             self.assertEqual((len(all_), {j.get("four") for j in all_}, len({j["face_new"]["seed"] for j in all_})), (2, {None}, 1))
 
+    def test_every_pose_is_used_once_before_one_comes_back(self):
+        import collections
+        import random
+        import pose
+        rng = random.Random(4)
+        some = lambda: [[rng.random(), rng.random()] for _ in range(18)]
+        rows = [{"name": f"P{n}", "ratings": ["sfw"] if n < 10 else ["nsfw"], "pose": {"w": 832, "h": 1216, "points": some(), "tags": []}} for n in range(12)]
+        moved = [[x * .9 + .03, y * .9 + .05] for x, y in rows[0]["pose"]["points"]]
+        rows.append({"name": "Same as P0", "ratings": ["sfw"], "pose": {**rows[0]["pose"], "points": moved}})
+        with mock.patch.object(pose, "_dealt", {f"P{n}" for n in range(3, 10)}):  # earlier pictures had these
+            for _ in range(20):
+                t = pose.Turns(rows)
+                got = [t.deal("sfw")["name"] for _ in range(22)]
+                self.assertEqual(len(set(got[:11])), 11)
+                self.assertEqual(set(collections.Counter(got).values()), {2})  # the second round has every pose once more
+                self.assertIn(got[10], ("P0", "Same as P0"))  # the one that looks like another comes last
+            self.assertIsNone(t.deal("nsfw+"))
+            for _ in range(20):  # another pose for one picture: not one that the others have
+                self.assertEqual(pose.Turns(rows, [f"P{n}" for n in range(1, 8)] + ["Same as P0"]).deal("sfw", "P8")["name"], "P9")
+
     def test_a_new_picture_follows_a_saved_pose(self):
         import asyncio
         import pick
