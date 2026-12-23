@@ -1404,6 +1404,25 @@ class PickFromFour(unittest.TestCase):
             for ask, want in (({"pose": own}, ["crossed arms"]), ({"stand": ""}, None), ({"extra": "sitting"}, None)):  # what the person chose goes first
                 _, all_ = self.made(d, **{"stand": "saved", **ask})
                 self.assertEqual([(j["pose"] or {}).get("tags") for j in all_], [want] * 4, ask)
+            one = {"four": False, "vary": False, "count": 1, "stand": "saved"}
+            stands = lambda j: [x for x in pick.words(j["prompt"]) if x in (*tags.values(), "sitting")]
+            _, (j,) = self.made(d, **one, pose_own=["smile"], posed=True, prompt="sitting, smile, blue dress")  # only an expression was chosen: the pose is still up to the app
+            for _ in range(6):
+                self.assertEqual((stands(j), "smile" in pick.words(j["prompt"])), (j["pose"]["tags"], True))
+                was = j["pose"]["name"]
+                asyncio.run(redraw(j, j["prompt"], stand=True))
+                self.assertNotEqual(j["pose"]["name"], was)
+            _, (j,) = self.made(d, **one, pose_own=["sitting"], posed=True)  # this one was chosen, and stays
+            for _ in range(3):
+                self.assertEqual((j["pose"], stands(j), j["stood"], j["pose_own"]), (None, ["sitting"], True, ["sitting"]))
+                asyncio.run(redraw(j, j["prompt"], stand=True))
+            j.pop("stood"), j.pop("pose_own")  # a draft from before the app kept that: another try gets a pose
+            j.update(activity="holding lantern", prompt=j["prompt"] + ", holding lantern")
+            asyncio.run(redraw(j, j["prompt"], stand=True))
+            self.assertEqual((stands(j), j["stand"], j["activity"]), (j["pose"]["tags"], "saved", ""))
+            self.assertNotIn("holding lantern", j["prompt"])
+            for k, v in (("old", "a.png"), ("scene", "forest"), ("duo", {"name": "B"}), ("mode", "redraw")):
+                self.assertFalse(E.stands_freely({"mode": "new", k: v}), k)
         self.assertTrue(pick.placed("red hat, (sitting:1.1)"))
         self.assertFalse(pick.placed("red hat, umbrella"))
 

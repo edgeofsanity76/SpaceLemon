@@ -171,7 +171,7 @@ async def cell(request):
 # ---------------------------------------------------------------- state, library, prompts
 @routes.get("/api/state")
 async def state(request):
-    show = ("id", "print", "bio", "status", "stage", "part", "old", "theme", "rating", "title", "seed", "mode", "sheet", "made", "error", "warn", "took", "phase", "batch", "kind", "rev", "step", "pose", "stand", "shape", "style", "duo", "group", "scene", "light", "shot", "garment", "clothing", "extras", "intimate", "ref", "look", "prompt", "common", "negative", "negative_how", "negative_own", "model", "face_of", "w", "h", "quality", "seconds", "auto", "four", "chosen")
+    show = ("id", "print", "bio", "status", "stage", "part", "old", "theme", "rating", "title", "seed", "mode", "sheet", "made", "error", "warn", "took", "phase", "batch", "kind", "rev", "step", "pose", "stand", "pose_own", "shape", "style", "duo", "group", "scene", "light", "shot", "garment", "clothing", "extras", "intimate", "ref", "look", "prompt", "common", "negative", "negative_how", "negative_own", "model", "face_of", "w", "h", "quality", "seconds", "auto", "four", "chosen")
     s = store.settings()
     now = parts.NOW
     return web.json_response({"fetch": -1 if not now["busy"] else round(100 * now["done"] / max(1, now["total"])), "engine": E.message, "gpu": E.card, "ready": E.ready, "review": s["review"], "preview": s["preview"], "crop": s["crop"], "pose_weight": s["pose_weight"], "four": s["four"], "play": s["play"], "face": s["face"], "clothes": s["clothes"], "notify": s["notify"], "updates": s["updates"], "tags": s["tags"],

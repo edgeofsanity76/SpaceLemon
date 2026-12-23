@@ -1046,7 +1046,8 @@ class Engine:
         kept = ((store.prompt_of(old).get("pose") or {}).get("tags") if old else None) or []  # the prompt of the old picture has these already, or the person took them out
         # a new picture follows one of the default poses, unless the person chose something else
         mine_ = await off(None, {"saved": pose.defaults, "mine": pose.saved}[r["stand"]]) if r.get("stand") in ("saved", "mine") and stands == [None] and not (old or both or look == "chibi") and pose.here() else []
-        turns, figures = pose.Turns(mine_), []
+        own_pose = ", ".join(str(x) for x in r.get("pose_own") or [])  # what the person chose under Pose. Only an expression says nothing about how the body stands
+        turns, figures, free = pose.Turns(mine_), [], []
         idle, done = not (old or both or r.get("pose") or r.get("poses")), {}  # what each theme had already
         for (stem, p, c, n, suit), at in zip(todo, where or [(theme, rating)] * len(todo)):
             who = whose.get(stem) or stem.split(f"_{store.slug(at[1])}_")[0].replace("_", " ")
@@ -1061,7 +1062,8 @@ class Engine:
                 for i in range(count):  # checks every prompt before anything starts
                     one, all_ = store.choose(whole), store.choose(c)
                     stand = stands[len(ready) % len(stands)]
-                    if mine_ and not pick.placed(f"{extra}, {v}", *at):
+                    free.append(bool(mine_) and not pick.placed(f"{extra}, {v}, {own_pose}", *at))
+                    if free[-1]:
                         stand = turns.deal(at[1])
                     act = await off(None, pick.doing, one, *at, store.man(one), done.setdefault(at[0], [])) if idle and not stand else ""
                     likes = [x for x in bio.acts(bios.get(whose.get(stem, "")) or bio.saved(whose.get(stem, ""))) if x not in done.get(at[0], [])] if act else []
@@ -1072,7 +1074,7 @@ class Engine:
                         one = pick.with_doing(one, act, bool(r.get("posed")))
                     figures.append(stand)
                     if stand and stand["tags"] and stand["tags"] != kept and not both:
-                        one = await off(None, pick.with_pose, one, stand["tags"], at[0], at[1], bool(r.get("posed")))
+                        one = await off(None, pick.with_pose, one, stand["tags"], at[0], at[1], bool(r.get("posed")) and not free[-1])
                     if not old:  # a picture that is there keeps the one it has
                         one = await off(None, pick.with_face, one, *at, store.man(one), all_)
                     scene = wall.scene_for(at[0], rows) if rows is not None else want_scene
@@ -1102,8 +1104,11 @@ class Engine:
                 j["full"], j["duo"]["full"], j["full_negative"] = duo.words(p, theme, rating, both, scene, light, shot, n)
             if four:
                 j.update(four=batch, vary=bool(r.get("vary")), posed=bool(r.get("posed") or (j["pose"] or {}).get("tags")))
-            if mine_ and j["pose"] and r["stand"] == "saved":
-                j["stand"] = "saved"
+            j["stood"] = not free[k]  # the person chose the pose
+            if free[k] and not both:
+                j["stand"] = r["stand"]
+            if own_pose:
+                j["pose_own"] = [str(x) for x in r["pose_own"]]
             if r.get("print"):
                 j["print"] = r["print"]
             if old and r.get("auto") in ("new", "replace"):  # goes into the library by itself
@@ -1429,29 +1434,42 @@ class Engine:
                 text = await off(None, pick.another, x["prompt"], x["title"], x["theme"], x["rating"], bool(x.get("posed")))
                 if x.get("clothing"):
                     text = await off(None, pick.put_on, text, x["clothing"], x["theme"], x["rating"], store.man(text))
-            if x.get("stand") == "saved":  # the pose was up to the app too
-                text = await asyncio.get_running_loop().run_in_executor(None, self.other_pose, x, x["prompt"] if text is None else text, poses)
+            if self.stands_freely(x):  # the pose was up to the app too
+                text = await asyncio.get_running_loop().run_in_executor(None, self.other_pose, x, x["prompt"] if text is None else text, poses if x.get("stand") != "mine" else None)
             if x.get("face_new"):
                 x["face_new"] = {**x["face_new"], "seed": random.randrange(1, 2 ** 48)}
                 self.drop_face(x)
             await self.again(x, text)
 
+    @staticmethod
+    def stands_freely(j):
+        """Is the pose of this picture up to the app? Then every other try gets another one."""
+        if j.get("stand"):
+            return True
+        return j.get("stood") is None and not j.get("pose") and j.get("mode") == "new" and not any(j.get(k) for k in ("old", "duo", "kind", "scene", "whole", "print")) \
+            and j.get("style") != "chibi" and pose.here()  # from before the app kept who chose the pose
+
     def other_pose(self, j, text, rows=None):
-        """The prompt with another one of the default poses, for a draft that got its pose from the app. When the person changed the tags of the pose in this
+        """The prompt with another one of the default poses, for a draft whose pose was up to the app. When the person changed the tags of the pose in this
         prompt, those decide, and the stick figure goes."""
-        had = {rewrite.key(x) for x in j["pose"]["tags"]}
+        was = j.get("pose") or {}
+        had = {rewrite.key(x) for x in was.get("tags") or []}
         new = rewrite.difference(j["prompt"], text)
         if had & {k for k, x in new.items() if x is None} or pick.placed(", ".join(x for k, x in new.items() if x and k not in had), j["theme"], j["rating"]):
-            j["pose"] = None
-            j.pop("stand")
+            j["pose"], j["stood"] = None, True
+            j.pop("stand", None)
             return text
         others = [x["pose"].get("name") for x in list(self.jobs.values()) if x is not j and x.get("batch") == j.get("batch") and x.get("pose")]  # they were made together
-        if got := pose.Turns(pose.defaults() if rows is None else rows, others).deal(j["rating"], j["pose"].get("name")):
-            for t in j["pose"]["tags"]:
+        if rows is None:
+            rows = pose.saved() if j.get("stand") == "mine" else pose.defaults()
+        if got := pose.Turns(rows, others).deal(j["rating"], was.get("name")):
+            for t in was.get("tags") or ([j["activity"]] if j.get("activity") and not was else []):  # something to do was chosen for a picture without a pose, and may not go with this one
                 text = pick.without(text, t)
             text = pick.with_pose(text, got["tags"], j["theme"], j["rating"])
             j["edits"] = {k: x for k, x in (j.get("edits") or {}).items() if k not in had}  # what was changed about the old pose
-            j["pose"] = got
+            j["pose"], j["stand"], j["stood"] = got, j.get("stand") or "saved", False
+            if not was:
+                j["activity"] = ""
         return text
 
     async def new_face(self, j):
@@ -1507,7 +1525,7 @@ class Engine:
             prompt, edits = await asyncio.get_running_loop().run_in_executor(None, self.rewritten, j, full)
         elif edits and prompt is not None:  # what was changed in the tags of the character now counts more than an older change
             edits = {k: x for k, x in edits.items() if k not in rewrite.difference(j["prompt"], prompt)}
-        if stand and j.get("stand") == "saved":
+        if stand and self.stands_freely(j):
             j["edits"] = edits or {}
             prompt = await asyncio.get_running_loop().run_in_executor(None, self.other_pose, j, j["prompt"] if prompt is None else prompt)
             edits = j["edits"]
@@ -1566,7 +1584,7 @@ class Engine:
             else:
                 await self.post("/queue", {"delete": [pid]})
             j["seed"] = random.randrange(1, 2 ** 48)
-            if j.get("stand") == "saved":
+            if self.stands_freely(j):
                 j["prompt"] = await asyncio.get_running_loop().run_in_executor(None, self.other_pose, j, j["prompt"])
                 j["full"], j["full_negative"] = wall.behind(j["prompt"], j["common"], j["negative"], j.get("scene"), j.get("light") or "", j.get("shot") or "full")
             if j.get("redo"):

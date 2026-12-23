@@ -4,7 +4,7 @@ using System.Windows; using System.Windows.Automation; using System.Windows.Cont
 using static U;
 
 /// 18 points from 0 to 1 on a page of w x h. A point that is not seen is null.
-public class Pose { public double w = 896, h = 1344, strength = PoseBoard.Weight; public List<double[]> points; public List<string> tags; }
+public class Pose { public double w = 896, h = 1344, strength = PoseBoard.Weight; public List<double[]> points; public List<string> tags; public string name; /* only when the app chose it */ }
 public class PoseRead { public Pose pose; public double[] place; public bool tagged; }
 public class PoseDefaults { public int count; public bool develop; }
 public class PoseRow { public string name; public Pose pose; public List<string> ratings; public bool auto; }

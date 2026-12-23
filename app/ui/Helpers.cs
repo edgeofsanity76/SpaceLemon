@@ -25,7 +25,7 @@ public class Job
     public string face_of, id, status, stage, old, theme, rating, title, mode, sheet, error, warn, phase, batch, kind, prompt, common, negative_how, negative_own, model, shape, scene, light, shot, garment, clothing, extras, intimate, look, style; public RefPick @ref; public Bio bio; public PrintOf print; public Duo duo; public List<Duo> group;
     public double? part; public int? w, h; public long? seed; public double[] step; public int? rev; public int frame;
     public string quality, auto; public double? seconds; public double left; public int place, redoing; public bool redo, better;
-    public Pose pose; public string stand, four; public bool? chosen; public bool Offered => !string.IsNullOrEmpty(four) && chosen != true; public bool own_face, held, retry, whole; public bool Live => status == "waiting" || status == "working";
+    public Pose pose; public string stand, four; public List<string> pose_own; public bool? chosen; public bool Offered => !string.IsNullOrEmpty(four) && chosen != true; public bool own_face, held, retry, whole; public bool Live => status == "waiting" || status == "working";
     public bool Draft => status == "review";
     public bool Done => status == "done";
 }
