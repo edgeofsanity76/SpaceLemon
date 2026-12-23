@@ -2967,7 +2967,22 @@ class Rules(unittest.TestCase):
                     self.assertEqual({x for x, v in rules.rules("theme", "fantasy", man)["world"]["terms"].items() if v == rules.ALWAYS}, {"high fantasy", "zz mist"})
                 self.assertEqual(list(rules.rules("theme", "fantasy", True)["shoes"]["terms"]), ["zz clogs"])
                 self.assertEqual(set(rules.late("fantasy")["tops"]), late)  # clothes for higher ratings are still only for those
-                for bad in ("=== Theme fantasy - women ===\n--- HATS ---", "=== Theme fantasy - shared prompt ===\nx",
+                # a theme that is not here yet is made, with only the words of the file
+                fresh = "=== Theme ZZ Moon base - women ===\n--- WORLD ---\nalways: moon base, (zz glow:1.2)\n--- SHOES ---\nnormal: zz moon boots\n--- EXTRAS ---\nnormal: thighhighs, gloves\n--- TOPS ---\nnormal: see-through shirt, crop top\n"
+                r = rules.from_text(fresh)["rows"][0]
+                self.assertEqual((r["name"], r["fresh"], r["added"], r["gone"]), ("zz_moon_base", True, ["moon base", "zz glow", "zz moon boots", "thighhighs", "gloves", "see-through shirt", "crop top"], []))
+                self.assertNotIn("zz_moon_base", store.themes())
+                rules.from_text(fresh, True)
+                mix._looked = -9.0
+                self.assertIn("zz_moon_base", store.themes())
+                self.assertEqual(list(rules.rules("theme", "zz_moon_base")["shoes"]["terms"]), ["zz moon boots"])
+                self.assertEqual(rules.rules("theme", "zz_moon_base", True)["world"]["force"], {"zz glow": 1.2})
+                mild = rules._too_much("zz_moon_base", "sfw")  # only what is revealing is not for PG
+                self.assertIn("see-through shirt", mild)
+                self.assertFalse({"thighhighs", "gloves", "crop top"} & mild)
+                self.assertEqual(rules.from_text(fresh), {"rows": [], "left": []})
+                for bad in ("=== Theme zz teen - women ===\n--- WORLD ---\nalways: x", "=== Theme zz two - women ===\n--- SHOES ---\nnormal: boots",
+                            "=== Theme zz two - women ===\n--- WORLD ---\nalways: schoolgirl", "=== Theme fantasy - women ===\n--- HATS ---", "=== Theme fantasy - shared prompt ===\nx",
                             "=== Theme beach - women ===\n--- WORLD ---\nalways: zz a\n=== Theme beach - men ===\n--- WORLD ---\nalways: zz b"):
                     self.assertRaises(store.Problem, rules.from_text, bad, True)
             with mock.patch.object(rules.published, "fixed", lambda kind, name: True):

@@ -524,7 +524,7 @@ def clean(kind, groups):
     return out
 
 
-def save(kind, name, man, groups):
+def save(kind, name, man, groups, marks=None):
     _check(kind, name)
     published.guard(kind, name)
     now = clean(kind, groups)
@@ -534,13 +534,21 @@ def save(kind, name, man, groups):
             if world != mix.tags(mix.data().themes.get(name, "")):
                 mix.save_theme(name, ", ".join(world))
             now["world"] = _loose(now["world"])
-        _write(kind, name, man, now)
+        _write(kind, name, man, now, marks)
 
 
 def _loose(g):
     """Without the words that are always there: those are in the file of the theme."""
     terms = {x: v for x, v in g["terms"].items() if v != ALWAYS}
     return {**g, "terms": terms, "force": {x: v for x, v in g["force"].items() if x in terms}}
+
+
+REVEALING = (("nsfw", re.compile(r".*\bsee-through\b.*|lace bra|no shirt|no bra", re.I)), (ABOVE[0], re.compile(r"no panties|reverse bunny ?suit|(?:topless|bottomless)(?! male)", re.I)))
+
+
+def _revealing(groups):
+    """{word: the first rating it is for}: in a theme that is new here, only these are kept out of the milder pictures"""
+    return {same(x): r for r, what in REVEALING for g in WORN for x in groups.get(g, _empty())["terms"] if what.fullmatch(x)}
 
 
 def _text(kind, name, man, groups, marks, knows, does):
@@ -592,7 +600,7 @@ PART = re.compile(r"\s*={2,}\s*(theme\s+)?(.+?)\s*-\s*(women|men|shared prompt)\
 ABOUT = """# The {0}s of SpaceLemon Studio, to edit and import again: Prompts, {1}s, Import {0}s.
 # Move a tag to another line to use it more or less often: always, regularly, normal, rarely, never. Tags are separated by commas.
 # (tag:1.2) has more impact, (tag:0.8) less. A tag you take out is gone after the import. "in use: no" leaves the whole group out.
-# A {0} or a group that is not in the file stays as it is, so you can delete the parts you don't want to change.
+# A {0} or a group that is not in the file stays as it is, so you can delete the parts you don't want to change.{2}
 # Keep the lines with === and --- as they are.
 #
 # The groups:
@@ -620,7 +628,7 @@ def as_text(kind="rating", names=None):
     names = every if names is None else [x for x in every if x in names]
     if not names:
         raise store.Problem(f"Choose at least one {kind}.")
-    out = [ABOUT.format(kind, kind.capitalize()) + "\n".join(f"# {k.upper()} = {n}. {tip}" for k, n, tip in GROUPS[kind])]
+    out = [ABOUT.format(kind, kind.capitalize(), "\n# A theme with a new name is made when you import the file. It needs at least one tag in the always line of WORLD." if kind == "theme" else "") + "\n".join(f"# {k.upper()} = {n}. {tip}" for k, n, tip in GROUPS[kind])]
     if kind == "theme":
         out.append("# The always line of WORLD is the same for women and men.")
     for r in names:
@@ -645,7 +653,7 @@ def _from_text(text):
             continue
         if m := PART.fullmatch(line):
             name = m[2].strip()
-            part, group, level = ("theme", themes.get(name.lower().replace(" ", "_"), name), m[3].lower()) if m[1] else ("rating", store.inner(name), m[3].lower()), None, None
+            part, group, level = ("theme", themes.get(name.lower().replace(" ", "_")) or store.slug(name).lower()[:40], m[3].lower()) if m[1] else ("rating", store.inner(name), m[3].lower()), None, None
             if m[1] and part[2] == "shared prompt":
                 raise wrong("a theme has no shared prompt.")
             if part in out:
@@ -697,18 +705,23 @@ def _from_text(text):
 
 def from_text(text, go=False):
     """What a file with ratings or themes changes. go: do it. The files as they were go to data/removed.
-    -> {"rows": [{kind, name, part, added, gone, moved: words, other: is anything else different}], "left": why something is left out}"""
-    rows, left, todo, world = [], [], [], {}
+    -> {"rows": [{kind, name, part, added, gone, moved: words, other: is anything else different, fresh: is the theme new}], "left": why something is left out}"""
+    rows, left, todo, world, fresh = [], [], [], {}, []
     fixed_ones = lambda g: {x: g["world"]["force"].get(x, 1) for x, v in g["world"]["terms"].items() if v == ALWAYS}
     for (kind, name, part), got in _from_text(str(text or "")).items():
         title = store.shown(name) if kind == "rating" else name
-        if name not in (store.ratings() if kind == "rating" else store.themes()):
-            left.append(f"There is no {kind} {title} here. Make it first with New {kind}.")
+        first = kind == "theme" and name not in store.themes()  # a theme that is not here yet is made
+        if kind == "rating" and name not in store.ratings():
+            left.append(f"There is no rating {title} here. Make it first with New rating.")
             continue
+        if first and name not in fresh:
+            if not re.search("[a-z]", name) or store.YOUNG.search(name.replace("_", " ")) or name in {store.slug(x).lower() for x in store.ratings()}:
+                raise store.Problem(f"A new theme can't be called {name or 'that'}. Use letters, not the name of a rating, and no word for a child or teenager. Nothing was changed.")
+            fresh.append(name)
         if published.fixed(kind, name):
             left.append(f"{title} came with the app and is read-only.")
             continue
-        row = {"kind": kind, "name": name, "part": part, "added": [], "gone": [], "moved": [], "other": False}
+        row = {"kind": kind, "name": name, "part": part, "added": [], "gone": [], "moved": [], "other": False, "fresh": first}
         if part == "shared prompt":
             if not got or " ".join(got.split()) == " ".join(shared(name).split()):
                 continue
@@ -717,8 +730,8 @@ def from_text(text, go=False):
             row["other"] = True
             todo.append((kind, name, None, got))
         else:
-            now = rules(kind, name, part == "men")
-            new, old = clean(kind, {**now, **got}), clean(kind, now)
+            now = _from_lists(kind, name, part == "men") if first else rules(kind, name, part == "men")
+            new, old = clean(kind, {**now, **got}), clean(kind, {**now, **{k: _empty() for k in got}} if first else now)
             for k in got:
                 a, b = old[k], new[k]
                 row["added"] += [x for x in b["terms"] if x not in a["terms"]]
@@ -732,6 +745,11 @@ def from_text(text, go=False):
                     raise store.Problem(f"The always line of WORLD in the theme {name} is not the same for women and men. It is one list for both, so write the same in both. Nothing was changed.")
             todo.append((kind, name, part == "men", new))
         rows.append(row)
+    for name in fresh:
+        if not world.get(name):
+            raise store.Problem(f"The theme {name} is new, so its WORLD group needs at least one tag in the always line. Nothing was changed.")
+        if store.YOUNG.search(store.booru(", ".join(world[name]))):
+            raise store.Problem(f"These characters are adults only. Take the word for a child or teenager out of the theme {name}. Nothing was changed.")
     if go and todo:
         to, root = os.path.join(store.DATA, "removed", "lists_" + time.strftime("%Y%m%d_%H%M%S") + f"_{random.randrange(1000):03d}"), store.settings()["prompts"]
         where = os.path.join(root, "themes")
@@ -742,6 +760,8 @@ def from_text(text, go=False):
                 if os.path.isfile(p) and not os.path.exists(os.path.join(to, x)):
                     os.makedirs(to, exist_ok=True)
                     shutil.copy2(p, os.path.join(to, x))
+        for name in fresh:
+            store.save_theme(name, ", ".join(weigh(x, v) for x, v in world[name].items()), True)
         for kind, name, man, got in todo:
             if man is None:
                 save_shared(name, got)
@@ -750,7 +770,7 @@ def from_text(text, go=False):
                 g, both = got["world"], world[name]
                 got["world"] = {**g, "terms": {**{x: v for x, v in g["terms"].items() if v != ALWAYS and x not in both}, **dict.fromkeys(both, ALWAYS)},
                                 "force": {**{x: v for x, v in g["force"].items() if x in g["terms"] and g["terms"][x] != ALWAYS and x not in both}, **{x: v for x, v in both.items() if v != 1}}}
-            save(kind, name, man, got)
+            save(kind, name, man, got, _revealing(got) if name in fresh else None)
     return {"rows": rows, "left": list(dict.fromkeys(left))}
 
 
