@@ -9,7 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using static U;
 
-public class PoseLook : PoseRead { public string look; public int points; }
+public class PoseLook : PoseRead { public List<string> chosen; /* the ratings that were ticked by hand; null: from the tags */ public string look; public int points; }
 public class PosesSaved { public int saved; }
 
 /// The library of saved poses: choose one by eye, and bring in many from pictures at once
@@ -91,16 +91,17 @@ partial class Studio
     /// When the app may choose this pose by itself: nothing to say when that is always
     string PoseUse(List<string> on) => on == null || Ratings.All(on.Contains) ? "" : on.Count == 0 ? "Only when you choose it" : string.Join(", ", on.Select(r => U.Rated(r))) + " only";
     static async Task<List<string>> SuitsTags(List<string> tags) => (await Api.Post<List<List<string>>>("/api/poses/ratings", new { tags = new[] { tags } }))[0];
-    /// Which ratings a pose is for: from its tags, or chosen by hand. says: draws it again when the tags change
-    FrameworkElement PoseFor(HashSet<string> on, bool auto, Action<bool> set, Func<List<string>> tags, out Action says)
+    /// Which ratings a pose is for. They come from its tags, until one is ticked or unticked by hand. chosen: null = from the tags. says: looks at the tags again
+    FrameworkElement PoseFor(List<string> chosen, Action<List<string>> set, Func<List<string>> tags, out Action says, bool small = false)
     {
-        var box = new ContentControl { Focusable = false }; int turn = 0;
+        var box = new ContentControl { Focusable = false }; int turn = 0; var on = new HashSet<string>(chosen ?? new List<string>());
         void draw()
         {
-            int me = ++turn; if (!auto) { box.Content = RatingTicks(on); return; } var t = Soft(""); if (box.Content is TextBlock was) t.Text = was.Text; box.Content = t;
-            Run(async () => { var got = await SuitsTags(tags()); if (me != turn) return; on.Clear(); on.UnionWith(got); t.Text = got.Count == 0 ? "None of your ratings. It is only used when you choose it." : string.Join(", ", got.Select(r => U.Rated(r))); });
+            var ticks_ = new WrapPanel(); foreach (var r in Ratings) { var t = Tick(U.Rated(r), on.Contains(r), v => { turn++; if (v) on.Add(r); else on.Remove(r); chosen = Ratings.Where(on.Contains).ToList(); set(chosen); draw(); }, "New pictures with this rating can get this pose at random"); t.Margin = new Thickness(0, 2, small ? 8 : 14, 2); AutomationProperties.SetName(t, "Rating " + r); ticks_.Children.Add(t); }
+            var back = chosen == null ? (FrameworkElement)T("From the tags", "soft", 12) : B(T("Back to the tags", "text", 12), () => { chosen = null; set(null); look(); }, "plain", "Works the ratings out from the tags again"); back.HorizontalAlignment = HorizontalAlignment.Left; box.Content = Col(2, ticks_, back);
         }
-        says = draw; draw(); return Field("The app may choose it for", Col(6, box, Tick("Work out from the tags", auto, v => { auto = v; set(v); draw(); }, "Compares the tags of the pose with the words of your ratings and themes in Prompts. A tag that only R knows makes it a pose for R and 18+. Switch it off to choose yourself")), "New pictures with these ratings can get this pose at random");
+        void look() { if (chosen != null) return; int me = ++turn; Run(async () => { var got = await SuitsTags(tags()); if (me != turn || chosen != null) return; on.Clear(); on.UnionWith(got); draw(); }); }
+        says = look; draw(); look(); return small ? box : Field("The app may choose it for", box, "New pictures with these ratings can get this pose at random. The app compares the tags of the pose with the words of your ratings and themes in Prompts. Tick or untick a rating to decide it yourself. With nothing ticked, the pose is only used when you choose it");
     }
     /// A tick for each rating
     FrameworkElement RatingTicks(HashSet<string> on) => Bar(Ratings.Select(r => (object)Tick(U.Rated(r), on.Contains(r), v => { if (v) on.Add(r); else on.Remove(r); })).ToArray());
@@ -113,15 +114,15 @@ partial class Studio
     /// A saved pose: its figure, tags and name
     public void EditPose(PoseRow x, Func<Task> again)
     {
-        string name = x.name; var board = new PoseBoard(x.pose, 560); var on = new HashSet<string>(x.ratings ?? Ratings.ToList()); bool auto = x.auto; Action says = null;
+        string name = x.name; var board = new PoseBoard(x.pose, 560); var on = x.auto ? null : x.ratings ?? Ratings.ToList(); Action says = null;
         new Dialog("Edit pose", d =>
         {
             async Task save()
             {
                 if (name.Trim() == "") throw new Problem("Give the pose a name."); if (board.On.Count(v => v) < 5) throw new Problem("The pose needs at least 5 points.");
-                await Api.Do("/api/poses/use", new { names = new[] { x.name }, ratings = on.ToList(), auto }); await Api.Do("/api/poses/change", new { x.name, pose = board.Pose(), @new = name.Trim() == x.name ? "" : name.Trim() }); d.Close(); await again(); Toast("The pose is saved.");
+                await Api.Do("/api/poses/use", new { names = new[] { x.name }, ratings = on ?? new List<string>(), auto = on == null }); await Api.Do("/api/poses/change", new { x.name, pose = board.Pose(), @new = name.Trim() == x.name ? "" : name.Trim() }); d.Close(); await again(); Toast("The pose is saved.");
             }
-            var side = Col(12, Field("Name of this pose", Box(name, v => name = v, "Name of this pose", 40)), PoseTags(board, true, () => says?.Invoke()), PoseFor(on, auto, v => auto = v, () => board.Tags, out says), Soft(PoseHelp), Tick("Arms and legs move along", true, v => board.Together = v), Bar(B("Mirror", board.Flip), B("Fit to page", board.Fit), B("Reset view", board.ResetView, "", "Shows the whole page again")),
+            var side = Col(12, Field("Name of this pose", Box(name, v => name = v, "Name of this pose", 40)), PoseTags(board, true, () => says?.Invoke()), PoseFor(on, v => on = v, () => board.Tags, out says), Soft(PoseHelp), Tick("Arms and legs move along", true, v => board.Together = v), Bar(B("Mirror", board.Flip), B("Fit to page", board.Fit), B("Reset view", board.ResetView, "", "Shows the whole page again")),
                 Bar(B("Save", save, "main"), B("Remove", async () => { if (!Dialog.Sure($"Remove the pose \"{x.name}\"? Pictures made with it stay.", "Remove")) return; await Api.Do("/api/poses/remove", new { x.name }); d.Close(); await again(); Toast("The pose is removed."); }, "", "Takes this pose out of My poses"), B("Cancel", () => d.Close()))); side.Width = 300;
             var mat = new Border { Child = board, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BorderBrush = Brush("line"), BorderThickness = new Thickness(1) }; DockPanel.SetDock(side, Dock.Right); return new DockPanel { Children = { side, mat } };
         }, 910).ShowDialog();
@@ -144,9 +145,9 @@ partial class Studio
             {
                 BitmapSource im = null; try { im = Pics.Decode(Convert.FromBase64String(r.look), 0); } catch (Exception e) when (e is NotSupportedException || e is FileFormatException || e is IOException) { }
                 string name = Path.GetFileNameWithoutExtension(file).Replace('_', ' '); if (name.Length > 40) name = name.Substring(0, 40); bool on = r.points >= 12; var frame = new Border { Height = 176, HorizontalAlignment = HorizontalAlignment.Center };
-                var tags = T("", "soft", 12); tags.TextWrapping = TextWrapping.Wrap; var fits = T("", "text", 12); fits.TextWrapping = TextWrapping.Wrap; void show() { tags.Text = r.pose.tags?.Count > 0 ? string.Join(", ", r.pose.tags) : "No tags"; Run(async () => fits.Text = "For " + (string.Join(", ", (await SuitsTags(r.pose.tags ?? new List<string>())).Select(x => U.Rated(x))) is var s && s != "" ? s : "none of your ratings")); frame.Child = PoseOver(r, im, 176, 164); }
+                var tags = T("", "soft", 12); tags.TextWrapping = TextWrapping.Wrap; var fits = PoseFor(null, v => r.chosen = v, () => r.pose.tags ?? new List<string>(), out var look_, true); void show() { tags.Text = r.pose.tags?.Count > 0 ? string.Join(", ", r.pose.tags) : "No tags"; frame.Child = PoseOver(r, im, 176, 164); }
                 show(); var tick = Tick(r.points >= 12 ? "Save" : "Save (check it)", on, v => { on = v; count(); }, r.points >= 12 ? "Save this pose" : "Only a part of the figure was found"); AutomationProperties.SetName(tick, "Save " + name);
-                var look = B(frame, () => { AdjustPose(name, r, im); show(); }, "card", "Click to correct the pose"); AutomationProperties.SetName(look, "Correct " + name); var called = Box(name, v => name = v, "Name of this pose", 40); AutomationProperties.SetName(called, "Name of " + name);
+                var look = B(frame, () => { AdjustPose(name, r, im); show(); look_(); }, "card", "Click to correct the pose"); AutomationProperties.SetName(look, "Correct " + name); var called = Box(name, v => name = v, "Name of this pose", 40); AutomationProperties.SetName(called, "Name of " + name);
                 w.Children.Add(new Border { Child = Col(6, look, called, fits, tags, tick), Width = 180, Margin = new Thickness(0, 0, 10, 14) }); rows.Add((file, r, im, () => name, () => on));
             }
             async Task go()
@@ -166,7 +167,7 @@ partial class Studio
             }
             yes = B("Save", async () =>
             {
-                var send = rows.Where(r => r.on()).Select((r, i) => new { name = all.Trim() != "" ? $"{all.Trim()} {i + 1}" : r.name(), r.read.pose }).ToList(); if (send.Count == 0) return;
+                var send = rows.Where(r => r.on()).Select((r, i) => new { name = all.Trim() != "" ? $"{all.Trim()} {i + 1}" : r.name(), r.read.pose, ratings = r.read.chosen }).ToList(); if (send.Count == 0) return;
                 saved = (await Api.Post<PosesSaved>("/api/poses/many", new { poses = send })).saved; d.Close(); Toast($"{Many(saved, "pose")} saved in My poses.");
             }, "main", "Saves the ticked poses in My poses"); d.Closed += (s, e) => stop = true; d.Loaded += (s, e) => Run(go); count();
             return Col(12, Soft("Only the pose is taken from a picture, and the picture itself is not kept. With several people in it, the largest one is used. Click a picture to correct its pose or its tags."), Field("One name for all (optional)", Box("", v => all = v, "For example Dance: they become Dance 1, Dance 2 and so on", 34)), Col(6, say, bar), box, failed, Bar(yes, end, B("Cancel", () => d.Close())));
@@ -188,7 +189,7 @@ partial class Studio
         var board = new PoseBoard(r.pose, 560) { Picture = im, Place = new Rect(r.place[0], r.place[1], r.place[2], r.place[3]) }; board.Draw();
         new Dialog("Correct " + name, d =>
         {
-            var side = Col(12, Soft(PoseHelp), Tick("Show the picture", true, v => { board.ShowPicture = v; board.Draw(); }), Bar(B("Reset view", board.ResetView, "", "Shows the whole page again")), Tick("Arms and legs move along", true, v => board.Together = v), PoseTags(board, r.tagged), Bar(B("Done", () => { r.pose = board.Pose(); d.Close(); }, "main"), B("Cancel", () => d.Close()))); side.Width = 260;
+            var side = Col(12, Soft(PoseHelp), Tick("Show the picture", true, v => { board.ShowPicture = v; board.Draw(); }), Bar(B("Reset view", board.ResetView, "", "Shows the whole page again")), PageOf(board), Tick("Arms and legs move along", true, v => board.Together = v), PoseTags(board, r.tagged), Bar(B("Done", () => { r.pose = board.Pose(); r.place = new[] { board.Place.X, board.Place.Y, board.Place.Width, board.Place.Height }; d.Close(); }, "main"), B("Cancel", () => d.Close()))); side.Width = 260;
             var mat = new Border { Child = board, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BorderBrush = Brush("line"), BorderThickness = new Thickness(1) }; DockPanel.SetDock(side, Dock.Right); return new DockPanel { Children = { side, mat } };
         }, 870).ShowDialog();
     }

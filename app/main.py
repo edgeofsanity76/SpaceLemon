@@ -1477,6 +1477,7 @@ def read_pose(r):
     if r.get("f"):
         with Image.open(store.sticker_path(r["f"])) as im:
             got, words = pose.read(im, True), read.pose_tags(im, store.prompt_of(r["f"]).get("prompt") or "")
+        got = pose.whole(got, words)
         got["pose"]["tags"] = words
         return {**got, "tagged": bool(words) or read.here()}
     try:
@@ -1486,6 +1487,7 @@ def read_pose(r):
         raise store.Problem("This file is not a picture the app can read. Use a PNG, JPG or WebP.") from None
     got = pose.read(im, True)
     words = read.pose_tags(pose.around(im, got["place"])) if read.here() else []
+    got = pose.whole(got, words)
     got["pose"]["tags"] = words
     got["tagged"] = read.here()
     if r.get("look"):  # one of many: a small picture to check it by
@@ -1517,7 +1519,7 @@ async def default_poses(request):
 @routes.post("/api/poses")
 async def keep_pose(request):
     r = await request.json()
-    await work(pose.keep, r.get("name"), r.get("pose"))
+    await work(pose.keep, r.get("name"), r.get("pose"), r.get("ratings"))
     return web.json_response({})
 
 

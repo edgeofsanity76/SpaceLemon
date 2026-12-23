@@ -64,10 +64,16 @@ class PoseBoard : Canvas
     /// In the middle of the page, as big as fits, with room for hair, hands and feet
     public void Fit()
     {
-        var b = Box(); if (b.IsEmpty) return; Remember(); double head = b.Height * .14, foot = b.Height * .06, k = Math.Min(W / (Math.Max(b.Width, 1) * 1.35), H / ((b.Height + head + foot) * 1.14)), ox = W / 2 - (b.X + b.Width / 2) * k, oy = H / 2 - (b.Y - head + b.Bottom + foot) / 2 * k;
+        if (Picture != null) { Whole(W, H); return; } var b = Box(); if (b.IsEmpty) return; Remember(); double head = b.Height * .14, foot = b.Height * .06, k = Math.Min(W / (Math.Max(b.Width, 1) * 1.35), H / ((b.Height + head + foot) * 1.14)), ox = W / 2 - (b.X + b.Width / 2) * k, oy = H / 2 - (b.Y - head + b.Bottom + foot) / 2 * k;
         for (int i = 0; i < 18; i++) P[i] = new Point(P[i].X * k + ox, P[i].Y * k + oy); Draw();
     }
-    public void Shape(double w, double h) { (W, H) = (w, h); Fit(); Draw(); }
+    public void Shape(double w, double h) { if (Picture != null) { Whole(w, h); return; } (W, H) = (w, h); Fit(); Draw(); }
+    /// All of the picture on a page of this shape, with the figure on it
+    void Whole(double w, double h)
+    {
+        Remember(); Undo.Clear(); double iw = Place.Width * W, ih = Place.Height * H, k = Math.Min(w / iw, h / ih) * .97, ox = (w - iw * k) / 2, oy = (h - ih * k) / 2; // no step back to a page where the picture lay elsewhere
+        for (int i = 0; i < 18; i++) P[i] = new Point((P[i].X - Place.X * W) * k + ox, (P[i].Y - Place.Y * H) * k + oy); (W, H) = (w, h); Place = new Rect(ox / w, oy / h, iw * k / w, ih * k / h); ResetView();
+    }
     public void Draw()
     {
         Height = still ? room : Math.Min(room, 520 * H / W); Width = Height * W / H; Children.Clear(); double thick = Math.Max(1.5, Height / 110) * Math.Sqrt(zoom); bool moved = zoom != 1 || off != new Vector();
@@ -120,6 +126,8 @@ partial class Studio
         return Line("Pose", box, saved != null ? "Without a pose of your own, a new picture gets one of the default poses, with its tags. You decide instead when you choose tags under Pose, set a pose, choose one of My poses, or press From the prompt." : "Without a set pose, the words in the prompt decide. With one, new pictures follow the stick figure: then remove words that say something else, such as standing.");
     }
     /// The tags of the pose on this board. They are used in the prompt together with the stick figure
+    /// Upright or wide, for a pose that comes from a picture. The tags decided it; this is to change that
+    static FrameworkElement PageOf(PoseBoard board) => Field("Page", Pick(new[] { ("p", "Portrait"), ("l", "Landscape") }, board.W > board.H ? "l" : "p", v => { if (v == "l") board.Shape(1344, 896); else board.Shape(832, 1216); }, "Page"), "The app chose this by the tags: landscape for lying and the like, portrait for standing or sitting. When they say neither, the figure decides. All of the picture fits on either");
     const string PoseHelp = "Drag a point to bend the figure. Drag beside it to move around the picture, and use the wheel to zoom. Hold Shift to move or resize the figure instead. Right-click a point to hide or show it.";
     FrameworkElement PoseTags(PoseBoard board, bool tagged = true, Action changed = null) => Col(6, Field("Tags of this pose", TagField("figure", "Tags of this pose", board.Tags, () => changed?.Invoke(), () => ("", "", false), "No tags: only the stick figure decides"), "They go into the prompt together with the stick figure, in place of other tags for the body. Any tag can go here"),
         tagged ? null : Soft("To have the tags read from pictures, get \"Read tags from pictures\" in Advanced, under Set up models."));
@@ -135,10 +143,11 @@ partial class Studio
         string name = title + " pose"; for (int i = 2; mine.Contains(name, StringComparer.OrdinalIgnoreCase); i++) name = $"{title} pose {i}";
         var board = new PoseBoard(r.pose, 560); BitmapSource im = null; try { im = await Task.Run(() => Pics.Decode(raw, 700)); } catch (Exception e) when (e is NotSupportedException || e is FileFormatException || e is IOException) { }
         board.Picture = im; board.Place = new Rect(r.place[0], r.place[1], r.place[2], r.place[3]); board.ShowPicture = true; board.Draw();
+        List<string> chosen = null; Action says = null;
         new Dialog("Save this pose", d =>
         {
-            var side = Col(12, Soft("This is the pose the app found. " + PoseHelp), Tick("Show the picture", true, v => { board.ShowPicture = v; board.Draw(); }), Bar(B("Reset view", board.ResetView, "", "Shows the whole page again")), PoseTags(board, r.tagged), Field("Name of this pose", Box(name, v => name = v, "Name of this pose", 40)),
-                Bar(B("Save", async () => { await Api.Do("/api/poses", new { name, pose = board.Pose() }); d.Close(); Toast($"Saved. Choose \"{name.Trim()}\" under Set a pose."); }, "main"), B("Cancel", () => d.Close()))); side.Width = 300;
+            var side = Col(12, Soft("This is the pose the app found. " + PoseHelp), Tick("Show the picture", true, v => { board.ShowPicture = v; board.Draw(); }), Bar(B("Reset view", board.ResetView, "", "Shows the whole page again")), PageOf(board), PoseTags(board, r.tagged, () => says?.Invoke()), PoseFor(null, v => chosen = v, () => board.Tags, out says), Field("Name of this pose", Box(name, v => name = v, "Name of this pose", 40)),
+                Bar(B("Save", async () => { await Api.Do("/api/poses", new { name, pose = board.Pose(), ratings = chosen }); d.Close(); Toast($"Saved. Choose \"{name.Trim()}\" under Set a pose."); }, "main"), B("Cancel", () => d.Close()))); side.Width = 300;
             var mat = new Border { Child = board, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BorderBrush = Brush("line"), BorderThickness = new Thickness(1) }; DockPanel.SetDock(side, Dock.Right); return new DockPanel { Children = { side, mat } };
         }, 910).ShowDialog();
     }

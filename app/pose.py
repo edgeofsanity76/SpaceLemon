@@ -200,6 +200,41 @@ def around(im, place):
     return im.crop(box) if box[2] - box[0] > 20 and box[3] - box[1] > 20 else im
 
 
+def across(tags, points, w=1, h=1):
+    """Does this pose need a wide page? The tags say so: lying and the like is wide, standing and sitting are not. When they say neither, or it depends on where we look from, as with all fours, the figure tells"""
+    from engine import LOW
+    if store.level(", ".join(tags)):
+        return True
+    if any(store._UP.match(x) for x in tags) and not any(LOW.fullmatch(x) for x in tags):
+        return False
+    q = np.array([[x[0] * w, x[1] * h] for x in points if x])
+    a, b = np.ptp(q, axis=0)
+    return bool(a > b * 1.15)
+
+
+EDGE = .97  # the picture keeps this little off the edge of the page
+SMALL = .4  # somebody who would be smaller than this on the page is too small to draw: then the page shows the part around them
+
+
+def whole(got, tags=()):
+    """The figure and its picture (see read) on an upright or a wide page, by the tags, with all of the picture on it."""
+    from engine import PAGE
+    p, (x, y, w, h) = got["pose"], got["place"]
+    iw, ih = w * p["w"], h * p["h"]  # the picture, in the measure of the page it is on now
+    at = [None if not q else ((q[0] * p["w"] - x * p["w"]), (q[1] * p["h"] - y * p["h"])) for q in p["points"]]
+    W, H = PAGE["landscape" if across(list(tags), p["points"], p["w"], p["h"]) else "portrait"]
+    k = min(W / iw, H / ih) * EDGE
+    ox, oy = (W - iw * k) / 2, (H - ih * k) / 2
+    q = np.array([c for c in at if c])
+    (a, b), (c, d) = q.min(0), q.max(0)
+    fw, fh = max(c - a, 1) * 1.35, max(d - b, 1) * 1.37  # with the hair, the hands and the feet
+    if max(fw * k / W, fh * k / H) < SMALL:
+        k = min(W / fw, H / fh)
+        ox, oy = W / 2 - (a + c) / 2 * k, H / 2 - (b + d - .08 * (d - b)) / 2 * k
+    return {**got, "pose": {**p, "w": W, "h": H, "points": [None if not c else [round((c[0] * k + ox) / W, 4), round((c[1] * k + oy) / H, 4)] for c in at]},
+            "place": [round(v, 4) for v in (ox / W, oy / H, iw * k / W, ih * k / H)]}
+
+
 def rename(old, new):
     (_, a), (new, b) = _file(old), _file(new)
     if not os.path.isfile(a):
@@ -395,33 +430,38 @@ def allow(names, ratings, auto=False):
             p.pop("off", None)
             p.pop("hand", None)
             if not auto:
-                p.update(off=[x for x in store.ratings() if x not in ratings], hand=True)
+                p.update(by_hand(ratings))
             store.write_json(f, p)
 
 
-def keep(name, p):
+def keep(name, p, ratings=None):
+    """ratings: the ones the person chose; None: they come from the tags"""
     name, f = _file(name)
     if os.path.exists(f):
         raise store.Problem(f"There is already a pose called {name}.")
     p = check(p)
     if not p:
         raise store.Problem("There is no pose to save.")
-    store.write_json(f, p)
+    store.write_json(f, {**p, **by_hand(ratings)})
+
+
+def by_hand(ratings):
+    return {"off": [x for x in store.ratings() if x not in ratings], "hand": True} if isinstance(ratings, list) else {}
 
 
 def keep_all(rows):
     """Saves many poses. A name that is there already gets a number."""
-    rows = [(_file(r.get("name") or "Pose")[0], check(r.get("pose"))) for r in rows]  # everything is checked before the first one is saved
-    if not rows or not all(p for _, p in rows):
+    rows = [(_file(r.get("name") or "Pose")[0], check(r.get("pose")), r.get("ratings")) for r in rows]  # everything is checked before the first one is saved
+    if not rows or not all(p for _, p, _ in rows):
         raise store.Problem("There is no pose to save.")
     used = {x["name"].lower() for x in saved()}
-    for name, p in rows:
+    for name, p, on in rows:
         new, n = name, 1
         while new.lower() in used:
             n += 1
             new = f"{name[:40 - len(str(n)) - 1].strip()} {n}"
         used.add(new.lower())
-        keep(new, p)
+        keep(new, p, on)
     return len(rows)
 
 

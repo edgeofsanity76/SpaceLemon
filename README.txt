@@ -138,8 +138,9 @@ Create   Make new characters, one or several at once. They go into Characters wh
          "My poses" shows the poses you saved. There you can import many at once, from pictures or a whole folder: check them, give
          them one name if you like, and save. Only the pose is kept, not the picture. Advanced has them too, under Poses: rename
          them, change the figure or the tags, or remove them.
+         The picture is made to fit on the page, and the tags decide the shape: landscape for lying and the like.
          In the pose window, drag beside the figure to move around the picture, and use the wheel to zoom. With Shift you
-         move or resize the figure. The ratings of a pose come from its tags and the words in Prompts; you can tick them yourself.
+         move or resize the figure. The ratings of a pose come from its tags and the words in Prompts; tick others to decide yourself.
          A pose is saved with tags read from the picture: how the body is placed, what the hands do and where we look
          from. They go into the prompt together with the stick figure, in
          place of other tags for the body. Change them in the Pose window. Reading them needs "Read tags from pictures".

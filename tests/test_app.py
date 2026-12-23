@@ -2340,6 +2340,27 @@ class Creating(unittest.TestCase):
         for x, y in ((200, 100), (800, 900)):
             self.assertTrue(0 <= x * K + OX <= loose["w"] and 0 <= y * K + OY <= loose["h"])
 
+    def test_all_of_the_picture_is_on_the_page(self):
+        up = [[.5 + (n % 3 - 1) * .1, .1 + n * .045] for n in range(18)]
+        flat = [[y, x] for x, y in up]
+        for iw, ih in ((1000, 1500), (1600, 900), (700, 2000), (1000, 1000)):
+            for points, tags, shape in ((up, ["standing"], (832, 1216)), (flat, ["lying", "on back"], (1344, 896)), (up, ["lying"], (1344, 896)), (flat, ["sitting"], (832, 1216)), (up, [], None), (up, ["all fours"], None), (flat, ["looking at viewer"], None if iw < ih else (1344, 896))):
+                got = pose.whole({"pose": {"w": iw, "h": ih, "strength": .5, "points": points}, "place": [0, 0, 1, 1]}, tags)
+                p, (x, y, w, h) = got["pose"], got["place"]
+                if shape:
+                    self.assertEqual((p["w"], p["h"]), shape)
+                if iw == ih or (iw > ih) == (p["w"] > p["h"]):  # on a page of the other shape somebody can be too small
+                    self.assertTrue(x >= 0 and y >= 0 and x + w <= 1.001 and y + h <= 1.001, got["place"])
+                self.assertTrue(all(0 < q[0] < 1 and 0 < q[1] < 1 for q in p["points"]))
+                self.assertAlmostEqual(w * p["w"] / (h * p["h"]), iw / ih, delta=.02)
+                for a, b in zip(points, p["points"]):  # still on the same spot of the picture
+                    self.assertAlmostEqual((b[0] - x) / w, a[0], delta=.002)
+                    self.assertAlmostEqual((b[1] - y) / h, a[1], delta=.002)
+        small = pose.whole({"pose": {"w": 1600, "h": 900, "strength": .5, "points": [[.5 + a * .1, .5 + b * .2] for a, b in up]}, "place": [0, 0, 1, 1]}, ["standing"])
+        ys = [q[1] for q in small["pose"]["points"]]
+        self.assertGreater(max(ys) - min(ys), .5)  # somebody tiny is drawn large enough
+        self.assertTrue(all(0 < q[0] < 1 and 0 < q[1] < 1 for q in small["pose"]["points"]))
+
     def test_the_tags_of_a_pose(self):
         text = "adult woman, red hair, smile, standing, (arms up:1.2), looking at viewer, holding book, blue dress"
         got = pick.words(pick.with_pose(text, ["sitting", "crossed legs"]))
@@ -2636,6 +2657,8 @@ class Published(unittest.TestCase):
         self.assertEqual(row(), (False, ["sfw"]))
         pose.allow(["One"], [], True)
         self.assertEqual(row(), (True, store.ratings()))
+        pose.keep_all([{"name": "Two", "pose": p, "ratings": ["nsfw"]}, {"name": "Three", "pose": {**p, "tags": ["sitting"]}, "ratings": None}, {"name": "Four", "pose": p, "ratings": []}])
+        self.assertEqual({x["name"]: (x["auto"], x["ratings"]) for x in pose.saved() if x["name"] != "One"}, {"Two": (False, ["nsfw"]), "Three": (True, store.ratings()), "Four": (False, [])})
 
     def test_themes_are_shared_out(self):
         import engine
