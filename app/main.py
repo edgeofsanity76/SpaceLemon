@@ -999,6 +999,11 @@ async def cut_prints(request):
     return web.json_response(await work(prints.cricut, request.match_info["kind"]))
 
 
+@routes.post("/api/prints/{kind}/backs")
+async def cut_backs(request):
+    return web.json_response(await work(prints.cut_backs, request.match_info["kind"], await request.json()))
+
+
 @routes.post("/api/prints-folder")
 async def open_prints(request):
     os.startfile(await work(prints.folder, (await request.json()).get("folder")))

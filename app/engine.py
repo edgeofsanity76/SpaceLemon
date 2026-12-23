@@ -61,6 +61,8 @@ ROOM = (*SIZES.values(), (768, 1344), (1344, 768), (1152, 1280), (1280, 1152))  
 PAGE = {"portrait": (832, 1216), "landscape": (1344, 896)}  # the shapes that can be chosen; anything else follows the pose
 SCENE = {"portrait": (896, 1344), "landscape": (1344, 896)}  # with a background there is no white page to keep, and more room for the place
 FLAT = re.compile(r"lying|on back|on stomach|on side|reclining")
+EITHER = {"spread legs"}  # half of these are drawn wide
+UPRIGHT = re.compile(r"standing.*|walking|running|jumping")
 LOW = re.compile(r"all fours|crawling|top-down bottom-up|jack-o' challenge|bridge")
 STAGE = {"3": "Loading the model", "212": "Face first", "13": "Drawing", "18": "Enlarging", "25": "Face", "27": "Eyes", "29": "Hands", "72": "Adding detail", "73": "Adding detail", "76": "Enlarging", "77": "Saving", "15": "Cutting out", "37": "Saving", "70": "Saving"}
 LIVE = ("waiting", "working")
@@ -98,17 +100,29 @@ def worked_out(full, negative, look=None, crop=False, j=None):
     return dict(zip(("prompt", "negative"), (full, negative) if crop else store.whole(full, negative)), second="")
 
 
-def shape_of(prompt):
-    """Which of SIZES suits the pose in this prompt."""
+def shape_of(prompt, seed=None, figure=None):
+    """Which of SIZES suits the pose in this prompt. seed: some poses are good in both shapes, and then this decides, so a draft and its finished picture
+    are the same. figure: the stick figure it follows, if there is one"""
     has = {re.sub(r":[\d.]+$", "", x.strip().strip("()")) for x in (prompt or "").split(",")}
     behind = "from behind" in has
     if any(FLAT.fullmatch(x) for x in has):  # legs in the air, or seen from the feet: lying down, but also fairly high
-        return "square" if behind or has & {"legs up", "upside-down", "spread legs", "m legs", "legs over head", "legs behind head"} else "landscape"
+        if behind or has & {"legs up", "upside-down", "m legs", "legs over head", "legs behind head"}:
+            return "square"
+        return "landscape" if not has & EITHER else "square" if seed is None else random.Random(f"shape{seed}").choice(("square", "landscape"))
     if any(LOW.fullmatch(x) for x in has):
         return "landscape" if not behind else "square"
     if "split" in has:
         return "square" if has & {"upside-down", "handstand"} else "landscape"
-    return "square" if "bent over" in has and not behind else "portrait"
+    if "bent over" in has and not behind:
+        return "square"
+    if seed is not None and has & EITHER and not any(UPRIGHT.fullmatch(x) for x in has):
+        q = [x for x in (figure or {}).get("points") or [] if x]
+        if q and figure["w"] > figure["h"]:  # it was made for a wide page
+            return "landscape"
+        wide, high = (max(x[k] for x in q) - min(x[k] for x in q) for k in (0, 1)) if q else (1, 1)
+        if not q or high * figure["h"] < 1.4 * wide * figure["w"]:  # a tall figure would become small
+            return random.Random(f"shape{seed}").choice(("portrait", "landscape"))
+    return "portrait"
 
 
 def other_shape(w, h, sides):
@@ -761,7 +775,7 @@ class Engine:
         else:
             g["12"]["inputs"]["prompt"] = j["full"] + (", lying" if store.level(j["full"]) else "")  # only the size is taken from it: this node knows 'lying' and 'on back', but not 'lying on stomach' or 'sleeping'
             if j.get("shape") in PAGE or not j.get("scene"):
-                W, H = (SCENE if j.get("scene") else PAGE)[j["shape"]] if j.get("shape") in PAGE else SIZES[shape_of(g["12"]["inputs"]["prompt"])]
+                W, H = (SCENE if j.get("scene") else PAGE)[j["shape"]] if j.get("shape") in PAGE else SIZES[shape_of(g["12"]["inputs"]["prompt"], j["seed"], j.get("pose"))]
                 g["12"] = {"class_type": "EmptyLatentImage", "inputs": {"width": W, "height": H, "batch_size": 1}}
             pose.put(g, j, INPUT)
             if j["phase"] == "draft":

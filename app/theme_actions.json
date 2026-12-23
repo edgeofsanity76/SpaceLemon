@@ -306,6 +306,21 @@
   "reading",
   "holding knife"
  ],
+ "swimwear": [
+  "holding towel",
+  "holding swim ring",
+  "removing eyewear",
+  "holding drink",
+  "holding beachball",
+  "adjusting headwear",
+  "adjusting eyewear",
+  "tying hair",
+  "applying sunscreen",
+  "stretching",
+  "holding surfboard",
+  "drying hair",
+  "holding popsicle"
+ ],
  "beach": [
   "holding beachball",
   "holding surfboard",

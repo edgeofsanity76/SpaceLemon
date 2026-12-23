@@ -39,6 +39,28 @@
    "papyrus"
   ]
  },
+ "swimwear": {
+  "roles": [
+   "swimsuit model",
+   "competitive swimmer",
+   "lifeguard",
+   "diver"
+  ],
+  "props": [
+   "sunglasses",
+   "eyewear on head",
+   "sun hat",
+   "straw hat",
+   "swim cap",
+   "goggles on head",
+   "swim ring",
+   "beach towel",
+   "water drop",
+   "wet hair",
+   "anklet",
+   "tote bag"
+  ]
+ },
  "beach": {
   "roles": [
    "lifeguard",

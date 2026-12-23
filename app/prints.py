@@ -771,9 +771,8 @@ def _new_folder(plan, end=""):
 
 # Print Then Cut: the largest picture inside the cutting marks is 18.29 x 26.97 cm on A4 and 18.90 x 25.25 cm on US Letter
 # (help.cricut.com, "How large can I Print Then Cut?", August 2026). The cards lie on their side, then most of them fit.
-# From one card to the next is a whole number of steps of the pattern on the back, so every card gets the same back.
 CUT = {"A4": (2, 4), "Letter": (2, 3)}
-STEP, RIGHT, DOWN = 60, 1080, 780
+RIGHT, DOWN = 1080, 780  # from one card to the next
 
 
 def cut_page(cards, paper):
@@ -785,22 +784,84 @@ def cut_page(cards, paper):
     return im.crop(im.getchannel("A").getbbox())  # Design Space takes empty edges off, and the width that is set has to be right
 
 
+def test_page(cols, rows):
+    """The places of the cards with a dark edge, to measure where Design Space prints them: most cards are too light at the edge to see it."""
+    im = Image.new("RGB", (CH, CW), "white")
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, CH - 1, CW - 1), 38, outline=(40, 40, 48), width=5)
+    first, cards = im.copy(), []
+    d = ImageDraw.Draw(first)
+    for n, (size, t) in enumerate(((46, "Measure here, in cm:"), (36, "1. From the left edge of the paper to this frame"), (36, "2. From the top edge of the paper to this frame"))):
+        d.text((90, 230 + n * 90), t, font=font(size), fill=(40, 40, 48))
+    for k in range(cols * rows):
+        cards.append((im if k else first).transpose(Image.ROTATE_270))  # cut_page turns it back
+    return cut_page(cards, "A4" if rows > CUT["Letter"][1] else "Letter") if cols > 1 else cut_page(cards[:1], "A4")
+
+
+def back_page(plan, cols, rows, left, top):
+    """The other side of a sheet of cards, turned over like a page in a book: a back behind every card. left, top: where the cards start on the front, in dots.
+    Every back goes on a little around its card, for a printer that is not exact."""
+    W, H = PAPER[plan["paper"]]
+    im, more = Image.new("RGB", (W, H), "white"), (RIGHT - CH) // 2
+    b = back(plan).transpose(Image.ROTATE_90)
+    wide = Image.new("RGB", (b.width + 2 * more, b.height + 2 * more), b.getpixel((0, 0)))
+    wide.paste(b, (more, more))
+    for k in range(cols * rows):
+        im.paste(wide, (W - left - k % cols * RIGHT - CH - more, top + k // cols * DOWN - more))
+    return im
+
+
+def cut_backs(kind, r):
+    """The backs for sheets that Design Space prints. r: folder, and the places: cols, rows, name, left and top (cm from the edges of the paper to the
+    first card, measured on a printed sheet). What was measured is kept for the next time."""
+    plan, to = get(kind), folder(r.get("folder"))
+    W, H = PAPER[plan["paper"]]
+    kept = dict(store.settings().get("cut_at") or {})
+    for x in r.get("places") or []:
+        cols, rows = min(CUT[plan["paper"]][0], max(1, int(x["cols"]))), min(CUT[plan["paper"]][1], max(1, int(x["rows"])))
+        left, top = (float(x[k]) for k in ("left", "top"))
+        a, b = round(left / 2.54 * DPI), round(top / 2.54 * DPI)
+        if min(a, b) < 0 or a + (cols - 1) * RIGHT + CH > W or b + (rows - 1) * DOWN + CW > H:
+            raise store.Problem("The cards would not fit on the paper like that. Measure from the edge of the paper to the edge of the first card, in cm.")
+        try:
+            _pdf([back_page(plan, cols, rows, a, b)], os.path.join(to, f"Backs for {clean(str(x['name'])).lower()}.pdf"))
+        except PermissionError:
+            raise store.Problem("The PDF with the backs is open in another program. Close it there and try again.") from None
+        kept[f"{plan['paper']} {cols}x{rows}"] = [left, top]
+    if r.get("measured"):
+        store.save_settings(cut_at=kept)
+    return {"folder": to}
+
+
 def cricut(kind):
-    """The cards as pages for Print Then Cut, and a page with the pattern of the back for the other side of the paper."""
+    """The cards as pages for Print Then Cut, and sheets with their backs for the other side of the paper."""
     plan = get(kind)
     if kind == "year":
         raise store.Problem("A calendar has nothing to cut out. Save it and print the pages.")
-    many, per = len(plan["slots"]), CUT[plan["paper"]][0] * CUT[plan["paper"]][1]
+    paper, many = plan["paper"], len(plan["slots"])
+    (cols, rows), (W, H), known = CUT[paper], PAPER[paper], store.settings().get("cut_at") or {}
+    per = cols * rows
+    cm = lambda dots: round(dots / DPI * 2.54, 2)
     with ThreadPoolExecutor(4) as pool:
         cards = list(pool.map(lambda i: draw(plan, i), range(many)))
-        to, files = _new_folder(plan, " for Cricut"), []
+        to, files, places = _new_folder(plan, " for Cricut"), [], []
         os.makedirs(to)
-        for n, im in enumerate(pool.map(lambda k: cut_page(cards[k:k + per], plan["paper"]), range(0, many, per)), 1):
-            w, h = im.width / DPI * 2.54, im.height / DPI * 2.54
-            files.append({"file": f"Page {n:02} - SET WIDTH {w:.2f}cm.png", "w": round(w, 2), "h": round(h, 2)})
+        for n, im in enumerate(pool.map(lambda k: cut_page(cards[k:k + per], paper), range(0, many, per)), 1):
+            files.append({"file": f"Page {n:02} - SET WIDTH {im.width / DPI * 2.54:.2f}cm.png", "w": cm(im.width), "h": cm(im.height)})
             im.save(os.path.join(to, files[-1]["file"]), dpi=(DPI, DPI), compress_level=4)
-    _pdf([pattern(rgb(plan["back"]), *PAPER[plan["paper"]], STEP)], os.path.join(to, "Backs.pdf"))
-    return {"folder": to, "cards": many, "pages": len(files), "files": files, "paper": "US Letter" if plan["paper"] == "Letter" else plan["paper"]}
+            size = (1 if im.width < RIGHT else cols, (im.height - CW) // DOWN + 1)
+            if places and (places[-1]["cols"], places[-1]["rows"]) == size:
+                places[-1]["last"] = n
+            else:  # the middle of the paper, until somebody has measured it
+                at = known.get(f"{paper} {size[0]}x{size[1]}")
+                places.append({"cols": size[0], "rows": size[1], "first": n, "last": n, "w": cm(im.width), "h": cm(im.height), "known": bool(at),
+                               "left": at[0] if at else cm((W - im.width) / 2), "top": at[1] if at else cm((H - im.height) / 2)})
+    for x in places:
+        x["name"] = f"Page {x['first']}" if x["first"] == x["last"] else f"Pages {x['first']} to {x['last']}"
+        im = test_page(x["cols"], x["rows"])
+        im.save(os.path.join(to, f"Test for {x['name'].lower()} - SET WIDTH {im.width / DPI * 2.54:.2f}cm.png"), dpi=(DPI, DPI), compress_level=4)
+    cut_backs(kind, {"folder": to, "places": places})
+    return {"folder": to, "cards": many, "pages": len(files), "files": files, "places": places, "paper": "US Letter" if paper == "Letter" else paper}
 
 
 def save(kind):

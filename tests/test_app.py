@@ -1094,6 +1094,20 @@ class Shapes(unittest.TestCase):
         import engine
         for text, want in {"standing, red hair": "portrait", "sitting, chair": "portrait", "red hair": "portrait", "(lying:1.1), dress": "landscape", "on back, legs up": "square", "bent over, boots": "square", "bent over, from behind": "portrait", "split": "landscape"}.items():
             self.assertEqual(engine.shape_of(text), want, text)
+        some = lambda text, figure=None: [engine.shape_of(text, n, figure) for n in range(200)]
+        got = some("sitting, (spread legs:1.1)")
+        self.assertTrue(70 < got.count("landscape") < 130)  # about half, and the same seed always gives the same
+        self.assertEqual(set(got), {"portrait", "landscape"})
+        self.assertEqual(got, some("sitting, (spread legs:1.1)"))
+        self.assertEqual(set(some("standing, spread legs")) | set(some("sitting")), {"portrait"})
+        self.assertEqual(set(some("lying, on back, spread legs")), {"square", "landscape"})
+        self.assertEqual(set(some("lying, legs up, spread legs")), {"square"})
+        for theme in store.themes():
+            self.assertEqual(set(some(f"{store.themes()[theme]}, sitting, spread legs")), {"portrait", "landscape"}, theme)
+        tall, broad = [[.4, .1], [.6, .9]], [[.1, .3], [.9, .8]]
+        self.assertEqual(set(some("spread legs", {"w": 832, "h": 1216, "points": tall})), {"portrait"})
+        self.assertEqual(set(some("spread legs", {"w": 832, "h": 1216, "points": broad})), {"portrait", "landscape"})
+        self.assertEqual(set(some("spread legs", {"w": 1344, "h": 896, "points": broad})), {"landscape"})
         self.assertEqual((engine.SIZES["portrait"], engine.PAGE["portrait"], engine.SIZES["landscape"]), ((832, 1216), (832, 1216), (1344, 896)))
         for w, h in [*engine.ROOM, *engine.PAGE.values(), *engine.SCENE.values(), *(engine.larger(*s, n) for s in engine.ROOM for n in range(4))]:
             self.assertEqual((w % 32, h % 32), (0, 0), (w, h))
@@ -2622,6 +2636,17 @@ class Creating(unittest.TestCase):
                 self.assertIn(f"SET WIDTH {im.width / 300 * 2.54:.2f}cm", cut["files"][0]["file"])
                 parts, sizes = ndi.label(np.asarray(im.getchannel("A")) > 128)[0], (prints.CH, prints.CW)
                 self.assertEqual([(s[1].stop - s[1].start, s[0].stop - s[0].start) for s in ndi.find_objects(parts)], [sizes] * 5)  # every card by itself, at its own size
+            place = cut["places"][0]
+            self.assertEqual((place["name"], place["cols"], place["rows"], place["known"]), ("Page 1", 2, 3, False))
+            self.assertAlmostEqual(place["left"] * 2 + place["w"], 21, delta=.05)
+            made = os.path.join(cut["folder"], "Backs for page 1.pdf")
+            os.remove(made)
+            prints.cut_backs("trade", {"folder": cut["folder"], "places": [{**place, "left": 1.2, "top": 1.7}], "measured": True})
+            self.assertTrue(os.path.isfile(made))
+            again = prints.cricut("trade")["places"][0]
+            self.assertEqual((again["left"], again["top"], again["known"]), (1.2, 1.7, True))
+            self.assertRaises(store.Problem, prints.cut_backs, "trade", {"folder": cut["folder"], "places": [{**place, "left": 9}]})
+            self.assertRaises(store.Problem, prints.cut_backs, "trade", {"folder": d, "places": [place]})
             for bad in ({"count": "0"}, {"rating": "nsfw"}, {"names": ["Nobody"]}):
                 self.assertRaises(store.Problem, prints.deal, "trade", {"rating": "sfw", **bad})
 
@@ -2632,10 +2657,17 @@ class Creating(unittest.TestCase):
             im = prints.cut_page(blank[:c * r], paper)
             self.assertLessEqual(im.width / 300 * 2.54, most[0])
             self.assertLessEqual(im.height / 300 * 2.54, most[1])
-        self.assertEqual((prints.RIGHT % prints.STEP, prints.DOWN % prints.STEP), (0, 0))
-        net = np.asarray(prints.pattern((140, 29, 47), 2480, 3508, prints.STEP))
-        one = net[200:200 + prints.CW, 200:200 + prints.CH]
-        self.assertTrue(np.array_equal(one, net[200 + prints.DOWN:][:prints.CW, 200 + prints.RIGHT:][:, :prints.CH]))  # every back is the same
+            plan = {"paper": paper, "back": "#8c1d2f"}
+            for cols, rows in ((c, r), (1, 1)):
+                front = Image.new("L", prints.PAPER[paper])
+                cards = prints.cut_page(blank[:cols * rows], paper).getchannel("A")
+                front.paste(cards, (150, 210))
+                self.assertEqual(prints.test_page(cols, rows).getchannel("A").tobytes(), cards.tobytes())  # the test page has them in the same places
+                there = np.asarray(front.transpose(Image.FLIP_LEFT_RIGHT)) > 128  # the sheet, turned over like a page in a book
+                page = prints.back_page(plan, cols, rows, 150, 210)
+                one = np.asarray(prints.back(plan).transpose(Image.ROTATE_90))
+                for s in ndi.find_objects(ndi.label(there)[0]):
+                    self.assertTrue(np.array_equal(np.asarray(page)[s], one))  # a whole back, exactly behind every card
 
     def test_a_character_card_in_another_rating(self):
         x, p = {"f": "western/a/sfw/a.png", "name": "Ann Reed", "theme": "western", "rating": "sfw"}, {"prompt": "adult woman, red hair, green eyes, brown vest, blue jeans", "style": ""}

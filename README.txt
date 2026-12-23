@@ -208,7 +208,8 @@ Animate  (in Characters, and on finished characters in Create) Makes a short mov
 Cards    Playing cards, trading cards and a calendar with your characters. Playing cards: a full deck, with characters dressed as
          jacks, queens, kings and jokers. Trading cards: a rarity, numbers and the bio. Calendar: a character for every month.
          Click a card to change it. Save set makes a folder in "Cards and calendars", with pictures and a PDF to print.
-         Export for Cricut makes pages for Print Then Cut, and tells you which width to set in Design Space.
+         Export for Cricut makes pages for Print Then Cut, and tells you which width to set in Design Space. It also makes sheets
+         with a back behind every card. Print the cards, turn the sheet over like a page in a book, print the backs, then cut.
 Sheets   Make a character sheet from a theme, then print or export it. Click a character to draw it again, or press "Open in
          Create" for all options: what you save there takes the place on the sheet. The bin beside a sheet deletes it.
          Several at once: say how many, and choose the characters or let the app pick them at random.

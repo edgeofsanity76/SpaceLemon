@@ -46,9 +46,9 @@ AVOID = "(simple background, white background, border, frame, split screen, mult
 
 READY = """# The backgrounds in Scene and Wallpaper, one per line:  Name [themes] | tags
 # Between the brackets stand the themes a background belongs to; only those are offered for a character. Without brackets it is for themes that have none of their own.
-Beach at sunset [beach] | beach, ocean, waves, sand, palm tree, sunset, orange sky, clouds
-Tropical bay [beach] | tropical beach, turquoise water, palm tree, blue sky, cumulonimbus cloud, summer
-Pool terrace [beach, party] | poolside, pool water, deck chair, parasol, blue sky, hotel, summer
+Beach at sunset [beach, swimwear] | beach, ocean, waves, sand, palm tree, sunset, orange sky, clouds
+Tropical bay [beach, swimwear] | tropical beach, turquoise water, palm tree, blue sky, cumulonimbus cloud, summer
+Pool terrace [beach, party, swimwear] | poolside, pool water, deck chair, parasol, blue sky, hotel, summer
 City street [contemporary, tv, work] | city, street, storefront, crosswalk, trees, sunlight, depth of field
 Coffee shop [contemporary, work, culinary, mom_wife] | cafe, indoors, window, wooden table, potted plant, warm lighting, cozy
 Rooftop at dusk [contemporary, party, milf, sexy] | rooftop, cityscape, skyline, dusk, city lights, string lights

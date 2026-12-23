@@ -3,7 +3,8 @@ using System; using System.Collections.Generic; using System.Linq; using System.
 
 public class PrintCard { public int i; public string f, name, title, rare, key; public bool costume, dressed, gone; }
 public class PrintSet { public string kind, rating, theme, name, paper, back; public List<string> themes; public bool every, costume, wide; public int year; public List<PrintCard> cards; }
-public class PrintSaved { public string folder, paper; public int cards, pages; public List<ExportFile> files; }
+public class PrintSaved { public string folder, paper; public int cards, pages; public List<ExportFile> files; public List<CutPlace> places; }
+public class CutPlace { public string name; public int cols, rows, first, last; public double w, h, left, top; public bool known; }
 
 partial class Studio
 {
@@ -77,13 +78,25 @@ partial class Studio
     async Task CutPrints(int busy)
     {
         if (busy > 0 && !Dialog.Sure($"{Many(busy, "costume")} still being drawn. Those cards are saved with the picture they have now, or without one. Export anyway?", "Export")) return;
-        Toast("Making the pages. This takes a few seconds."); var r = await Api.Post<PrintSaved>($"/api/prints/{pKind}/cricut"); var same = r.files.GroupBy(f => (f.w, f.h)).ToList(); int at = 1;
-        string pages(IGrouping<(double, double), ExportFile> g) { int a = at, b = at + g.Count() - 1; at = b + 1; return a == b ? $"Page {a}" : $"Pages {a} to {b}"; }
+        Toast("Making the pages. This takes a few seconds."); var r = await Api.Post<PrintSaved>($"/api/prints/{pKind}/cricut"); 
+        var typed = r.places.Select(p => new[] { N(p.left), N(p.top) }).ToList();
+        async Task backs()
+        {
+            var places = r.places.Select((p, i) => new { p.name, p.cols, p.rows, left = Read(typed[i][0], p.name + ", from the left", 0, 30), top = Read(typed[i][1], p.name + ", from the top", 0, 30) }).ToList();
+            await Api.Do($"/api/prints/{pKind}/backs", new { r.folder, places, measured = true }); Toast("The backs are ready. The app remembers where the cards start.");
+        }
+        FrameworkElement place(CutPlace p, int i)
+        {
+            var left = Box(typed[i][0], v => typed[i][0] = v, "cm"); var top = Box(typed[i][1], v => typed[i][1] = v, "cm"); left.Width = top.Width = 80; AutomationProperties.SetName(left, p.name + ", from the left"); AutomationProperties.SetName(top, p.name + ", from the top");
+            var name = T(p.name, "text", 14, true); name.Width = 110; name.VerticalAlignment = VerticalAlignment.Center; return Bar(name, Soft("from the left"), left, Soft("cm, from the top"), top, Soft("cm"));
+        }
         new Dialog("Ready for Design Space", d => Col(12, T($"{Many(r.cards, "card")} on {Many(r.pages, "page")} of {r.paper}. The machine cuts out every card at 63 x 88 mm."),
-            H3("1. The backs"), T("Print Backs.pdf on thick paper, once for every page of cards. The pattern fills the whole page, so it always lines up. You can skip this step."),
-            H3("2. The cards"), T($"In Design Space, choose the page size {r.paper} for Print Then Cut. Upload a page as Print Then Cut, and set this width:"), same.Select(g => T($"{pages(g)}: {N(g.Key.Item1)} cm  ({N(g.Key.Item2)} cm high)", "lemon", 15, true)),
-            H3("3. Print and cut"), T("Put the paper in the printer so that the cards come on the empty side. Then cut them with the cards facing up."), Soft("Do one page first to see whether everything fits."),
-            Bar(B("Open folder", () => Api.Do("/api/prints-folder", new { r.folder }), "main"), B("Close", () => d.Close())))).ShowDialog();
+            H3("First time: see where Design Space prints"), T(r.places.All(p => p.known) ? "The app remembers where the cards start on your paper. Measure again only when the backs are not behind the cards." : "Print the picture that starts with Test on plain paper, in the same way as the cards below. Measure from the edges of the paper to the first frame, type it here and press Make the backs. The app remembers it."),
+            r.places.Select(place), Bar(B("Make the backs", backs, "", "Makes the sheets with the backs again, with a back behind every card")),
+            H3("1. Print the cards"), T($"In Design Space, choose the page size {r.paper} for Print Then Cut. Upload a page as Print Then Cut, set this width and print it. Don't cut yet."), r.places.Select(p => T($"{p.name}: {N(p.w)} cm wide  ({N(p.h)} cm high)", "lemon", 15, true)),
+            H3("2. Print the backs"), T("Turn the sheet over like a page in a book, so the top stays at the top. Print the PDF with the backs for that page on it, at 100%."),
+            H3("3. Cut"), T("Put the sheet on the mat with the cards facing up, and cut it in Design Space."), Soft("Try one sheet first. Hold it against the light to see whether the backs are behind the cards."),
+            Bar(B("Open folder", () => Api.Do("/api/prints-folder", new { r.folder }), "main"), B("Close", () => d.Close()))), 640).ShowDialog();
     }
     /// One card, large, with what can be changed about it
     void PrintDialog(int i)
