@@ -1,0 +1,93 @@
+// The Cards screen: a deck of playing cards, trading cards and a calendar, put together from the saved characters.
+using System; using System.Collections.Generic; using System.Linq; using System.Threading.Tasks; using System.Windows; using System.Windows.Automation; using System.Windows.Controls; using System.Windows.Media; using static U;
+
+public class PrintCard { public int i; public string f, name, title, rare, key; public bool costume, dressed, gone; }
+public class PrintSet { public string kind, rating, theme, name, paper, back; public List<string> themes; public bool every, costume, wide; public int year; public List<PrintCard> cards; }
+public class PrintSaved { public string folder; public int cards, pages; }
+
+partial class Studio
+{
+    Dictionary<string, PrintSet> prints = new Dictionary<string, PrintSet>(); string pKind = "deck", pRating, pTheme = "", pCount = "9", pYear = "", pName = "", lastCostumes = ""; string[] pSuits = { "", "", "", "" };
+    bool pChance = true, pEvery, pCostume = true, pWide; readonly HashSet<string> pOn = new HashSet<string>(); readonly ContentControl printBox = new ContentControl { Focusable = false };
+    static readonly (string, string)[] Backs = { ("#8c1d2f", "Dark red"), ("#26315c", "Navy"), ("#1f5a46", "Green"), ("#5a2f78", "Purple"), ("#2b2b33", "Black"), ("#b8892b", "Gold"), ("#b84a78", "Pink"), ("#2f7f9a", "Teal") };
+    static string PrintUrl(PrintSet p, PrintCard c, int wide) => $"/img/print/{p.kind}/{c.i}?w={wide}&v={c.key}";
+    async Task LoadPrints() => prints = await Api.Get<Dictionary<string, PrintSet>>("/api/prints") ?? new Dictionary<string, PrintSet>();
+
+    async Task<Action> PrintsView()
+    {
+        await LoadPrints(); if (pRating == null) pRating = Ratings.FirstOrDefault() ?? "sfw"; if (pYear == "") pYear = (DateTime.Today.Year + (DateTime.Today.Month > 6 ? 1 : 0)).ToString();
+        return () =>
+        {
+            var themes = new[] { ("", "All themes") }.Concat(Same(Lib.Where(x => x.rating == pRating).Select(x => x.theme).Distinct().OrderBy(x => x))).ToArray(); if (themes.All(x => x.Item1 != pTheme)) pTheme = "";
+            var names = Lib.Where(x => x.rating == pRating && (pTheme == "" || pKind == "deck" || x.theme == pTheme)).Select(x => x.name).Distinct().OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).ToList(); pOn.IntersectWith(names);
+            var count = Soft(""); Button go = null; bool draws() => pKind == "deck" && pCostume;
+            void total()
+            {
+                int n = pChance ? names.Count : pOn.Count; go.IsEnabled = n > 0 && (!draws() || Ready);
+                count.Text = names.Count == 0 ? "No characters with this rating." : n == 0 ? "Choose at least one character." : pKind == "deck" ? (draws() ? "The app draws the jacks, queens, kings and jokers in costume: 14 pictures. The cards are ready to look at meanwhile." : "Made from your saved pictures, so it is ready at once.") : pKind == "trade" ? "Made from your saved pictures. The numbers and the bio belong to the character." : pTheme == "" ? "Every month gets a character from a theme that fits it, if you have one." : "Twelve months, with characters from this theme.";
+            }
+            go = Fit(B(Ready || !draws() ? "Make" : "Engine is starting", async () =>
+            {
+                var old = prints.TryGetValue(pKind, out var o) ? o : null; if (old != null && !Dialog.Sure(pKind == "deck" ? "Make a new deck? The one you see goes. A deck you saved stays in its folder." : pKind == "trade" ? "Make new trading cards? The ones you see go. What you saved stays in its folder." : "Make a new calendar? The one you see goes. What you saved stays in its folder.", "Make")) return;
+                prints[pKind] = await Api.Post<PrintSet>("/api/prints/" + pKind, new { rating = pRating, theme = pKind == "deck" ? "" : pTheme, themes = pSuits, names = pChance ? null : pOn.ToList(), every = pEvery, costume = pCostume, count = pCount, year = pYear, wide = pWide, name = pName, paper = old?.paper ?? "A4", back = old?.back }); await Poll(); DrawPrints();
+            }, "main", "Puts it together. You can change every card after that"), "Engine is starting");
+            var who = new WrapPanel(); if (!pChance) foreach (var n in names) { var t = HeadTick(Face(n), n, pOn.Contains(n), on => { if (on) pOn.Add(n); else pOn.Remove(n); total(); }); t.Width = 158; t.Margin = new Thickness(0, 3, 4, 3); who.Children.Add(t); }
+            FrameworkElement suit(int i, string name) => Field(name, Pick(themes, themes.Any(x => x.Item1 == pSuits[i]) ? pSuits[i] : pSuits[i] = "", v => pSuits[i] = v, "Theme of " + name));
+            FrameworkElement own = pKind == "deck" ? (FrameworkElement)Col(12, Tick("Draw court cards in costume", pCostume, v => { pCostume = v; Render(); }, "Your characters dressed as jacks, queens, kings and jokers. Kings are men and queens are women: when you have nobody left for one, the app makes somebody up. Off: your pictures as they are"),
+                    Tick("A character on every card", pEvery, v => pEvery = v, "Off: characters on the jacks, queens, kings and jokers, and the signs of the suit on the other cards"), Row(suit(0, "Spades"), suit(1, "Hearts")), Row(suit(2, "Clubs"), suit(3, "Diamonds")))
+                : pKind == "trade" ? Row(Field("How many cards", Box(pCount, v => pCount = v), "From 1 to 60. Nine fit on a page"), Field("Name of the set", Box(pName, v => pName = v, "For example: First series", 60), "Stands small at the bottom of every card"))
+                : Row(Field("Year", Box(pYear, v => pYear = v, "", 4)), Field("Page", Pick(new[] { ("", "Upright"), ("wide", "Wide") }, pWide ? "wide" : "", v => pWide = v == "wide", "Page")));
+            Put(Keep(Col(12, Join(H2("Cards and calendars"), HelpButton("prints")), Tabs(pKind, v => { pKind = v; Render(); }, ("deck", "Playing cards", "A full deck: 52 cards, two jokers and a back"), ("trade", "Trading cards", "One card for each character, with a rarity, numbers and the bio"), ("year", "Calendar", "Twelve months, with a character for each")),
+                H3("1. Choose who"), Row(Field("Rating", Pick(Same(Ratings), pRating, v => { pRating = v; Render(); }, "Rating")), pKind == "deck" ? null : Field("Theme", Pick(themes, pTheme, v => { pTheme = v; Render(); }, "Theme"))),
+                Tabs(pChance ? "chance" : "tick", v => { pChance = v == "chance"; Render(); }, ("chance", "At random", "Everybody gets a turn before anybody comes back"), ("tick", "Choose characters", "Only the characters you tick")),
+                pChance ? null : Col(8, Bar(B("All", () => { pOn.UnionWith(names); Render(); }), B("None", () => { pOn.Clear(); Render(); })), new Border { Background = Brush("raise"), CornerRadius = new CornerRadius(8), Child = new ScrollViewer { MaxHeight = 260, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(10, 6, 4, 6), Content = who } }),
+                H3("2. Choose what it is like"), own, count, go), "prints"), 380, printBox, null, 0, true);
+            total(); DrawPrints();
+        };
+    }
+    async Task ChangePrint(object what) { prints[pKind] = await Api.Post<PrintSet>($"/api/prints/{pKind}/change", what); await Poll(); DrawPrints(); }
+    Job Drawing(PrintCard c) => Costumes.FirstOrDefault(j => j.print.kind == pKind && j.print.i == c.i);
+    void DrawPrints()
+    {
+        if (!prints.TryGetValue(pKind, out var p) || p?.cards == null)
+        {
+            printBox.Content = Scroll(Col(12, H2(pKind == "deck" ? "Make a deck of cards" : pKind == "trade" ? "Make trading cards" : "Make a calendar"), T(pKind == "deck" ? "Your characters as jacks, queens, kings and jokers, on cards of the usual size." : pKind == "trade" ? "A card for each character: a picture, a rarity, five numbers and their bio." : "Twelve pages, each with one of your characters."), Soft("Choose on the left, and press Make. After that you can change every single card, and save everything as pictures and as pages to print."))); return;
+        }
+        int wide = pKind == "year" ? (p.wide ? 330 : 236) : 168; double high = pKind == "year" ? (p.wide ? 233 : 334) : 235; var rows = new WrapPanel(); int busy = 0;
+        foreach (var c in p.cards)
+        {
+            var j = Drawing(c); if (j?.Live == true) busy++; string say = c.gone ? "The picture is gone" : j?.Live == true ? "Being drawn" : j?.status == "failed" ? "Not drawn" : c.name;
+            var under = T(string.IsNullOrEmpty(say) ? c.title : say, c.gone || j?.status == "failed" ? "bad" : "soft", 12); under.TextTrimming = TextTrimming.CharacterEllipsis; under.TextWrapping = TextWrapping.NoWrap; under.HorizontalAlignment = HorizontalAlignment.Center;
+            var b = B(Col(5, Pics.Show(PrintUrl(p, c, wide * 2), wide * 2, high, c.title), under), () => PrintDialog(c.i), "card", c.title + (string.IsNullOrEmpty(c.name) ? "" : ", " + c.name)); b.Width = wide + 12; b.Margin = new Thickness(0, 0, 8, 8); AutomationProperties.SetName(b, c.title); rows.Children.Add(b);
+        }
+        var name = Late(p.name ?? "", v => Run(() => ChangePrint(new { name = v }))); name.Width = 190; AutomationProperties.SetName(name, "Name"); name.ToolTip = "The name of the folder it is saved in" + (pKind == "trade" ? ", and of the set on the cards" : "");
+        var paper = Pick(new[] { ("A4", "A4"), ("Letter", "Letter") }, p.paper, v => Run(() => ChangePrint(new { paper = v })), "Paper"); paper.Width = 90; ComboBox back = null; if (pKind != "year") { back = Pick(Backs, p.back, v => Run(() => ChangePrint(new { back = v })), "Colour of the back"); back.Width = 120; }
+        int failed = Costumes.Count(j => j.print.kind == pKind && j.status == "failed");
+        printBox.Content = Keep(Col(12, Bar(H2(pKind == "deck" ? "Playing cards" : pKind == "trade" ? "Trading cards" : $"Calendar {p.year}"), Label("Name", name.ToolTip as string), name, Label("Paper", "For the pages to print"), paper, back == null ? null : Label("Back", "The colour of the back of the cards"), back, Fit(B("Save set", () => SavePrints(busy), "main", "Saves every card as a picture, and the pages to print as a PDF"), "Save set")),
+            busy > 0 ? Note($"{Many(busy, "costume")} still being drawn. Each one appears on its card by itself.") : null, failed > 0 ? Note(Col(6, T($"{Many(failed, "costume")} could not be drawn.", "bad"), Bar(B("Try again", async () => { foreach (var j in Costumes.Where(j => j.print.kind == pKind && j.status == "failed").ToList()) await ChangePrint(new { j.print.i, again = true }); })))) : null,
+            Soft("Click a card to see it large and to change it."), rows), "prints:" + pKind);
+    }
+    async Task SavePrints(int busy)
+    {
+        if (busy > 0 && !Dialog.Sure($"{Many(busy, "costume")} still being drawn. Those cards are saved with the picture they have now, or without one. Save anyway?", "Save")) return;
+        Toast("Saving. This takes a few seconds."); var r = await Api.Post<PrintSaved>($"/api/prints/{pKind}/save");
+        new Dialog("Saved", d => Col(12, T(pKind == "year" ? "Every month is a picture, and Pages to print.pdf has all twelve." : $"{Many(r.cards, "card")}, each as a picture with round corners, and as {Many(r.pages, "page")} to print with lines that show where to cut."),
+            Soft(pKind == "year" ? "Print at 100%, not \"fit to page\", for the best sharpness." : "Print Pages to print.pdf at 100%, not \"fit to page\", so the cards are 63 x 88 mm. For backs, put the pages in again and print Backs to print.pdf on the other side: it is the same for every page."), Bar(B("Open folder", () => Api.Do("/api/prints-folder", new { r.folder }), "main"), B("Close", () => d.Close())))).ShowDialog();
+    }
+    /// One card, large, with what can be changed about it
+    void PrintDialog(int i)
+    {
+        var p = prints[pKind]; var c = p.cards.First(x => x.i == i); string url = PrintUrl(p, c, pKind == "year" ? 1000 : 744);
+        if (i < 0 || string.IsNullOrEmpty(c.name) && !c.gone) { Whole(url, c.title); return; }
+        new Dialog(c.title, d =>
+        {
+            async Task to(object what) { d.Close(); await ChangePrint(what); }
+            async Task pick(bool dress) { var f = await PickSticker("Choose a character for this card"); if (f != null) await to(new { i, f, costume = dress }); }
+            var pic = Pics.Show(url, 744, 520, c.title); pic.Width = pKind == "year" && p.wide ? 640 : 370; var j = Drawing(c);
+            return Col(12, pic, T(c.name + (j?.Live == true ? ". The costume is being drawn." : j?.status == "failed" ? ". The costume could not be drawn: " + j.error : c.costume && !c.dressed ? ". The costume is not drawn yet." : ""), "soft"),
+                pKind != "trade" ? null : Field("Rarity", Pick(Same(new[] { "Common", "Rare", "Epic", "Legendary" }), c.rare, v => Run(() => to(new { i, rare = v })), "Rarity"), "The colour of the card. A rarer card has slightly higher numbers"),
+                Bar(!c.costume ? null : B(T("Draw again", "dark", 14, true), () => to(new { i, again = true }), "main", "The same character and costume, drawn anew", Ready), B(T("Somebody else"), () => to(new { i }), "", "Another character at random", !c.costume || Ready), B(T("Choose a character"), () => pick(c.costume), "", c.costume ? "They are drawn in the costume of this card" : "A picture from Characters", !c.costume || Ready),
+                    !c.costume ? null : B(T("Use a saved picture"), () => pick(false), "", "The picture as it is, without a costume"), B(T("Zoom"), () => { d.Close(); Whole(url, c.title); }, "plain"), B("Close", () => d.Close(), "plain")));
+        }, pKind == "year" && p.wide ? 700 : 620).ShowDialog();
+    }
+}

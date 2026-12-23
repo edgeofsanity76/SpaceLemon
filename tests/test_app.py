@@ -44,8 +44,10 @@ import face  # noqa: E402
 import gaps  # noqa: E402
 import main  # noqa: E402
 import mix  # noqa: E402
+import names  # noqa: E402
 import packs  # noqa: E402
 import pick  # noqa: E402
+import prints  # noqa: E402
 import parts  # noqa: E402
 import rules  # noqa: E402
 import sheets  # noqa: E402
@@ -1091,7 +1093,7 @@ class Men(unittest.TestCase):
 
     def test_names_and_movements(self):
         import animate
-        self.assertIn(store.random_name(man=True).split()[0].lower(), store.MEN)
+        self.assertIn(store.random_name(man=True).split()[0], [x for s in names.SETS for x in s.men])
         self.assertEqual(animate._his("An adult woman. She turns her head and winks with her eyes; it suits her."), "An adult man. He turns his head and winks with his eyes; it suits him.")
 
 
@@ -2135,6 +2137,130 @@ class Creating(unittest.TestCase):
             self.assertIsNotNone(im.getbbox())
             self.assertLessEqual(im.width, sheets.px(4))
         self.assertLessEqual(sheets.label("Wilhelmina Featherstonehaugh-Cholmondeley", 5, 4, "#ffffff", True).width, sheets.px(4))
+
+    def _prints(self, d, folks):
+        """A small library: folks is [(name, theme, man)]"""
+        os.makedirs(os.path.join(d, "lib"))
+        lib = []
+        for n, (name, theme, _) in enumerate(folks):
+            p = os.path.join(d, "lib", f"{n}.png")
+            im = Image.new("RGBA", (300, 900))
+            ImageDraw.Draw(im).ellipse((60, 20, 240, 880), fill=(200, 60 + n * 9 % 150, 80, 255))
+            im.save(p)
+            lib.append({"f": f"{theme}/{name.replace(' ', '_')}/sfw/{n}.png", "name": name, "theme": theme, "rating": "sfw", "t": n, "path": p})
+        at = {x["f"]: x["path"] for x in lib}
+        men = {n: {"name": n, "man": m, "look": "red hair", "theme": t} for n, t, m in folks}
+        for a, b, c in ((prints.store, "library", lambda: [dict(x) for x in lib]), (prints.store, "sticker_path", lambda f: at[f]), (prints.store, "themes", lambda: {"western": "", "beach": "", "halloween": "", "medieval": ""}), (prints.mix, "data", lambda: mock.Mock(people=men, themes={})),
+                        (prints, "_file", lambda: os.path.join(d, "prints.json")), (prints, "ART", os.path.join(d, "art")), (prints, "TO", os.path.join(d, "out")), (prints.heads, "where", lambda im: ((100, 20, 200, 120), 1)), (bio, "_file", lambda: os.path.join(d, "bios.json"))):
+            m = mock.patch.object(a, b, c)
+            m.start()
+            self.addCleanup(m.stop)
+
+    def test_names_fit_the_home(self):
+        lands, last = [x for s in names.SETS for x in s.lands], [x.lower() for s in names.SETS for x in s.last]
+        self.assertEqual((len(lands), len(last)), (len(set(lands)), len(set(last))))  # a last name tells one place
+        every = [*bio.WORLD, *names.CITIES, *(c for x in bio.CITIES.values() for c in x)]
+        self.assertEqual([c for c in every if not names.from_(c)], [])
+        for s in names.SETS:
+            self.assertTrue(any(names.land(c) in [x.lower() for x in s.lands] for c in every), s.lands)
+            self.assertFalse([x for x in (*s.women, *s.men, *s.last) if not re.fullmatch("[A-Za-z]+", x)])
+        for theme in (*bio.CITIES, "contemporary"):
+            for man in (False, True):
+                name = store.random_name(man=man, theme=theme)
+                home = bio.invent("", theme, man, name=name)["home"]
+                self.assertIn(home, bio.cities(theme))
+                self.assertIs(names.of(name), names.from_(home))
+        self.assertIn(store.random_name(home="Kyoto, Japan").split()[1], names.from_("x, Japan").last)
+        self.assertEqual(names.land(bio.invent("", "western", False, name="Vera Lindqvist")["home"]), "sweden")
+        self.assertIn(bio.invent("", "western", False, name="Zed Qwerty")["home"], bio.CITIES["western"])
+        self.assertEqual(bio.fill({"home": "The moon"}, "", "western", False, name="Vera Lindqvist")["home"], "The moon")  # what the person wrote stays
+
+    def test_a_deck_of_cards(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            self._prints(d, [("Ann Reed", "western", False), ("Bea Holt", "beach", False), ("Cy Marsh", "beach", True)] + [(f"Dot {c}", "western", False) for c in "abcdefgh"])
+            p = prints.deal("deck", {"rating": "sfw", "themes": ["beach", "", "", ""]})
+            self.assertEqual([i for i, s in enumerate(p["slots"]) if s], [10, 11, 12, 23, 24, 25, 36, 37, 38, 49, 50, 51, 52, 53])
+            kings, queens = [p["slots"][i] for i in (12, 25, 38, 51)], [p["slots"][i] for i in (11, 24, 37, 50)]
+            self.assertEqual(sum("Cy_Marsh" in str(k["f"]) for k in kings), 1)  # the only man, once
+            new = [k["born"] for k in kings if k.get("born")]
+            self.assertTrue(len(new) == 3 and all(b["man"] for b in new) and len({b["name"] for b in new}) == 3)
+            self.assertFalse(any("Cy_Marsh" in str(q["f"]) for q in queens))
+            self.assertEqual(prints.title(p, 11), "Queen of Spades")
+            plain = prints.deal("deck", {"rating": "sfw", "costume": False, "every": True})
+            self.assertTrue(all(s["f"] and not s.get("costume") for s in plain["slots"]))
+            self.assertEqual(len({s["f"] for s in plain["slots"][:11]} | {s["f"] for s in plain["slots"][11:22]}), 11)
+            for i in (-1, 0, 9, 12, 53):
+                self.assertEqual(prints.draw(plain, i).size, (prints.CW, prints.CH))
+
+    def test_a_figure_fills_its_card(self):
+        def look(size, face, w, h, near=.5, thin=0):
+            im = Image.new("RGBA", size)
+            ImageDraw.Draw(im).rectangle((thin, 0, size[0], size[1]), fill="red")
+            ImageDraw.Draw(im).rectangle((0, size[1] // 2, thin, size[1] // 2 + 6), fill="red")  # a sword
+            k, left, top = prints.filled(im, face, w, h, near)
+            x, y, s = face
+            self.assertTrue(0 <= left + (x - s / 2) * k and left + (x + s / 2) * k <= w and top + (y - s / 2) * k >= 0, "the head is cut off")
+            return k, left, top, left + size[0] * k, top + size[1] * k
+        for size, face in (((400, 1400), (200, 110, 200)), ((900, 1000), (450, 130, 230)), ((420, 1500), (210, 420, 190))):
+            _, _, top, _, end = look(size, face, 684, 979)
+            self.assertGreaterEqual(end, 979)
+            self.assertLess(top, 60)
+        k, left, _, right, _ = look((400, 1400), (200, 110, 200), 684, 979)
+        self.assertGreater(right - left, 684 * .94)
+        self.assertGreater(look((900, 1400), (650, 110, 200), 684, 979, thin=500)[0], 1.4)  # the sword does not make the body small
+        look((1500, 500), (200, 200, 260), 684, 979)  # somebody lying down
+
+    def test_a_costume_goes_onto_its_card(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            self._prints(d, [("Ann Reed", "western", False), ("Bea Holt", "beach", False)])
+            p = prints.deal("deck", {"rating": "sfw"})
+            with mock.patch.object(prints.mix, "shared", lambda t, g: ("{prompt}", "")):
+                asked = [prints.costume("deck", i) for i in (10, 11, 12, 53)]
+            for a, word in zip(asked, ("squire", "queen", "king", "jester")):
+                self.assertIn(word, a["prompt"])
+                self.assertFalse(store.YOUNG.search(a["prompt"]))
+            self.assertTrue(asked[2]["man"] and asked[2]["look"])  # a new man: he needs a look
+            self.assertIn("cleavage", asked[1]["negative_own"])
+            pic, job = os.path.join(d, "lib", "0.png"), {"id": "abc", "library": store.current()["id"], "print": asked[1]["print"]}
+            self.assertTrue(prints.arrived(job, pic))
+            self.assertEqual(prints._where(prints.get("deck"), 11), "made:abc")
+            other = next(x["f"] for x in prints.store.library() if x["f"] != p["slots"][11].get("f"))
+            prints.change("deck", {"i": 11, "f": other, "costume": True})
+            self.assertFalse(prints.arrived(job, pic))  # somebody else is on the card by now
+            self.assertEqual(os.listdir(os.path.join(d, "art")), [])
+
+    def test_trading_cards_and_calendar(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            self._prints(d, [("Ann Reed", "western", False), ("Bea Holt", "beach", False), ("Cy Marsh", "halloween", True)])
+            t = prints.deal("trade", {"rating": "sfw", "count": 5, "name": "First"})
+            self.assertEqual(len({s["f"] for s in t["slots"][:3]}), 3)
+            self.assertEqual(prints.stats("Ann Reed", "", "Common"), prints.stats("ann reed", "", "Common"))
+            self.assertGreater(sum(prints.stats("Ann Reed", "", "Legendary").values()), sum(prints.stats("Ann Reed", "", "Common").values()))
+            self.assertEqual(prints.change("trade", {"i": 1, "rare": "Epic"})["slots"][1]["rare"], "Epic")
+            y = prints.deal("year", {"rating": "sfw", "year": "2028"})
+            self.assertIn("halloween", y["slots"][9]["f"])
+            self.assertIn("beach", y["slots"][6]["f"])
+            for wide in (False, True):
+                w, h = prints.month({**y, "wide": wide}, 1).size
+                self.assertEqual(w > h, wide)
+            got = prints.save("trade")
+            self.assertEqual((got["cards"], got["pages"], len(os.listdir(os.path.join(got["folder"], "Pictures")))), (5, 1, 6))
+            self.assertTrue(os.path.isfile(os.path.join(got["folder"], "Backs to print.pdf")))
+            self.assertRaises(store.Problem, prints.folder, d)
+            for bad in ({"count": "0"}, {"rating": "nsfw"}, {"names": ["Nobody"]}):
+                self.assertRaises(store.Problem, prints.deal, "trade", {"rating": "sfw", **bad})
+
+    def test_a_character_card_in_another_rating(self):
+        x, p = {"f": "western/a/sfw/a.png", "name": "Ann Reed", "theme": "western", "rating": "sfw"}, {"prompt": "adult woman, red hair, green eyes, brown vest, blue jeans", "style": ""}
+        cut = {"look": ["adult woman", "red hair", "green eyes"], "clothes": ["brown vest", "blue jeans"]}
+        with mock.patch.object(card, "_of", lambda f: (x, p, cut)), mock.patch.object(card.store, "ratings", lambda: ["sfw", "nsfw"]), mock.patch.object(card.mix, "outfit", lambda *a: ("auto:1", "red dress")), mock.patch.object(card.pick, "cut", lambda t, theme, rating: {"clothes": [t]}):
+            pg, pg13 = card.job({"f": x["f"], "name": "Ann"}), card.job({"f": x["f"], "name": "Ann", "rating": "nsfw"})
+            self.assertRaises(store.Problem, card.job, {"f": x["f"], "name": "Ann", "rating": "nsfw++"})
+        self.assertEqual((pg["rating"], pg["worn"], pg["hero"]), ("sfw", ["brown vest", "blue jeans"], True))
+        self.assertEqual((pg13["rating"], pg13["worn"], pg13["hero"]), ("nsfw", ["red dress"], False))
+        self.assertIn("cleavage", pg["full_negative"])
+        for j in (pg, pg13):
+            self.assertIn(store.AGE_NEGATIVE, j["full_negative"])
 
     def test_card_words(self):
         self.assertEqual(card.words({"name": "Ada", "line": "Engineer", "profile": "Age: 27"})["name"], "Ada")

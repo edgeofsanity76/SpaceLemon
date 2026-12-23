@@ -25,7 +25,7 @@ partial class Studio
     public bool Paused, Notify = true, Updates = true; double until, left0; int savedAt = -1; bool wasBusy;
     /// What the button at the top says
     string Busy1(int n) => Paused ? $"Paused, {n} waiting" : $"Making {n}, {(left0 < 50 ? "1 min" : Span(left0))}";
-    IEnumerable<Job> InLine() => Jobs.Concat(Fix).Where(j => j.Live).OrderBy(j => j.place);
+    IEnumerable<Job> InLine() => Jobs.Concat(Fix).Concat(Costumes).Where(j => j.Live).OrderBy(j => j.place);
     public void QueueDialog()
     {
         new Dialog("Queue", d =>
@@ -41,7 +41,7 @@ partial class Studio
                 pause.Content = Paused ? B("Go on", async () => { await Api.Do("/api/queue", new { paused = false }); await Poll(); }, "main", "Starts with the first one in the list") : B("Pause", async () => { await Api.Do("/api/queue", new { paused = true }); await Poll(); }, "", "What is being drawn now is finished first. Nothing is lost");
                 foreach (var j in list)
                 {
-                    int i = waiting.IndexOf(j); bool wait = i >= 0; var pic = Head(Face(j.title), j.title ?? "", 34); pic.Margin = new Thickness(0, 0, 10, 0); DockPanel.SetDock(pic, Dock.Left); var say = Soft(""); Follow(say, () => { var n = Jobs.Concat(Fix).FirstOrDefault(x => x.id == j.id); if (n?.Live == true) say.Text = $"{(n.kind == "anim" ? "Animation" : n.kind == "wall" ? "Wallpaper" : n.kind == "edit" ? "Edit" : IsScene(n) ? "Scene" : "Picture")}, {(n.status == "waiting" ? Paused ? "waits until you go on" : "waiting" : Stage(n).ToLowerInvariant())}, {Span(n.left)}"; });
+                    int i = waiting.IndexOf(j); bool wait = i >= 0; var pic = Head(Face(j.title), j.title ?? "", 34); pic.Margin = new Thickness(0, 0, 10, 0); DockPanel.SetDock(pic, Dock.Left); var say = Soft(""); Follow(say, () => { var n = Jobs.Concat(Fix).Concat(Costumes).FirstOrDefault(x => x.id == j.id); if (n?.Live == true) say.Text = $"{(n.kind == "anim" ? "Animation" : n.kind == "wall" ? "Wallpaper" : n.kind == "edit" ? "Edit" : IsScene(n) ? "Scene" : "Picture")}, {(n.status == "waiting" ? Paused ? "waits until you go on" : "waiting" : Stage(n).ToLowerInvariant())}, {Span(n.left)}"; });
                     var buttons = Bar(B("Move to the top", () => to(j.id, 0), "", "This one is next", i > 0), B("Move up", () => to(j.id, i - 1), "", "One place up", i > 0), B("Move down", () => to(j.id, i + 1), "", "One place down", wait && i < waiting.Count - 1), B("Stop", async () => { if (Dialog.Sure($"Stop making {j.title}?" + (wait ? "" : " What is done so far is lost."), "Stop")) { await Act(j.id, "cancel"); await Poll(); } })); buttons.Margin = new Thickness(8, 0, -8, -8); buttons.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(buttons, Dock.Right);
                     var text = Col(1, T(j.title ?? "", "text", 14, true), say); text.VerticalAlignment = VerticalAlignment.Center;
                     var row = new Border { Background = Brush("raise"), BorderBrush = Brush(wait ? "raise" : "lemon"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 0, 0, 6), AllowDrop = wait, Cursor = wait ? Cursors.SizeNS : null, ToolTip = wait ? "Drag it to another place" : null, Child = new DockPanel { Children = { pic, buttons, text } } };

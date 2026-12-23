@@ -76,7 +76,7 @@ class Form { public Cut cut; public bool touched; public Pose pose; public strin
 partial class Studio : Window
 {
     public static Studio Me;
-    public string View = "create"; public List<LibItem> Lib = new List<LibItem>(); public List<Job> Jobs = new List<Job>(), Fix = new List<Job>(); public List<Sheet> Sheets = new List<Sheet>(); public Sheet Sheet;
+    public string View = "create"; public List<LibItem> Lib = new List<LibItem>(); public List<Job> Jobs = new List<Job>(), Fix = new List<Job>(), Costumes = new List<Job>(); int dressed; public List<Sheet> Sheets = new List<Sheet>(); public Sheet Sheet;
     public List<string> Ratings = new List<string>(); public SortedDictionary<string, string> Themes = new SortedDictionary<string, string>(StringComparer.Ordinal); public bool Ready, Preview = true, Review = true, Crop, Play = true;
     string template = "", standard = "", templateMan = "", standardMan = "", themeTemplate = "", themeStandard = "", pick; List<SizeRow> sizes = new List<SizeRow>(); readonly Dictionary<string, Form> forms = new Dictionary<string, Form>(); readonly Dictionary<string, string> redo = new Dictionary<string, string>(); readonly HashSet<string> ticks = new HashSet<string>();
     readonly Dictionary<string, PromptInfo> prompts = new Dictionary<string, PromptInfo>(); readonly HashSet<Action> live = new HashSet<Action>(); readonly Dictionary<string, double> scrolls = new Dictionary<string, double>();
@@ -237,7 +237,7 @@ partial class Studio : Window
         try
         {
             if (View == "edit") { Put(null, 0, editor.Centre, editor.Side, 390); editor.Draw(); Arrive(); return; }
-            Action show = View == "sheets" ? await SheetsView() : View == "library" ? await LibraryView() : View == "detailers" ? await detailers.View() : View == "wall" ? await WallView() : View == "wear" ? await WearView() : View == "rules" ? await RulesView() : View == "setup" ? await SetupView() : View == "advanced" ? await AdvancedView() : await CreateView();
+            Action show = View == "sheets" ? await SheetsView() : View == "library" ? await LibraryView() : View == "detailers" ? await detailers.View() : View == "wall" ? await WallView() : View == "prints" ? await PrintsView() : View == "wear" ? await WearView() : View == "rules" ? await RulesView() : View == "setup" ? await SetupView() : View == "advanced" ? await AdvancedView() : await CreateView();
             if (mine == turn) { show(); Arrive(); }
         }
         catch (Problem e) { if (mine == turn) Put(null, 0, new Border { Padding = new Thickness(18), Child = T(e.Message, "bad") }, null, 0); }
@@ -249,8 +249,8 @@ partial class Studio : Window
     public async Task Poll()
     {
         State s;
-        try { s = await Api.Get<State>("/api/state"); } catch (Problem) { s = new State { fetch = -1, engine = "App closed", jobs = Jobs.Concat(Fix).ToList(), preview = Preview, review = Review, crop = Crop, play = Play, face = FaceLevel, clothes = SameClothes, notify = Notify, updates = Updates, paused = Paused, until = until, left = left0 }; }
-        Meter.Id = s.gpu ?? Meter.Id; bool changed = Ready != s.ready; Ready = s.ready; Preview = s.preview; Review = s.review; Crop = s.crop; Four = s.four; Play = s.play; FaceLevel = s.face ?? "normal"; SameClothes = s.clothes; if (s.tags != null) RandomTags = s.tags; Jobs = s.jobs.Where(j => j.kind != "edit").ToList(); Fix = s.jobs.Where(j => j.kind == "edit").ToList();
+        try { s = await Api.Get<State>("/api/state"); } catch (Problem) { s = new State { fetch = -1, engine = "App closed", jobs = Jobs.Concat(Fix).Concat(Costumes).ToList(), dressed = dressed, preview = Preview, review = Review, crop = Crop, play = Play, face = FaceLevel, clothes = SameClothes, notify = Notify, updates = Updates, paused = Paused, until = until, left = left0 }; }
+        Meter.Id = s.gpu ?? Meter.Id; bool changed = Ready != s.ready; Ready = s.ready; Preview = s.preview; Review = s.review; Crop = s.crop; Four = s.four; Play = s.play; FaceLevel = s.face ?? "normal"; SameClothes = s.clothes; if (s.tags != null) RandomTags = s.tags; Jobs = s.jobs.Where(j => j.kind != "edit" && j.print == null).ToList(); Costumes = s.jobs.Where(j => j.print != null).ToList(); Fix = s.jobs.Where(j => j.kind == "edit").ToList();
         string sig = string.Join(",", Jobs.Select(j => j.id + (j.Live ? "live" : j.status) + j.seed + "." + j.rev)) + Preview;
         foreach (var (k, v) in new[] { ("review", Review), ("preview", Preview) }) switches[k].IsChecked = v;
         Paused = s.paused; left0 = s.left; until = s.until; fetching = s.fetch; int n = s.jobs.Count(j => j.Live); engineStopped = s.engine == "Stopped";
@@ -258,7 +258,8 @@ partial class Studio : Window
         foreach (var a in live.ToList()) a();
         if (!Started) { lastJobs = sig; return; }
         if (View == "edit") editor.Update();
-        if (sig != lastJobs || changed) { lastJobs = sig; DrawNav(); if ((View == "create" || View == "scene") && !changed) DrawJobs(); else if (View == "wall" && !changed) DrawWalls(); else if (View == "wear" && !changed) DrawWear(); else if (View != "edit" && View != "rules" && View != "detailers" && View != "advanced" && View != "setup") want = true; }
+        string on_ = string.Join(",", Costumes.Select(j => j.id + j.status + j.Live)) + s.dressed; if (on_ != lastCostumes) { bool more = dressed != s.dressed; dressed = s.dressed; lastCostumes = on_; if (View == "prints") { if (more) await LoadPrints(); DrawPrints(); } }
+        if (sig != lastJobs || changed) { lastJobs = sig; DrawNav(); if ((View == "create" || View == "scene") && !changed) DrawJobs(); else if (View == "wall" && !changed) DrawWalls(); else if (View == "wear" && !changed) DrawWear(); else if (View != "edit" && View != "prints" && View != "rules" && View != "detailers" && View != "advanced" && View != "setup") want = true; }
         await AfterPoll(s);
         if (want && !Busy) Render();
     }
@@ -613,7 +614,7 @@ partial class Studio : Window
         box.Content = all(); return box;
     }
     FrameworkElement NewBio() => Fold("bio", "Bio (optional)", "Age, height, measurements, interests and where they live", false, Soft("What you leave empty is made up to go with the look. Height, measurements and age also shape the drawing where the look says nothing about them, and interests give them something to do. The look is fixed once you save a picture."),
-        BioFields(mBio, async () => { string now = Api.Js.Serialize(mBio); if (now != Api.Js.Serialize(new Bio()) && now != (lastBio == null ? "" : Api.Js.Serialize(lastBio)) && !Dialog.Sure("Replace the bio you wrote?", "Replace")) return null; return lastBio = await Api.Post<Bio>("/api/bio/random", new { look = mLook, theme = mTheme, man = mMan }); }, "Random"));
+        BioFields(mBio, async () => { string now = Api.Js.Serialize(mBio); if (now != Api.Js.Serialize(new Bio()) && now != (lastBio == null ? "" : Api.Js.Serialize(lastBio)) && !Dialog.Sure("Replace the bio you wrote?", "Replace")) return null; return lastBio = await Api.Post<Bio>("/api/bio/random", new { look = mLook, theme = mTheme, man = mMan, name = mName }); }, "Random"));
     static object BioLines(IEnumerable<string> lines) => lines.Select(x => { int i = x.IndexOf(':'); var t = T("", "text", 13); t.TextWrapping = TextWrapping.Wrap; t.Inlines.Add(new System.Windows.Documents.Run(x.Substring(0, i + 1)) { Foreground = Brush("soft") }); t.Inlines.Add(new System.Windows.Documents.Run(x.Substring(i + 1))); return t; });
     /// Who the character in this picture is, in the panel beside it
     async Task<object> BioBlock(string f)
@@ -623,7 +624,7 @@ partial class Studio : Window
     }
     void EditBio(string f, BioInfo it)
     {
-        var b = Api.Js.Deserialize<Bio>(Api.Js.Serialize(it.bio)); new Dialog("Bio of " + it.name, d => Col(14, BioFields(b, null, ""), Soft("This changes the bio and new character cards. How a saved character looks stays the same. New interests give them something else to do in new pictures."),
+        var b = Api.Js.Deserialize<Bio>(Api.Js.Serialize(it.bio)); new Dialog("Bio of " + it.name, d => Col(14, BioFields(b, () => Api.Post<Bio>("/api/bio/random", new { it.name }), ""), Soft("This changes the bio and new character cards. How a saved character looks stays the same. New interests give them something else to do in new pictures."),
             Bar(B("Save", async () => { await Api.Post<BioInfo>("/api/bio", new { f, it.name, bio = b }); d.Close(); Render(); Toast("Bio saved."); }, "main"), B("Cancel", () => d.Close())))).ShowDialog();
     }
     /// A draft waiting for a decision: finish it, or draw it again

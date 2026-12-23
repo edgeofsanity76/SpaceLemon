@@ -1,0 +1,778 @@
+"""Things to print with the characters: a deck of playing cards, trading cards and a calendar. Everything is put together from pictures
+that are saved already. Only the costumes of the playing cards are drawn by the engine."""
+import calendar
+import colorsys
+import datetime
+import hashlib
+import io
+import json
+import math
+import os
+import random
+import re
+import shutil
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+import bio
+import card
+import heads
+import mix
+import pick
+import store
+import wear
+
+TO = os.path.join(store.DATA if os.environ.get("STUDIO_DATA") else store.HOME, "Cards and calendars")
+KINDS = {"deck": "Playing cards", "trade": "Trading cards", "year": "Calendar"}
+DPI = 300
+EDGE = 30  # white around the picture of a card, in dots
+CW, CH = 744, 1039  # 63 x 88 mm, the size of a poker card
+PAPER = {"A4": (2480, 3508), "Letter": (2550, 3300)}
+SUITS = (("S", "\u2660", (28, 28, 38), "Spades"), ("H", "\u2665", (200, 28, 44), "Hearts"), ("C", "\u2663", (28, 28, 38), "Clubs"), ("D", "\u2666", (200, 28, 44), "Diamonds"))
+RANKS = ("A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K")
+L, M, R = .27, .5, .73
+PIPS = {2: [(M, 0), (M, 1)], 3: [(M, 0), (M, .5), (M, 1)], 4: [(L, 0), (R, 0), (L, 1), (R, 1)]}
+PIPS[5] = PIPS[4] + [(M, .5)]
+PIPS[6] = PIPS[4] + [(L, .5), (R, .5)]
+PIPS[7] = PIPS[6] + [(M, .25)]
+PIPS[8] = PIPS[7] + [(M, .75)]
+PIPS[9] = [(x, y) for x in (L, R) for y in (0, 1 / 3, 2 / 3, 1)] + [(M, .5)]
+PIPS[10] = PIPS[9][:8] + [(M, 1 / 6), (M, 5 / 6)]
+RARE = {"Common": ((150, 158, 170), 50), "Rare": ((52, 122, 214), 30), "Epic": ((148, 74, 206), 15), "Legendary": ((222, 164, 38), 5)}
+STATS = ("Strength", "Speed", "Wit", "Charm", "Luck")
+MONTHS = {1: ("winter_holiday", "roaring_twenties"), 2: ("party", "roaring_twenties", "music"), 3: ("feudal_japan", "fantasy"), 4: ("fantasy", "mythic", "medieval"), 5: ("contemporary", "sports"), 6: ("motorsport", "adventure"),
+          7: ("beach", "pirate"), 8: ("western", "beach", "desert_nights"), 9: ("work", "steampunk", "culinary"), 10: ("halloween", "gothic"), 11: ("noir", "gothic", "cyberpunk"), 12: ("winter_holiday", "party")}
+TINT = {1: "#5b84b8", 2: "#c0567a", 3: "#d98aa6", 4: "#6fa65a", 5: "#4f9a7c", 6: "#d9a032", 7: "#2f9bb5", 8: "#cf7a34", 9: "#a8683c", 10: "#d0641c", 11: "#6d5a78", 12: "#a83240"}
+ART = os.path.join(store.DATA, "prints")  # the characters in costume, which are not in Characters
+# what the court cards and the jokers wear, with the colours of their suit
+DRESS = {"K": ("king, gold crown, {0} royal robe, fur-trimmed cape, gold trim, brocade tunic, belt, boots, holding scepter", "king, gold crown, {0} royal coat, fur-trimmed cape, gold trim, pants, boots, holding scepter"),
+         "Q": ("royal consort, gold circlet, {0} royal robe, long cape, gold trim, boots, holding rose", "queen, gold crown, {0} royal gown, long dress, long puffy sleeves, gold trim, necklace, holding rose"),
+         "J": ("medieval squire, {0} beret, hat feather, {0} jacket, buttoned jacket, (closed clothes, fully covered chest:1.2), high collar, long sleeves, gold trim, belt, black pants, knee boots, holding sword", "medieval squire, {0} beret, hat feather, {0} jacket, buttoned jacket, (closed clothes, fully covered chest:1.2), high collar, long sleeves, gold trim, belt, black pants, knee boots, holding sword"),
+         "*": ("jester, jester cap, bells, {0} harlequin costume, diamond pattern, ruff collar, long sleeves, striped pants, pointy shoes, juggling", "jester, jester cap, bells, {0} harlequin costume, diamond pattern, ruff collar, long sleeves, striped pants, pointy shoes, juggling")}
+COVERED = "nsfw, (cleavage, cleavage cutout, open clothes, plunging neckline:1.4), bare legs, bare shoulders, midriff, navel, underboob, sideboob, highleg, leotard, revealing clothes, skirt lift, underwear"  # not in the costumes of a PG deck
+DYE = ("black", "red", "dark blue", "white")
+MOST = 60  # trading cards in one go
+lock = threading.RLock()
+
+
+# ---------------------------------------------------------------- what was chosen
+def _file():
+    return os.path.join(store.DATA, "prints.json")
+
+
+def _all():
+    return store.read_json(_file(), {}).get(store.current()["id"] or "main") or {}
+
+
+def _keep(plan):
+    with lock:
+        every = store.read_json(_file(), {})
+        every.setdefault(store.current()["id"] or "main", {})[plan["kind"]] = plan
+        store.write_json(_file(), every)
+        used = {s.get("art") for x in every.values() for p in x.values() for s in p["slots"]}
+        for x in os.listdir(ART) if os.path.isdir(ART) else []:  # costumes of a deck that is gone
+            if x[:-4] not in used:
+                try:
+                    os.remove(os.path.join(ART, x))
+                except OSError:  # it is being shown: the next time
+                    pass
+    return plan
+
+
+def get(kind):
+    plan = _all().get(kind)
+    if not plan:
+        raise store.Problem("There is nothing here yet. Press Make first.")
+    return plan
+
+
+def renamed(library, places):
+    """Pictures got another place: a character has a new name."""
+    with lock:
+        every = store.read_json(_file(), {})
+        for plan in (every.get(library or "main") or {}).values():
+            for s in plan["slots"]:
+                s["f"] = places.get(s.get("f"), s.get("f"))
+        if every:
+            store.write_json(_file(), every)
+
+
+def _pool(rating, names=None):
+    want = {store._plain(n) for n in names or []}
+    out = [x for x in store.library() if x["rating"] == rating and (not want or store._plain(x["name"]) in want)]
+    if not out:
+        raise store.Problem("There are no pictures for this. Choose another rating, theme or character.")
+    return out
+
+
+class Deal:
+    """Gives out pictures at random. Everybody gets a turn before anybody comes back, and then it is another picture of them if there is one."""
+    def __init__(self, pool, slots=(), r=random):
+        self.pool, self.r, self.who, self.pics, self.born = pool, r, {}, {}, set()
+        at = {x["f"]: x for x in pool}
+        for s in slots:
+            if x := at.get(s.get("f")):
+                self.count(x)
+
+    def count(self, x):
+        self.who[x["name"]] = self.who.get(x["name"], 0) + 1
+        self.pics[x["f"]] = self.pics.get(x["f"], 0) + 1
+
+    def new(self, x):
+        return not self.who.get(x["name"])
+
+    def take(self, *wishes, plain=False):
+        """wishes: tests, the best first. The first one that somebody new fits is used, then the first one that anybody fits. plain: rather a picture without a background"""
+        have = [[x for x in self.pool if w(x)] for w in wishes] + [self.pool]
+        some = next((h for h in have if any(map(self.new, h))), None) or next(h for h in have if h)
+        order = sorted(some, key=lambda x: (self.who.get(x["name"], 0), self.pics.get(x["f"], 0), self.r.random()))
+        x = next((x for x in order[:8] if not scenic(x["f"])), order[0]) if plain else order[0]
+        self.count(x)
+        return x["f"]
+
+
+def _is_man(x):
+    return bool((mix.data().people.get(x["name"]) or {}).get("man"))
+
+
+def _wishes(kind, i, plan):
+    """What a place would like to have."""
+    if kind == "deck":
+        theme = "" if i >= 52 else plan["themes"][i // 13]
+        fits = lambda x: not theme or x["theme"] == theme
+        sex = {11: lambda x: not _is_man(x), 12: _is_man}.get(i % 13 if i < 52 else -1)
+        return ([lambda x: fits(x) and sex(x)] if sex else []) + [fits]
+    theme = plan["theme"]
+    if theme:
+        return [lambda x: x["theme"] == theme]
+    return [(lambda t: lambda x: x["theme"] == t)(t) for t in MONTHS[i + 1]] if kind == "year" else []
+
+
+def deal(kind, r):
+    """A new deck, set or calendar. r: rating, theme, names, and what belongs to the kind"""
+    if kind not in KINDS:
+        raise store.Problem("Choose playing cards, trading cards or a calendar.")
+    rating, names = str(r.get("rating") or "sfw"), [str(x) for x in r.get("names") or []]
+    known = set(store.themes()) | {x["theme"] for x in store.library()}
+    theme = lambda t: t if t in known else ""
+    plan = {"kind": kind, "rating": rating, "theme": theme(r.get("theme")), "names": names, "name": " ".join(str(r.get("name") or "").split())[:60], "paper": r.get("paper") if r.get("paper") in PAPER else "A4"}
+    if kind == "deck":
+        t = (list(r.get("themes") or []) + [""] * 4)[:4]
+        plan.update(every=bool(r.get("every")), costume=r.get("costume") is not False, themes=[theme(x) or plan["theme"] for x in t], back=_colour(r.get("back"), "#8c1d2f"))
+        n = 54
+    elif kind == "trade":
+        n = _whole(r.get("count") or 9, 1, MOST, "How many cards")
+        plan.update(back=_colour(r.get("back"), "#26315c"))
+    else:
+        n = 12
+        plan.update(year=_whole(r.get("year") or _next_year(), 1900, 2200, "The year"), wide=bool(r.get("wide")))
+    pool = _pool(rating, names)
+    if plan["theme"] and kind != "deck":
+        pool = [x for x in pool if x["theme"] == plan["theme"]]
+        if not pool:
+            raise store.Problem("There are no pictures for this. Choose another rating, theme or character.")
+    d, slots = Deal(pool), []
+    if kind == "trade" and names:
+        n = max(n, len({x["name"] for x in pool})) if not r.get("count") else n
+    first = {i: k for k, i in enumerate(sorted(range(n), key=lambda i: kind == "deck" and rank(i) not in ("K", "Q")))}  # kings and queens choose first, or a jack takes the only man
+    for i in sorted(range(n), key=first.get):
+        if kind == "deck" and i < 52 and i % 13 < 10 and not plan["every"]:
+            slots.append((i, {}))
+            continue
+        s = _someone(d, kind, i, plan)
+        if kind == "trade":
+            s["rare"] = random.choices(list(RARE), [v[1] for v in RARE.values()])[0]
+        slots.append((i, s))
+    plan["slots"] = [s for _, s in sorted(slots, key=lambda x: x[0])]
+    return _keep(plan)
+
+
+def _someone(d, kind, i, plan):
+    """Who comes on this card. A king is a man and a queen is a woman: when there is nobody left for it, somebody new is made up."""
+    who = rank(i) if kind == "deck" and plan["costume"] else ""
+    if who in ("K", "Q") and not any(_is_man(x) == (who == "K") and d.new(x) for x in d.pool):
+        name = store.random_name([*d.born, *((s.get("born") or {}).get("name", "") for s in plan.get("slots", []))], who == "K")
+        d.born.add(name)
+        return {"f": None, "costume": True, "born": {"name": name, "man": who == "K", "look": store.choose(store.LOOK_MAN if who == "K" else store.LOOK)}}
+    return {"f": d.take(*_wishes(kind, i, plan), plain=kind != "year"), **({"costume": True} if who else {})}
+
+
+def rank(i):
+    """K, Q or J, * for a joker, and "" for the other cards"""
+    return "*" if i >= 52 else RANKS[i % 13] if i % 13 > 9 else ""
+
+
+def costume(kind, i):
+    """What the engine is asked for: the character of this card, dressed as a king, queen, jack or joker."""
+    plan = get(kind)
+    s, dye = plan["slots"][i], ("red and black", "purple and green")[i - 52] if i >= 52 else DYE[i // 13]
+    same = {"rating": plan["rating"], "outfit": "mine", "posed": True, "clothes": False, "count": 1, "review": False, "crop": False, "shape": "portrait", **({"negative_how": "add", "negative_own": COVERED} if plan["rating"] == "sfw" else {}), "print": {"kind": kind, "i": i, "who": _who(s)}}
+    end = ", standing, looking at viewer"
+    if b := s.get("born"):
+        theme = next((t for t in (plan["themes"][i // 13], "medieval", *store.themes()) if t in store.themes()), "")
+        return {"label": f"{b['name']}, {plan['rating']}, {theme}, ", "theme": theme, "man": b["man"], "look": b["look"], "prompt": DRESS[rank(i)][0 if b["man"] else 1].format(dye) + end, "common": mix.shared(theme, plan["rating"])[0], **same}
+    x = next((x for x in store.library() if x["f"] == s["f"]), None)
+    if not x:
+        raise store.Problem("The picture of this character is gone. Choose somebody else for this card.")
+    p, had = mix.data().people.get(x["name"]), {}
+    if not p:
+        had = store.prompt_of(x["f"])
+    look = p["look"] if p else pick.look(had.get("prompt") or "")
+    man = p["man"] if p else store.man(had.get("prompt") or "")
+    words = mix.join(look, DRESS[rank(i)][0 if man else 1].format(dye))
+    # simple and fixed: a crown should not depend on what a theme likes
+    return {"label": f"{x['name']}, {plan['rating']}, {x['theme']}, ", "theme": x["theme"], "man": man, "prompt": words + end, "common": mix.shared(x["theme"], plan["rating"])[0], **same}
+
+
+def _who(s):
+    return s.get("f") or "new:" + (s.get("born") or {}).get("name", "")
+
+
+def arrived(j, path):
+    """A costume is drawn: it goes onto its card, unless somebody else is on it by now."""
+    p = j["print"]
+    os.makedirs(ART, exist_ok=True)
+    with lock:
+        plan = (store.read_json(_file(), {}).get(j.get("library") or "main") or {}).get(p["kind"])
+        s = plan["slots"][p["i"]] if plan and p["i"] < len(plan["slots"]) else {}
+        if not s.get("costume") or _who(s) != p["who"]:
+            return False
+        shutil.copyfile(path, os.path.join(ART, j["id"] + ".png"))
+        s["art"] = j["id"]
+        if (store.current()["id"] or "main") == (j.get("library") or "main"):
+            _keep(plan)
+        else:
+            every = store.read_json(_file(), {})
+            every[j.get("library") or "main"][p["kind"]] = plan
+            store.write_json(_file(), every)
+        return True
+
+
+def _next_year():
+    now = datetime.date.today()
+    return now.year + (now.month > 6)
+
+
+def _whole(v, low, high, what):
+    try:
+        n = int(str(v).strip())
+    except ValueError:
+        n = low - 1
+    if not low <= n <= high:
+        raise store.Problem(f"{what}: a whole number from {low} to {high}.")
+    return n
+
+
+def _colour(v, other):
+    return v if re.fullmatch(r"#[0-9a-fA-F]{6}", str(v or "")) else other
+
+
+def change(kind, r):
+    """Something small: another picture or rarity on one card (i), or the name, paper, colour or year."""
+    with lock:
+        plan = get(kind)
+        if r.get("i") is not None:
+            i = int(r["i"])
+            if not 0 <= i < len(plan["slots"]) or not plan["slots"][i]:
+                raise store.Problem("There is no character on this card.")
+            s = plan["slots"][i]
+            if r.get("f"):
+                store.sticker_path(r["f"])
+                s["f"] = r["f"]
+                for k in ("art", "costume", "born"):
+                    s.pop(k, None)
+                if r.get("costume"):
+                    s["costume"] = True
+            elif r.get("rare") in RARE:
+                s["rare"] = r["rare"]
+            else:
+                pool = [x for x in _pool(plan["rating"], plan["names"]) if x["f"] != s["f"]]
+                if not pool:
+                    raise store.Problem("There is no other picture for this card.")
+                rare = s.get("rare")
+                s = plan["slots"][i] = _someone(Deal(pool, plan["slots"]), kind, i, plan)
+                if rare:
+                    s["rare"] = rare
+        for k, to in (("name", lambda v: " ".join(str(v).split())[:60]), ("paper", lambda v: v if v in PAPER else "A4"), ("back", lambda v: _colour(v, plan.get("back"))), ("wide", bool), ("year", lambda v: _whole(v, 1900, 2200, "The year"))):
+            if k in r and k in plan:
+                plan[k] = to(r[k])
+        return _keep(plan)
+
+
+def path(f):
+    """The file of a picture: one of the library, or a costume that was made for a card."""
+    return os.path.join(ART, f[5:] + ".png") if f.startswith("made:") else store.sticker_path(f)
+
+
+def _where(plan, i):
+    """What stands on this card: the costume when it is drawn, otherwise the picture."""
+    art_ = plan["slots"][i].get("art")
+    return "made:" + art_ if art_ and os.path.isfile(path("made:" + art_)) else _from(plan, i)
+
+
+def _from(plan, i):
+    """The picture on this card. One that moved, for example to another rating, is replaced by another one of the same character."""
+    f = plan["slots"][i].get("f")
+    if not f:
+        return None
+    lib = store.library()
+    if any(x["f"] == f for x in lib):
+        return f
+    name = f.split("/")[1].replace("_", " ") if f.count("/") else ""
+    return next((x["f"] for x in lib if x["name"] == name and x["rating"] == plan["rating"]), None)
+
+
+def title(plan, i):
+    if plan["kind"] == "year":
+        return calendar.month_name[i + 1]
+    if plan["kind"] == "trade":
+        return f"Card {i + 1}"
+    return "Joker" if i >= 52 else f"{ {'A': 'Ace', 'J': 'Jack', 'Q': 'Queen', 'K': 'King'}.get(RANKS[i % 13], RANKS[i % 13]) } of {SUITS[i // 13][3]}"
+
+
+def show(plan):
+    """What the window needs. key: changes when the card looks different"""
+    if not plan:
+        return None
+    names, rest = {x["f"]: x["name"] for x in store.library()}, {k: v for k, v in plan.items() if k not in ("slots", "names")}
+    cards = []
+    for i, s in enumerate(plan["slots"]):
+        f, on = _from(plan, i), _where(plan, i)
+        said = bio.saved(names[f]) if f in names and plan["kind"] == "trade" else None
+        when = os.path.getmtime(path(on)) if on else 0
+        cards.append({"i": i, "f": f, "name": (s.get("born") or {}).get("name") or names.get(f, ""), "title": title(plan, i), "rare": s.get("rare", ""), "costume": bool(s.get("costume")), "dressed": bool(on and on != f), "gone": bool(s) and not on and not s.get("born"), "key": hashlib.md5(json.dumps([rest, s, on, when, said, len(plan["slots"])]).encode()).hexdigest()[:12]})
+    if plan["kind"] != "year":
+        cards.append({"i": -1, "f": None, "name": "", "title": "The back", "rare": "", "costume": False, "dressed": False, "gone": False, "key": hashlib.md5(json.dumps(rest).encode()).hexdigest()[:12]})
+    return {**{k: v for k, v in plan.items() if k != "slots"}, "cards": cards}
+
+
+# ---------------------------------------------------------------- pictures
+@lru_cache(maxsize=90)
+def _art(path, when):
+    with Image.open(path) as im:
+        im = im.convert("RGBA")
+    back = wear.scenic(im)
+    if not back and (box := im.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox()):
+        im = im.crop(box)
+    im.thumbnail((2600, 2600) if back else (1700, 1700), Image.LANCZOS)
+    return im, back
+
+
+def art(f):
+    """(picture, has it a background?) of a character, without empty edges"""
+    p = path(f)
+    return _art(p, os.path.getmtime(p))
+
+
+def scenic(f):
+    try:
+        return art(f)[1]
+    except (OSError, store.Problem):
+        return False
+
+
+@lru_cache(maxsize=2000)
+def _head(path, when):
+    with heads.one:
+        x0, y0, x1, y1 = heads.where(_art(path, when)[0])[0]
+    return (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0
+
+
+def head(f):
+    p = path(f)
+    return _head(p, os.path.getmtime(p))
+
+
+def rgb(c):
+    return tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def mixed(a, b, k):
+    return tuple(round(x + (y - x) * k) for x, y in zip(a, b))
+
+
+@lru_cache(maxsize=200)
+def _main(path, when):
+    """The colour a picture is about."""
+    im = _art(path, when)[0]
+    page = Image.new("RGBA", im.size, "white")
+    page.alpha_composite(im)
+    got = card.colours(page.convert("RGB"))
+    return max(got, key=lambda c: (max(c) - min(c)) * (1 if sum(c) < 640 else .5), default=(90, 100, 130))
+
+
+def tone(f, light, strong=.5):
+    """The colour of a picture, as light as is asked."""
+    p = path(f)
+    h, l, s = colorsys.rgb_to_hls(*(v / 255 for v in _main(p, os.path.getmtime(p))))
+    return tuple(round(v * 255) for v in colorsys.hls_to_rgb(h, light, min(s, strong)))
+
+
+def shade(size, a, b):
+    """From colour a at the top to colour b at the bottom."""
+    k = Image.linear_gradient("L").resize(size)
+    return Image.composite(Image.new("RGB", size, b), Image.new("RGB", size, a), k)
+
+
+@lru_cache(maxsize=400)
+def _font(name, size):
+    return ImageFont.truetype(os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", name), size)
+
+
+def font(size, name="segoeuib.ttf"):
+    try:
+        return _font(name, round(size))
+    except OSError:
+        return card.font(round(size), name.endswith("b.ttf"))
+
+
+def fit(text, size, wide, name="segoeuib.ttf"):
+    while size > 12 and font(size, name).getlength(text) > wide:
+        size -= 1
+    return font(size, name)
+
+
+def window(f, w, h, a, b, near=.5):
+    """A character who fills a frame: what does not fit is cut off, but never the head. near: how large the head may get, as a part of the shorter side"""
+    im, back = art(f)
+    if back:  # with a background: it fills the frame, with the head in view
+        k = max(w / im.width, h / im.height)
+        im = im.resize((max(w, round(im.width * k)), max(h, round(im.height * k))), Image.LANCZOS)
+        x, y, _ = (v * k for v in head(f))
+        left, top = min(max(0, round(x - w / 2)), im.width - w), min(max(0, round(y - h * .35)), im.height - h)
+        return im.crop((left, top, left + w, top + h)).convert("RGB")
+    page = shade((w, h), a, b).convert("RGBA")
+    k, left, top = filled(im, head(f), w, h, near)
+    x0, y0, x1, y1 = max(0, -left / k), max(0, -top / k), min(im.width, (w - left) / k), min(im.height, (h - top) / k)
+    pic = im.crop((int(x0), int(y0), math.ceil(x1), math.ceil(y1)))
+    pic = pic.resize((max(1, round(pic.width * k)), max(1, round(pic.height * k))), Image.LANCZOS)
+    at = round(left + int(x0) * k), round(top + int(y0) * k)
+    over = Image.new("RGBA", (w, h))
+    over.paste(pic, at, pic)
+    soft = Image.new("L", (w, h), 0)
+    soft.paste(over.getchannel("A").point(lambda v: v // 3), (6, 8))
+    dark = Image.new("RGBA", (w, h))
+    dark.putalpha(soft.filter(ImageFilter.GaussianBlur(9)))
+    page.alpha_composite(dark)
+    page.alpha_composite(over)
+    return page.convert("RGB")
+
+
+def filled(im, face, w, h, near=.5):
+    """(scale, left, top) that make a cut-out figure fill a frame, with the head in view."""
+    (x, y, side), solid, s = face, np.asarray(im.getchannel("A"), np.float32), min(w, h)
+    above = max(0, y - side / 2)
+    high = 0 if above <= side * .6 else above - side * .35  # a hat is shown; a raised arm or a staff may be cut off
+    k = h / im.height
+    for _ in range(4):  # as wide as the body is in the part that is shown, without thin things such as a sword
+        rows = np.cumsum(solid[int(high):max(int(high) + 1, math.ceil(high + h / k))].sum(0))
+        l, r = (int(np.searchsorted(rows, rows[-1] * q)) for q in (.03, .97))
+        k = max(min(w / max(1, r - l), near * s / side), min(h * .97 / (im.height - high), 1.24 * near * s / side))
+    half = w / k / 2
+    mid = min(max(x, l + half), r - half) if r - l > half * 2 else (l + r) / 2
+    mid = min(max(mid, x + side * .55 - half), x - side * .55 + half) if side * 1.1 < half * 2 else x
+    top = h * .03 - high * k
+    return k, w / 2 - mid * k, max(top, h - im.height * k)
+
+
+def rounded(im, r=38):
+    """Round corners, as a card has them."""
+    big = Image.new("L", (im.width * 2, im.height * 2), 0)
+    ImageDraw.Draw(big).rounded_rectangle((0, 0, big.width - 1, big.height - 1), r * 2, fill=255)
+    out = im.convert("RGBA")
+    out.putalpha(big.resize(im.size, Image.LANCZOS))
+    return out
+
+
+# ---------------------------------------------------------------- playing cards
+def both_ways(im, what, *at):
+    """Puts something on a card twice: also upside down in the other corner."""
+    im.paste(what, at, what)
+    turned = what.rotate(180)
+    im.paste(turned, (im.width - at[0] - what.width, im.height - at[1] - what.height), turned)
+
+
+def sign(suit, size, colour):
+    """The sign of a suit, cut out."""
+    f = font(size * 1.5, "seguisym.ttf")
+    im = Image.new("RGBA", (round(size * 2.4), round(size * 2.4)))
+    ImageDraw.Draw(im).text((im.width / 2, im.height / 2), suit, font=f, fill=colour, anchor="mm")
+    im = im.crop(im.getchannel("A").getbbox() or (0, 0, 1, 1))
+    k = size / im.height
+    return im.resize((max(1, round(im.width * k)), size), Image.LANCZOS)
+
+
+def corner(rank, suit, colour):
+    im = Image.new("RGBA", (104, 190))
+    d = ImageDraw.Draw(im)
+    f = fit(rank, 104, 92, "timesbd.ttf")
+    d.text((52, 88), rank, font=f, fill=colour, anchor="ms")
+    s = sign(suit, 62, colour)
+    im.alpha_composite(s, ((104 - s.width) // 2, 108))
+    return im
+
+
+def framed(im, pic, c, tab):
+    """The picture fills the card up to a small edge. The signs stand on tabs that are cut out of its corners."""
+    m, (tw, th) = EDGE, tab
+    big = Image.new("L", (CW * 2, CH * 2), 0)
+    d = ImageDraw.Draw(big)
+    d.rounded_rectangle((m * 2, m * 2, (CW - m) * 2, (CH - m) * 2), 44, fill=255)
+    for x0, y0, x1, y1 in ((-60, -60, tw, th), (CW - tw, CH - th, CW + 60, CH + 60)):
+        d.rounded_rectangle((x0 * 2, y0 * 2, x1 * 2, y1 * 2), 44, fill=0)
+    inner = big.filter(ImageFilter.MinFilter(9)).resize((CW, CH), Image.LANCZOS)
+    im.paste(c, (0, 0), big.resize((CW, CH), Image.LANCZOS))
+    page = Image.new("RGB", (CW, CH), c)
+    page.paste(pic, (m, m))
+    im.paste(page, (0, 0), inner)
+
+
+def playing(plan, i):
+    im = Image.new("RGB", (CW, CH), (255, 254, 250))
+    d, f = ImageDraw.Draw(im), _where(plan, i)
+    if i >= 52:
+        c = (200, 28, 44) if i == 52 else (28, 28, 38)
+        w, h = CW - 2 * EDGE, CH - 2 * EDGE
+        framed(im, window(f, w, h, tone(f, .87), tone(f, .62)) if f else shade((w, h), (235, 235, 240), (200, 200, 210)), c, (96, 420))
+        word = Image.new("RGBA", (80, 420))
+        for k, ch in enumerate("JOKER"):
+            ImageDraw.Draw(word).text((40, 40 + k * 72), ch, font=font(66, "timesbd.ttf"), fill=c, anchor="mm")
+        both_ways(im, word, 10, 24)
+        return im
+    _, suit, c, _ = SUITS[i // 13]
+    n, rank = i % 13 + 1, RANKS[i % 13]
+    if plan["slots"][i]:
+        w, h = CW - 2 * EDGE, CH - 2 * EDGE
+        framed(im, window(f, w, h, tone(f, .87), tone(f, .62)) if f else shade((w, h), (235, 235, 240), (200, 200, 210)), c, (118, 212))  # once and upright, not mirrored
+    elif n == 1:
+        s = sign(suit, 330, c)
+        im.paste(s, ((CW - s.width) // 2, (CH - s.height) // 2), s)
+    else:
+        s = sign(suit, 142, c)
+        for x, y in PIPS[n]:
+            p = s if y <= .5 else s.rotate(180)
+            im.paste(p, (round(CW * x - s.width / 2), round(190 + (CH - 380) * y - s.height / 2)), p)
+    both_ways(im, corner(rank, suit, c), 10, 22)
+    return im
+
+
+def back(plan):
+    c = rgb(plan["back"])
+    light, im = mixed(c, (255, 255, 255), .82), Image.new("RGB", (CW, CH), (255, 254, 250))
+    net = Image.new("RGB", (CW, CH), c)
+    d, step = ImageDraw.Draw(net), 62
+    for k in range(-CH, CW + CH, step):
+        d.line((k, 0, k + CH, CH), fill=mixed(c, (255, 255, 255), .45), width=4)
+        d.line((k, CH, k + CH, 0), fill=mixed(c, (255, 255, 255), .45), width=4)
+    r = 11
+    for y in range(-step, CH + step, step // 2):
+        for x in range(-step, CW + step, step):
+            cx = x + (step // 2 if (y // (step // 2)) % 2 else 0)
+            d.ellipse((cx - r / 2, y - r / 2, cx + r / 2, y + r / 2), fill=light)
+    half = net.crop((0, 0, CW, CH // 2))  # the same whichever way it is held
+    net.paste(half.rotate(180), (0, CH - CH // 2))
+    m = 40
+    im.paste(net.crop((m, m, CW - m, CH - m)), (m, m))
+    d = ImageDraw.Draw(im)
+    d.rectangle((m, m, CW - m, CH - m), outline=c, width=6)
+    d.rectangle((m + 18, m + 18, CW - m - 18, CH - m - 18), outline=light, width=4)
+    x, y, a = CW / 2, CH / 2, 150
+    d.ellipse((x - a, y - a, x + a, y + a), fill=c, outline=light, width=8)
+    d.ellipse((x - a + 20, y - a + 20, x + a - 20, y + a - 20), outline=light, width=3)
+    s = sign("\u2726", 170, (*light, 255))
+    im.paste(s, (round(x - s.width / 2), round(y - s.height / 2)), s)
+    return im
+
+
+# ---------------------------------------------------------------- trading cards
+def stats(name, look, rare):
+    """Five numbers that stay the same for a character. The look and the rarity help a little."""
+    r = random.Random("stats" + store._plain(name))
+    out = {k: r.randint(28, 82) for k in STATS}
+    for k, p in (("Strength", r"muscular|toned|abs|broad shoulders"), ("Speed", r"slim|slender|long legs|tail"), ("Wit", r"glasses|\bold\b|mature male"), ("Charm", r"freckles|mole|dimples|long eyelashes")):
+        if re.search(p, look or "", re.I):
+            out[k] += 14
+    more = {"Rare": 4, "Epic": 9, "Legendary": 16}.get(rare, 0)
+    return {k: min(99, v + more) for k, v in out.items()}
+
+
+def trading(plan, i):
+    f, rare = _where(plan, i), plan["slots"][i].get("rare") or "Common"
+    c, x = RARE[rare][0], next((x for x in store.library() if x["f"] == f), None)
+    im = shade((CW, CH), mixed(c, (255, 255, 255), .45), mixed(c, (0, 0, 0), .25))
+    d = ImageDraw.Draw(im)
+    if not x:
+        d.text((CW / 2, CH / 2), "This picture is gone", font=font(40), fill="white", anchor="mm")
+        return im
+    p = mix.data().people.get(x["name"]) or {}
+    who, dark = bio.of(x["name"], "", x["theme"], False), tone(f, .16, .45)
+    e = 26
+    d.rounded_rectangle((e, e, CW - e, CH - e), 24, fill=dark)
+    d.text((e + 26, 72), x["name"], font=fit(x["name"], 46, CW - 2 * e - 190), fill="white", anchor="lm")
+    stars = "\u2605" * (list(RARE).index(rare) + 1)
+    d.text((CW - e - 24, 70), stars, font=font(32, "seguisym.ttf"), fill=mixed(c, (255, 255, 255), .35), anchor="rm")
+    box = (e + 16, 112, CW - e - 16, 640)
+    w, h = box[2] - box[0], box[3] - box[1]
+    pic = window(f, w, h, tone(f, .84), tone(f, .55), .46)
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), 16, fill=255)
+    im.paste(pic, box[:2], mask)
+    d.rounded_rectangle((box[0], box[1], box[2] - 1, box[3] - 1), 16, outline=c, width=5)
+    theme = x["theme"].replace("_", " ").capitalize()
+    d.rounded_rectangle((box[0] + 40, 618, box[2] - 40, 664), 23, fill=c)
+    d.text((box[0] + 62, 641), theme, font=fit(theme, 27, 330), fill="white", anchor="lm")
+    d.text((box[2] - 62, 641), rare, font=font(27), fill="white", anchor="rm")
+    y, wide = 700, 176
+    for k, v in stats(x["name"], p.get("look"), rare).items():
+        d.text((e + 28, y), k, font=font(25, "segoeui.ttf"), fill=(226, 228, 236), anchor="lm")
+        d.rounded_rectangle((e + 140, y - 7, e + 140 + wide, y + 7), 7, fill=mixed(dark, (255, 255, 255), .2))
+        d.rounded_rectangle((e + 140, y - 7, e + 140 + wide * v / 100, y + 7), 7, fill=mixed(c, (255, 255, 255), .2))
+        d.text((e + 140 + wide + 48, y), str(v), font=font(25), fill="white", anchor="rm")
+        y += 39
+    left, y = 432, 688
+    room = CW - e - 24 - left
+    said = [("Age", who["age"]), ("Height", f"{who['height']} cm" if who["height"] else ""), ("Likes", who["likes"]), ("Lives in", who["home"])]
+    for k, v in said:
+        if v:
+            small, thick = font(22, "segoeui.ttf"), font(22)
+            rows = card._lines(f"{k}: {v}", small, room - 14)[:2]
+            for n, row in enumerate(rows):
+                if n == 0:
+                    d.text((left, y), k + ":", font=thick, fill=mixed(c, (255, 255, 255), .5))
+                    d.text((left + thick.getlength(k + ": "), y), row[len(k) + 1:].strip(), font=small, fill=(236, 238, 244))
+                else:
+                    d.text((left, y), row, font=small, fill=(236, 238, 244))
+                y += 30
+    d.line((e + 28, 902, CW - e - 28, 902), fill=mixed(dark, (255, 255, 255), .3), width=2)
+    if who["extra"]:
+        size = 26
+        while size > 17 and len(card._lines(who["extra"], font(size, "segoeuii.ttf"), CW - 2 * e - 60)) * size * 1.3 > 62:
+            size -= 1
+        g = font(size, "segoeuii.ttf")
+        rows = card._lines(who["extra"], g, CW - 2 * e - 60)
+        for n, row in enumerate(rows):
+            d.text((CW / 2, 938 + (n - (len(rows) - 1) / 2) * size * 1.3), row, font=g, fill=(236, 238, 244), anchor="mm")
+    d.text((e + 28, CH - e - 18), plan["name"], font=fit(plan["name"], 19, 470, "segoeui.ttf"), fill=mixed(dark, (255, 255, 255), .6), anchor="lm")
+    d.text((CW - e - 28, CH - e - 18), f"{i + 1}/{len(plan['slots'])}", font=font(19), fill=mixed(dark, (255, 255, 255), .6), anchor="rm")
+    return im
+
+
+# ---------------------------------------------------------------- the calendar
+def month(plan, i):
+    W, H = PAPER[plan["paper"]]
+    if plan["wide"]:
+        W, H = H, W
+    c, f = rgb(TINT[i + 1]), _where(plan, i)
+    im = Image.new("RGB", (W, H), "white")
+    d, m = ImageDraw.Draw(im), 110
+    if plan["wide"]:
+        box, area = (0, 0, round(W * .43), H), (round(W * .43) + m, m, W - m, H - m)
+    else:
+        box, area = (0, 0, W, round(H * .56)), (m, round(H * .56) + 80, W - m, H - m)
+    w, h = box[2] - box[0], box[3] - box[1]
+    a, b = mixed(c, (255, 255, 255), .72), mixed(c, (255, 255, 255), .28)
+    im.paste(window(f, w, h, a, b, .3) if f else shade((w, h), a, b), box[:2])
+    x0, y0, x1, y1 = area
+    name = calendar.month_name[i + 1]
+    d.text((x0, y0 + 70), name, font=font(170, "georgiab.ttf"), fill=mixed(c, (0, 0, 0), .3), anchor="lm")
+    d.text((x1, y0 + 78), str(plan["year"]), font=font(110, "georgia.ttf"), fill=c, anchor="rm")
+    top, cw = y0 + 210, (x1 - x0) / 7
+    for k, t in enumerate(calendar.day_name):
+        d.text((x0 + cw * (k + .5), top), t[:3], font=font(50), fill=c if k > 4 else (90, 92, 102), anchor="mm")
+    top += 50
+    weeks = calendar.Calendar(0).monthdayscalendar(plan["year"], i + 1)
+    ch = (y1 - top) / 6 if not plan["wide"] else (y1 - top) / len(weeks)
+    for r, week in enumerate(weeks):
+        for k, day in enumerate(week):
+            x, y = x0 + cw * k, top + ch * r
+            if day:
+                d.rounded_rectangle((x + 6, y + 6, x + cw - 6, y + ch - 6), 16, fill=mixed(c, (255, 255, 255), .84 if k > 4 else .94), outline=mixed(c, (255, 255, 255), .6), width=3)
+                d.text((x + 32, y + 26), str(day), font=font(54), fill=mixed(c, (0, 0, 0), .25) if k > 4 else (60, 62, 72), anchor="la")
+    return im
+
+
+# ---------------------------------------------------------------- showing and saving
+def draw(plan, i):
+    if i == -1:
+        return back(plan)
+    if not 0 <= i < len(plan["slots"]):
+        raise store.Problem("This card is not there any more.")
+    return {"deck": playing, "trade": trading, "year": month}[plan["kind"]](plan, i)
+
+
+@lru_cache(maxsize=160)
+def _shown(kind, i, wide, key):
+    im = draw(get(kind), i)
+    if im.width > wide:
+        im = im.resize((wide, round(im.height * wide / im.width)), Image.LANCZOS)
+    out = io.BytesIO()
+    (rounded(im, round(wide * .05)) if kind != "year" else im).save(out, "PNG", compress_level=3)
+    return out.getvalue()
+
+
+def image(kind, i, wide, key):
+    return _shown(kind, i, min(1240, max(80, wide)), key)
+
+
+def _page(cards, paper):
+    """Nine cards on a page, with lines at the edge that show where to cut."""
+    W, H = PAPER[paper]
+    im = Image.new("RGB", (W, H), "white")
+    d, x0, y0 = ImageDraw.Draw(im), (W - 3 * CW) // 2, (H - 3 * CH) // 2
+    for k, c in enumerate(cards):
+        if c is not None:
+            x, y = x0 + k % 3 * CW, y0 + k // 3 * CH
+            im.paste(c, (x, y))
+            d.rectangle((x, y, x + CW - 1, y + CH - 1), outline=(205, 205, 210), width=1)
+    n = min(y0, x0) - 20
+    for k in range(4):
+        x, y = min(x0 + k * CW, W - 1), min(y0 + k * CH, H - 1)
+        for a in ((x, y0 - n, x, y0 - 12), (x, H - y0 + 12, x, H - y0 + n), (x0 - n, y, x0 - 12, y), (W - x0 + 12, y, W - x0 + n, y)):
+            d.line(a, fill=(120, 120, 126), width=2)
+    return im
+
+
+def _pdf(pages, path):
+    pages[0].save(path + ".part", "PDF", save_all=True, append_images=pages[1:], resolution=DPI, quality=92)
+    os.replace(path + ".part", path)
+
+
+def save(kind):
+    """Everything as pictures and as pages to print, in a folder of its own."""
+    plan = get(kind)
+    clean = lambda t: re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", t).strip(" .")
+    name = clean(plan["name"]) or (f"Calendar {plan['year']}" if kind == "year" else KINDS[kind])
+    if plan["rating"] != "sfw":
+        name += f" - {card.SHOWN.get(plan['rating'], store.slug(plan['rating']))}"
+    to, n = os.path.join(TO, name), 1
+    while os.path.exists(to):
+        n += 1
+        to = os.path.join(TO, f"{name} ({n})")
+    many = len(plan["slots"])
+    with ThreadPoolExecutor(4) as pool:
+        cards = list(pool.map(lambda i: draw(plan, i), range(many)))
+        os.makedirs(os.path.join(to, "Pictures"))
+
+        def one(i):
+            im = cards[i] if i >= 0 else back(plan)
+            at = os.path.join(to, "Pictures", f"{i + 1:02} {clean(title(plan, i))}.png" if i >= 0 else "Back.png")
+            (im if kind == "year" else rounded(im)).save(at, dpi=(DPI, DPI), compress_level=4)
+        list(pool.map(one, range(0 if kind == "year" else -1, many)))
+    if kind == "year":
+        pages = cards
+    else:
+        pages = [_page(cards[k:k + 9], plan["paper"]) for k in range(0, many, 9)]
+        _pdf([_page([back(plan)] * 9, plan["paper"])], os.path.join(to, "Backs to print.pdf"))
+    _pdf(pages, os.path.join(to, "Pages to print.pdf"))
+    return {"folder": to, "cards": many, "pages": len(pages)}
+
+
+def folder(p):
+    p = os.path.realpath(p or TO)
+    if os.path.normcase(p) != os.path.normcase(os.path.realpath(TO)) and not os.path.normcase(p).startswith(os.path.normcase(os.path.realpath(TO)) + os.sep) or not os.path.isdir(p):
+        raise store.Problem("That folder was not found.")
+    return p

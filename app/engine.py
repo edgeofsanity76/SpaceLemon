@@ -31,6 +31,7 @@ import gpu
 import loras
 import pick
 import pose
+import prints
 import rules
 import match
 import mix
@@ -158,6 +159,7 @@ class Engine:
         self.bodies = {}  # what was sent to the engine for each waiting picture: id -> request
         self.parked = {}  # the same for those that are held back while the queue is paused, in their order
         self.paused, self.until, self.line, self.moving = False, None, [], asyncio.Lock()  # until: goes on by itself at this time; line: the order in the engine
+        self.arrived = 0  # counts the costumes that came onto a card
         self.kept = lambda j: None  # called for a finished picture that goes into the library by itself
         self.times = store.read_json(TIMES, {})
         self.log = None
@@ -514,6 +516,15 @@ class Engine:
                 if done == "done" and j.get("auto") and warn:  # worth a look before it takes a place in the library
                     j.pop("auto")
                 self.keep_note(j)
+                if done == "done" and j.get("print"):  # a costume for a card
+                    try:
+                        if await asyncio.get_running_loop().run_in_executor(None, prints.arrived, j, os.path.join(DRAFTS, j["id"], name)):
+                            self.arrived += 1
+                    except OSError as e:
+                        self.fail(j, f"The picture could not be put on the card: {e}")
+                        continue
+                    await asyncio.get_running_loop().run_in_executor(None, self.forget, j)
+                    continue
                 if done == "done" and j.get("auto"):
                     asyncio.create_task(self.kept(j))
             else:
@@ -695,6 +706,8 @@ class Engine:
             rows = style.details(j.get("style"), detail.load(GRAPH))
             if j["mode"] == "dress":  # the head comes from the old picture
                 rows = [{**x, "on": x["on"] and x["id"] not in ("face", "eyes")} for x in rows]
+            if j.get("print"):  # small on a card: the face is enough
+                rows = [{**x, "on": x["on"] and x["id"] == "face"} for x in rows]
             j["steps"] = detail.apply(g, j, rows)
             face.put(g, j, INPUT)
             if j["mode"] == "dress":
@@ -879,7 +892,7 @@ class Engine:
                 close.update({x: body for x in names if not mix.intimate(x)})
             looks, todo, where = (pick.spread(store.choose(texts[0].replace("{name}", "")), names, bool(r.get("man"))) if r.get("spread") else {x: pick.complete(store.choose(texts[0].replace("{name}", "")), bool(r.get("man"))) for x in names}) if fresh else {}, [], []
             for x in names if fresh else ():
-                bios[x] = bio.fill(None, looks[x], next((t for y, t, _ in want if y == x), ""), bool(r.get("man")))
+                bios[x] = bio.fill(None, looks[x], next((t for y, t, _ in want if y == x), ""), bool(r.get("man")), name=x)
                 looks[x] = bio.refine(looks[x], bios[x], bool(r.get("man")))
             for x, t, g in want:
                 c, n = mix.shared(t, g)[0], texts[2]
@@ -911,7 +924,7 @@ class Engine:
                 base[who] = look_
                 twin = next((x for x in reversed(list(self.jobs.values())) if x.get("bio") and x.get("title") == name.replace("_", " ") and x.get("bio_of") == look_), None)  # more drafts of the same one: still the same person
                 mine = bio.check(r.get("bio"))
-                bios[who] = bio.fill({k: mine[k] or (twin["bio"][k] if twin else "") for k in bio.PARTS}, look_, theme, bool(r.get("man")))
+                bios[who] = bio.fill({k: mine[k] or (twin["bio"][k] if twin else "") for k in bio.PARTS}, look_, theme, bool(r.get("man")), name=who)
                 r["look"] = bio.refine(look_, bios[who], bool(r.get("man")))
                 texts[0] = mix.join(r["look"], texts[0])
             elif person:  # somebody who is there already keeps their look
@@ -1042,6 +1055,8 @@ class Engine:
                 j["full"], j["duo"]["full"], j["full_negative"] = duo.words(p, theme, rating, both, scene, light, shot, n)
             if four:
                 j.update(four=batch, vary=bool(r.get("vary")), posed=bool(r.get("posed")))
+            if r.get("print"):
+                j["print"] = r["print"]
             if old and r.get("auto") in ("new", "replace"):  # goes into the library by itself
                 j["auto"] = r["auto"]
             if follow != face.OFF:

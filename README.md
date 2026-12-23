@@ -22,6 +22,7 @@ Everything is drawn on your own computer. There is no subscription, and your pic
 - **Change the style.** Switch the whole look with one click: 90s anime, chibi, watercolour, bold comic lines and more.
 - **Change the outfit.** Swap only the clothes on a finished picture. The face, the hair and the pose stay.
 - **Make a character card.** One page with front, side and back views, expressions, colours and their bio.
+- **Make playing cards, trading cards and a calendar.** A full deck with your characters dressed as jacks, queens, kings and jokers, collectable cards with their bio, or a character for every month. Ready to print.
 - **Make outfits.** Describe one, or let a theme invent it. Save it, and dress any character in it.
 - **Follow a reference picture.** New pictures take over the outfit, or the style and colours, of a picture you choose. The app also reads the picture and fills in the tags for you.
 - **Make wallpapers.** Put a character in a complete scene, for a phone, a laptop or a very wide screen, up to 5120 pixels. Use a saved picture exactly as it is, and the app draws the scene around it.
@@ -90,7 +91,7 @@ For two characters, press **Add a second character** and choose what they do tog
 
 ## Showing a character to others
 
-Open a picture in **Characters** and press **Character card**. You get one page with three views, four expressions, the colours and a profile with their bio. It is always PG.
+Open a picture in **Characters** and press **Character card**. You get one page with three views, four expressions, the colours and a profile with their bio. You choose the rating of the card.
 
 ![A character card](docs/card.jpg)
 

@@ -372,25 +372,16 @@ class FILE:
         return _file_pattern(tuple(known())).match(stem)
 
 
-MEN = ("adrian|alaric|ambrose|anton|arthur|bastian|bennett|caleb|callum|casper|cedric|conrad|cyrus|damian|dante|desmond|dominic|edmund|elias|emil|ezra|felix|gareth|gideon|graham|hector|henrik|hugo|ivan|"
-       "jasper|joel|jonas|julian|kenji|killian|lachlan|leander|leon|lucian|magnus|marcus|matteo|miles|nikolai|noel|oscar|osric|otto|percival|quentin|rafael|raymond|rhys|roland|rowan|rufus|sebastian|silas|soren|"
-       "stefan|tobias|tristan|victor|vincent|wesley|xavier|yusuf").split("|")
-
-
-def random_name(also=(), man=False):
-    """A first and a last name from the person's own characters, in a pair that is not used yet. For a man the first name is one of MEN."""
+def random_name(also=(), man=False, theme="", home=""):
+    """A first and a last name that go together and with where they live, and that nobody has yet."""
+    import bio
     import mix
+    import names
     used = {n.lower() for n in mix.data().people} | {x["name"].lower() for x in library()} | {x.lower() for x in also}
-    pairs = [n.split() for n in used if re.fullmatch(r"[^\W\d_]+ [^\W\d_]+", n)]
-    if len(pairs) < 30:
-        pairs += [n.split() for n in ("vera candlewick", "nora ashdown", "imogen hartley", "celia moreau", "rosalind drake", "tessa whitlock", "juno lindqvist",
-                                      "marta kowalska", "elena rossi", "freya holm", "bianca torres", "simone laurent")]
-    women = [x for x in pairs if x[0] not in MEN] or pairs
-    for _ in range(300):
-        n = (random.choice(MEN) if man else random.choice(women)[0]) + " " + random.choice(pairs)[1]
-        if n not in used:
-            return n.title()
-    raise Problem("No unused name was found. Type one instead.")
+    n = names.new(used, man, home, bio.cities(theme))
+    if not n:
+        raise Problem("No unused name was found. Type one instead.")
+    return n
 
 
 def models():

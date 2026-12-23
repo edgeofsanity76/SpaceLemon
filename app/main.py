@@ -28,6 +28,7 @@ import face  # noqa: E402
 import find  # noqa: E402
 import bio  # noqa: E402
 import gaps  # noqa: E402
+import prints  # noqa: E402
 import gpu  # noqa: E402
 import heads  # noqa: E402
 import loras  # noqa: E402
@@ -167,11 +168,11 @@ async def cell(request):
 # ---------------------------------------------------------------- state, library, prompts
 @routes.get("/api/state")
 async def state(request):
-    show = ("id", "bio", "status", "stage", "part", "old", "theme", "rating", "title", "seed", "mode", "sheet", "made", "error", "warn", "took", "phase", "batch", "kind", "rev", "step", "pose", "shape", "style", "duo", "group", "scene", "light", "shot", "garment", "clothing", "extras", "intimate", "ref", "look", "prompt", "common", "negative", "negative_how", "negative_own", "model", "face_of", "w", "h", "quality", "seconds", "auto", "four", "chosen")
+    show = ("id", "print", "bio", "status", "stage", "part", "old", "theme", "rating", "title", "seed", "mode", "sheet", "made", "error", "warn", "took", "phase", "batch", "kind", "rev", "step", "pose", "shape", "style", "duo", "group", "scene", "light", "shot", "garment", "clothing", "extras", "intimate", "ref", "look", "prompt", "common", "negative", "negative_how", "negative_own", "model", "face_of", "w", "h", "quality", "seconds", "auto", "four", "chosen")
     s = store.settings()
     now = parts.NOW
     return web.json_response({"fetch": -1 if not now["busy"] else round(100 * now["done"] / max(1, now["total"])), "engine": E.message, "gpu": E.card, "ready": E.ready, "review": s["review"], "preview": s["preview"], "crop": s["crop"], "four": s["four"], "play": s["play"], "face": s["face"], "clothes": s["clothes"], "notify": s["notify"], "updates": s["updates"], "tags": s["tags"],
-                              "paused": E.paused, "until": E.until or 0, "left": sum(E.left(j) for j in E.live()), "saved": SAVED[-20:],
+                              "paused": E.paused, "until": E.until or 0, "dressed": E.arrived, "left": sum(E.left(j) for j in E.live()), "saved": SAVED[-20:],
                               "jobs": [{**{k: j.get(k) for k in show}, "whole": bool(j.get("whole")), "held": bool(j.get("after")) and not j.get("prompt_id"), "retry": E.may_restart(j), "left": E.left(j), "place": E.place(j), "redo": E.may_redo(j), "better": E.may_follow(j), "redoing": (j.get("redo") or {}).get("part", 0), "own_face": bool(j.get("face_new")) and os.path.isfile(face.file(j, eng.INPUT)), "frame": E.frames.get(j["id"], (0,))[0]} for j in sorted(E.jobs.values(), key=lambda j: j["made"])]})
 
 
@@ -338,9 +339,9 @@ async def template(request):
 
 @routes.get("/api/name")
 async def name(request):
-    n, names = max(1, min(50, int(request.query.get("n") or 1))), []
-    for _ in range(n):
-        names.append(await work(store.random_name, names, request.query.get("man") == "1"))
+    q, names = request.query, []
+    for _ in range(max(1, min(50, int(q.get("n") or 1)))):
+        names.append(await work(store.random_name, names, q.get("man") == "1", q.get("theme", ""), q.get("home", "")))
     return web.json_response({"name": names[0], "names": names})
 
 
@@ -607,7 +608,9 @@ async def set_bio(request):
 @routes.post("/api/bio/random")
 async def random_bio(request):
     r = await request.json()
-    return web.json_response(await work(bio.invent, str(r.get("look") or ""), str(r.get("theme") or ""), bool(r.get("man"))))
+    name = str(r.get("name") or "")
+    p = mix.data().people.get(name) or {}  # somebody who is there already
+    return web.json_response(await work(partial(bio.invent, str(p.get("look") or r.get("look") or ""), str(p.get("theme") or r.get("theme") or ""), bool(p.get("man", r.get("man"))), name=name)))
 
 
 @routes.post("/api/look-of")
@@ -909,6 +912,62 @@ async def make_card(request):
     j["rev"] = (j.get("rev") or 0) + 1
     E.keep_note(j)
     return web.json_response({"jobs": [j["id"]]})
+
+
+@routes.get("/api/prints")
+async def get_prints(request):
+    return web.json_response(await work(lambda: {k: prints.show(v) for k, v in prints._all().items()}))
+
+
+@routes.get("/img/print/{kind}/{i}")
+async def print_card(request):
+    q, m = request.query, request.match_info
+    return web.Response(body=await work(prints.image, m["kind"], int(m["i"]), int(q.get("w", 300)), q.get("v", "")), content_type="image/png", headers={"Cache-Control": "no-cache"})
+
+
+async def dress_cards(kind, cards):
+    """Draws the costumes for these cards. What was being drawn for them stops."""
+    for j in [j for j in E.jobs.values() if (j.get("print") or {}).get("kind") == kind and (cards is None or j["print"]["i"] in cards)]:
+        await E.cancel(j)
+        await work(E.forget, j)
+    plan = await work(prints.get, kind)
+    for i in range(len(plan["slots"])) if cards is None else cards:
+        if plan["slots"][i].get("costume") and not (cards is None and plan["slots"][i].get("art")):
+            await E.generate(await work(prints.costume, kind, i))
+
+
+@routes.post("/api/prints/{kind}")
+async def make_prints(request):
+    r, kind = await request.json(), request.match_info["kind"]
+    if kind == "deck" and r.get("costume") is not False:
+        E.need_ready()
+    plan = await work(prints.deal, kind, r)
+    if kind == "deck":
+        await dress_cards(kind, None)
+    return web.json_response(await work(prints.show, plan))
+
+
+@routes.post("/api/prints/{kind}/change")
+async def change_prints(request):
+    """r: i with f, rare or nothing (somebody else), or again: the same costume once more; or name, paper, back, year, wide"""
+    r, kind = await request.json(), request.match_info["kind"]
+    if r.get("again") or r.get("costume"):
+        E.need_ready()
+    plan = await work(prints.get if r.get("again") else prints.change, *([kind] if r.get("again") else [kind, r]))
+    if r.get("i") is not None and not r.get("rare"):
+        await dress_cards(kind, [int(r["i"])])
+    return web.json_response(await work(prints.show, await work(prints.get, kind)))
+
+
+@routes.post("/api/prints/{kind}/save")
+async def save_prints(request):
+    return web.json_response(await work(prints.save, request.match_info["kind"]))
+
+
+@routes.post("/api/prints-folder")
+async def open_prints(request):
+    os.startfile(await work(prints.folder, (await request.json()).get("folder")))
+    return web.json_response({})
 
 
 @routes.post("/api/card/show")

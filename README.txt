@@ -187,6 +187,9 @@ Animate  (in Characters, and on finished characters in Create) Makes a short mov
          prompts\animations.txt has the list. Name | what happens. Name [sfw, nsfw] | ... is only offered for those ratings.
          Name | first movement || second movement ... is a sequence.
          [sfw] | ... is added to every animation of that rating, and [other] | ... to ratings without a line of their own.
+Cards    Playing cards, trading cards and a calendar with your characters. Playing cards: a full deck, with characters dressed as
+         jacks, queens, kings and jokers. Trading cards: a rarity, numbers and the bio. Calendar: a character for every month.
+         Click a card to change it. Save set makes a folder in "Cards and calendars", with pictures and a PDF to print.
 Sheets   Make a character sheet from a theme, then print or export it. Click a character to draw it again, or press "Open in
          Create" for all options: what you save there takes the place on the sheet. The bin beside a sheet deletes it.
          Several at once: say how many, and choose the characters or let the app pick them at random.
@@ -215,7 +218,7 @@ Style    In Create and Scene: the whole look with one click, such as 90s anime, 
 
 On a picture in Characters
          Change outfit: other clothes on the same picture. The face, the hair and the pose stay.
-         Character card: one page with front, side and back, four expressions, colours and the bio. Always PG. Saved in
+         Character card: one page with front, side and back, four expressions, colours and the bio, in the rating you choose. Saved in
          the folder Character cards.
 
 Wallpaper  Draws a saved character with a complete background, in the size of a screen: widescreen, laptop, ultrawide,
@@ -248,6 +251,7 @@ Where things are
   wallpapers\           saved wallpapers: theme\Name\rating
   libraries\            the libraries you made yourself, one folder each. Example comes with the app
   Cricut sheets\        exported sheets
+  Cards and calendars\  saved decks, trading cards and calendars
   data\settings.json    folders, model and LoRAs. model_folders lists other folders with models
   prompts\              characters, themes and ratings, as plain text:
     characters\         Name, job | look. The file is the theme they come from

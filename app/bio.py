@@ -6,6 +6,7 @@ import random
 import re
 
 import mix
+import names
 import store
 
 PARTS = ("age", "height", "figure", "likes", "home", "extra")
@@ -97,8 +98,12 @@ def check(b):
     return out
 
 
-def invent(look, theme, man, r=random):
-    """A bio that goes with this look."""
+def cities(theme):
+    return CITIES.get(theme, WORLD)
+
+
+def invent(look, theme, man, r=random, name=""):
+    """A bio that goes with this look, and a home that goes with the name."""
     has = lambda p: re.search(p, look or "", re.I)
     b = {"age": r.randint(62, 74) if has(r"\bold (?:wo)?man\b|wrinkles") else r.randint(45, 56) if has(r"\bmature male\b") else r.choice((r.randint(22, 30), r.randint(25, 38), r.randint(30, 44)))}
     tall = has(r"\btall\b") or r.random() < .12
@@ -117,15 +122,15 @@ def invent(look, theme, man, r=random):
     b["figure"] = f"{chest}-{waist}-{hips}"
     pool = [*LIKES["any"], *(LIKES["old"] if theme in OLD else () if theme in NEW else LIKES["new"])]
     b["likes"] = ", ".join(r.sample(pool, 3))
-    b["home"] = r.choice(CITIES.get(theme, WORLD))
+    b["home"] = r.choice(names.homes(name, cities(theme), [*WORLD, *(c for x in CITIES.values() for c in x)]))
     b["extra"] = r.choice([*QUIRKS["any"], *(QUIRKS["old"] if theme in OLD else () if theme in NEW else QUIRKS["new"]), *QUIRKS.get(theme, ()) * 6])  # one of the theme about one time in four
     return {k: str(b[k]) for k in PARTS}
 
 
-def fill(b, look, theme, man, r=random):
+def fill(b, look, theme, man, r=random, name=""):
     """What the person wrote, and the rest at random."""
     mine = check(b)
-    new = invent(", ".join([look or "", *tags({k: mine[k] for k in ("height", "age", "figure")}, look, man)]), theme, man, r)
+    new = invent(", ".join([look or "", *tags({k: mine[k] for k in ("height", "age", "figure")}, look, man)]), theme, man, r, name)
     return {k: mine[k] or new[k] for k in PARTS}
 
 
@@ -182,7 +187,7 @@ def of(name, look="", theme="", man=False):
     if b := saved(name):
         return b
     p = mix.data().people.get(name) or {"look": look, "theme": theme, "man": man}
-    return invent(p.get("look") or look, p.get("theme") or theme, p.get("man", man), random.Random(store._plain(name)))
+    return invent(p.get("look") or look, p.get("theme") or theme, p.get("man", man), random.Random(store._plain(name)), name)
 
 
 def keep(name, b, first=False):

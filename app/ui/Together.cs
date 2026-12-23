@@ -70,16 +70,18 @@ partial class Studio
     async Task CardDialog(string f, Job job = null)
     {
         var w = await Api.Get<CardWords>(job == null ? "/api/card?f=" + Api.Enc(f) : "/api/card?id=" + job.id);
-        new Dialog("Character card", d => Col(12, Soft(job == null ? "One page with this character from the front, the side and the back, four expressions, their colours and a short profile. Good for showing to others: the card itself is always PG." : "Only the words change. The drawings stay."),
+        string rating = Ratings.Contains("sfw") || Ratings.Count == 0 ? "sfw" : Ratings[0];
+        new Dialog("Character card", d => Col(12, Soft(job == null ? "One page with this character from the front, the side and the back, four expressions, their colours and a profile with their bio." : "Only the words change. The drawings stay."),
+            job != null || Ratings.Count < 2 ? null : Field("Rating", Pick(Same(Ratings), rating, v => rating = v, "Rating of the card"), "What the card shows. PG is good for showing to anybody. When this picture has the same rating, the card uses its clothes; otherwise the app picks an outfit from the theme that fits the rating"),
             Row(Field("Name", Box(w.name, v => w.name = v, "", 40)), Field("Line beside the name", Box(w.line, v => w.line = v, "For example: Knight of the northern gate", 60))),
             Field("Profile", Area(w.profile, 7, v => w.profile = v, "", false), "What stands before a colon is printed bold. Write anything you like, such as:  Likes: rainy days"),
             Bar(B(T(job == null ? "Make the card" : "Save", "dark", 14, true), async () =>
             {
-                await Api.Post<Started>("/api/card", new { id = job?.id ?? "", f = f ?? "", w.name, w.line, w.profile }); d.Close(); await Poll(); if (job != null) DrawJobs(); else { Render(); Toast("The card is being made. It comes under Image Generation in Create.", "Open Create", () => { Go("create"); return Task.CompletedTask; }); }
+                await Api.Post<Started>("/api/card", new { id = job?.id ?? "", f = f ?? "", rating, w.name, w.line, w.profile }); d.Close(); await Poll(); if (job != null) DrawJobs(); else { Render(); Toast("The card is being made. It comes under Image Generation in Create.", "Open Create", () => { Go("create"); return Task.CompletedTask; }); }
             }, "main", job == null ? "Takes about a minute" : "Puts these words on the card", job != null || Ready), B("Cancel", () => d.Close()))), 640).ShowDialog();
     }
     async Task SaveCard(Job j) { var r = await Api.Post<Saved>($"/api/jobs/{j.id}/keep", new { }); await Poll(); DrawJobs(); Toast("Saved in the folder Character cards.", "Show file", () => Api.Do("/api/card/show", new { r.card })); }
-    Border CardTile(Job j, Func<Job, Task> drop) => Tile(j.id + j.Live, One(j.title, "text", 14, true), "Character card", j.Live ? (StackPanel)Progress(j) : j.status == "failed" ? Failed(j, TilePic, B("Try again", async () => { await Redraw(j); await Poll(); DrawJobs(); }, "main"), B("Discard", () => drop(j)))
+    Border CardTile(Job j, Func<Job, Task> drop) => Tile(j.id + j.Live, One(j.title, "text", 14, true), "Character card, " + Rated(string.IsNullOrEmpty(j.rating) ? "sfw" : j.rating), j.Live ? (StackPanel)Progress(j) : j.status == "failed" ? Failed(j, TilePic, B("Try again", async () => { await Redraw(j); await Poll(); DrawJobs(); }, "main"), B("Discard", () => drop(j)))
         : Inside(Look(Draft(j), "Character card of " + j.title), TilePic, Warned(j, "Finished. Save it to keep it."), B("Save card", () => SaveCard(j), "main", "Saves it as a picture in the folder Character cards"),
             Icons(B("Retry", async () => { await Again(j); DrawJobs(); }, "", "Draws all pictures of this card again, with a new seed"), B("Change the words", () => CardDialog(null, j), "", "Another name, line or profile. The drawings stay"), null, null, null, B("Discard", () => drop(j)))));
 

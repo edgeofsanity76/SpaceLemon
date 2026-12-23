@@ -5,6 +5,7 @@ import time
 
 import bio
 import mix
+import prints
 import store
 import wall
 
@@ -137,6 +138,7 @@ def rename(old, new):
         _lists(old, new)
         for x in libs:
             _choices(_own(x), old, new, places[x["id"]])
+            prints.renamed(x["id"], places[x["id"]])
             f = store._people_file(x["id"])
             s = store.read_json(f, {})
             if s:

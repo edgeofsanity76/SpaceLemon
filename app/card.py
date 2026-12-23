@@ -22,7 +22,8 @@ W, H, MIDDLES = 1536, 1024, (290, 768, 1246)  # where the three figures stand in
 VIEWS = ("Front", "Side", "Back")
 FACES = (("Happy", "happy, open mouth, :d"), ("Angry", "angry, frown, clenched teeth, v-shaped eyebrows"), ("Surprised", "surprised, wide-eyed, open mouth, raised eyebrows"), ("Shy", "embarrassed, blush, looking away, wavy mouth"))
 GOOD = "thick outlines, masterpiece, best quality, amazing quality"
-MILD = "(nsfw, nude, underwear, cleavage:1.2)"  # a card is there to be shown to others
+MILD = {"sfw": "(nsfw, nude, underwear, cleavage:1.2)", "nsfw": "(nude:1.2)"}  # what a card of this rating never shows
+SHOWN = {"sfw": "PG", "nsfw": "PG13", "nsfw+": "R", "nsfw++": "18+"}
 HAT = re.compile(r"\b(?:hat|cap|helmet|crown|hood|headband|bandana|goggles|tiara|beret|headdress|circlet|turban|headscarf|headwear|ribbon|veil)\b", re.I)
 AGE = re.compile(r"\b(?:age|aged)\b\W{0,3}(\d{1,3})\b|\b(\d{1,3})\W{0,2}(?:years?\b|yrs?\b|y/?o\b)", re.I)
 
@@ -49,10 +50,15 @@ def _of(f):
     return x, p, pick.cut(p["prompt"], x["theme"], x["rating"])
 
 
-def _worn(x, p, c):
-    """What the character wears on the card. Above PG it is an outfit of the theme."""
-    if x["rating"] == "sfw" and c["clothes"]:
+def _worn(x, p, c, rating="sfw"):
+    """What the character wears on the card: the clothes of the picture when it has the rating of the card, otherwise an outfit of the theme in that rating."""
+    if x["rating"] == rating and c["clothes"]:
         return [mix.bare(y) for y in c["clothes"]]
+    if rating != "sfw":
+        for k in range(8):
+            worn = pick.cut(mix.outfit(x["name"], x["theme"], rating, f"auto:{k + 1}", ", ".join(c["look"]))[1], x["theme"], rating)["clothes"]
+            if worn:
+                return [mix.bare(y) for y in worn]
     return wardrobe.tags(wardrobe.invent(x["theme"], store.man(p["prompt"]), x["name"]))
 
 
@@ -71,18 +77,21 @@ def start(f):
 def job(r):
     f = str(r.get("f") or "")
     x, p, c = _of(f)
-    said, him = words(r), store.man(p["prompt"])
-    worn, look = _worn(x, p, c), ", ".join(y for y in c["look"] if mix.bare(y).lower() not in pick.WHO)
+    said, him, rating = words(r), store.man(p["prompt"]), str(r.get("rating") or "sfw")
+    if rating not in store.ratings() and rating != "sfw":
+        raise store.Problem("This rating is not there any more. Choose another one.")
+    worn, look = _worn(x, p, c, rating), ", ".join(y for y in c["look"] if mix.bare(y).lower() not in pick.WHO)
+    body = mix.with_intimate(look, x["name"], rating)  # only on the whole figures, and only in R and 18+
     who = "1boy, adult male, adult man, (mature male:1.1)" if him else "1girl, adult female, adult woman, (mature female:1.1)"
-    negative = f"{MILD}, {store.AGE_NEGATIVE}, {store.negative()}"
-    full = (f"(turnaround, character sheet, multiple views:1.2), {who}, {look}, ({', '.join(worn)}:1.1), (full body:1.2), from front, from side, from behind, standing, arms at sides, straight-on, "
+    negative = ", ".join(y for y in (MILD.get(rating), store.AGE_NEGATIVE, store.negative()) if y)
+    full = (f"(turnaround, character sheet, multiple views:1.2), {who}, {body}, ({', '.join(worn)}:1.1), (full body:1.2), from front, from side, from behind, standing, arms at sides, straight-on, "
             f"(white background, plain background, simple background:1.5), {GOOD}")
     hats = [y for y in worn if HAT.search(y)]
     faces = [[n, f"({'1boy' if him else '1girl'}, solo:1.5), {who[6:].strip(', ')}, (portrait, head and shoulders:1.2), straight-on, ({e}:1.25), {', '.join([look, *worn[:4], *[y for y in hats if y not in worn[:4]]])}, (white background, plain background, simple background:1.5), {GOOD}"]
              for n, e in FACES]
     if store.YOUNG.search(store.booru(full)):
         raise store.Problem("The prompt has a word for a child or teenager. These characters are adults only, so take it out.")
-    return {"kind": "card", "library": store.current()["id"], "old": f, "sheet": "", "theme": x["theme"], "rating": "sfw", "title": x["name"], "stem": "card", "mode": "card", "said": said, "hero": x["rating"] == "sfw",
+    return {"kind": "card", "library": store.current()["id"], "old": f, "sheet": "", "theme": x["theme"], "rating": rating, "title": x["name"], "stem": "card", "mode": "card", "said": said, "hero": x["rating"] == rating,
             "style": style.known(p.get("style")), "prompt": p["prompt"], "common": "", "negative": "", "full": full, "full_negative": "(close-up, portrait, inset, color palette, chart, weapon, holding:1.2), " + negative,
             "faces": faces, "faces_negative": "(close-up, cropped head, full body, hands, multiple views:1.2), " + ("" if hats else "(helmet, hat, headwear:1.2), ") + negative, "worn": worn}
 
@@ -362,6 +371,8 @@ def compose(j, folder):
 def keep(j, src):
     os.makedirs(TO, exist_ok=True)
     n, name = 1, re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", j["said"]["name"]).strip(" .") or "Character"
+    if j.get("rating") not in (None, "", "sfw"):
+        name += f" - {SHOWN.get(j['rating'], store.slug(j['rating']))}"
     p = os.path.join(TO, name + ".png")
     while os.path.exists(p):
         n += 1
