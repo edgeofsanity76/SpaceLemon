@@ -416,7 +416,7 @@ _dealt = set()  # what was used lately, so that all of them get a turn
 
 def _shape(p):
     """The figure around its middle, at one size, to compare it with others"""
-    w, h = p.get("w") or 832, p.get("h") or 1216
+    w, h = p.get("w") or 864, p.get("h") or 1152
     q = [(x[0] * w, x[1] * h) if x else None for x in p["points"][:14]]
     there = [x for x in q if x]
     if not there:

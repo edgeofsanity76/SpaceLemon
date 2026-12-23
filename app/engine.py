@@ -53,13 +53,12 @@ INPUT = os.path.join(store.DATA, "input")
 USER = os.path.join(store.DATA, "engine_user")
 NODES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "nodes").replace("'", "''")  # as text in quotes
 GRAPH = store.read_json(os.path.join(os.path.dirname(os.path.abspath(__file__)), "graph.json"), {})
-# The sizes the model draws best in. Measured with WAI Illustrious on 130 drawings of one character on white, the same prompts and seeds in every size:
-# in 832 x 1216, the upright size SDXL was trained on most, the page stayed white in 20 of 20; in 896 x 1344 in 11 of 20, in 960 x 1280 and 896 x 1152 in 6 of 12,
-# in 1024 x 1536 in 2 of 8, and larger pages ran off the edge more. Lying down, 1344 x 896 did best, and bent over 1024 x 1024.
-SIZES = {"portrait": (832, 1216), "landscape": (1344, 896), "square": (1024, 1024)}
-ROOM = (*SIZES.values(), (768, 1344), (1344, 768), (1152, 1280), (1280, 1152))  # what a figure that was cut off can be tried on
-PAGE = {"portrait": (832, 1216), "landscape": (1344, 896)}  # the shapes that can be chosen; anything else follows the pose
-SCENE = {"portrait": (896, 1344), "landscape": (1344, 896)}  # with a background there is no white page to keep, and more room for the place
+# The first drawing is 4:3 or 3:4, with about as many pixels as SDXL was trained on. It was 832 x 1216 before: that kept a white page more often (20 of 20 against 6 of 12
+# in 960 x 1280 and 896 x 1152, with the prompts of then), but left little room beside the figure. What is left of a background is removed later, see closer.py
+SIZES = {"portrait": (864, 1152), "landscape": (1152, 864), "square": (1024, 1024)}
+ROOM = (*SIZES.values(), (832, 1216), (1344, 896), (768, 1344), (1344, 768), (1152, 1280), (1280, 1152))  # what a figure that was cut off can be tried on
+PAGE = {"portrait": SIZES["portrait"], "landscape": SIZES["landscape"]}  # the shapes that can be chosen; anything else follows the pose
+SCENE = {"portrait": (960, 1280), "landscape": (1280, 960)}  # with a background there is no white page to keep, and more room for the place
 FLAT = re.compile(r"lying|on back|on stomach|on side|reclining")
 EITHER = {"spread legs"}  # half of these are drawn wide
 UPRIGHT = re.compile(r"standing.*|walking|running|jumping")
@@ -811,7 +810,7 @@ class Engine:
         with Image.open(store.sticker_path(j["old"])) as im:
             im = im.convert("RGBA")
         if j.get("scene"):  # with a background it fills the page
-            k = math.sqrt(896 * 1344 / (im.width * im.height))
+            k = math.sqrt(960 * 1280 / (im.width * im.height))
             name = j["id"] + ".png"
             im.convert("RGB").resize(tuple(max(512, round(v * k / 8) * 8) for v in im.size), Image.LANCZOS).save(os.path.join(INPUT, name))
             return name

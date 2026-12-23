@@ -127,7 +127,7 @@ partial class Studio
     }
     /// The tags of the pose on this board. They are used in the prompt together with the stick figure
     /// Upright or wide, for a pose that comes from a picture. The tags decided it; this is to change that
-    static FrameworkElement PageOf(PoseBoard board) => Field("Page", Pick(new[] { ("p", "Portrait"), ("l", "Landscape") }, board.W > board.H ? "l" : "p", v => { if (v == "l") board.Shape(1344, 896); else board.Shape(832, 1216); }, "Page"), "The app chose this by the tags: landscape for lying and the like, portrait for standing or sitting. When they say neither, the figure decides. All of the picture fits on either");
+    static FrameworkElement PageOf(PoseBoard board) => Field("Page", Pick(new[] { ("p", "Portrait"), ("l", "Landscape") }, board.W > board.H ? "l" : "p", v => { if (v == "l") board.Shape(1152, 864); else board.Shape(864, 1152); }, "Page"), "The app chose this by the tags: landscape for lying and the like, portrait for standing or sitting. When they say neither, the figure decides. All of the picture fits on either");
     const string PoseHelp = "Drag a point to bend the figure. Drag beside it to move around the picture, and use the wheel to zoom. Hold Shift to move or resize the figure instead. Right-click a point to hide or show it.";
     FrameworkElement PoseTags(PoseBoard board, bool tagged = true, Action changed = null) => Col(6, Field("Tags of this pose", TagField("figure", "Tags of this pose", board.Tags, () => changed?.Invoke(), () => ("", "", false), "No tags: only the stick figure decides"), "They go into the prompt together with the stick figure, in place of other tags for the body. Any tag can go here"),
         tagged ? null : Soft("To have the tags read from pictures, get \"Read tags from pictures\" in Advanced, under Set up models."));
@@ -155,7 +155,7 @@ partial class Studio
     {
         var mine = await Api.Get<List<PoseRow>>("/api/poses"); Pose got = null; var board = new PoseBoard(start ?? PoseBoard.Ready[0].pose(), 620); var undoButton = new Button { Content = "Undo", ToolTip = "Takes back your last change to the pose" }; undoButton.Click += (s, e) => board.Back();
         void count() => undoButton.IsEnabled = board.Undo.Count > 0; board.Changed = count; count(); ContentControl tags = new ContentControl { Focusable = false }, list = new ContentControl { Focusable = false }, show = new ContentControl { Focusable = false }, pages = new ContentControl { Focusable = false }; string name = "", chosen = "";
-        var shapes = new[] { ("832x1216", "Portrait"), ("1024x1024", "Square"), ("1344x896", "Landscape") }; string near() => shapes.OrderBy(x => { var a = x.Item1.Split('x').Select(double.Parse).ToArray(); return Math.Abs(Math.Log(a[0] / a[1] * board.H / board.W)); }).First().Item1; // an older pose shows the page it will be drawn on
+        var shapes = new[] { ("864x1152", "Portrait"), ("1024x1024", "Square"), ("1152x864", "Landscape") }; string near() => shapes.OrderBy(x => { var a = x.Item1.Split('x').Select(double.Parse).ToArray(); return Math.Abs(Math.Log(a[0] / a[1] * board.H / board.W)); }).First().Item1; // an older pose shows the page it will be drawn on
         void shape() => pages.Content = Pick(shapes, near(), v => { var a = v.Split('x').Select(double.Parse).ToArray(); if (a[0] != board.W || a[1] != board.H) board.Shape(a[0], a[1]); }, "Page shape");
         async Task read(object body, Func<byte[]> picture)
         {
