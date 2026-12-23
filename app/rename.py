@@ -3,6 +3,7 @@ import os
 import re
 import time
 
+import bio
 import mix
 import store
 import wall
@@ -79,6 +80,7 @@ def _pictures(root, old, new, done):
 
 def _lists(old, new):
     mix.rename_intimate(old, new)
+    bio.rename(old, new)
     root = store.settings()["prompts"]
     for kind in ("characters", *store.ratings()):
         d = os.path.join(root, kind)

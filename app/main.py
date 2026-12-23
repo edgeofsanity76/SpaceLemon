@@ -26,6 +26,7 @@ import engine as eng  # noqa: E402
 import export as export_  # noqa: E402
 import face  # noqa: E402
 import find  # noqa: E402
+import bio  # noqa: E402
 import gaps  # noqa: E402
 import gpu  # noqa: E402
 import heads  # noqa: E402
@@ -159,13 +160,14 @@ async def live(request):
 async def cell(request):
     q = request.query
     p = sheets.LOGO if q.get("logo") else store.sticker_path(q["f"])
-    return picture(await work(sheets.cell, p, min(30.0, max(1.0, float(q.get("h", 5)))), min(8.0, max(0.0, float(q.get("b", 3)))), min(60.0, max(1.0, float(q.get("w", 5.533)))), "#" + q.get("c", "ffffff")))
+    return picture(await work(sheets.cell, p, min(30.0, max(1.0, float(q.get("h", 5)))), min(8.0, max(0.0, float(q.get("b", 3)))), min(60.0, max(1.0, float(q.get("w", 5.533)))), "#" + q.get("c", "ffffff"),
+                              sheets.called({"sticker": q.get("f")}) if q.get("n") else "", bool(q.get("s"))))
 
 
 # ---------------------------------------------------------------- state, library, prompts
 @routes.get("/api/state")
 async def state(request):
-    show = ("id", "status", "stage", "part", "old", "theme", "rating", "title", "seed", "mode", "sheet", "made", "error", "warn", "took", "phase", "batch", "kind", "rev", "step", "pose", "shape", "style", "duo", "group", "scene", "light", "shot", "garment", "clothing", "extras", "intimate", "ref", "look", "prompt", "common", "negative", "negative_how", "negative_own", "model", "face_of", "w", "h", "quality", "seconds", "auto", "four", "chosen")
+    show = ("id", "bio", "status", "stage", "part", "old", "theme", "rating", "title", "seed", "mode", "sheet", "made", "error", "warn", "took", "phase", "batch", "kind", "rev", "step", "pose", "shape", "style", "duo", "group", "scene", "light", "shot", "garment", "clothing", "extras", "intimate", "ref", "look", "prompt", "common", "negative", "negative_how", "negative_own", "model", "face_of", "w", "h", "quality", "seconds", "auto", "four", "chosen")
     s = store.settings()
     now = parts.NOW
     return web.json_response({"fetch": -1 if not now["busy"] else round(100 * now["done"] / max(1, now["total"])), "engine": E.message, "gpu": E.card, "ready": E.ready, "review": s["review"], "preview": s["preview"], "crop": s["crop"], "four": s["four"], "play": s["play"], "face": s["face"], "clothes": s["clothes"], "notify": s["notify"], "updates": s["updates"], "tags": s["tags"],
@@ -578,6 +580,34 @@ async def random_look(request):
     if share := request.query.get("share"):
         return web.json_response({"names": pick.together(share, request.query.get("man") == "1", request.query.get("now", ""))})
     return web.json_response({"look": store.choose(store.LOOK_MAN if request.query.get("man") == "1" else store.LOOK)})
+
+
+@routes.get("/api/bio")
+async def get_bio(request):
+    """Who the character in this picture is."""
+    return web.json_response(await work(bio_of, request.query["f"]))
+
+
+def bio_of(f):
+    x = next((x for x in store.library() if x["f"] == f), None)
+    if not x:
+        raise store.Problem("This picture is not in Characters any more.")
+    p = "" if x["name"] in mix.data().people else store.prompt_of(f).get("prompt") or ""
+    b = bio.of(x["name"], pick.look(p), x["theme"], store.man(p))
+    return {"name": x["name"], "bio": b, "lines": [" ".join((a + ":", v)) for a, v in bio.lines(b)]}
+
+
+@routes.post("/api/bio")
+async def set_bio(request):
+    r = await request.json()
+    await work(bio.keep, str(r.get("name") or ""), r.get("bio"))
+    return web.json_response(await work(bio_of, r["f"]))
+
+
+@routes.post("/api/bio/random")
+async def random_bio(request):
+    r = await request.json()
+    return web.json_response(await work(bio.invent, str(r.get("look") or ""), str(r.get("theme") or ""), bool(r.get("man"))))
 
 
 @routes.post("/api/look-of")
@@ -1164,6 +1194,8 @@ async def keep_job(j, r):
         if other:
             await work(mix.drop, j["title"])
         out["learned"] = await work(mix.learn, j["title"], j["theme"], j["rating"], await work(pick.without, j["prompt"], j.get("activity")), job_, j.get("look") or "", j.get("intimate") or "")
+        if j.get("bio"):
+            await work(bio.keep, j["title"], j["bio"], True)
         await work(store.add_person, j["title"], out["learned"])
     E.moved(j, new)
     await work(E.forget, j)
@@ -1398,7 +1430,8 @@ async def new_sheet(request):
     r = await request.json()
     return web.json_response(await work(sheets.auto, r.get("name"), r.get("theme"), r.get("rating"), set(r.get("characters") or []),
                                         bool(r.get("logos", True)), float(r.get("height", 5)), float(r.get("border", 3)), r.get("page"),
-                                        bool(r.get("sticker", True)), r.get("colour"), [str(x) for x in r.get("pictures") or []]))
+                                        bool(r.get("sticker", True)), r.get("colour"), [str(x) for x in r.get("pictures") or []],
+                                        bool(r.get("names")), int(r.get("many") or 1), bool(r.get("chance")), max(0, int(r.get("each") or 0))))
 
 
 @routes.put("/api/sheets/{id}")

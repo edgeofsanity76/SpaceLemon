@@ -1,6 +1,7 @@
 """Sticker sheets for Cricut Print Then Cut: what is on them, how they look, the files to upload."""
 import io
 import os
+import random
 import re
 import time
 import uuid
@@ -8,12 +9,14 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 from scipy import ndimage as ndi
 
+import card
 import store
 
 GAP_CM, DPI = 0.4, 300
+MOST = 20  # so many sheets at once
 SIZES = {"A4": (21.0, 29.7), "US Letter": (21.59, 27.94), "A5": (14.8, 21.0), "A3": (29.7, 42.0), "US Legal": (21.59, 35.56), "Tabloid": (27.94, 43.18),
          "Photo 5 x 7 in": (12.7, 17.78), "Photo 4 x 6 in": (10.16, 15.24), "12 x 12 in": (30.48, 30.48), "A2": (42.0, 59.4)}
 # which Cricut machines take the page for Print Then Cut (help.cricut.com, "How large can I Print Then Cut?", December 2026)
@@ -43,13 +46,23 @@ def page_of(p):
     return {"name": name, "w": round(w, 2), "h": round(h, 2)}
 
 
-def layout(page, height):
+def label_cm(height):
+    """How high the name under a character of this height is."""
+    return round(min(1.6, max(.7, height * .16)), 2)
+
+
+def tall(height, names):
+    """How high one place is: the character, and the name with room to cut between them."""
+    return round(height + GAP_CM + label_cm(height), 2) if names else height
+
+
+def layout(page, height, names=False):
     """(columns, rows, width of one place in cm) for stickers of this height."""
     W, H = page["w"] - SIDES_CM, page["h"] - ENDS_CM
     least = max(min(height * 1.04, 5.2), height * .7)
-    cols, rows = int((W + GAP_CM + .001) / (least + GAP_CM)), int((H + GAP_CM + .001) / (height + GAP_CM))
+    cols, rows = int((W + GAP_CM + .001) / (least + GAP_CM)), int((H + GAP_CM + .001) / (tall(height, names) + GAP_CM))
     if cols < 1 or rows < 1:
-        raise store.Problem(f"Characters of {height:g} cm don't fit on this page. Make them smaller or choose a bigger page.")
+        raise store.Problem(f"Characters of {height:g} cm{' with a name' if names else ''} don't fit on this page. Make them smaller or choose a bigger page.")
     return cols, rows, round((W - GAP_CM * (cols - 1)) / cols, 3)
 
 
@@ -115,20 +128,59 @@ def source(slot):
     return LOGO if slot.get("logo") else store.sticker_path(slot["sticker"])
 
 
+@lru_cache(maxsize=300)
+def label(name, height_cm, cell_w, colour, sticker):
+    """The name of a character as a picture of its own. A sticker is a label in the colour of the border; otherwise it is only the letters, with a thin edge so they can be read on anything."""
+    h, most, big = px(label_cm(height_cm)), px(cell_w), 3
+    r, g, b = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
+    ink, edge = ("#ffffff" if sticker and r * .3 + g * .59 + b * .11 < 110 else "#221d33"), 0 if sticker else max(1, round(h * .05)) * big
+    side, size = round(h * .42) if sticker else edge, round(h * (.56 if sticker else .74)) * big
+    while True:  # a long name gets smaller letters
+        font = card.font(size, True)
+        x0, y0, x1, y1 = font.getbbox(name, stroke_width=edge, anchor="ls")
+        if (x1 - x0) / big + 2 * side <= most or size <= 8 * big:
+            break
+        size = max(8 * big, min(size - big, int(size * (most - 2 * side) * big / (x1 - x0))))
+    w = min(most, round((x1 - x0) / big) + 2 * side)
+    im = Image.new("RGBA", (w * big, h * big))
+    d = ImageDraw.Draw(im)
+    if sticker:
+        d.rounded_rectangle((0, 0, im.width - 1, im.height - 1), h * big // 2, colour)
+    up = -font.getbbox("H", anchor="ls")[1]
+    d.text((im.width / 2, (im.height + up) / 2), name, ink, font, "ms", stroke_width=edge, stroke_fill="#ffffff")
+    return im.resize((w, h), Image.LANCZOS)
+
+
+def place(art, height_cm, cell_w, name="", colour="#ffffff", sticker=True):
+    """One place on the page: the character in the middle, or standing on top of the name."""
+    cell = Image.new("RGBA", (px(cell_w), px(tall(height_cm, bool(name)))))
+    high = px(height_cm)
+    cell.alpha_composite(art, ((cell.width - art.width) // 2, max(0, high - art.height) if name else (high - art.height) // 2))
+    if name.strip():
+        tag = label(name, height_cm, cell_w, colour, sticker)
+        cell.alpha_composite(tag, ((cell.width - tag.width) // 2, cell.height - tag.height))
+    return cell
+
+
 @lru_cache(maxsize=600)
-def _cell(path, stamp, height_cm, border_mm, cell_w, colour):
+def _cell(path, stamp, height_cm, border_mm, cell_w, colour, name, sticker):
     """One place on the sheet, at screen size: exactly what gets printed there."""
-    art = cut(path, height_cm, border_mm, cell_w, colour)[0]
-    cell = Image.new("RGBA", (px(cell_w), px(height_cm)))
-    cell.alpha_composite(art, ((cell.width - art.width) // 2, (cell.height - art.height) // 2))
+    cell = place(cut(path, height_cm, border_mm, cell_w, colour)[0], height_cm, cell_w, name, colour, sticker)
     cell.thumbnail((520, 520), Image.LANCZOS)
     out = io.BytesIO()
     cell.save(out, "PNG", compress_level=3)
     return out.getvalue()
 
 
-def cell(path, height_cm, border_mm, cell_w, colour):
-    return _cell(path, os.path.getmtime(path), height_cm, border_mm, cell_w, colour_of(colour))
+def cell(path, height_cm, border_mm, cell_w, colour, name="", sticker=True):
+    return _cell(path, os.path.getmtime(path), height_cm, border_mm, cell_w, colour_of(colour), name, sticker)
+
+
+def called(slot):
+    """The name under this place. A logo has none, but keeps the room."""
+    if not slot or not slot.get("sticker"):
+        return " "
+    return next((x["name"] for x in store.library() if x["f"] == slot["sticker"]), "") or " "
 
 
 # ---------------------------------------------------------------- saved sheets
@@ -155,11 +207,12 @@ def all_sheets():
 def shape(s):
     """Adds the columns, rows and width that follow from the page. Sheets from before there were page sizes are A4."""
     page = page_of(s.get("page"))
-    c, r, w = layout(page, s["height"])
+    names = bool(s.get("names"))
+    c, r, w = layout(page, s["height"], names)
     slots, was = s["slots"], int(s.get("per") or 12)
     if was != c * r:
         slots = reflow(slots, was, c * r)
-    return {**s, "sticker": s.get("sticker", True), "colour": colour_of(s.get("colour")), "slots": slots, "per": c * r, "page": page, "cols": c, "rows": r, "cell_w": w, "note": cricut_note(page) if s.get("sticker", True) else ""}
+    return {**s, "sticker": s.get("sticker", True), "colour": colour_of(s.get("colour")), "slots": slots, "per": c * r, "page": page, "cols": c, "rows": r, "cell_w": w, "names": names, "cell_h": tall(s["height"], names), "note": cricut_note(page) if s.get("sticker", True) else ""}
 
 
 def reflow(slots, old, new):
@@ -189,7 +242,8 @@ def save(s):
         height, border = min(30.0, max(1.0, float(s.get("height", 5)))), min(8.0, max(0.0, float(s.get("border", 3))))
     except (TypeError, ValueError):
         raise store.Problem("Check the height and the border.") from None
-    cols, rows, _ = layout(page, height)
+    names = bool(s.get("names"))
+    cols, rows, _ = layout(page, height, names)
     per, was = cols * rows, int(s.get("per") or 12)
     if was != per and any(slots):
         slots = reflow(slots, was, per)
@@ -202,13 +256,58 @@ def save(s):
         raise store.Problem("Ratings can't share a sheet: " + " and ".join(store.shown(x) for x in sorted(ratings)) + ".")
     new = {"id": s.get("id") or uuid.uuid4().hex[:10], "name": (str(s.get("name") or "").strip() or "Character sheet")[:80],
            "rating": next(iter(ratings), s.get("rating") or ""), "height": height, "border": border, "sticker": bool(s.get("sticker", True)),
-           "colour": colour_of(s.get("colour")), "page": page, "per": per, "slots": slots, "changed": time.time()}
+           "colour": colour_of(s.get("colour")), "names": names, "page": page, "per": per, "slots": slots, "changed": time.time()}
     store.write_json(_file(new["id"]), new)
     return shape(new)
 
 
-def auto(name, theme, rating, chars, logos, height, border, page=None, sticker=True, colour=None, pictures=None):
-    """A new sheet with the newest sticker of every character, or with these pictures."""
+def _alone(f):
+    """Is this a character by itself, without a background? Only those can be cut out."""
+    p = store.prompt_of(f)
+    return not (p.get("scene") or p.get("group") or p.get("duo"))
+
+
+def _pictures(theme, rating, chars=None):
+    """{name: their pictures, the newest first}. theme "": all themes"""
+    out = {}
+    for x in sorted(store.library(), key=lambda x: -x["t"]):
+        if x["rating"] == rating and (not theme or x["theme"] == theme) and (not chars or x["name"] in chars):
+            out.setdefault(x["name"], []).append(x["f"])
+    return out
+
+
+def deal(have, sheets, each):
+    """Characters at random for so many sheets. Nobody is on one sheet twice, and nobody comes back before everybody had a turn. The next time it is another picture of them, if there is one."""
+    left, used, out = [], {}, []
+    for _ in range(sheets):
+        now = []
+        while len(now) < min(each, len(have)):
+            pool = [x for x in left if x not in now]
+            if not pool:
+                fresh = [x for x in have if x not in left]
+                left += random.sample(fresh, len(fresh))
+                continue
+            now.append(pool[0])
+            left.remove(pool[0])
+        out.append([])
+        for x in now:
+            out[-1].append(have[x][used.get(x, 0) % len(have[x])])
+            used[x] = used.get(x, 0) + 1
+    return out
+
+
+def share(files, sheets):
+    """The same files in the same order, over so many sheets, as evenly as it goes."""
+    k, more = divmod(len(files), sheets)
+    at = [i * k + min(i, more) for i in range(sheets + 1)]
+    return [files[a:b] for a, b in zip(at, at[1:])]
+
+
+def auto(name, theme, rating, chars, logos, height, border, page=None, sticker=True, colour=None, pictures=None, names=False, many=1, chance=False, each=0):
+    """New sheets with the newest picture of every character, or with these pictures. -> the sheets
+    many: over so many sheets. chance: each sheet gets characters at random, as many as each says or as fit on a page"""
+    if not 1 <= many <= MOST:
+        raise store.Problem(f"Choose from 1 to {MOST} sheets.")
     if pictures:
         for f in pictures:
             store.sticker_path(f)
@@ -218,21 +317,37 @@ def auto(name, theme, rating, chars, logos, height, border, page=None, sticker=T
         rating, name = found[0], name or "Character sheet"
     elif rating not in store.known():
         raise store.Problem("Choose one rating for the sheet.")
-    newest = {}
-    for x in store.library():
-        if x["theme"] == theme and x["rating"] == rating and (not chars or x["name"] in chars):
-            if x["name"] not in newest or x["t"] >= newest[x["name"]]["t"]:
-                newest[x["name"]] = x
-    files = [{"sticker": f} for f in pictures or [x["f"] for x in newest.values()]]
     page = page_of(page)
-    cols, rows, _ = layout(page, height)
+    cols, rows, _ = layout(page, height, names)
     total = cols * rows
     two = min(2, total // 3) if logos else 0
-    per, slots = total - two, []
-    for i in range(0, max(1, len(files)), per):
-        some = files[i:i + per]
-        slots += some + [None] * (per - len(some)) + [{"logo": True}] * two
-    return save({"name": name or f"{theme} {store.shown(rating)}", "rating": rating, "slots": slots, "height": height, "border": border, "sticker": sticker, "colour": colour, "page": page, "per": total})
+    per = total - two
+    if pictures:
+        sets = share(pictures, many) if len(pictures) >= many else None
+    else:
+        all_, have = _pictures(theme, rating, chars), {}
+        if chance:
+            for who in random.sample(list(all_), len(all_)):  # only as many as are needed: reading what is in a picture takes time
+                if ok := [f for f in all_[who] if _alone(f)]:
+                    have[who] = ok
+                if len(have) >= many * min(each or per, per * 40):
+                    break
+            if not have:
+                raise store.Problem("There are no characters with this theme and rating yet.")
+        else:
+            have = {who: [next((f for f in fs if _alone(f)), fs[0])] for who, fs in all_.items()}
+        files = [fs[0] for _, fs in sorted(have.items(), key=lambda x: x[0].lower())]
+        sets = deal(have, many, min(each or per, per * 40)) if chance else [files] if many == 1 else share(files, many) if len(files) >= many else None
+    if sets is None:
+        raise store.Problem(f"There are fewer characters than sheets. Choose more characters, or fewer than {many} sheets.")
+    title, made = name or f"{theme or 'All themes'} {store.shown(rating)}", []
+    for n, some in enumerate(sets, 1):
+        files, slots = [{"sticker": f} for f in some], []
+        for i in range(0, max(1, len(files)), per):
+            here = files[i:i + per]
+            slots += here + [None] * (per - len(here)) + [{"logo": True}] * two
+        made.append(save({"name": title if many == 1 else f"{title[:75]} {n}", "rating": rating, "slots": slots, "height": height, "border": border, "sticker": sticker, "colour": colour, "names": names, "page": page, "per": total}))
+    return made
 
 
 def users_of(rel, but=None):
@@ -294,7 +409,7 @@ def export(sid):
     SLOTS, CELL_W = COLS * ROWS, px(cw)
     os.makedirs(store.EXPORTS, exist_ok=True)
     name = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", s["name"]).strip(" .") or "sheet"
-    ch, g, files, notes = px(s["height"]), px(GAP_CM), [], []
+    ch, g, files, notes, tags = px(s["cell_h"]), px(GAP_CM), [], [], {}
     with ThreadPoolExecutor(6) as pool:
         for p in range(0, len(s["slots"]), SLOTS):
             page = s["slots"][p:p + SLOTS]
@@ -312,7 +427,10 @@ def export(sid):
             sheet = Image.new("RGBA", (COLS * CELL_W + (COLS - 1) * g, ROWS * ch + (ROWS - 1) * g))
             for i, f in paths.items():
                 art, n = done[f]
-                sheet.alpha_composite(art, (i % COLS * (CELL_W + g) + (CELL_W - art.width) // 2, i // COLS * (ch + g) + (ch - art.height) // 2))
+                who = called(page[i]) if s["names"] else ""
+                sheet.alpha_composite(place(art, s["height"], cw, who, s["colour"], s["sticker"]), (i % COLS * (CELL_W + g), i // COLS * (ch + g)))
+                if who.strip():
+                    tags[who] = label(who, s["height"], cw, s["colour"], s["sticker"])
                 notes += [m for t in n if (m := f"Page {p // SLOTS + 1}, place {i + 1}: {t}") not in notes]
             sheet = sheet.crop(sheet.getchannel("A").getbbox())  # Design Space trims empty edges, so the width must be the trimmed one
             w, h = sheet.width / DPI * 2.54, sheet.height / DPI * 2.54
@@ -324,4 +442,9 @@ def export(sid):
             files.append({"file": fn, "w": round(w, 2), "h": round(h, 2)})
     if not files:
         raise store.Problem("The sheet is empty.")
-    return {"files": files, "notes": notes, "folder": store.EXPORTS, "page": s["page"], "size_note": s["note"]}
+    if tags:  # every name as a picture by itself too
+        to = os.path.join(store.EXPORTS, name + " - names")
+        os.makedirs(to, exist_ok=True)
+        for who, im in tags.items():
+            im.save(os.path.join(to, (re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", who).strip(" .") or "name") + ".png"), dpi=(DPI, DPI))
+    return {"files": files, "tags": len(tags), "notes": notes, "folder": store.EXPORTS, "page": s["page"], "size_note": s["note"]}

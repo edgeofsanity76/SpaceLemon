@@ -21,7 +21,7 @@ Everything is drawn on your own computer. There is no subscription, and your pic
 - **Make group pictures.** Select 2 to 12 characters and put them all in one scene or wallpaper. Each is painted into the scene after their own picture, so light and shadow fit.
 - **Change the style.** Switch the whole look with one click: 90s anime, chibi, watercolour, bold comic lines and more.
 - **Change the outfit.** Swap only the clothes on a finished picture. The face, the hair and the pose stay.
-- **Make a character card.** One page with front, side and back views, expressions, colours and a short profile.
+- **Make a character card.** One page with front, side and back views, expressions, colours and their bio.
 - **Make outfits.** Describe one, or let a theme invent it. Save it, and dress any character in it.
 - **Follow a reference picture.** New pictures take over the outfit, or the style and colours, of a picture you choose. The app also reads the picture and fills in the tags for you.
 - **Make wallpapers.** Put a character in a complete scene, for a phone, a laptop or a very wide screen, up to 5120 pixels. Use a saved picture exactly as it is, and the app draws the scene around it.
@@ -67,7 +67,7 @@ The app never downloads anything before you say yes. It shows the website and li
 
 ## Your first character
 
-1. In **Create**, press **New**. Give your character a name and type tags for how they look, or press **Choose** to pick them from lists, or press the shuffle button for a random look. Their look stays the same once you save a picture of them.
+1. In **Create**, press **New**. Give your character a name and type tags for how they look, or press **Choose** to pick them from lists, or press the shuffle button for a random look. Their look stays the same once you save a picture of them. Every new character also gets a bio: age, height, measurements, interests, where they live and extra info. Fill it in under **Bio**, or leave it to the app.
 2. Choose a theme, such as *fantasy*, and a rating. *PG* is a good start.
 3. Want something special? Open **More options** for your own clothing, pose, actions, style and more. What you leave empty is up to the app.
 4. Press **Generate**. Four quick drafts appear, each with another face, outfit and pose.
@@ -90,7 +90,7 @@ For two characters, press **Add a second character** and choose what they do tog
 
 ## Showing a character to others
 
-Open a picture in **Characters** and press **Character card**. You get one page with three views, four expressions, the colours and a short profile. It is always PG.
+Open a picture in **Characters** and press **Character card**. You get one page with three views, four expressions, the colours and a profile with their bio. It is always PG.
 
 ![A character card](docs/card.jpg)
 

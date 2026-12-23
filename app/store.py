@@ -28,7 +28,7 @@ NEGATIVE = ("ai-generated, worst quality, worst aesthetic, bad quality, normal q
 AGE_NEGATIVE = "(child, loli, shota, teen, aged down, childlike:1.4)"
 YOUNG = re.compile(r"\b(child|children|childlike|kid|kids|loli|lolicon|shota|teen|teenage|teenager|toddler|baby|"
                    r"schoolgirl|school uniform|aged[ -]down|underage|young girl|little girl|preteen|tween|toddlercon|lolidom|shotacon|"
-                   r"babies|toddlers|teens|schoolboys?|young boys?|little boys?|kindergarten\w*|elementary school\w*|middle school\w*)\b", re.I)
+                   r"babies|toddlers|teens|teenagers|preteens|tweens|schoolgirls|young girls|little girls|schoolboys?|young boys?|little boys?|kindergarten\w*|elementary school\w*|middle school\w*)\b", re.I)
 lock = threading.RLock()
 TEMPLATE = "{name}, black hair, long hair, green eyes, smile, red jacket, white shirt, belt, long trousers, boots, hand on own hip, standing, looking at viewer"
 

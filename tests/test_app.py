@@ -29,6 +29,7 @@ sys.path.insert(0, os.path.join(HOME, "app"))
 import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 import animate  # noqa: E402
+import bio  # noqa: E402
 import care  # noqa: E402
 import card  # noqa: E402
 import clips  # noqa: E402
@@ -47,6 +48,7 @@ import packs  # noqa: E402
 import pick  # noqa: E402
 import parts  # noqa: E402
 import rules  # noqa: E402
+import sheets  # noqa: E402
 import store  # noqa: E402
 import style  # noqa: E402
 import timing  # noqa: E402
@@ -2068,6 +2070,69 @@ class Creating(unittest.TestCase):
     def test_two_adults_only(self):
         with self.assertRaises(store.Problem):
             duo.words(self.ONE, "western", "sfw", {**self.other(False), "act": "playing with a child"}, "beach", "", "full", "")
+
+    def test_bio_goes_with_the_look(self):
+        r = random.Random(4)
+        for i in range(200):
+            tall, man = bio.invent("adult woman, tall female, large breasts, wide hips", "fantasy", False, r), bio.invent("adult man, muscular male", "western", True, r)
+            self.assertGreaterEqual(int(tall["height"]), 177)
+            self.assertEqual(bio.tags(tall, "adult woman, tall female, large breasts, wide hips, narrow waist", False), [])  # nothing against what the look says
+            for b in (tall, man):
+                self.assertGreaterEqual(int(b["age"]), 22)
+                self.assertEqual(bio.check(b), b)
+                self.assertRegex(b["home"], r"^[A-Z][\w ]+, [A-Z][\w ]+$")  # city, country
+                self.assertTrue(b["extra"].startswith("Lives in "))
+            self.assertFalse({"video games", "coffee", "photography"} & set(tall["likes"].split(", ")))
+        self.assertGreaterEqual(int(bio.invent("old man", "noir", True, r)["age"]), 60)
+
+    def test_bio_shapes_the_look(self):
+        self.assertEqual(bio.refine("adult woman, red hair", {"age": "30", "height": "182", "figure": "88-64-90"}, False), "adult woman, red hair, tall female, medium breasts")
+        self.assertEqual(bio.tags({"height": "165", "figure": "88-64-90"}, "medium breasts", False), [])
+        self.assertEqual(bio.tags({"age": "50", "height": "195", "figure": "120-85-98"}, "", True), ["tall", "broad shoulders", "mature male"])
+        self.assertEqual(bio.acts({"likes": "Reading, long walks, chess"}), ["reading"])
+        for group in bio.LIKES.values():
+            for x in group.values():
+                self.assertTrue(not x or pick.sort(x) == "actions", x)
+
+    def test_bio_is_checked(self):
+        got = bio.check({"age": " 28 ", "height": "5 ft 8", "figure": "36 26 38", "likes": "tea"})
+        self.assertEqual((got["age"], got["height"], got["figure"], got["home"]), ("28", "173", "91-66-97", ""))
+        self.assertEqual(bio.check({"height": "1.72 m"})["height"], "172")
+        for bad in ({"age": "17"}, {"age": "28.5"}, {"age": "old"}, {"height": "90"}, {"figure": "90-60"}, {"likes": "schoolgirl"}, {"home": "with teenagers"}, {"extra": "She is 16 years old"}):
+            self.assertRaises(store.Problem, bio.check, bad)
+
+    def test_bio_is_saved_once_and_renamed(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(bio, "_file", lambda: os.path.join(d, "bios.json")):
+            one = bio.of("Ann Reed", "adult woman, red hair", "fantasy")
+            self.assertEqual(one, bio.of("Ann Reed", "adult woman, red hair", "fantasy"))  # nothing saved: still the same every time
+            bio.keep("Ann Reed", {**one, "age": "31"}, True)
+            bio.keep("ann reed", {**one, "age": "44"}, True)
+            self.assertEqual(bio.saved("Ann Reed")["age"], "31")
+            bio.keep("Ann Reed", {**one, "age": "44"})
+            bio.rename("Ann Reed", "Bea Holt")
+            self.assertEqual((bio.saved("Ann Reed"), bio.saved("Bea Holt")["age"]), (None, "44"))
+
+    def test_characters_over_several_sheets(self):
+        have = {n: [n + "1", n + "2"] for n in "abcde"}
+        for _ in range(30):
+            got = sheets.deal(have, 3, 3)
+            self.assertEqual([len(x) for x in got], [3, 3, 3])
+            who = [[f[0] for f in x] for x in got]
+            self.assertTrue(all(len(set(x)) == 3 for x in who), who)
+            self.assertEqual(len(set(who[0] + who[1][:2])), 5, who)  # everybody once before anybody twice
+            self.assertEqual(len({f for x in got for f in x}), 9)  # and then another picture
+        self.assertEqual(sheets.share(list("abcdefg"), 3), [["a", "b", "c"], ["d", "e"], ["f", "g"]])
+
+    def test_names_on_a_sheet(self):
+        page = {"w": 21, "h": 29.7}
+        plain, named = sheets.layout(page, 5), sheets.layout(page, 5, True)
+        self.assertLess(named[1], plain[1])
+        self.assertLessEqual(named[1] * sheets.tall(5, True), 29.7)
+        for sticker in (True, False):
+            im = sheets.label("Ann Reed", 5, 4, "#ffffff", sticker)
+            self.assertIsNotNone(im.getbbox())
+            self.assertLessEqual(im.width, sheets.px(4))
+        self.assertLessEqual(sheets.label("Wilhelmina Featherstonehaugh-Cholmondeley", 5, 4, "#ffffff", True).width, sheets.px(4))
 
     def test_card_words(self):
         self.assertEqual(card.words({"name": "Ada", "line": "Engineer", "profile": "Age: 27"})["name"], "Ada")

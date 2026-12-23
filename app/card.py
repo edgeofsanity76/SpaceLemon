@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as ndi
 
+import bio
 import face
 import mix
 import pick
@@ -62,7 +63,8 @@ def start(f):
     say = lambda what: ", ".join(re.sub(rf"\s*\b{what}\b", "", y).strip() or y for y in look if re.search(rf"\b{what}\b", y))
     hair, eyes = say("hair"), say("eyes")
     more = [y for y in look if re.search(r"braid|ponytail|bun\b|twintails|bob cut|updo|beard|stubble|mustache", y) and "hair" not in y]
-    lines = [("Hair", ", ".join(y for y in (hair, *more) if y)), ("Eyes", eyes), ("Outfit", ", ".join(_worn(x, p, c)[:6]))]
+    who = bio.lines(bio.of(x["name"], pick.look(p["prompt"]), x["theme"], store.man(p["prompt"])))
+    lines = [*who, ("Hair", ", ".join(y for y in (hair, *more) if y)), ("Eyes", eyes), ("Outfit", ", ".join(_worn(x, p, c)[:6]))]
     return {"name": x["name"], "line": x["theme"].replace("_", " ").capitalize(), "profile": "\n".join(f"{a}: {b}" for a, b in lines if b)}
 
 

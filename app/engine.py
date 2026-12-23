@@ -17,6 +17,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 import animate
+import bio
 import blend
 import card
 import detail
@@ -836,6 +837,7 @@ class Engine:
         how, own = (str(r.get("negative_how") or ""), str(r.get("negative_own") or "")) if "negative_how" in r or not old else (lambda p: (p["negative_how"], p["negative_own"]))(store.prompt_of(old))
         how = how if how in ("add", "replace") else ""
         texts = [r.get("prompt") or "", r.get("common") or "", store.negative(how, own)]
+        bios, base = {}, {}  # name -> who a new character is; name -> the look before the bio added to it
         whose, close = {}, {}  # stem -> whose picture it is; name -> intimate details of a new character
         if old:
             store.sticker_path(old)
@@ -876,6 +878,9 @@ class Engine:
             if not fresh and body and any(g in pick.INTIMATE for _, _, g in want):  # only for those who have none yet
                 close.update({x: body for x in names if not mix.intimate(x)})
             looks, todo, where = (pick.spread(store.choose(texts[0].replace("{name}", "")), names, bool(r.get("man"))) if r.get("spread") else {x: pick.complete(store.choose(texts[0].replace("{name}", "")), bool(r.get("man"))) for x in names}) if fresh else {}, [], []
+            for x in names if fresh else ():
+                bios[x] = bio.fill(None, looks[x], next((t for y, t, _ in want if y == x), ""), bool(r.get("man")))
+                looks[x] = bio.refine(looks[x], bios[x], bool(r.get("man")))
             for x, t, g in want:
                 c, n = mix.shared(t, g)[0], texts[2]
                 if fresh:
@@ -902,6 +907,12 @@ class Engine:
                 close[" ".join(parts[0].split())] = ", ".join(pick.only_bodily(r.get("intimate"))) or pick.born(theme, bool(r.get("man")), rating)  # nothing chosen: at random
                 r["look"] = ", ".join([*(["adult man", "male focus"] if r.get("man") else ["adult woman"]), *(x for x in pick.words(r["look"]) if x.lower() not in pick.WHO)])
                 r["look"] = pick.toned(r["look"], texts[0])
+                who, look_ = " ".join(parts[0].split()), r["look"]
+                base[who] = look_
+                twin = next((x for x in reversed(list(self.jobs.values())) if x.get("bio") and x.get("title") == name.replace("_", " ") and x.get("bio_of") == look_), None)  # more drafts of the same one: still the same person
+                mine = bio.check(r.get("bio"))
+                bios[who] = bio.fill({k: mine[k] or (twin["bio"][k] if twin else "") for k in bio.PARTS}, look_, theme, bool(r.get("man")))
+                r["look"] = bio.refine(look_, bios[who], bool(r.get("man")))
                 texts[0] = mix.join(r["look"], texts[0])
             elif person:  # somebody who is there already keeps their look
                 texts[0] = pick.hold(texts[0], person["look"])
@@ -997,6 +1008,9 @@ class Engine:
                 for i in range(count):  # checks every prompt before anything starts
                     one, all_ = store.choose(whole), store.choose(c)
                     act = await off(None, pick.doing, one, *at, store.man(one), done.setdefault(at[0], [])) if idle else ""
+                    likes = [x for x in bio.acts(bios.get(whose.get(stem, "")) or bio.saved(whose.get(stem, ""))) if x not in done.get(at[0], [])] if act else []
+                    if likes and random.random() < .5:  # something they like, instead of something from the theme
+                        act = random.choice(likes)
                     if act:  # nothing was chosen: every draft gets something else to do
                         done[at[0]].append(pick.bare(act))
                         one = pick.with_doing(one, act, bool(r.get("posed")))
@@ -1018,7 +1032,7 @@ class Engine:
             j = {"id": uuid.uuid4().hex[:12], "batch": batch, "library": store.current()["id"], "old": old, "theme": theme, "rating": rating, "stem": stem,
                  "title": stem.split(f"_{store.slug(rating)}_")[0].replace("_", " "), "prompt": p, "common": c, "negative": n, "negative_how": how, "negative_own": own if how else "",
                  "full": full, "full_negative": neg, "seed": first + (k if four and seed is not None else i), "mode": "redraw" if redraw else "dress" if clothes_only else "new", "look": str(r.get("look") or "") if r.get("label") and r.get("look") not in (None, "-") else "",
-                 "intimate": close.get(whose.get(stem, ""), ""), "pose": stands[k % len(stands)], "shape": r["shape"] if r.get("shape") in PAGE and not redraw and not clothes_only else "",
+                 "bio": bios.get(whose.get(stem, "")), "bio_of": base.get(whose.get(stem, ""), ""), "intimate": close.get(whose.get(stem, ""), ""), "pose": stands[k % len(stands)], "shape": r["shape"] if r.get("shape") in PAGE and not redraw and not clothes_only else "",
                  "style": look, "scene": scene, "crop": bool(r.get("crop", store.settings()["crop"])) and not scene, **({"light": light, "shot": shot} if scene else {}), "clothing": mine, "activity": act, "extras": ", ".join(pick.there(extras, p)),
                  "amount": min(1.0, max(.1, float(r.get("amount") or .5))), "model": model, "sheet": r.get("sheet") or "", "made": time.time()}
             if both:

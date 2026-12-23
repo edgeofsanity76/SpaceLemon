@@ -16,10 +16,12 @@ public class AnimList { public List<AnimRow> items; public Dictionary<string, st
 public class StripInfo { public string key; public int n, cols, w, h; public double fps; public int[] order; }
 public class LibItem { public string f, name, rating, theme; public double t, anim; public bool head, face, fav, favp; public double When => Math.Max(t, anim); }
 public class Slot { public string sticker; public bool logo; }
-public class Sheet { public bool sticker = true; public string colour = "#ffffff"; public string id, name, rating, note; public double height, border, cell_w, changed; public int per, cols, rows; public Page page; public List<Slot> slots; }
+public class Sheet { public bool sticker = true; public string colour = "#ffffff"; public string id, name, rating, note; public bool names; public double height, border, cell_w, cell_h, changed; public int per, cols, rows; public Page page; public List<Slot> slots; }
+public class Bio { public string age = "", height = "", figure = "", likes = "", home = "", extra = ""; }
+public class BioInfo { public string name; public Bio bio; public List<string> lines; }
 public class Job
 {
-    public string face_of, id, status, stage, old, theme, rating, title, mode, sheet, error, warn, phase, batch, kind, prompt, common, negative_how, negative_own, model, shape, scene, light, shot, garment, clothing, extras, intimate, look, style; public RefPick @ref; public Duo duo; public List<Duo> group;
+    public string face_of, id, status, stage, old, theme, rating, title, mode, sheet, error, warn, phase, batch, kind, prompt, common, negative_how, negative_own, model, shape, scene, light, shot, garment, clothing, extras, intimate, look, style; public RefPick @ref; public Bio bio; public Duo duo; public List<Duo> group;
     public double? part; public int? w, h; public long? seed; public double[] step; public int? rev; public int frame;
     public string quality, auto; public double? seconds; public double left; public int place, redoing; public bool redo, better;
     public Pose pose; public string four; public bool? chosen; public bool Offered => !string.IsNullOrEmpty(four) && chosen != true; public bool own_face, held, retry, whole; public bool Live => status == "waiting" || status == "working";
@@ -49,7 +51,7 @@ public class Named { public string name, look; public List<string> ratings, name
 public class TagRow { public string tag; public long n; }
 public class FolderRow { public string name, path, about; public int files; }
 public class ExportFile { public string file; public double w, h; }
-public class Exported { public List<ExportFile> files; public List<string> notes; public string folder, size_note; public Page page; }
+public class Exported { public int tags; public List<ExportFile> files; public List<string> notes; public string folder, size_note; public Page page; }
 public class Det { public string id = "", name = "", model = "", prompt = "", avoid = "lowres, worst quality, bad anatomy"; public bool built_in, on = true, own = true; public double amount = .4, confidence = .4, room = 3, size = 512; public Det Copy() => (Det)MemberwiseClone(); }
 public class DetList { public List<Det> items, defaults; public List<string> files; }
 public class Detector { public string model; public List<string> files; }

@@ -189,6 +189,8 @@ Animate  (in Characters, and on finished characters in Create) Makes a short mov
          [sfw] | ... is added to every animation of that rating, and [other] | ... to ratings without a line of their own.
 Sheets   Make a character sheet from a theme, then print or export it. Click a character to draw it again, or press "Open in
          Create" for all options: what you save there takes the place on the sheet. The bin beside a sheet deletes it.
+         Several at once: say how many, and choose the characters or let the app pick them at random.
+         Names: the name under every character, as a separate sticker. The export also saves each name as its own file.
          Sticker sheet: tick this option for a border around every character. You choose its width and colour, and the export
          gives the size to set in Cricut Design Space. Without it you get the characters as they are. A new sheet starts
          with the choice of your last one.
@@ -213,7 +215,7 @@ Style    In Create and Scene: the whole look with one click, such as 90s anime, 
 
 On a picture in Characters
          Change outfit: other clothes on the same picture. The face, the hair and the pose stay.
-         Character card: one page with front, side and back, four expressions, colours and a profile. Always PG. Saved in
+         Character card: one page with front, side and back, four expressions, colours and the bio. Always PG. Saved in
          the folder Character cards.
 
 Wallpaper  Draws a saved character with a complete background, in the size of a screen: widescreen, laptop, ultrawide,
@@ -232,7 +234,8 @@ Advanced  Graphics card: with more than one NVIDIA card, which one draws. The en
          with high and low in their names are used as one. They count for new animations, at most 3 at a time.
 
 Prompts take booru tags (long_hair, blue_eyes) and suggest them while you type. The look of a new character starts empty:
-describe it, or press Random look. Generate works once there is a description.
+describe it, or press Random look. Generate works once there is a description. Bio: age, height, measurements,
+interests, city and country, and extra info. What you leave empty is made up to go with the look. It is saved with the character.
 Mouse wheel: zooms in the Edit screen and in the whole picture. Drag to move.
 Folders (top): opens the folders for models, LoRAs and detector files. Press the refresh button in Advanced after adding files.
 
