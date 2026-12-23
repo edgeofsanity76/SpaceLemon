@@ -2,11 +2,11 @@
 using System; using System.Collections.Generic; using System.Linq; using System.Threading.Tasks; using System.Windows; using System.Windows.Automation; using System.Windows.Controls; using System.Windows.Controls.Primitives; using System.Windows.Input; using System.Windows.Media;
 using static U;
 
-public class RuleRow { public string name; public bool edited, own; }
+public class RuleRow { public string name; public bool edited, own, @fixed; }
 public class RuleList { public List<RuleRow> themes, ratings; }
 public class RuleTerm { public string text; public int level; public double force = 1; }
 public class RuleGroup { public string key, name, tip; public bool on = true; public double rare; public List<RuleTerm> terms; }
-public class RuleSet { public List<RuleGroup> groups; public string prompt; public bool edited, own; }
+public class RuleSet { public List<RuleGroup> groups; public string prompt; public bool edited, own, @fixed, publisher; }
 public class RuleShares { public Dictionary<string, int> shares; }
 
 partial class Studio
@@ -17,6 +17,7 @@ partial class Studio
     readonly Dictionary<string, Stack<string>> ruleUndo = new Dictionary<string, Stack<string>>(); Task ruleSaving = Task.CompletedTask; int shareTurn;
     readonly ContentControl ruleBoard = new ContentControl { Focusable = false }, ruleHead = new ContentControl { Focusable = false };
 
+    bool extraNew;
     /// Opens the editor on a theme or rating
     internal void OpenRules(string kind, string name) { rKind = kind; rName = name; rKey = ""; Go("rules"); }
 
@@ -24,6 +25,7 @@ partial class Studio
     {
         ruleList = await Api.Get<RuleList>("/api/rules"); var rows = rKind == "rating" ? ruleList.ratings : ruleList.themes;
         if (!Themes.ContainsKey(rTheme)) rTheme = Themes.ContainsKey(mTheme ?? "") ? mTheme : Themes.Keys.FirstOrDefault() ?? ""; if (!Ratings.Contains(rRating)) rRating = Ratings.FirstOrDefault() ?? "sfw";
+        if (rKind == "rating") extraNew = (await Api.Get<ExtraInfo>("/api/packs/extra")).newer;
         if (!rows.Any(x => x.name == rName)) rName = rKind == "rating" ? rRating : rTheme;
         string key = $"{rKind}|{rName}|{rMan}";
         if (key != rKey)
@@ -34,20 +36,20 @@ partial class Studio
         }
         return () =>
         {
-            FrameworkElement list = Col(8, Bar(B("New " + rKind, () => NewRules(null), "plain", $"Makes a {rKind} of your own, starting from one that is here"), B("Duplicate", () => NewRules(rName), "", $"Makes a new {rKind} that starts with the words of {Rated(rName)}"),
-                        B("Remove " + rKind, RemoveRules, "", rules?.own == true ? $"Takes {rName} away. Its files go to the folder data\\removed" : $"This {rKind} came with prompt lists, so it can't be removed", rules?.own == true)),
-                    rKind != "rating" ? null : Bar(B("Get R and 18+", GetExtra, "plain", "Downloads the optional prompt files for the ratings R and 18+. Adults only")),
+            FrameworkElement list = Col(8, Bar(B("New " + rKind, () => NewRules(null), "plain", $"Makes a {rKind} of your own, starting from one that is here"), B("Make a copy", () => NewRules(rName), "", $"Makes a {rKind} of your own that starts with the words of {Rated(rName)}. You can change all of it"),
+                        B("Remove " + rKind, RemoveRules, "", rules?.own == true ? $"Takes {rName} away. Its files go to the folder data\\removed" : $"This {rKind} came with the app, so it can't be removed", rules?.own == true)),
+                    rKind != "rating" ? null : Bar(B(extraNew ? "Update R and 18+" : "Get R and 18+", GetExtra, extraNew ? "main" : "plain", extraNew ? "There are newer prompt files for the ratings R and 18+. Your own copies stay. Adults only" : "Downloads the optional prompt files for the ratings R and 18+. Adults only")),
                     Col(2, rows.Select(x =>
                     {
-                        string n = x.name; var dot = T(x.edited ? "edited" : "", "soft", 12); dot.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(dot, Dock.Right);
-                        var b = B(new DockPanel { Children = { dot, T(Rated(n), n == rName ? "lemon" : "text", 14, n == rName) } }, () => { if (n == rName) return; rName = n; Render(); }, "plain", $"Shows the words of {Rated(n)}" + (x.edited ? ". You changed this one" : "")); b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.Margin = new Thickness(0); AutomationProperties.SetName(b, Rated(n)); AutomationProperties.SetItemStatus(b, n == rName ? "on" : ""); return (object)b;
+                        string n = x.name; var dot = T(x.@fixed ? "" : x.own ? "yours" : x.edited ? "edited" : "", "soft", 12); dot.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(dot, Dock.Right);
+                        var b = B(new DockPanel { Children = { dot, T(Rated(n), n == rName ? "lemon" : "text", 14, n == rName) } }, () => { if (n == rName) return; rName = n; Render(); }, "plain", $"Shows the words of {Rated(n)}" + (x.@fixed ? ". It came with the app and is read-only" : x.edited ? ". You changed this one" : "")); b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.Margin = new Thickness(0); AutomationProperties.SetName(b, Rated(n)); AutomationProperties.SetItemStatus(b, n == rName ? "on" : ""); return (object)b;
                     }).ToArray()));
             var side = Col(12, H2("Prompts"), Tabs(rKind, k => { if (k == rKind) return; rKind = k; rName = ""; Render(); }, ("theme", "Themes", "What characters wear and do"), ("rating", "Ratings", "How much is shown")), list);
             Put(Keep(side, "rules:" + rKind), 290, RulePage(), null, 0, true); if (shown == null) Run(Shares);
         };
     }
 
-    public class ExtraInfo { public string page, host; public long size; public bool here, some; }
+    public class ExtraInfo { public string page, host; public long size; public bool here, some, newer; }
     /// The optional prompt files for R and 18+: they are not part of the app, so they are only downloaded on a yes
     internal async Task GetExtra()
     {
@@ -70,11 +72,13 @@ partial class Studio
     FrameworkElement RulePage() { DrawRuleHead(); DrawBoard(); if (rulePage == null) { DockPanel.SetDock(ruleHead, Dock.Top); rulePage = new DockPanel { Margin = new Thickness(16, 14, 16, 14), Children = { ruleHead, ruleBoard } }; } return rulePage; }
     RuleGroup Group => rules?.groups.FirstOrDefault(g => g.key == rGroup);
     Stack<string> Undone { get { if (!ruleUndo.TryGetValue(rKey, out var s)) ruleUndo[rKey] = s = new Stack<string>(); return s; } }
+    /// What came with the app can be looked at, not changed: a new version overwrites it
+    bool Locked => rules?.@fixed == true;
     void DrawRuleHead()
     {
         var sex = Tabs(rMan ? "man" : "woman", v => { if (rMan == (v == "man")) return; rMan = v == "man"; Render(); }, ("woman", "Women", "The words for women"), ("man", "Men", "The words for men")); sex.Width = 190;
-        var tools = Bar(sex, B("Undo", UndoRules, "", "Takes back your last change", Undone.Count > 0), B("Start again", ResetRules, "", "Puts back the words and frequencies that the app worked out from the prompt lists", rules.edited), HelpButton("rules")); DockPanel.SetDock(tools, Dock.Right);
-        var title = Col(1, H2(Rated(rName)), Soft(rKind == "theme" ? "What characters wear and do in this theme. Changes are saved at once." : "How much is shown, and how. Changes are saved at once."), Note("Tags in the Always column go into every picture of this " + rKind + " by themselves. You don't need to add them in Create: the boxes there leave them out, and they still stay in the prompt."));
+        var tools = Locked ? Bar(sex, B("Make a copy", () => NewRules(rName), "main", $"Makes a {rKind} of your own from this one, and opens it so you can change it"), HelpButton("rules")) : Bar(sex, B("Undo", UndoRules, "", "Takes back your last change", Undone.Count > 0), B("Start again", ResetRules, "", "Puts back the words and frequencies that the app worked out from the prompt lists", rules.edited), HelpButton("rules")); DockPanel.SetDock(tools, Dock.Right);
+        var title = Col(1, H2(Rated(rName)), Soft((rKind == "theme" ? "What characters wear and do in this theme. " : "How much is shown, and how. ") + (Locked ? "It came with the app and is read-only. Make a copy to change it." : "Changes are saved at once.")), Note("Tags in the Always column go into every picture of this " + rKind + " by themselves. You don't need to add them in Create: the boxes there leave them out, and they still stay in the prompt."));
         var groups = new WrapPanel { Margin = new Thickness(0, 8, 0, 4) };
         foreach (var (k, n, tip, count) in rules.groups.Select(g => (g.key, g.name, g.tip, g.terms.Count(t => t.level > 0))).Concat(rKind == "rating" ? new[] { ("fixed", "Shared prompt", "Words in front of and behind every prompt of this rating", -1) } : new (string, string, string, int)[0]))
         {
@@ -88,9 +92,9 @@ partial class Studio
         if (rGroup == "fixed" && rFind == "") { ruleBoard.Content = SharedPage(); return; }
         var g = Group; var board = new ContentControl { Focusable = false };
         var find = Box(rFind, v => { rFind = v.Trim(); board.Content = Columns(); }, "Find in all groups"); find.Width = 170; AutomationProperties.SetName(find, "Find a word"); find.LostKeyboardFocus += (s, e) => DrawRuleHead();
-        var off = Tick("Don't use this group", !g.on, v => { if (g.on == v) Change(() => g.on = !v, true); }, "Leaves the whole group out. The words stay here, for when you want them back"); off.VerticalAlignment = VerticalAlignment.Center;
+        var off = Tick("Don't use this group", !g.on, v => { if (g.on == v) Change(() => g.on = !v, true); }, "Leaves the whole group out. The words stay here, for when you want them back"); off.VerticalAlignment = VerticalAlignment.Center; if (Locked) off.Visibility = Visibility.Collapsed;
         board.Content = Columns();
-        var how = Soft("The column says how often a tag is used. Click a tag for more impact, right-click for less. To add one, type it at the top of a column and press Enter." + (OneOnly.Contains(g.key) ? " A picture has one of these at a time, so many tags together take turns." : ""));
+        var how = Soft(Locked ? "The column says how often a tag is used. The number next to a tag is its impact." : "The column says how often a tag is used. Click a tag for more impact, right-click for less. To add one, type it at the top of a column and press Enter." + (OneOnly.Contains(g.key) ? " A picture has one of these at a time, so many tags together take turns." : ""));
         var top = Col(8, Soft(g.tip), how, Bar(find, off));
         top.Margin = new Thickness(0, 0, 0, 8); DockPanel.SetDock(top, Dock.Top); board.Opacity = g.on || rFind != "" ? 1 : .4; ruleBoard.Content = new DockPanel { Children = { top, board } };
     }
@@ -131,8 +135,8 @@ partial class Studio
         {
             int at = i; var chips = ruleChips[i] = new StackPanel { Margin = new Thickness(6, 2, 2, 8) }; var find = ruleFind[i] = type ? FindBox(i) : null; if (find != null && on == was_) find.Text = had[i];
             var name = T(Often[i], i == 0 ? "soft" : "text", 13, true); var count = ruleCounts[i] = T("", "soft", 12); var scroll = ruleScroll[i] = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = chips }; DockPanel.SetDock(count, Dock.Right); var head = new DockPanel { Margin = new Thickness(10, 8, 10, 4), Children = { count, name }, ToolTip = OftenTip[i], Background = Brushes.Transparent }; DockPanel.SetDock(head, Dock.Top);
-            var box = new Border { Background = Brush("panel"), BorderBrush = Brush("line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Margin = new Thickness(col == 0 ? 0 : 4, 0, col == 4 ? 0 : 4, 0), AllowDrop = true, Child = new DockPanel { Children = { head, scroll } } };
-            if (type) { var add = AddBox(i); DockPanel.SetDock(add, Dock.Top); DockPanel.SetDock(find, Dock.Top); ((DockPanel)box.Child).Children.Insert(1, add); ((DockPanel)box.Child).Children.Insert(2, find); }
+            var box = new Border { Background = Brush("panel"), BorderBrush = Brush("line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Margin = new Thickness(col == 0 ? 0 : 4, 0, col == 4 ? 0 : 4, 0), AllowDrop = !Locked, Child = new DockPanel { Children = { head, scroll } } };
+            if (type) { DockPanel.SetDock(find, Dock.Top); ((DockPanel)box.Child).Children.Insert(1, find); if (!Locked) { var add = AddBox(i); DockPanel.SetDock(add, Dock.Top); ((DockPanel)box.Child).Children.Insert(1, add); } }
             AutomationProperties.SetName(box, "Column " + Often[i]);
             box.DragEnter += (s, e) => box.BorderBrush = Brush("lemon"); box.DragLeave += (s, e) => box.BorderBrush = Brush("line");
             box.Drop += (s, e) => { box.BorderBrush = Brush("line"); if (e.Data.GetData(typeof(RuleTerm)) is RuleTerm t) { e.Handled = true; Dispatcher.BeginInvoke(new Action(() => Run(() => MoveWord(t, at)))); } };
@@ -149,6 +153,7 @@ partial class Studio
         var more = new Button { Content = T("\u22ef", "soft", 15), Style = (Style)Application.Current.Resources["plain"], Padding = new Thickness(5, 0, 5, 2), Margin = new Thickness(4, 0, -4, 0), ToolTip = "Move this tag to another column, or remove it" }; AutomationProperties.SetName(more, "More for " + t.text); DockPanel.SetDock(more, Dock.Right);
         var much = T(weigh ? t.force.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "", t.force == 1 ? "soft" : "lemon", 11); much.Width = 18; much.TextAlignment = TextAlignment.Center; if (t.force == 1) much.Opacity = .55; share.Width = 27; if (!Counted(t)) share.Visibility = Visibility.Collapsed; share.TextAlignment = TextAlignment.Right; much.VerticalAlignment = VerticalAlignment.Center; much.Margin = new Thickness(6, 0, 0, 0); DockPanel.SetDock(much, Dock.Right);
         var text = T(t.text, t.level == 0 || weigh && t.force < 1 ? "soft" : "text", 14); var b = new Button { Style = (Style)Application.Current.Resources["card"], Content = new DockPanel { Children = { more, share, much, text } }, Padding = new Thickness(8, 3, 6, 3), Margin = new Thickness(0, 0, 4, 4), HorizontalContentAlignment = HorizontalAlignment.Stretch, Background = Brush("raise"), ToolTip = (rFind == "" ? "" : g.name + ". ") + (weigh ? "Click for more impact, right-click for less. 1.0 is normal. " : "") + "Drag it to another column to change how often it is used." + (Counted(t) ? " The number with %: in how many of 100 pictures it comes up" : "") }; AutomationProperties.SetName(b, "Word " + t.text);
+        if (Locked) { more.Visibility = Visibility.Collapsed; b.ToolTip = (rFind == "" ? "" : g.name + ". ") + "This came with the app and is read-only. Make a copy to change it." + (Counted(t) ? " The number with %: in how many of 100 pictures it comes up" : ""); return b; }
         Point? from = null; b.PreviewMouseLeftButtonDown += (s, e) => from = e.GetPosition(null); b.PreviewMouseLeftButtonUp += (s, e) => from = null;
         b.PreviewMouseMove += (s, e) => { if (from is Point p && e.LeftButton == MouseButtonState.Pressed && (e.GetPosition(null) - p).Length > 6) { from = null; b.ReleaseMouseCapture(); b.Opacity = .5; DragDrop.DoDragDrop(b, new DataObject(typeof(RuleTerm), t), DragDropEffects.Move); b.Opacity = 1; } };
         b.KeyDown += (s, e) => { int to = e.Key == Key.Left ? t.level + 1 : e.Key == Key.Right ? t.level - 1 : -1; if (e.Key == Key.Delete) { e.Handled = true; Run(() => DropWord(g, t)); } else if (to >= 0 && to <= 4) { e.Handled = true; Run(() => MoveWord(t, to)); } };
@@ -193,8 +198,8 @@ partial class Studio
     }
     void NewRules(string like)
     {
-        string name = "", from = like ?? rName; var all = (rKind == "theme" ? ruleList.themes : ruleList.ratings).Select(x => x.name).ToList();
-        new Dialog("New " + rKind, d => Col(14, Field("Name", Box("", v => name = v, rKind == "theme" ? "For example: cherry blossom" : "For example: cosy", 40)), Field("Start with the words of", Pick(Same(all), from, v => from = v, "Start with the words of")),
+        string name = like == null ? "" : rKind == "theme" ? "my " + like.Replace('_', ' ') : "My " + Rated(like).Replace("+", " plus"), from = like ?? rName; var all = (rKind == "theme" ? ruleList.themes : ruleList.ratings).Select(x => x.name).ToList();
+        new Dialog(like == null ? "New " + rKind : $"A copy of {Rated(like)}", d => Col(14, Field("Name", Box(name, v => name = v, rKind == "theme" ? "For example: cherry blossom" : "For example: cosy", 40)), Field("Start with the words of", Pick(Same(all), from, v => from = v, "Start with the words of")),
             Soft(rKind == "theme" ? "You get a copy of its clothes, actions, poses and frequencies, and can change all of it." : "You get a copy of its words and shared prompt, and can change all of it. The pictures get their own folder in Characters."),
             Bar(B("Create " + rKind, async () => { var r = await Api.Post<Named>("/api/rules/new", new { kind = rKind, name, like = from }); await LoadFolders(); d.Close(); rName = r.name; rKey = ""; Render(); Toast($"The {rKind} {r.name} is ready. You can use it in Create right away."); }, "main", $"Makes the {rKind} and opens it here"), B("Cancel", () => d.Close())))).ShowDialog();
     }
@@ -205,7 +210,8 @@ partial class Studio
     }
     FrameworkElement SharedPage()
     {
-        string prompt = rules.prompt; var page = Col(12, Field("In every picture of this rating", TagArea(prompt, 7, v => prompt = v)), Soft("{prompt} marks the place of the character, the outfit and the pose. The words of the theme follow it."), Soft("The negative prompt is the same for all ratings. You edit it in Advanced."),
+        string prompt = rules.prompt; if (Locked) { var text = new TextBox { Text = prompt, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MinLines = 4 }; AutomationProperties.SetName(text, "Shared prompt"); var look = Col(12, Field("In every picture of this rating", text), Soft("{prompt} marks the place of the character, the outfit and the pose. The words of the theme follow it."), Soft("It came with the app and is read-only. Make a copy of the rating to change it.")); look.MaxWidth = 900; look.HorizontalAlignment = HorizontalAlignment.Left; return look; }
+        var page = Col(12, Field("In every picture of this rating", TagArea(prompt, 7, v => prompt = v)), Soft("{prompt} marks the place of the character, the outfit and the pose. The words of the theme follow it."), Soft("The negative prompt is the same for all ratings. You edit it in Advanced."),
             Bar(B("Save shared prompt", async () => { await Api.Do("/api/rules/shared", new { kind = "rating", name = rName, prompt }); foreach (var k in forms.Keys.Where(k => k.StartsWith("make:")).ToList()) forms.Remove(k); rKey = ""; Render(); Toast("Saved. New pictures with this rating use it."); }, "main", "New pictures with this rating use it")));
         page.MaxWidth = 900; page.HorizontalAlignment = HorizontalAlignment.Left; return new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = page };
     }

@@ -1,12 +1,12 @@
-# The rules of the rating sfw, as they come with the app. Changes made in the app are kept elsewhere.
+# The rules of the rating sfw, for women. The editor in the app writes this file.
 # Every word is in the line of its frequency. (word:1.2) has more impact, (word:0.8) less. In use: no leaves the whole group out.
 
 --- DETAILS ---
 in use: yes
 rarely means: 3.00%
 always: (solo:1.3), adult woman
-regularly: mature female, revealing clothes
-normal: cleavage, midriff, sideboob, midriff peek, unzipped, bare shoulders
+regularly: cleavage, mature female, revealing clothes, cleavage cutout
+normal: midriff, sideboob, midriff peek, unzipped, bare shoulders
 rarely: bouncing breasts, partially unbuttoned, barefoot, underboob, strap slip, collarbone, bursting breasts, taut clothes, dirty face, facepaint, sweater tucked in, strawberry, red cross
 never: nipples, covered nipples
 

@@ -109,7 +109,7 @@ Every picture is a mix of three things:
 
 Each word is in one of five columns: **Always**, **Regularly**, **Normal**, **Rarely** or **Never**. Drag a word to another column to change how often it is used. Click it for more impact, right-click for less. The small number shows in how many of 100 pictures a word comes up, and changes at once.
 
-Press **New theme** or **New rating** to make your own. It starts as a copy of one you have. Changes are saved at once, **Undo** takes them back, and **Start again** puts back what came with the app.
+The themes and ratings that come with the app are read-only, and every new version brings the newest ones. Press **Make a copy** to get one of your own that you can change completely. An update never touches your copies. Changes are saved at once, and **Undo** takes them back.
 
 ## Making outfits
 
@@ -218,6 +218,7 @@ The **?** button in the app explains every screen. Point at an icon to see what 
 
 - `app` is the Python side, `app/ui` the Windows window (C#), `prompts` the word lists, and `engine_parts` what the drawing engine is made of.
 - Run the tests with `python -m unittest discover tests -v`, and build the window with `tools/build_window.ps1` (needs the .NET SDK).
+- Before a release, run `python tools/take_prompts.py <folder of the app>`. It puts the words, shared prompts and poses of that app into `app/defaults`, over the older ones. That app needs `"publisher": true` in `data/settings.json`; there the prompts stay editable. When the words of R and 18+ changed, also run `tools/pack_prompts.py`, and put the new commit, size and fingerprint in `app/packs.py`.
 - Work goes to `develop`, where every push is tested. To release, change the number in `VERSION` and merge to `main`. GitHub then tests, builds and publishes the app. It also deletes the older releases, so only the newest version can be downloaded.
 
 ## Questions and credits

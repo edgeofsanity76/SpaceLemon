@@ -16,6 +16,7 @@ from functools import lru_cache
 
 import invent
 import mix
+import published
 import store
 import wear
 
@@ -236,6 +237,12 @@ def _ready(kind, name, man):
     return p if os.path.isfile(p) else None
 
 
+def _used(kind, name, man):
+    """The file with these rules, or None. What came with the app is not changed by a file of the person's own."""
+    p = _path(kind, name, man)
+    return p if os.path.isfile(p) and not published.fixed(kind, name) else _ready(kind, name, man)
+
+
 @lru_cache(maxsize=400)
 def _file(path, stamp):
     out, at, kind = {}, None, os.path.basename(path).partition(" ")[0]
@@ -290,6 +297,7 @@ def theme_tags(theme):
 
 WORN = ("outfits", "tops", "bottoms", "shoes", "extras")
 ABOVE = ("nsfw+", "nsfw++")  # R and 18+
+MARKED = "# Only from the rating "  # in the file of a theme: the clothes that are not for milder pictures
 STEPS = (("nsfw",), ABOVE)  # PG13 first, then R and 18+ together
 DOES = "# With the activities of the theme."  # the same for those: what is not in such a file was taken out
 KNOWS = "# With the clothes of: "  # in a file that was saved with them: what is not there was taken out
@@ -304,10 +312,19 @@ def _worn_above(theme, man):
     k = "late", theme, bool(man)
     if k not in _made:
         p = _ready("theme", theme, man)
+        if not p and not any(t == theme for t, _ in d.scenes) and os.path.isfile(_path("theme", theme, man)):
+            p = _path("theme", theme, man)  # a theme that somebody made: its own file says it
         base = _file(p, os.path.getmtime(p)) if p else _from_lists("theme", theme, man)
-        have = {same(x) for g in WORN for x in base.get(g, _empty())["terms"]}
+        marked, knows = (_marked(p, os.path.getmtime(p)), _knows(p, os.path.getmtime(p))) if p else ({}, ())
+        have = {same(x) for g in WORN for x in base.get(g, _empty())["terms"] if same(x) not in marked}
         out, first = {g: {} for g in WORN}, {}
+        for g in WORN:
+            for x, v in base.get(g, _empty())["terms"].items():
+                if same(x) in marked:
+                    out[g][x], first[same(x)] = v, marked[same(x)]
         for step in STEPS:
+            if marked and step[0] in knows:  # the file has them, and what is not there was taken out
+                continue
             every = [r for g in step if g in store.ratings() for r in table(g, man).rows]
             own = [_clothes(r) for r in every if r.theme == theme]
             for g in WORN:
@@ -353,6 +370,13 @@ def _knows(path, stamp):
         text = f.read()
     m = re.search(rf"^{re.escape(KNOWS)}(.*)$", text, re.M)
     return {x.strip() for x in m[1].split(",")} if m else set(ABOVE) if "# With the clothes of R and 18+." in text else set()
+
+
+@lru_cache(maxsize=200)
+def _marked(path, stamp):
+    """{word: the first rating it is for}: the clothes in this file that PG pictures leave out"""
+    with open(path, encoding="utf-8-sig") as f:
+        return {same(x): r for r, xs in re.findall(rf"^{re.escape(MARKED)}(\S+): (.*)$", f.read(), re.M) for x in xs.split(", ") if x}
 
 
 @lru_cache(maxsize=200)
@@ -429,11 +453,9 @@ def fitting(theme, rating, man=False):
     return {**g, "details": {**d, "terms": {x: v for x, v in d["terms"].items() if same(x) in used or KEEP_ANYWHERE(x)}}}
 
 
-def rules(kind, name, man=False):
+def rules(kind, name, man=False, path=None):
     """{group: {on, rare, terms: {word: frequency}, force: {word: impact}}}. Not to be changed by the one who asks."""
-    p = _path(kind, name, man)
-    if not os.path.isfile(p):
-        p = _ready(kind, name, man)
+    p = path or _used(kind, name, man)
     knows = _knows(p, os.path.getmtime(p)) if p else set()
     if p:
         got = _file(p, os.path.getmtime(p))
@@ -466,7 +488,7 @@ def rules(kind, name, man=False):
 
 
 def edited(kind, name):
-    return any(os.path.isfile(_path(kind, name, m)) for m in (False, True))
+    return not published.fixed(kind, name) and any(os.path.isfile(_path(kind, name, m)) for m in (False, True))
 
 
 def _check(kind, name):
@@ -504,6 +526,7 @@ def clean(kind, groups):
 
 def save(kind, name, man, groups):
     _check(kind, name)
+    published.guard(kind, name)
     now = clean(kind, groups)
     with mix.lock:
         if kind == "theme":
@@ -520,13 +543,13 @@ def _loose(g):
     return {**g, "terms": terms, "force": {x: v for x, v in g["force"].items() if x in terms}}
 
 
-def _write(kind, name, man, groups):
-    p = _path(kind, name, man)
-    os.makedirs(os.path.dirname(p), exist_ok=True)
+def _text(kind, name, man, groups, marks, knows, does):
     lines = [f"# The rules of the {kind} {name}, for {'men' if man else 'women'}. The editor in the app writes this file.", "# Every word is in the line of its frequency. (word:1.2) has more impact, (word:0.8) less. In use: no leaves the whole group out."]
-    if kind == "theme" and any(late(name, man).values()):
-        lines.append(KNOWS + ", ".join(r for r in ("nsfw", *ABOVE) if r in store.ratings()))
-    if kind == "theme" and name in store.DOING:
+    if knows:
+        lines.append(KNOWS + ", ".join(knows))
+    worn = sorted({same(x) for g in WORN for x in groups.get(g, _empty())["terms"]} & set(marks))
+    lines += [f"{MARKED}{r}: {', '.join(xs)}" for r in ("nsfw", *ABOVE) if (xs := [x for x in worn if marks[x] == r])]
+    if does:
         lines.append(DOES)
     for k, g in groups.items():
         lines += ["", f"--- {k.upper()} ---", f"in use: {'yes' if g['on'] else 'no'}", f"rarely means: {g['rare'] * 100:.2f}%"]
@@ -534,7 +557,17 @@ def _write(kind, name, man, groups):
             row = [weigh(x, g["force"].get(x, 1)) for x, v in g["terms"].items() if v == i]
             if row:
                 lines.append(f"{LEVELS[i]}: {', '.join(row)}")
-    mix.write(p, "\n".join(lines) + "\n")
+    return "\n".join(lines) + "\n"
+
+
+def _write(kind, name, man, groups, marks=None):
+    """marks: for a copy of a theme, the clothes in it that are not for every rating"""
+    p, theme = _path(kind, name, man), kind == "theme"
+    knows = [r for r in ("nsfw", *ABOVE) if r in store.ratings()] if theme and (marks is not None or any(late(name, man).values())) else []
+    if marks is None:
+        marks = _worn_above(name, man)[1] if theme else {}
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    mix.write(p, _text(kind, name, man, groups, marks, knows, theme and name in store.DOING))
 
 
 def _away(*paths):
@@ -550,6 +583,7 @@ def _away(*paths):
 def reset(kind, name, man):
     """Back to what came with the app."""
     _check(kind, name)
+    published.guard(kind, name)
     _away(_path(kind, name, man))
 
 
@@ -560,6 +594,11 @@ def shared(rating):
 
 def save_shared(rating, prompt):
     _check("rating", rating)
+    published.guard("rating", rating)
+    _save_shared(rating, prompt)
+
+
+def _save_shared(rating, prompt):
     prompt = " ".join(str(prompt or "").split())[:6000]
     if not prompt:
         raise store.Problem("Write what every picture of this rating should have.")
@@ -585,15 +624,17 @@ def new(kind, name, like):
             raise store.Problem(f"There is already a rating or theme called {name}.")
         both = shared(like)
         os.makedirs(os.path.join(store.settings()["prompts"], name))
-        save_shared(name, both)
+        _save_shared(name, both)
     for man in (False, True):
-        _write(kind, name, man, {k: g if k != "world" else _loose(g) for k, g in rules(kind, like, man).items()})
+        _write(kind, name, man, {k: g if k != "world" else _loose(g) for k, g in rules(kind, like, man).items()}, _worn_above(like, man)[1] if kind == "theme" else None)
     return name
 
 
 def may_remove(kind, name):
     """Only what the person made: the ones that came with lists of characters or outfits stay."""
     d = mix.data()
+    if published.fixed(kind, name):
+        return False
     if kind == "rating":
         return name not in store.RATINGS and not any(g == name for _, g in d.scenes)
     return not any(t == name for t, _ in d.scenes) and not any(p["theme"] == name for p in d.people.values())
@@ -624,7 +665,7 @@ def fit(scene, theme, rating, man):
     out = [x for x in mix.tags(scene) if same(x) not in no]
     have = {same(x) for x in out}
     for s, kind, name in zip(sets, ("theme", "rating"), (theme, rating)):
-        if os.path.isfile(_path(kind, name, man)):
+        if _used(kind, name, man):
             much = {same(x): v for g in s.values() for x, v in g["force"].items()}
             out = [weigh(x, much.get(same(x), 1)) if _heavy(x)[1] == 1 else x for x in out]
             # without a file the rules come from the lists, and the lists are right as they are
@@ -781,12 +822,12 @@ def shares(theme, rating, man, n=100):
 
 
 def listing():
-    return {"themes": [{"name": t, "edited": edited("theme", t), "own": may_remove("theme", t)} for t in store.themes()],
-            "ratings": [{"name": r, "edited": edited("rating", r), "own": may_remove("rating", r)} for r in store.ratings()]}
+    return {"themes": [{"name": t, "edited": edited("theme", t), "own": may_remove("theme", t), "fixed": published.fixed("theme", t)} for t in store.themes()],
+            "ratings": [{"name": r, "edited": edited("rating", r), "own": may_remove("rating", r), "fixed": published.fixed("rating", r)} for r in store.ratings()]}
 
 
 def look(kind, name, man):
     _check(kind, name)
     got, both = rules(kind, name, man), shared(name) if kind == "rating" else ""
     return {"groups": [{"key": k, "name": n, "tip": tip, "on": got[k]["on"], "rare": got[k]["rare"], "terms": [{"text": x, "level": v, "force": got[k]["force"].get(x, 1)} for x, v in got[k]["terms"].items()]} for k, n, tip in GROUPS[kind]],
-            "prompt": both, "edited": os.path.isfile(_path(kind, name, man)), "own": may_remove(kind, name)}
+            "prompt": both, "edited": os.path.isfile(_path(kind, name, man)), "own": may_remove(kind, name), "fixed": published.fixed(kind, name), "publisher": published.here()}

@@ -36,6 +36,7 @@ import clips  # noqa: E402
 import duo  # noqa: E402
 import rename  # noqa: E402
 import renew  # noqa: E402
+import published  # noqa: E402
 import around  # noqa: E402
 import blend  # noqa: E402
 import group  # noqa: E402
@@ -61,6 +62,9 @@ import vision  # noqa: E402
 import wall  # noqa: E402
 import wardrobe  # noqa: E402
 import wear  # noqa: E402
+
+
+store.save_settings(publisher=True)  # most tests change prompts, as on the computer where they are made
 
 
 class Content(unittest.TestCase):
@@ -2516,6 +2520,89 @@ class Wardrobe(unittest.TestCase):
             wardrobe.check({"id": "gone"})
 
 
+class Published(unittest.TestCase):
+    """What comes with the app is read-only, a new version overwrites it, and copies stay."""
+
+    def setUp(self):
+        self.was, self.at = store.settings()["prompts"], tempfile.mkdtemp(dir=TMP.name)
+        shutil.copytree(self.was, os.path.join(self.at, "p"))
+        store.save_settings(prompts=os.path.join(self.at, "p"), publisher=False)
+        for p in (mock.patch.object(pose, "DIR", os.path.join(self.at, "poses")), mock.patch.object(published, "_record", lambda: os.path.join(self.at, "published.json"))):
+            p.start()
+            self.addCleanup(p.stop)
+        mix._looked = -9.0
+
+    def tearDown(self):
+        store.save_settings(prompts=self.was, publisher=True)
+        mix._looked = -9.0
+
+    def test_read_only_but_a_copy_can_be_changed(self):
+        now = rules.rules("theme", "beach")
+        for do in (lambda: rules.save("theme", "beach", False, now), lambda: rules.reset("theme", "beach", False), lambda: rules.save_shared("sfw", "{prompt}, x"),
+                   lambda: rules.remove("theme", "beach"), lambda: published.guard("rating", "sfw")):
+            with self.assertRaises(store.Problem):
+                do()
+        new = rules.new("theme", "my beach", "beach")
+        self.assertEqual(rules.rules("theme", new)["outfits"]["terms"], now["outfits"]["terms"])
+        got = rules.clean("theme", rules.rules("theme", new))
+        got["outfits"]["terms"]["purple cape"] = rules.ALWAYS
+        rules.save("theme", new, False, got)
+        self.assertIn("purple cape", rules.rules("theme", new)["outfits"]["terms"])
+        above = {rules.same(x) for g in rules.late("beach").values() for x in g}
+        self.assertTrue(above)
+        self.assertEqual(above, {rules.same(x) for g in rules.late(new).values() for x in g})  # clothes above PG stay above PG in the copy
+        self.assertFalse(above & {rules.same(x) for g in rules.WORN for x in rules.for_rating(new, "sfw")[g]["terms"]})
+        rows = {x["name"]: x for x in rules.listing()["themes"]}
+        self.assertTrue(rows["beach"]["fixed"] and not rows[new]["fixed"] and rows[new]["own"])
+
+    def test_older_changes_become_a_copy(self):
+        store.save_settings(publisher=True)
+        got = rules.clean("theme", rules.rules("theme", "beach"))
+        got["outfits"]["terms"]["purple cape"] = rules.ALWAYS
+        rules.save("theme", "beach", False, got)
+        rules.save_shared("sfw", "{prompt}, my own words")
+        store.save_settings(publisher=False)
+        made = published.apply()
+        self.assertEqual(sorted(made), ["My PG", "my_beach"])
+        mix._looked = -9.0
+        self.assertIn("purple cape", rules.rules("theme", "my_beach")["outfits"]["terms"])
+        self.assertNotIn("purple cape", rules.rules("theme", "beach")["outfits"]["terms"])
+        self.assertIn("my own words", rules.shared("My PG"))
+        self.assertEqual(rules.shared("sfw"), published.everything()["ratings"]["sfw"])
+        self.assertEqual(published.apply(), [])
+
+    def test_poses_come_along_once(self):
+        published.apply()
+        names = [x["name"] for x in pose.saved()]
+        self.assertGreater(len(names), 20)
+        a, b, c = names[:3]
+        pose.drop(a)
+        pose.allow([b], ["sfw"])
+        mine = open(os.path.join(pose.DIR, b + ".json"), encoding="utf8").read()
+        store.write_json(published._record(), {**store.read_json(published._record(), {}), "files": {}})
+        os.remove(os.path.join(pose.DIR, c + ".json"))
+        published.apply()
+        self.assertNotIn(a, [x["name"] for x in pose.saved()])
+        self.assertEqual(open(os.path.join(pose.DIR, b + ".json"), encoding="utf8").read(), mine)
+
+    def test_nothing_happens_where_they_are_made(self):
+        store.save_settings(publisher=True)
+        self.assertEqual(published.apply(), [])
+        self.assertFalse(os.path.exists(pose.DIR))
+        self.assertFalse(published.fixed("theme", "beach"))
+
+    def test_names_of_poses_are_plain(self):
+        spec = importlib.util.spec_from_file_location("take_prompts", os.path.join(HOME, "tools", "take_prompts.py"))
+        take = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(take)
+        row = lambda name, *t: {"name": name, "pose": {"tags": list(t)}}
+        self.assertEqual(take.plan([row("Standing 1", "standing"), row("IMG 77", "standing", "smile"), row("mine", "from side", "sitting"), row("x")]),
+                         {"IMG 77": "Standing 2", "mine": "Sitting 1", "x": "Pose 1"})
+        for f in os.listdir(os.path.join(published.DEFAULTS, "poses")):
+            self.assertRegex(f, r"^(" + "|".join(x.capitalize() for x in (*take.NAMES, "pose")) + r") \d+\.json$")
+        self.assertEqual(take.mark("a, (b:1.2)"), published.mark("a (b 1.2)"))
+
+
 class Rules(unittest.TestCase):
     def test_note_about_pg_outfits(self):
         """Create says that PG clothes are used only when the theme has none for the rating."""
@@ -2549,7 +2636,7 @@ class Rules(unittest.TestCase):
 
     def test_defaults_that_come_with_the_app(self):
         """The files in app/defaults can be read, are for adults, and are what a rating or theme starts with."""
-        for f in os.listdir(rules.READY):
+        for f in [x for x in os.listdir(rules.READY) if x.endswith(".txt")]:
             kind, _, name = f[:-4].partition(" ")
             got = rules._file(os.path.join(rules.READY, f), 0)
             self.assertLessEqual(set(got), {k for k, _, _ in rules.GROUPS[kind]})

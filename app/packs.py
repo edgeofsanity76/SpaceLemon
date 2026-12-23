@@ -13,6 +13,7 @@ import urllib.request
 import zipfile
 
 import mix
+import published
 import store
 
 MOST, LARGEST, WHOLE = 2000, 5_000_000, 200_000_000  # files in a pack, bytes in a file, bytes together
@@ -199,15 +200,15 @@ def take(paths, rating="", replace=False):
 # ---------------------------------------------------------------- the optional R and 18+ prompts
 # One fixed file of one fixed version, so nothing else can come in this way. After tools/pack_prompts.py,
 # put the new commit, size and fingerprint here.
-EXTRA = {"url": "https://raw.githubusercontent.com/edgeofsanity76/SpaceLemon/87ffe85769b243e7c7f03b0a413d969533ed7603/optional-prompts-18plus/SpaceLemon-optional-prompts-18plus.zip",
+EXTRA = {"url": "https://raw.githubusercontent.com/edgeofsanity76/SpaceLemon/a812fba31333631d05f55c6616878e644b50c66f/optional-prompts-18plus/SpaceLemon-optional-prompts-18plus.zip",
          "page": "https://github.com/edgeofsanity76/SpaceLemon/tree/main/optional-prompts-18plus",
-         "size": 188210, "sha256": "38aab0e18087be44530bac91d06015a97894c9f2c9becc15aeda65396f88d539", "ratings": ("nsfw+", "nsfw++")}
+         "size": 188202, "sha256": "7279967707d0555465114f78eff44608bf8792d4968ef56ff044b7988f02e067", "ratings": ("nsfw+", "nsfw++")}
 
 
 def extra():
     """Where the optional prompts come from, and whether they are here."""
     here = {x.lower() for x in store.ratings()}
-    return {"page": EXTRA["page"], "host": "github.com", "size": EXTRA["size"], "here": all(r in here for r in EXTRA["ratings"]),
+    return {"newer": any(r in here for r in EXTRA["ratings"]) and published.newer_pack(EXTRA["sha256"]), "page": EXTRA["page"], "host": "github.com", "size": EXTRA["size"], "here": all(r in here for r in EXTRA["ratings"]),
             "some": any(r in here for r in EXTRA["ratings"])}
 
 
@@ -229,6 +230,10 @@ def get_extra(agreed):
     with open(p, "wb") as f:
         f.write(raw)
     try:
-        return take([p], "", True)
+        if not published.here():
+            published.copies(EXTRA["ratings"])  # what the person changed in them goes on as a rating of their own
+        got = take([p], "", True)
+        published.got_pack(EXTRA["sha256"])
+        return got
     finally:
         os.remove(p)

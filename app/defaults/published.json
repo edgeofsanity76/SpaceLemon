@@ -1,0 +1,56 @@
+{
+ "themes": {
+  "adventure": "explorer, expedition clothes",
+  "ancient": "ancient civilization, ancient greek and egyptian clothes",
+  "beach": "summer beach fashion",
+  "beastkin": "beastkin, animal ears, animal tail",
+  "boudoir": "elegant vintage glamour",
+  "circus": "vintage circus, circus performer costume",
+  "contemporary": "modern fashion",
+  "culinary": "chef, kitchen clothes",
+  "cyberpunk": "cyberpunk, cyberpunk fashion",
+  "desert_nights": "arabian nights, desert nomad clothes",
+  "fantasy": "high fantasy, medieval fantasy clothes",
+  "feudal_japan": "feudal japan, traditional japanese clothes",
+  "gothic": "gothic fashion, dark victorian clothes",
+  "halloween": "halloween, halloween costume",
+  "medieval": "medieval, medieval clothes",
+  "milf": "elegant mature female, sophisticated fashion",
+  "military": "military style, military uniform details",
+  "mom_wife": "housewife, mature female",
+  "motorsport": "motorsport, racing outfit",
+  "music": "musician, stage outfit",
+  "mythic": "mythology, divine costume",
+  "nightclub": "nightclub fashion",
+  "noir": "film noir, 1940s fashion",
+  "party": "party outfit",
+  "pirate": "pirate, golden age of piracy clothes",
+  "professions": "professional work uniform",
+  "roaring_twenties": "1920s fashion, art deco style",
+  "scifi": "science fiction, futuristic clothes",
+  "sexy": "glamorous",
+  "sexy_activities": "playful mood",
+  "sports": "sportswear, athletic uniform",
+  "steampunk": "steampunk, victorian steampunk clothes",
+  "strip_club": "burlesque glamour",
+  "superhero": "superhero, superhero costume",
+  "tv": "retro television star, 1980s fashion",
+  "videogame": "video game character design, rpg hero outfit",
+  "wasteland": "post-apocalyptic, scavenger clothes",
+  "western": "wild west, western clothes",
+  "winter_holiday": "winter holiday, cozy winter clothes",
+  "work": "workwear, worker uniform"
+ },
+ "ratings": {
+  "sfw": "1girl, solo, adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, revealing clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+  "nsfw": "1girl, solo, adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, revealing clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality"
+ },
+ "older": {
+  "sfw": [
+   "b572c25ee6fb"
+  ],
+  "nsfw": [
+   "88b1aba36a36"
+  ]
+ }
+}

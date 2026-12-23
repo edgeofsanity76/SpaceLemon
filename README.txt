@@ -65,6 +65,8 @@ Create   Make new characters, one or several at once. They go into Characters wh
            theme, such as mending a sail, and that fits the pose.
            The random button beside Choose fills in tags that fit the theme and rating. When you change the
            rating, what is filled in changes to tags that fit it. What is empty stays empty.
+         The themes and ratings that came with the app are read-only, and every update brings the newest ones. Press
+         "Make a copy" to get one of your own that you can change. An update never touches your copies.
          The Prompts tab decides which tags are used, how often (never, rarely, normal, regularly or always) and with how much
          impact: click a tag for more, right-click for less.
          Theme: clothes, actions, poses. Rating: how much is shown.
@@ -264,11 +266,11 @@ Where things are
   prompts\              characters, themes and ratings, as plain text:
     characters\         Name, job | look. The file is the theme they come from
     themes\             tags for everybody in a theme
-    rules\              themes and ratings you changed in the Prompts tab: each tag with how often it is used, and its impact
+    rules\              your own themes and ratings from the Prompts tab: each tag with how often it is used, and its impact
     sfw\, nsfw\ ...     one folder for each rating, with rating.txt (shared prompt) and
                         for each theme: Name | outfit, expression, pose
   data\detailers.json   the detailers
-  data\poses\           the poses you saved
+  data\poses\           the poses that came with the app, and the ones you saved
   data\faces\           the faces that were drawn first for new characters
   data\wardrobe\        the outfits you made on the Outfits tab
   data\references\      the last reference pictures you used

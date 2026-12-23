@@ -29,6 +29,7 @@ import find  # noqa: E402
 import bio  # noqa: E402
 import gaps  # noqa: E402
 import prints  # noqa: E402
+import published  # noqa: E402
 import gpu  # noqa: E402
 import heads  # noqa: E402
 import loras  # noqa: E402
@@ -473,6 +474,8 @@ async def themes(request):
 @routes.post("/api/themes")
 async def save_theme(request):
     r = await request.json()
+    if not r.get("new"):
+        await work(published.guard, "theme", store.slug(str(r.get("name") or "")).lower())
     return web.json_response({"name": await work(store.save_theme, r.get("name"), r.get("prompt"), bool(r.get("new")))})
 
 
@@ -1628,6 +1631,11 @@ async def main():
         await asyncio.sleep(.5)
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
+    try:  # a new version brings its own prompts and poses
+        if made := await work(published.apply):
+            print("copies of changed prompts:", ", ".join(made))
+    except Exception as e:  # the app works without it, and the next start tries again
+        print("published prompts", type(e).__name__, e)
     await web.TCPSite(runner, "127.0.0.1", PORT).start()
     await work(renew.tidy)
     task = asyncio.create_task(E.run())
