@@ -64,7 +64,7 @@ def start(f):
     hair, eyes = say("hair"), say("eyes")
     more = [y for y in look if re.search(r"braid|ponytail|bun\b|twintails|bob cut|updo|beard|stubble|mustache", y) and "hair" not in y]
     who = bio.lines(bio.of(x["name"], pick.look(p["prompt"]), x["theme"], store.man(p["prompt"])))
-    lines = [*who, ("Hair", ", ".join(y for y in (hair, *more) if y)), ("Eyes", eyes), ("Outfit", ", ".join(_worn(x, p, c)[:6]))]
+    lines = [*who, ("Hair", ", ".join(y for y in (hair, *more) if y)), ("Eyes", eyes)]  # no outfit: that belongs to the theme
     return {"name": x["name"], "line": x["theme"].replace("_", " ").capitalize(), "profile": "\n".join(f"{a}: {b}" for a, b in lines if b)}
 
 
