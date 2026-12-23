@@ -1007,6 +1007,8 @@ class Engine:
         extras = str((r["extras"] if r.get("extras") is not None else store.prompt_of(old).get("extras") if old else "") or "")
         both = r.get("duo") if r.get("duo") is not None else store.prompt_of(old).get("duo") if old else None
         both = await off(None, duo.second, both, rating) if both and want_scene else None
+        stands = [None] if redraw or clothes_only else [pose.check(x) for x in r.get("poses") or [r.get("pose")]]  # a redrawn picture keeps the pose it has
+        kept = ((store.prompt_of(old).get("pose") or {}).get("tags") if old else None) or []  # the prompt of the old picture has these already, or the person took them out
         idle, done = not (old or both or r.get("pose") or r.get("poses")), {}  # what each theme had already
         for (stem, p, c, n, suit), at in zip(todo, where or [(theme, rating)] * len(todo)):
             who = whose.get(stem) or stem.split(f"_{store.slug(at[1])}_")[0].replace("_", " ")
@@ -1027,10 +1029,12 @@ class Engine:
                     if act:  # nothing was chosen: every draft gets something else to do
                         done[at[0]].append(pick.bare(act))
                         one = pick.with_doing(one, act, bool(r.get("posed")))
+                    stand = stands[len(ready) % len(stands)]
+                    if stand and stand["tags"] and stand["tags"] != kept and not both:
+                        one = await off(None, pick.with_pose, one, stand["tags"], at[0], at[1], bool(r.get("posed")))
                     scene = wall.scene_for(at[0], rows) if rows is not None else want_scene
                     scene = store.choose(scene) if scene else ""
                     ready.append((act, suit, at, i, stem, one, all_, n, scene, *wall.behind(wardrobe.stress(one, r["stress"]) if r.get("stress") else wardrobe.stress(one, suit["words"]) if suit else one, all_, n, scene, light, shot)))
-        stands = [None] if redraw or clothes_only else [pose.check(x) for x in r.get("poses") or [r.get("pose")]]  # a redrawn picture keeps the pose it has
         seed = int(r["seed"]) if str(r.get("seed") or "").strip().isdigit() else None
         follow = face.level(r.get("face"))
         old_face = old if not old or (store.prompt_of(old).get("style") or "") in ("", look) else ""  # the face of a chibi is no guide for another style
@@ -1054,7 +1058,7 @@ class Engine:
                 j["duo"], j["pose"] = dict(both), None
                 j["full"], j["duo"]["full"], j["full_negative"] = duo.words(p, theme, rating, both, scene, light, shot, n)
             if four:
-                j.update(four=batch, vary=bool(r.get("vary")), posed=bool(r.get("posed")))
+                j.update(four=batch, vary=bool(r.get("vary")), posed=bool(r.get("posed") or (j["pose"] or {}).get("tags")))
             if r.get("print"):
                 j["print"] = r["print"]
             if old and r.get("auto") in ("new", "replace"):  # goes into the library by itself

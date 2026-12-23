@@ -69,6 +69,24 @@ def scores(im, least=SURE):
     return {n.replace("_", " "): float(s) for (n, kind), s in zip(names, got) if kind == 0 and s >= least and re.search(r"[a-z]{2}", n)}
 
 
+# what a pose is called: how the body, the arms and the head are placed, and where we look from. Not the expression, and not what is worn or held
+POSE = frozenset("""standing|standing on one leg|leaning forward|leaning back|leaning to the side|contrapposto|walking|running|jumping|sitting|crossed legs|indian style|seiza|wariza|yokozuwari|kneeling|on one knee|squatting|lying|on back|on side|on stomach|
+stretching|fighting stance|knees up|knee up|leg up|hugging own legs|reclining|head tilt|head rest|arm support|hand on own hip|hands on own hips|crossed arms|arms up|arm up|hands up|hand up|arms behind back|arm behind back|arms behind head|arm behind head|arms at sides|arm at side|
+outstretched arms|outstretched arm|spread arms|reaching|hand on own chin|hand on own cheek|hand on own face|hand on own chest|hand in own hair|hand in pocket|hands in pockets|own hands together|own hands clasped|finger to mouth|waving|salute|thumbs up|pointing|pointing at viewer|
+looking at viewer|looking back|looking to the side|looking up|looking down|looking ahead|facing away|from side|from behind|from above|from below|profile""".replace("\n", "").split("|"))
+
+
+def pose_tags(im=None, prompt=""):
+    """The tags for the pose in a picture, the surest first. Without the reader: from the prompt, if it is known."""
+    if im is None or not here():
+        return [x for x in (mix.bare(y) for y in pick.words(prompt)) if x.lower() in POSE][:8]
+    got = scores(im)
+    if any(CHILD.match(x) for x in got):
+        raise store.Problem("This picture seems to show a child. The app only makes adults, so choose another picture.")
+    keep = [x for x in sorted(got, key=lambda x: -got[x]) if x in POSE]
+    return [x for x in keep if not any(y != x and y.startswith(x + " ") for y in keep)][:8]  # "standing on one leg" says more than "standing"
+
+
 def _too_much(rating):
     """What only a higher rating shows."""
     order = [x for x in store.RATINGS if x in store.ratings()]

@@ -21,6 +21,15 @@ COCO = (0, None, 6, 8, 10, 5, 7, 9, 12, 14, 16, 11, 13, 15, 2, 1, 4, 3)  # where
 _session = None
 
 
+def words(tags):
+    """The tags of a pose, made safe."""
+    import pick
+    out = list(dict.fromkeys(x[:60] for x in pick.words(", ".join(str(x) for x in tags) if isinstance(tags, list) else "")))[:12]
+    if store.YOUNG.search(", ".join(out)):
+        raise store.Problem("The tags of the pose have a word for a child or teenager. These characters are adults only, so take it out.")
+    return out
+
+
 def check(p):
     """A pose from the window, made safe. None = no pose."""
     if not p:
@@ -34,7 +43,7 @@ def check(p):
         raise store.Problem("The pose could not be read. Choose it again.")
     if sum(q is not None for q in pts) < 5:
         raise store.Problem("The pose needs at least 5 points.")
-    return {"w": round(w), "h": round(h), "points": pts, "strength": min(1.2, max(.1, s))}
+    return {"w": round(w), "h": round(h), "points": pts, "strength": min(1.2, max(.1, s)), "tags": words(p.get("tags"))}
 
 
 def _look(rgb, box):
@@ -189,7 +198,7 @@ def _file(name):
 
 def saved():
     out = []
-    for f in sorted(os.listdir(DIR), key=str.lower) if os.path.isdir(DIR) else []:
+    for f in sorted(os.listdir(DIR), key=lambda f: [int(x) if x.isdigit() else x for x in re.split(r"([0-9]+)", f[:-5].lower())]) if os.path.isdir(DIR) else []:
         if f.endswith(".json"):
             p = store.read_json(os.path.join(DIR, f), None)
             if p:
@@ -205,6 +214,22 @@ def keep(name, p):
     if not p:
         raise store.Problem("There is no pose to save.")
     store.write_json(f, p)
+
+
+def keep_all(rows):
+    """Saves many poses. A name that is there already gets a number."""
+    rows = [(_file(r.get("name") or "Pose")[0], check(r.get("pose"))) for r in rows]  # everything is checked before the first one is saved
+    if not rows or not all(p for _, p in rows):
+        raise store.Problem("There is no pose to save.")
+    used = {x["name"].lower() for x in saved()}
+    for name, p in rows:
+        new, n = name, 1
+        while new.lower() in used:
+            n += 1
+            new = f"{name[:40 - len(str(n)) - 1].strip()} {n}"
+        used.add(new.lower())
+        keep(new, p)
+    return len(rows)
 
 
 def drop(name):

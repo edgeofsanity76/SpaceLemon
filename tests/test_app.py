@@ -45,6 +45,8 @@ import gaps  # noqa: E402
 import main  # noqa: E402
 import mix  # noqa: E402
 import names  # noqa: E402
+import read  # noqa: E402
+import pose  # noqa: E402
 import packs  # noqa: E402
 import pick  # noqa: E402
 import prints  # noqa: E402
@@ -2155,6 +2157,34 @@ class Creating(unittest.TestCase):
             m = mock.patch.object(a, b, c)
             m.start()
             self.addCleanup(m.stop)
+
+    def test_many_poses_at_once(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "DIR", os.path.join(d, "poses")), mock.patch.object(pose.store, "DATA", d):
+            p = {"w": 832, "h": 1216, "strength": .8, "points": [[.5, .1 + n / 30] for n in range(18)], "tags": ["sitting", "crossed legs", "sitting"]}
+            self.assertEqual(pose.keep_all([{"name": "Dance", "pose": p}, {"name": "dance", "pose": p}, {"name": "x" * 60, "pose": p}, {"name": "x" * 60, "pose": p}]), 4)
+            self.assertEqual(pose.keep_all([{"name": "Dance", "pose": p}]), 1)
+            names = [x["name"].lower() for x in pose.saved()]
+            self.assertEqual(names, ["dance", "dance 2", "dance 3", "x" * 38 + " 2", "x" * 40])
+            self.assertEqual(pose.saved()[0]["pose"]["tags"], ["sitting", "crossed legs"])
+            self.assertRaises(store.Problem, pose.keep_all, [{"name": "a", "pose": p}, {"name": "b", "pose": None}])
+            self.assertRaises(store.Problem, pose.keep_all, [{"name": "a", "pose": {**p, "tags": ["teenager"]}}])
+            self.assertEqual(len(pose.saved()), 5)  # all of them or none
+            self.assertEqual(pose.check({k: v for k, v in p.items() if k != "tags"})["tags"], [])  # saved by an older version
+
+    def test_the_tags_of_a_pose(self):
+        text = "adult woman, red hair, smile, standing, (arms up:1.2), looking at viewer, holding book, blue dress"
+        got = pick.words(pick.with_pose(text, ["sitting", "crossed legs"]))
+        self.assertEqual(got, ["adult woman", "red hair", "smile", "looking at viewer", "holding book", "blue dress", "sitting", "crossed legs"])
+        self.assertNotIn("looking at viewer", pick.with_pose(text, ["sitting", "from side"]))
+        self.assertEqual(pick.with_pose(text, []), text)
+        self.assertIn("(arms up:1.2)", pick.with_pose(text, ["sitting"], posed=True))
+        self.assertEqual([x for x in read.POSE if not pick.allowed("pose", x)], [])
+        with mock.patch.object(read, "here", lambda: True):
+            with mock.patch.object(read, "scores", lambda im: {"standing": .9, "standing on one leg": .8, "blue dress": .9, "smile": .9, "arms up": .5}):
+                self.assertEqual(read.pose_tags("picture"), ["standing on one leg", "arms up"])
+            with mock.patch.object(read, "scores", lambda im: {"child": .5, "standing": .9}):
+                self.assertRaises(store.Problem, read.pose_tags, "picture")
+        self.assertEqual(read.pose_tags(None, text), ["standing", "arms up", "looking at viewer"])
 
     def test_names_fit_the_home(self):
         lands, last = [x for s in names.SETS for x in s.lands], [x.lower() for s in names.SETS for x in s.last]

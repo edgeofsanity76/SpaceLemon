@@ -96,7 +96,8 @@ def _listed(groups):
     return {x for g in groups for x in g[-1].split("|")}
 
 
-KNOWN = {**dict.fromkeys(_listed(SPECIAL), "special"), **dict.fromkeys(_listed(ACTIONS), "actions"), **dict.fromkeys(_listed(POSES), "pose"),
+STANCES = set("arm up|arm at side|arm behind back|arm behind head|arm support|own hands clasped|reaching|pointing at viewer|facing away|head tilt|knee up|leg up|wariza|yokozuwari".split("|"))  # read from pictures too
+KNOWN = {**dict.fromkeys(_listed(SPECIAL), "special"), **dict.fromkeys(_listed(ACTIONS), "actions"), **dict.fromkeys(_listed(POSES) | STANCES, "pose"),
          **{x: "look" for g in LOOKS for t in g[3:] for x in t.split("|") if x}}
 
 
@@ -406,6 +407,26 @@ def idle(text, theme, man):
     """A prompt that was made at random, without what the theme gave them to do and to have: every picture gets something else to do."""
     acts = {rules.same(x) for m in (False, bool(man)) for k in ("actions", "props") for x, v in rules.rules("theme", theme, m)[k]["terms"].items() if v != rules.ALWAYS} if theme in store.themes() else set()
     return ", ".join(x for x in words(text) if rules.same(bare(x)) not in acts)
+
+
+def with_pose(text, tags, theme="", rating="", posed=False):
+    """The prompt with the tags of the pose it follows. They take the place of how the body is placed there, so that the words and the figure say the same;
+    where we look from only changes when the pose says something about it. posed: the person chose tags for the pose, and those stay."""
+    if not tags:
+        return text
+    sort_of, kinds = lambda x: rules.same(bare(x)), {k: {rules.same(x) for g in POSES if g[0] == k for x in g[-1].split("|")} for k in ("poses", "arms", "views")}
+    for kind, name in (("theme", theme), ("rating", rating)):
+        if name and name in (store.themes() if kind == "theme" else store.ratings()):
+            for man in (False, True):
+                for k, g in rules.rules(kind, name, man).items():
+                    if k in kinds:
+                        kinds[k] |= {rules.same(x) for x, v in g["terms"].items() if v != rules.ALWAYS}
+    kinds["arms"] |= {rules.same(x) for x in STANCES}
+    view = lambda x: sort_of(x) in kinds["views"] or bool(rules.VIEW.match(bare(x)))
+    body = lambda x: not view(x) and (sort_of(x) in kinds["poses"] | kinds["arms"] or bool(invent.STANCE.match(bare(x))))
+    names, seen = {sort_of(x) for x in tags}, any(view(x) for x in tags)
+    left = [x for x in words(text) if sort_of(x) not in names and (posed or not (body(x) or seen and view(x)))]
+    return ", ".join([*left, *tags])
 
 
 def without(text, x):

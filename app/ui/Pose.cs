@@ -4,8 +4,8 @@ using System.Windows; using System.Windows.Automation; using System.Windows.Cont
 using static U;
 
 /// 18 points from 0 to 1 on a page of w x h. A point that is not seen is null.
-public class Pose { public double w = 896, h = 1344, strength = .8; public List<double[]> points; }
-public class PoseRead { public Pose pose; public double[] place; }
+public class Pose { public double w = 896, h = 1344, strength = .8; public List<double[]> points; public List<string> tags; }
+public class PoseRead { public Pose pose; public double[] place; public bool tagged; }
 public class PoseRow { public string name; public Pose pose; }
 
 class PoseBoard : Canvas
@@ -17,7 +17,7 @@ class PoseBoard : Canvas
     static readonly Dictionary<int, int[]> Along = new Dictionary<int, int[]> { [0] = new[] { 14, 15, 16, 17 }, [1] = new[] { 0, 2, 3, 4, 5, 6, 7, 14, 15, 16, 17 }, [2] = new[] { 3, 4 }, [3] = new[] { 4 }, [5] = new[] { 6, 7 }, [6] = new[] { 7 }, [8] = new[] { 9, 10 }, [9] = new[] { 10 }, [11] = new[] { 12, 13 }, [12] = new[] { 13 } };
     static Brush Hue(int i) => (Brush)new BrushConverter().ConvertFromString(Hues[i]);
 
-    public double W = 896, H = 1344, Strength = .8; public Point[] P = new Point[18]; public bool[] On = new bool[18]; public bool Together = true, ShowPicture = true; public BitmapSource Picture; public Rect Place; public readonly List<(Point[] p, bool[] on, double w, double h)> Undo = new List<(Point[], bool[], double, double)>(); public Action Changed;
+    public List<string> Tags = new List<string>(); public double W = 896, H = 1344, Strength = .8; public Point[] P = new Point[18]; public bool[] On = new bool[18]; public bool Together = true, ShowPicture = true; public BitmapSource Picture; public Rect Place; public readonly List<(Point[] p, bool[] on, double w, double h)> Undo = new List<(Point[], bool[], double, double)>(); public Action Changed;
     readonly bool still; double room = 520; int held = -1; bool all; Point last;
     public PoseBoard(Pose p, double room, bool still = false)
     {
@@ -27,10 +27,10 @@ class PoseBoard : Canvas
         MouseRightButtonDown += (s, e) => Switch(Near(e.GetPosition(this))); MouseWheel += (s, e) => { e.Handled = true; Scale(e.Delta > 0 ? 1.05 : 1 / 1.05); };
     }
     double K => Height / H;
-    public void Load(Pose p) { Remember(); W = p.w; H = p.h; Strength = p.strength; for (int i = 0; i < 18; i++) { On[i] = p.points[i] != null; P[i] = On[i] ? new Point(p.points[i][0] * W, p.points[i][1] * H) : default; } for (int i = 0; i < 18; i++) if (!On[i]) P[i] = Guess(i); Draw(); }
+    public void Load(Pose p) { Remember(); Tags = p.tags?.ToList() ?? new List<string>(); W = p.w; H = p.h; Strength = p.strength; for (int i = 0; i < 18; i++) { On[i] = p.points[i] != null; P[i] = On[i] ? new Point(p.points[i][0] * W, p.points[i][1] * H) : default; } for (int i = 0; i < 18; i++) if (!On[i]) P[i] = Guess(i); Draw(); }
     /// A hidden point waits close to the one it hangs on
     Point Guess(int i) { int near = Along.Where(x => x.Value.Contains(i)).OrderBy(x => x.Value.Length).Select(x => x.Key).FirstOrDefault(); for (int n = 0; n < 4 && !On[near]; n++) near = near == 1 ? 0 : 1; return new Point(P[near].X + (i % 2 == 0 ? -20 : 20), P[near].Y + (i >= 14 ? -15 : 60)); }
-    public Pose Pose() => new Pose { w = W, h = H, strength = Strength, points = Enumerable.Range(0, 18).Select(i => On[i] ? new[] { Math.Round(P[i].X / W, 4), Math.Round(P[i].Y / H, 4) } : null).ToList() };
+    public Pose Pose() => new Pose { w = W, h = H, strength = Strength, tags = Tags.ToList(), points = Enumerable.Range(0, 18).Select(i => On[i] ? new[] { Math.Round(P[i].X / W, 4), Math.Round(P[i].Y / H, 4) } : null).ToList() };
     void Remember() { if (Undo.Count > 60) Undo.RemoveAt(0); Undo.Add(((Point[])P.Clone(), (bool[])On.Clone(), W, H)); }
     public void Back() { if (Undo.Count == 0) return; var u = Undo[Undo.Count - 1]; Undo.RemoveAt(Undo.Count - 1); (P, On, W, H) = u; Draw(); }
     int Near(Point at) { int best = -1; double d = 15; for (int i = 0; i < 18; i++) { double x = (new Point(P[i].X * K, P[i].Y * K) - at).Length; if (x < d) { d = x; best = i; } } return best; }
@@ -65,21 +65,21 @@ class PoseBoard : Canvas
         Changed?.Invoke();
     }
 
-    static Pose Make(params double[] v)
+    static Pose Make(string tags, params double[] v)
     {
         // nose, neck, right shoulder, elbow, hand, left shoulder, elbow, hand, right hip, knee, foot, left hip, knee, foot; the face follows the nose
         var p = new List<double[]>(); for (int i = 0; i < v.Length; i += 2) p.Add(new[] { v[i], v[i + 1] }); double x = v[0], y = v[1]; p.Add(new[] { x - 17, y - 17 }); p.Add(new[] { x + 17, y - 17 }); p.Add(new[] { x - 43, y - 5 }); p.Add(new[] { x + 43, y - 5 });
-        var b = new PoseBoard(new Pose { points = p.Select(q => new[] { q[0] / 896, q[1] / 1344 }).ToList() }, 100, true); b.Fit(); return b.Pose();
+        var b = new PoseBoard(new Pose { points = p.Select(q => new[] { q[0] / 896, q[1] / 1344 }).ToList() }, 100, true); b.Fit(); b.Tags = tags.Split('|').ToList(); return b.Pose();
     }
     public static readonly (string name, Func<Pose> pose)[] Ready = {
-        ("Standing", () => Make(448, 190, 448, 290, 373, 292, 345, 450, 340, 595, 523, 292, 551, 450, 556, 595, 400, 610, 392, 890, 388, 1170, 496, 610, 504, 890, 508, 1170)),
-        ("Hands on hips", () => Make(448, 190, 448, 290, 373, 292, 285, 425, 385, 560, 523, 292, 611, 425, 511, 560, 405, 610, 380, 890, 365, 1170, 493, 610, 520, 890, 540, 1170)),
-        ("Waving", () => Make(448, 190, 448, 290, 373, 292, 345, 450, 350, 595, 523, 292, 625, 360, 660, 205, 400, 610, 392, 890, 388, 1170, 496, 610, 515, 890, 535, 1165)),
-        ("Arms up", () => Make(448, 190, 448, 290, 373, 285, 310, 150, 345, 10, 523, 285, 586, 150, 551, 10, 400, 610, 388, 890, 375, 1170, 496, 610, 508, 890, 521, 1170)),
-        ("Walking", () => Make(455, 190, 450, 290, 378, 292, 320, 440, 375, 575, 522, 292, 585, 435, 650, 560, 405, 610, 365, 885, 270, 1125, 495, 610, 550, 885, 565, 1170)),
-        ("Sitting", () => Make(440, 190, 445, 290, 370, 295, 320, 450, 335, 600, 518, 295, 570, 450, 560, 610, 400, 600, 315, 700, 320, 975, 490, 600, 575, 715, 590, 990)),
-        ("Jumping", () => Make(448, 190, 448, 290, 373, 285, 275, 190, 215, 60, 523, 285, 621, 190, 681, 60, 400, 610, 290, 800, 360, 1030, 496, 610, 610, 780, 560, 1010)),
-        ("Lying down", () => new Pose { w = 1280, h = 960, points = new List<double[]> { P2(230, 470), P2(330, 520), P2(330, 455), P2(250, 330), P2(160, 400), P2(335, 585), P2(440, 690), P2(570, 670), P2(660, 520), P2(850, 400), P2(1010, 560), P2(665, 590), P2(900, 600), P2(1130, 620), P2(212, 452), P2(215, 488), P2(225, 428), P2(232, 512) } }) };
+        ("Standing", () => Make("standing", 448, 190, 448, 290, 373, 292, 345, 450, 340, 595, 523, 292, 551, 450, 556, 595, 400, 610, 392, 890, 388, 1170, 496, 610, 504, 890, 508, 1170)),
+        ("Hands on hips", () => Make("standing|hands on own hips", 448, 190, 448, 290, 373, 292, 285, 425, 385, 560, 523, 292, 611, 425, 511, 560, 405, 610, 380, 890, 365, 1170, 493, 610, 520, 890, 540, 1170)),
+        ("Waving", () => Make("standing|waving", 448, 190, 448, 290, 373, 292, 345, 450, 350, 595, 523, 292, 625, 360, 660, 205, 400, 610, 392, 890, 388, 1170, 496, 610, 515, 890, 535, 1165)),
+        ("Arms up", () => Make("standing|arms up", 448, 190, 448, 290, 373, 285, 310, 150, 345, 10, 523, 285, 586, 150, 551, 10, 400, 610, 388, 890, 375, 1170, 496, 610, 508, 890, 521, 1170)),
+        ("Walking", () => Make("walking", 455, 190, 450, 290, 378, 292, 320, 440, 375, 575, 522, 292, 585, 435, 650, 560, 405, 610, 365, 885, 270, 1125, 495, 610, 550, 885, 565, 1170)),
+        ("Sitting", () => Make("sitting", 440, 190, 445, 290, 370, 295, 320, 450, 335, 600, 518, 295, 570, 450, 560, 610, 400, 600, 315, 700, 320, 975, 490, 600, 575, 715, 590, 990)),
+        ("Jumping", () => Make("jumping|arms up", 448, 190, 448, 290, 373, 285, 275, 190, 215, 60, 523, 285, 621, 190, 681, 60, 400, 610, 290, 800, 360, 1030, 496, 610, 610, 780, 560, 1010)),
+        ("Lying down", () => new Pose { w = 1280, h = 960, tags = new List<string> { "lying", "on back" }, points = new List<double[]> { P2(230, 470), P2(330, 520), P2(330, 455), P2(250, 330), P2(160, 400), P2(335, 585), P2(440, 690), P2(570, 670), P2(660, 520), P2(850, 400), P2(1010, 560), P2(665, 590), P2(900, 600), P2(1130, 620), P2(212, 452), P2(215, 488), P2(225, 428), P2(232, 512) } }) };
     static double[] P2(double x, double y) => new[] { x / 1280, y / 960 };
 }
 
@@ -91,12 +91,15 @@ partial class Studio
         var box = new ContentControl { Focusable = false };
         void draw()
         {
-            var p = get(); Action edit = () => Run(async () => { var r = await PoseDialog(p, sticker); if (r != null) { set(r); draw(); } });
-            box.Content = p == null ? (object)Join(new TextBlock { Text = "From the prompt", VerticalAlignment = VerticalAlignment.Center }, B("Set a pose", edit, "", "Copy the pose of a picture, or bend a stick figure yourself"))
-                : new DockPanel { Children = { new Border { Child = new PoseBoard(p, 108, true), CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 12, 0), HorizontalAlignment = HorizontalAlignment.Left }, Bar(B("Change", edit, "", "Change the pose"), B("No pose", () => { set(null); draw(); }, "plain", "The prompt decides again")) } };
+            var p = get(); Action mine = () => Run(async () => { var r = await PoseLibrary(); if (r != null) { set(r); draw(); } }); Action edit = () => Run(async () => { var r = await PoseDialog(p, sticker); if (r != null) { set(r); draw(); } });
+            box.Content = p == null ? (object)Join(new TextBlock { Text = "From the prompt", VerticalAlignment = VerticalAlignment.Center }, B("Set a pose", edit, "", "Copy the pose of a picture, or bend a stick figure yourself"), B("My poses", mine, "", "Your saved poses, and importing many from pictures"))
+                : new DockPanel { Children = { new Border { Child = new PoseBoard(p, 108, true), CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 12, 0), HorizontalAlignment = HorizontalAlignment.Left }, Bar(B("Change", edit, "", "Change the pose"), B("My poses", mine, "", "Your saved poses, and importing many from pictures"), B("No pose", () => { set(null); draw(); }, "plain", "The prompt decides again")) } };
         }
         draw(); return Line("Pose", box, "Without a set pose, the words in the prompt decide. With one, new pictures follow the stick figure: then remove words that say something else, such as standing.");
     }
+    /// The tags of the pose on this board. They are used in the prompt together with the stick figure
+    FrameworkElement PoseTags(PoseBoard board, bool tagged = true) => Col(6, Field("Tags of this pose", TagField("pose", "Tags of this pose", board.Tags, () => { }, () => ("", "", false), "No tags: only the stick figure decides"), "They go into the prompt together with the stick figure, in place of other tags for the body"),
+        tagged ? null : Soft("To have the tags read from pictures, get \"Read tags from pictures\" in Advanced, under Set up models."));
     async Task<string> PickSticker(string title = "Choose a character with the right pose")
     {
         string got = null; new Dialog(title, d => { var c = Chooser(null, 96, 132, f => { got = f; d.Close(); }, null, out _); c.Height = 520; return c; }, 860).ShowDialog(); await Task.Yield(); return got;
@@ -111,7 +114,7 @@ partial class Studio
         board.Picture = im; board.Place = new Rect(r.place[0], r.place[1], r.place[2], r.place[3]); board.ShowPicture = true; board.Draw();
         new Dialog("Save this pose", d =>
         {
-            var side = Col(12, Soft("This is the pose the app found. Drag any point that is not right. Right-click a point to hide or show it."), Tick("Show the picture", true, v => { board.ShowPicture = v; board.Draw(); }), Field("Name of this pose", Box(name, v => name = v, "Name of this pose", 40)),
+            var side = Col(12, Soft("This is the pose the app found. Drag any point that is not right. Right-click a point to hide or show it."), Tick("Show the picture", true, v => { board.ShowPicture = v; board.Draw(); }), PoseTags(board, r.tagged), Field("Name of this pose", Box(name, v => name = v, "Name of this pose", 40)),
                 Bar(B("Save", async () => { await Api.Do("/api/poses", new { name, pose = board.Pose() }); d.Close(); Toast($"Saved. Choose \"{name.Trim()}\" under Set a pose."); }, "main"), B("Cancel", () => d.Close()))); side.Width = 300;
             var mat = new Border { Child = board, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BorderBrush = Brush("line"), BorderThickness = new Thickness(1) }; DockPanel.SetDock(side, Dock.Right); return new DockPanel { Children = { side, mat } };
         }, 860).ShowDialog();
@@ -119,29 +122,29 @@ partial class Studio
     public async Task<Pose> PoseDialog(Pose start, string sticker)
     {
         var mine = await Api.Get<List<PoseRow>>("/api/poses"); Pose got = null; var board = new PoseBoard(start ?? PoseBoard.Ready[0].pose(), 620); var undoButton = new Button { Content = "Undo", ToolTip = "Takes back your last change to the pose" }; undoButton.Click += (s, e) => board.Back();
-        void count() => undoButton.IsEnabled = board.Undo.Count > 0; board.Changed = count; count(); ContentControl list = new ContentControl { Focusable = false }, show = new ContentControl { Focusable = false }, pages = new ContentControl { Focusable = false }; string name = "", chosen = "";
+        void count() => undoButton.IsEnabled = board.Undo.Count > 0; board.Changed = count; count(); ContentControl tags = new ContentControl { Focusable = false }, list = new ContentControl { Focusable = false }, show = new ContentControl { Focusable = false }, pages = new ContentControl { Focusable = false }; string name = "", chosen = "";
         var shapes = new[] { ("832x1216", "Portrait"), ("1024x1024", "Square"), ("1344x896", "Landscape") }; string near() => shapes.OrderBy(x => { var a = x.Item1.Split('x').Select(double.Parse).ToArray(); return Math.Abs(Math.Log(a[0] / a[1] * board.H / board.W)); }).First().Item1; // an older pose shows the page it will be drawn on
         void shape() => pages.Content = Pick(shapes, near(), v => { var a = v.Split('x').Select(double.Parse).ToArray(); if (a[0] != board.W || a[1] != board.H) board.Shape(a[0], a[1]); }, "Page shape");
         async Task read(object body, Func<byte[]> picture)
         {
             Toast("Reading the pose"); var r = await Api.Post<PoseRead>("/api/pose/read", body); r.pose.strength = board.Strength; BitmapSource im = null;
             try { im = await Task.Run(() => Pics.Decode(picture(), 700)); } catch (Exception e) when (e is NotSupportedException || e is FileFormatException || e is IOException) { }
-            board.Picture = im; chosen = ""; lists(); board.Place = new Rect(r.place[0], r.place[1], r.place[2], r.place[3]); board.ShowPicture = true; board.Load(r.pose); shape(); show.Content = im == null ? null : Tick("Show the picture", true, v => { board.ShowPicture = v; board.Draw(); }); Toast("The pose is read. Drag any point that is not right.");
+            board.Picture = im; chosen = ""; lists(); board.Place = new Rect(r.place[0], r.place[1], r.place[2], r.place[3]); board.ShowPicture = true; board.Load(r.pose); tags.Content = PoseTags(board, r.tagged); shape(); show.Content = im == null ? null : Tick("Show the picture", true, v => { board.ShowPicture = v; board.Draw(); }); Toast("The pose is read. Drag any point that is not right.");
         }
         Task fromSticker(string f) { byte[] b = null; return Task.Run(async () => b = await Api.Bytes(Full(f))).ContinueWith(t => read(new { f }, () => b), TaskScheduler.FromCurrentSynchronizationContext()).Unwrap(); }
         void lists() => list.Content = Pick(new[] { ("", "Choose") }.Concat(PoseBoard.Ready.Select(x => ("r:" + x.name, x.name))).Concat(mine.Select(x => ("m:" + x.name, x.name + " (mine)"))), chosen, v =>
         {
-            chosen = v; if (v == "") return; var p = v[0] == 'r' ? PoseBoard.Ready.First(x => x.name == v.Substring(2)).pose() : mine.First(x => x.name == v.Substring(2)).pose; double s = board.Strength; board.Picture = null; show.Content = null; board.Load(p); if (v[0] == 'r') board.Strength = s; shape();
+            chosen = v; if (v == "") return; var p = v[0] == 'r' ? PoseBoard.Ready.First(x => x.name == v.Substring(2)).pose() : mine.First(x => x.name == v.Substring(2)).pose; double s = board.Strength; board.Picture = null; show.Content = null; board.Load(p); tags.Content = PoseTags(board); if (v[0] == 'r') board.Strength = s; shape();
         }, "Ready-made pose");
-        lists(); shape(); var much = new Slider { Minimum = .3, Maximum = 1.1, Value = board.Strength }; much.ValueChanged += (s, e) => board.Strength = Math.Round(e.NewValue, 2);
+        lists(); shape(); tags.Content = PoseTags(board); var much = new Slider { Minimum = .3, Maximum = 1.1, Value = board.Strength }; much.ValueChanged += (s, e) => board.Strength = Math.Round(e.NewValue, 2);
         new Dialog("Pose", d =>
         {
             var side = Col(12, Field("Start from", list), Bar(B("A picture file", async () =>
                 {
                     var o = new Microsoft.Win32.OpenFileDialog { Filter = "Pictures|*.png;*.jpg;*.jpeg;*.webp;*.bmp", Title = "Choose a picture with one clear figure" }; if (o.ShowDialog(d) != true) return;
                     if (new FileInfo(o.FileName).Length > 60_000_000) throw new Problem("This picture is too big. Choose one under 60 MB."); var b = File.ReadAllBytes(o.FileName); await read(new { image = Convert.ToBase64String(b) }, () => b);
-                }, "", "Only the pose is taken from it, not the face, clothes or style"), B("From Characters", async () => { var f = await PickSticker(); if (f != null) await fromSticker(f); }, "", "Take the pose of a saved character"), sticker != null ? B("This character", () => fromSticker(sticker)) : null), show,
-                Soft("Drag a point to bend the figure. Drag beside it to move all of it, and use the wheel to make it bigger or smaller. Right-click a point to hide or show it."), Tick("Arms and legs move along", true, v => board.Together = v), Bar(B("Mirror", board.Flip), B("Fit to page", board.Fit), undoButton), Field("Page shape", pages),
+                }, "", "Only the pose is taken from it, not the face, clothes or style"), B("From Characters", async () => { var f = await PickSticker(); if (f != null) await fromSticker(f); }, "", "Take the pose of a saved character"), sticker != null ? B("This character", () => fromSticker(sticker)) : null, B("My poses", async () => { var p = await PoseLibrary(); mine = await Api.Get<List<PoseRow>>("/api/poses"); chosen = ""; lists(); if (p != null) { board.Picture = null; show.Content = null; board.Load(p); tags.Content = PoseTags(board); much.Value = board.Strength; shape(); } }, "", "Choose one of your saved poses, or import many from pictures")), show,
+                Soft("Drag a point to bend the figure. Drag beside it to move all of it, and use the wheel to make it bigger or smaller. Right-click a point to hide or show it."), Tick("Arms and legs move along", true, v => board.Together = v), Bar(B("Mirror", board.Flip), B("Fit to page", board.Fit), undoButton), tags, Field("Page shape", pages),
                 Field("How strictly to follow it: left loosely, right exactly", much), Field("Keep it for later", Join(Box("", v => name = v, "Name of this pose", 40), B("Save", async () => { await Api.Do("/api/poses", new { name, pose = board.Pose() }); mine = await Api.Get<List<PoseRow>>("/api/poses"); chosen = ""; lists(); Toast("The pose is saved."); }))),
                 B("Remove a saved pose", async () => { if (chosen.Length < 3 || chosen[0] != 'm') throw new Problem("Choose one of your own poses in the list first."); string n = chosen.Substring(2); if (!Dialog.Sure($"Remove the pose \"{n}\"?", "Remove")) return; await Api.Do("/api/poses/remove", new { name = n }); mine = await Api.Get<List<PoseRow>>("/api/poses"); chosen = ""; lists(); }, "plain"),
                 Bar(B("Use this pose", () => { if (board.On.Count(x => x) < 5) throw new Problem("The pose needs at least 5 points."); got = board.Pose(); d.Close(); }, "main"), B("Cancel", () => d.Close()))); side.Width = 330;

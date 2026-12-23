@@ -130,6 +130,10 @@ Create   Make new characters, one or several at once. They go into Characters wh
          characters (only the pose is taken from it), then drag the points. Save a pose to use it again. Regenerate keeps the
          pose. A pose counts for new pictures, not for "This picture, with changes".
          "Save pose" on a draft, a finished picture or a picture in Characters finds its pose and keeps it for later.
+         "My poses" shows all saved poses. There you can import many at once, from pictures or a whole folder: check them, give
+         them one name if you like, and save. Only the pose is kept, not the picture.
+         A pose is saved with tags, such as sitting or crossed arms. They go into the prompt together with the stick figure, in
+         place of other tags for the body. Change them in the Pose window. Reading them needs "Read tags from pictures".
 Edit     Brush over part of a character and redraw only that part, or crop, erase, restore and paint by hand. The old character
          stays; the edit is saved as a new version. Drafts can be edited before they are finished.
          Remove background: brush over a part where background was left, also a little over the character, and press it.

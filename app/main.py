@@ -1447,12 +1447,24 @@ async def open_detectors(request):
 def read_pose(r):
     if r.get("f"):
         with Image.open(store.sticker_path(r["f"])) as im:
-            return pose.read(im)
+            got, words = pose.read(im), read.pose_tags(im, store.prompt_of(r["f"]).get("prompt") or "")
+        got["pose"]["tags"] = words
+        return {**got, "tagged": bool(words) or read.here()}
     try:
         with Image.open(io.BytesIO(base64.b64decode(r.get("image") or ""))) as im:
-            return pose.read(ImageOps.exif_transpose(im))
+            im = ImageOps.exif_transpose(im).convert("RGBA")
     except (OSError, ValueError, Image.DecompressionBombError):
         raise store.Problem("This file is not a picture the app can read. Use a PNG, JPG or WebP.") from None
+    got, words = pose.read(im), read.pose_tags(im) if read.here() else []
+    got["pose"]["tags"] = words
+    got["tagged"] = read.here()
+    if r.get("look"):  # one of many: a small picture to check it by
+        page = Image.new("RGB", im.size, "white")
+        page.paste(im, mask=im.getchannel("A"))
+        page.thumbnail((640, 640))
+        page.save(out := io.BytesIO(), "JPEG", quality=85)
+        got = {**got, "look": base64.b64encode(out.getvalue()).decode(), "points": sum(p is not None for p in got["pose"]["points"])}
+    return got
 
 
 @routes.post("/api/pose/read")
@@ -1470,6 +1482,14 @@ async def keep_pose(request):
     r = await request.json()
     await work(pose.keep, r.get("name"), r.get("pose"))
     return web.json_response({})
+
+
+@routes.post("/api/poses/many")
+async def keep_poses(request):
+    r = (await request.json()).get("poses")
+    if not isinstance(r, list) or len(r) > 500:
+        raise store.Problem("Save at most 500 poses at a time.")
+    return web.json_response({"saved": await work(pose.keep_all, r)})
 
 
 @routes.post("/api/poses/remove")
