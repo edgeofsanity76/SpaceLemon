@@ -150,6 +150,21 @@ def look_over(path, draft=False):
                                 f"There are {big} separate parts in this picture." if big > 1 else "") if x)
 
 
+def deal_themes(names, themes, homes, one):
+    """{name: the themes to draw them in}. homes: {name: their own theme}, for those who are drawn in that too. one: a single theme for each, at random; every theme has its turn before one comes back"""
+    if not one:
+        return {x: [t for t in dict.fromkeys([homes.get(x, ""), *themes]) if t] for x in names}
+    themes, out, deck = [t for t in dict.fromkeys(themes) if t], {}, []
+    for x in names:
+        if homes.get(x) and random.random() * (len(set(themes) - {homes[x]}) + 1) < 1:
+            out[x] = [homes[x]]
+            continue
+        if themes and not deck:
+            deck = random.sample(themes, len(themes))
+        out[x] = [deck.pop()] if deck else []
+    return out
+
+
 class Engine:
     def __init__(self):
         self.proc, self.ready, self.message, self.jobs, self.http = None, False, "Starting", {}, None
@@ -873,9 +888,9 @@ class Engine:
             rates = [x for x in r.get("ratings") or [] if x in store.ratings()]
             if fresh and not rates:
                 rates = store.ratings()[:1]
-            for x in names:
-                home = [] if fresh or not r.get("own_theme") else [mix.person(x)["theme"]]
-                want += [(x, t, g) for t in dict.fromkeys(home + [store.slug(t).lower() for t in r.get("themes") or []]) if t for g in rates]
+            homes = {x: mix.person(x)["theme"] for x in names} if r.get("own_theme") and not fresh else {}
+            for x, those in deal_themes(names, [store.slug(t).lower() for t in r.get("themes") or []], homes, r.get("theme_turns") is True).items():
+                want += [(x, t, g) for t in those for g in rates]
             if not want:
                 raise store.Problem("Choose at least one character, one theme and one rating folder.")
             if len(want) > 100:
@@ -952,7 +967,7 @@ class Engine:
         model = r.get("model") or store.model()
         if model not in store.models():
             raise store.Problem(f"The model {model} was not found. Choose another one in Advanced.")
-        count = 1 if four else max(1, min(20, int(r.get("count") or 1)))
+        count = 1 if four else max(1, min(100, int(r.get("count") or 1)))
         vary = [x for x in (str(v).strip() for v in r.get("variations") or []) if x] or [""]
         worn, turns = list(dict.fromkeys(str(x or "") for x in r.get("garments") or [])) if where else [], bool(r.get("garment_turns"))
         times = len(vary) * count * (1 if turns else max(1, len(worn)))
@@ -1014,7 +1029,7 @@ class Engine:
         stands = [None] if redraw or clothes_only else [pose.check(x) for x in r.get("poses") or [r.get("pose")]]  # a redrawn picture keeps the pose it has
         kept = ((store.prompt_of(old).get("pose") or {}).get("tags") if old else None) or []  # the prompt of the old picture has these already, or the person took them out
         # a new picture follows one of the default poses, unless the person chose something else
-        mine_ = await off(None, pose.defaults) if r.get("stand") == "saved" and stands == [None] and not (old or both or look == "chibi") and pose.here() else []
+        mine_ = await off(None, {"saved": pose.defaults, "mine": pose.saved}[r["stand"]]) if r.get("stand") in ("saved", "mine") and stands == [None] and not (old or both or look == "chibi") and pose.here() else []
         figures = []
         idle, done = not (old or both or r.get("pose") or r.get("poses")), {}  # what each theme had already
         for (stem, p, c, n, suit), at in zip(todo, where or [(theme, rating)] * len(todo)):
@@ -1069,7 +1084,7 @@ class Engine:
                 j["full"], j["duo"]["full"], j["full_negative"] = duo.words(p, theme, rating, both, scene, light, shot, n)
             if four:
                 j.update(four=batch, vary=bool(r.get("vary")), posed=bool(r.get("posed") or (j["pose"] or {}).get("tags")))
-            if mine_ and j["pose"]:
+            if mine_ and j["pose"] and r["stand"] == "saved":
                 j["stand"] = "saved"
             if r.get("print"):
                 j["print"] = r["print"]

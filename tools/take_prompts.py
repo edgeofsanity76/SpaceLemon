@@ -110,19 +110,16 @@ def main(home, to):
         pose.rename(a, b)
     shutil.rmtree(os.path.join(out, "poses"), ignore_errors=True)
     rows, above = pose.saved(), []
-    mild = {rules.same(t) for t in read.POSE} | {rules.same(t) for r in ("sfw", "nsfw") for g in rules.rules("rating", r).values() for t in g["terms"]}
-    mild |= {rules.same(t) for th in themes for g in rules.for_rating(th, "sfw").values() for t in g["terms"]}
     for x in rows:
         p = pose.check(x["pose"])
         p.pop("strength")
         off = [r for r in store.RATINGS if r in store.ratings() and r not in x["ratings"]]
-        if any(rules.same(t) not in mild and (read.SPICY.search(t) or not read.of_pose(t)) for t in p["tags"]) and not {"sfw", "nsfw"} <= set(off):  # a tag that PG and PG13 don't know: not for them
-            off = sorted({*off, "sfw", "nsfw"}, key=store.RATINGS.index)
+        if {"sfw", "nsfw"} <= set(off):
             above.append(x["name"])
         write(os.path.join(out, "poses", x["name"] + ".json"), json.dumps({**p, "off": off}) + "\n")
     print(len(themes), "themes,", len(found), "files with words,", len(rows), "poses")
     if above:
-        print("only for R and 18+, because of a tag:", ", ".join(above))
+        print("only for R and 18+, because of their tags or your choice:", ", ".join(above))
 
 
 if __name__ == "__main__":

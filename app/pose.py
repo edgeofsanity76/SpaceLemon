@@ -216,7 +216,8 @@ def change(name, p):
         raise store.Problem("That pose was not found.")
     if not p:
         raise store.Problem("There is no pose to save.")
-    store.write_json(f, {**p, "off": (store.read_json(f, None) or {}).get("off") or []})
+    was = store.read_json(f, None) or {}
+    store.write_json(f, {**p, **{k: was[k] for k in ("off", "hand") if was.get(k)}})
 
 
 def inside(im):
@@ -318,15 +319,44 @@ def weight():
     return min(1.1, max(.2, float(store.settings()["pose_weight"])))
 
 
+def _levels():
+    """{tag: the mildest rating that knows it}, from the words of the ratings and themes in Prompts. A theme is for every rating."""
+    import rules
+    out, order = {}, [x for x in store.RATINGS if x in store.ratings()]
+    for name in store.themes():
+        for man in (False, True):
+            out.update({rules.same(x): 0 for g in rules.rules("theme", name, man).values() for x in g["terms"]})
+    for n, name in enumerate(order):
+        for man in (False, True):
+            for g in rules.rules("rating", name, man).values():
+                for x in g["terms"]:
+                    out.setdefault(rules.same(x), n)
+    return out
+
+
+def suits(tags, levels=None):
+    """The ratings that a pose with these tags goes with: the mildest one that knows all of them, and those above it.
+    A tag that no list has says nothing, unless it is plainly not for PG and PG13."""
+    import pick
+    import read
+    import rules
+    levels, order, need = _levels() if levels is None and tags else levels or {}, [x for x in store.RATINGS if x in store.ratings()], 0
+    for x in map(pick.bare, tags or []):
+        need = max(need, levels.get(rules.same(x), 0), 2 if read.SPICY.search(x) else 0)
+    return [x for x in store.ratings() if x not in order or order.index(x) >= need]
+
+
 def saved(at=None):
-    """The poses of the person. Those that came with the app are not among them: see defaults"""
+    """The poses of the person. Those that came with the app are not among them: see defaults. auto: the ratings come from the tags, and nobody chose them"""
+    levels = _levels() if at is None and os.path.isdir(DIR) and os.listdir(DIR) else {}
     out, s, at = [], weight(), at or DIR
     for f in sorted(os.listdir(at), key=lambda f: [int(x) if x.isdigit() else x for x in re.split(r"([0-9]+)", f[:-5].lower())]) if os.path.isdir(at) else []:
         if f.endswith(".json"):
             p = store.read_json(os.path.join(at, f), None)
             if p:
-                off = p.pop("off", None) or []
-                out.append({"name": f[:-5], "pose": {**p, "strength": s}, "ratings": [x for x in store.ratings() if x not in off]})
+                off, hand = p.pop("off", None) or [], p.pop("hand", False)
+                auto = at == DIR and not off and not hand
+                out.append({"name": f[:-5], "pose": {**p, "strength": s}, "auto": auto, "ratings": suits(p.get("tags"), levels) if auto else [x for x in store.ratings() if x not in off]})
     return out
 
 
@@ -354,15 +384,18 @@ def deal(rows, rating, but=None):
     return {**check(x["pose"]), "name": x["name"]}
 
 
-def allow(names, ratings):
-    """For which ratings the app may choose these poses by itself."""
+def allow(names, ratings, auto=False):
+    """For which ratings the app may choose these poses by itself. auto: the ones that go with their tags"""
     files = [_file(x)[1] for x in names]
     if not all(os.path.isfile(f) for f in files):
         raise store.Problem("That pose was not found.")
     for f in files:
         p = store.read_json(f, None)
         if p:
-            p["off"] = [x for x in store.ratings() if x not in ratings]
+            p.pop("off", None)
+            p.pop("hand", None)
+            if not auto:
+                p.update(off=[x for x in store.ratings() if x not in ratings], hand=True)
             store.write_json(f, p)
 
 

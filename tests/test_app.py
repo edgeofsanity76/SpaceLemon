@@ -2618,6 +2618,35 @@ class Published(unittest.TestCase):
         self.assertEqual(rules.shared("sfw"), published.everything()["ratings"]["sfw"])
         self.assertEqual(published.apply(), [])
 
+    def test_ratings_of_a_pose_come_from_the_words(self):
+        levels = {rules.same(x): n for x, n in (("sitting", 0), ("bent over", 1), ("zz only r", 2))}
+        with mock.patch.object(store, "ratings", lambda: ["sfw", "nsfw", "nsfw+", "nsfw++", "Mine"]):
+            for tags, first in ((["sitting"], "sfw"), (["sitting", "bent over"], "nsfw"), (["bent over", "zz only r"], "nsfw+"), (["zz unknown"], "sfw"), (["holding underwear"], "nsfw+"), ([], "sfw")):
+                got = pose.suits(tags, levels)
+                self.assertEqual((got[0], got[-1]), (first, "Mine"), tags)
+        self.assertEqual(pose._levels()[rules.same("sitting")], 0)
+        p = {**pose.defaults()[0]["pose"], "tags": ["holding underwear"]}
+        pose.keep("One", p)
+        row = lambda: next((x["auto"], x["ratings"]) for x in pose.saved())
+        self.assertEqual(row(), (True, []))  # there is only PG and PG13 here
+        pose.allow(["One"], ["sfw", "nsfw"])
+        pose.change("One", {**p, "tags": ["sitting"]})
+        self.assertEqual(row(), (False, ["sfw", "nsfw"]))  # chosen by hand
+        pose.allow(["One"], ["sfw"])
+        self.assertEqual(row(), (False, ["sfw"]))
+        pose.allow(["One"], [], True)
+        self.assertEqual(row(), (True, store.ratings()))
+
+    def test_themes_are_shared_out(self):
+        import engine
+        names, themes = [f"N{n}" for n in range(10)], ["beach", "gothic", "ninja"]
+        self.assertEqual(engine.deal_themes(["A"], themes, {"A": "gothic"}, False), {"A": ["gothic", "beach", "ninja"]})
+        got = engine.deal_themes(names, themes, {}, True)
+        self.assertEqual({len(x) for x in got.values()}, {1})
+        self.assertEqual(sorted(list(got.values()).count([t]) for t in themes), [3, 3, 4])
+        self.assertEqual(engine.deal_themes(["A"], [], {"A": "gothic"}, True), {"A": ["gothic"]})
+        self.assertEqual({x[0] for _ in range(60) for x in engine.deal_themes(["A"], ["beach"], {"A": "gothic"}, True).values()}, {"beach", "gothic"})
+
     def test_default_poses_are_apart(self):
         published.apply()
         self.assertEqual(pose.saved(), [])  # nothing to edit or choose

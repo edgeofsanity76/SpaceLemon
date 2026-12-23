@@ -85,7 +85,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
          Pictures keep their rating in Characters, also when its prompts folder is gone.
          "Prompts folder" opens the folder with all of this. The app sees your changes when you come back.
          Multi, with My characters or New ones: make many pictures in one go, up to 100, in every ticked theme and
-         rating. Each character looks the same in all of them. "The theme they belong to" is the one they come from.
+         rating. Or choose "One random theme for each character", and the ticked themes are shared out. Each character looks the same in all of them. "The theme they belong to" is the one they come from.
          "Pick at random" ticks some for you. New characters can get
          random names. Their look: "Same for all" gives everybody the tags you choose. "Spread across them" shares
          them out: choose red, blonde and black hair, and each gets one. What you don't choose is random.
@@ -138,6 +138,8 @@ Create   Make new characters, one or several at once. They go into Characters wh
          "My poses" shows the poses you saved. There you can import many at once, from pictures or a whole folder: check them, give
          them one name if you like, and save. Only the pose is kept, not the picture. Advanced has them too, under Poses: rename
          them, change the figure or the tags, or remove them.
+         In the pose window, drag beside the figure to move around the picture, and use the wheel to zoom. With Shift you
+         move or resize the figure. The ratings of a pose come from its tags and the words in Prompts; you can tick them yourself.
          A pose is saved with tags read from the picture: how the body is placed, what the hands do and where we look
          from. They go into the prompt together with the stick figure, in
          place of other tags for the body. Change them in the Pose window. Reading them needs "Read tags from pictures".

@@ -345,7 +345,7 @@ async def template(request):
 @routes.get("/api/name")
 async def name(request):
     q, names = request.query, []
-    for _ in range(max(1, min(50, int(q.get("n") or 1)))):
+    for _ in range(max(1, min(100, int(q.get("n") or 1)))):
         names.append(await work(store.random_name, names, q.get("man") == "1", q.get("theme", ""), q.get("home", "")))
     return web.json_response({"name": names[0], "names": names})
 
@@ -1544,8 +1544,19 @@ async def change_pose(request):
 async def use_poses(request):
     """r: names, ratings: when the app may choose these poses by itself"""
     r = await request.json()
-    await work(pose.allow, r.get("names") or [], r.get("ratings") or [])
+    await work(pose.allow, r.get("names") or [], r.get("ratings") or [], bool(r.get("auto")))
     return web.json_response({})
+
+
+@routes.post("/api/poses/ratings")
+async def pose_ratings(request):
+    """The ratings that go with these tags, for one or more poses. r: tags, a list for each"""
+    r = [pose.words(x) for x in (await request.json()).get("tags") or []]
+
+    def look():
+        levels = pose._levels()
+        return [pose.suits(x, levels) for x in r]
+    return web.json_response(await work(look))
 
 
 @routes.post("/api/poses/remove")
