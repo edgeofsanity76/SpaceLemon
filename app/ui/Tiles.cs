@@ -67,5 +67,6 @@ partial class Studio
         s.PreviewMouseWheel += (o, e) => { if (e.Delta > 0 ? s.VerticalOffset > 0 : s.VerticalOffset < s.ScrollableHeight) return; e.Handled = true; (VisualTreeHelper.GetParent(s) as UIElement)?.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = UIElement.MouseWheelEvent }); };  // at the end, the wheel moves the page
         return s;
     }
-    Button TagsButton(Job j) => B("Change tags", () => ChangeTags(j), "", j.kind == "wear" || j.whole ? "Change the words, and draw it again" : "Change the look, pose or actions, and draw it again");
+    /// The words of a background or an outfit are what the person typed. Those of a character are only shown where the app is made
+    Button TagsButton(Job j) => !Develop && j.kind != "wear" && !j.whole ? null : B("Change tags", () => ChangeTags(j), "", j.kind == "wear" || j.whole ? "Change the words, and draw it again" : "Change the look, pose or actions, and draw it again");
 }

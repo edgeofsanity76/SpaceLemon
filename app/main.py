@@ -321,7 +321,7 @@ async def set_negative(request):
 async def setup(request):
     """What the screens need once at the start."""
     s = await work(store.settings)
-    return web.json_response({"ratings": await work(store.ratings), "template": s["template"], "standard": store.TEMPLATE, "template_man": s["template_man"], "standard_man": store.TEMPLATE_MAN, "theme_template": s["theme_template"], "theme_standard": store.THEME_TEMPLATE, "scenes": await work(wall.offered),
+    return web.json_response({"develop": published.here(), "ratings": await work(store.ratings), "template": s["template"], "standard": store.TEMPLATE, "template_man": s["template_man"], "standard_man": store.TEMPLATE_MAN, "theme_template": s["theme_template"], "theme_standard": store.THEME_TEMPLATE, "scenes": await work(wall.offered),
                               "sizes": [{"name": k, "w": w, "h": h, "note": sheets.cricut_note({"name": k})} for k, (w, h) in sheets.SIZES.items()]})
 
 
@@ -456,7 +456,9 @@ def full_of(rel):
 
 @routes.get("/api/asked")
 async def asked(request):
-    """What the model was told, to check it: of a drawing that is waiting (job) or of a picture in the library (f)."""
+    """What the model was told, to check it: of a drawing that is waiting (job) or of a picture in the library (f). Only where the app is made."""
+    if not published.here():
+        raise store.Problem("The prompt of a picture is not shown.")
     if n := request.query.get("job"):
         j = E.jobs.get(n)
         if not j:
@@ -1597,7 +1599,7 @@ async def export(request):
 @routes.post("/api/export-characters")
 async def export_characters(request):
     r = await request.json()
-    return web.json_response(await work(export_.run, r.get("files") or [], r.get("ratings") or [], bool(r.get("prompts")), bool(r.get("zip"))))
+    return web.json_response(await work(export_.run, r.get("files") or [], r.get("ratings") or [], bool(r.get("prompts")) and published.here(), bool(r.get("zip"))))
 
 
 @routes.post("/api/open-export")

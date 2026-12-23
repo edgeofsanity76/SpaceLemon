@@ -116,6 +116,7 @@ partial class Studio : Window
     bool prepared; public string StatusText => engineButton.Content as string;
     public void Trouble(string t) { prepared = true; centre.Content = new Border { Padding = new Thickness(18), Child = Note(T(t), "bad") }; }
     /// Everything that has to be there before the window can show something
+    public bool Develop; // the app is made on this computer: only then the prompts of generated characters are shown
     public async Task Prepare(Action<string> say)
     {
         prepared = true; var get = EngineGet.Needed(); if (get != null) { waiting = get; return; }
@@ -127,7 +128,7 @@ partial class Studio : Window
         say("Starting the app");
         try { await Program.StartUp(); } catch (Problem e) { Trouble(e.Message); return; }
         say("Opening your characters");
-        var setup = await Api.Get<Setup>("/api/setup"); Ratings = setup.ratings; template = setup.template; standard = setup.standard; templateMan = setup.template_man; standardMan = setup.standard_man; themeTemplate = setup.theme_template; themeStandard = setup.theme_standard; sizes = setup.sizes; Scenes = setup.scenes ?? new List<Scene>();
+        var setup = await Api.Get<Setup>("/api/setup"); Develop = setup.develop; Ratings = setup.ratings; template = setup.template; standard = setup.standard; templateMan = setup.template_man; standardMan = setup.standard_man; themeTemplate = setup.theme_template; themeStandard = setup.theme_standard; sizes = setup.sizes; Scenes = setup.scenes ?? new List<Scene>();
         editor = new Editor(this); detailers = new Detailers(this);
         await Task.WhenAll(LoadLibs(), LoadLib(), LoadSheets()); await LoadThemes(); say("Checking the model files"); await LoadFiles(); if (!files.ready) View = "setup"; await Poll(); Started = true; say("Ready"); Render(); if (Updates) Run(async () => { await Task.Delay(4000); await LookForUpdate(false); });
     }
@@ -497,9 +498,9 @@ partial class Studio : Window
     public void ExportCharacters(List<string> files)
     {
         var items = files.Select(Item).Where(x => x != null).ToList(); if (items.Count == 0) return; var names = items.Select(x => x.name).Distinct().ToList(); var groups = AllRatings.Concat(new[] { "" }).Where(r => items.Any(x => x.rating == r)).ToList();
-        var on = new HashSet<string>(groups.Contains("sfw") ? new[] { "sfw" } : groups.ToArray()); bool prompts = true, zip = false; var sum = Soft(""); void count() => sum.Text = Many(items.Count(x => on.Contains(x.rating)), "picture"); count();
+        var on = new HashSet<string>(groups.Contains("sfw") ? new[] { "sfw" } : groups.ToArray()); bool prompts = Develop, zip = false; var sum = Soft(""); void count() => sum.Text = Many(items.Count(x => on.Contains(x.rating)), "picture"); count();
         new Dialog(names.Count == 1 ? "Export " + names[0] : $"Export {names.Count} characters", d => Col(14, Col(6, Soft("Ratings to export"), Col(4, groups.Select(r => Tick($"{(r == "" ? "no rating" : Rated(r))} ({items.Count(x => x.rating == r)})", on.Contains(r), v => { if (v) on.Add(r); else on.Remove(r); count(); })))),
-            Tick("Include prompts, seeds and model", true, v => prompts = v, "Switch this off if you share the files and want to keep your prompts to yourself"), Tick("As one zip file", false, v => zip = v),
+            !Develop ? null : Tick("Include prompts, seeds and model", true, v => prompts = v, "Switch this off if you share the files and want to keep your prompts to yourself"), Tick("As one zip file", false, v => zip = v),
             Soft("You get pictures with a transparent background, sorted by rating and theme, plus a headshot and a text file for each character."), sum,
             Bar(B("Export", async () => { Toast("Exporting"); var r = await Api.Post<Given>("/api/export-characters", new { files, ratings = on.ToList(), prompts, zip }); d.Close(); Toast($"{Many(r.pictures, "picture")} exported.", "Open folder", () => Api.Do("/api/open-export", new { r.folder })); }, "main"), B("Cancel", () => d.Close())))).ShowDialog();
     }
@@ -703,7 +704,7 @@ partial class Studio : Window
         var number = Field("Seed (empty: random)", seed, "The number behind the randomness. The same seed and prompt give the same picture. Leave it empty for something new."); var same = p.seed != null ? Bar(B($"Use this picture's seed ({p.seed})", () => seed.Text = p.seed.ToString(), "plain")) : null;
         var more = !isOld ? null : new Expander { Header = "More options", IsExpanded = v.open, Content = Col(FaceField(faceName ?? "", faceImg), begin, amount, had == "" ? CropField() : null, shape, stand, number, same, NegativeField(v.how, v.own, (h, o) => { v.how = h; v.own = o; }), extra) };
         if (isOld) { more.Expanded += (s, e) => v.open = true; more.Collapsed += (s, e) => v.open = false; }
-        bool held = isOld || worn != null && worn.locked; var wears = !isOld || v.cut.clothes.Count == 0 ? null : Lines(2, "Wears: " + string.Join(", ", v.cut.clothes.Select(TagText)));
+        bool held = isOld || worn != null && worn.locked; var wears = !isOld || v.cut.clothes.Count == 0 ? null : Lines(2, "Wears: " + string.Join(", ", v.cut.clothes.Select(TagText))); if (!Develop) wears = null;
         string used() // what was chosen under More options, for when it is folded
         {
             bool has(string part) => mMine.TryGetValue(part, out var l) && l.Count > 0;
@@ -711,10 +712,10 @@ partial class Studio : Window
             return on.Count == 0 ? "Clothing, pose, actions, style and more. All of it is optional." : "In use: " + string.Join(", ", on) + ".";
         }
         // built when it is opened: most pictures don't need it
-        FrameworkElement rest() => Col(10, ReferenceField(), first?.Invoke(), H3("Clothing"), Soft("What you choose here goes together with the clothes of the theme: red boots take the place of its shoes, and the rest stays."), ClothingField(v.cut, suit, () => v.touched = true, of, gRef != null && gRef.use != "style"),
+        FrameworkElement rest() => Col(10, ReferenceField(), first?.Invoke(), H3("Clothing"), Soft("What you choose here goes together with the clothes of the theme: red boots take the place of its shoes, and the rest stays."), ClothingField(v.cut, suit, () => v.touched = true, of, gRef != null && gRef.use != "style", !Develop && gWear == "" && (mOutfit == "picture" || !fresh && held)),
             two ? Soft("With two characters, what they do together takes the place of the pose and the actions.") : null, Pieces(v.cut, touched, of, true, two), H3("Extras"), Soft("Everything that has no box of its own: an animal, a thing, an effect, the light. Type it or choose it."), TagField("extras", "Extras", extras, () => v.touched = true, of, "Nothing extra"),
-            fresh ? null : Field("Look", TagField("look", "Look", v.cut.look, () => { }, of, "Not known", true)), fresh ? null : Soft(held ? "How a saved character looks stays the same in every picture." : "This is how the character was made. For another look, make a new character."),
-            !close ? null : H3("Intimate details"), !close ? null : kept ? TagField("intimate", "Intimate details", body, () => { }, of, "", true) : Soft(fresh ? "What the body is like, for R and 18+ only" + (Intimate(rating) ? "" : ", so not in this first picture") + ". Leave it empty for a random choice. Once you save a picture, this can't be changed any more." : "Nothing is saved for this character yet. What you choose is saved with the first R or 18+ picture you keep. After that it can't be changed any more."),
+            fresh || !Develop ? null : Field("Look", TagField("look", "Look", v.cut.look, () => { }, of, "Not known", true)), fresh ? null : Soft(held || !Develop ? "How a saved character looks stays the same in every picture." : "This is how the character was made. For another look, make a new character."),
+            !close ? null : H3("Intimate details"), !close ? null : kept ? Develop ? TagField("intimate", "Intimate details", body, () => { }, of, "", true) : null : Soft(fresh ? "What the body is like, for R and 18+ only" + (Intimate(rating) ? "" : ", so not in this first picture") + ". Leave it empty for a random choice. Once you save a picture, this can't be changed any more." : "Nothing is saved for this character yet. What you choose is saved with the first R or 18+ picture you keep. After that it can't be changed any more."),
             !close ? null : kept ? Soft("Saved with the character, so it stays the same. It is used in R and 18+ only.") : IntimateField(body, () => v.touched = true, of, fresh),
             H3("Options"), StyleField(), FaceField(faceName ?? "", faceImg), gWear != "" ? null : ClothesField(worn, true), k == 1 ? null : CropField(), shape, stand, NegativeField(v.how, v.own, (h, o) => { v.how = h; v.own = o; }), number, same);
         Expander options = null;
@@ -727,7 +728,7 @@ partial class Studio : Window
         }
         FrameworkElement reset = null;
         var all = Col(10, p.source == "none" ? Note("The prompt of this picture is not known. Choose tags to make a new version.") : null, wears,
-            k == 0 ? null : H3("3. Choose a background"), k == 0 ? null : BackField(theme), fresh ? H3("3. How they look") : null, fresh ? LookBox(() => hint()) : null, fresh ? NewBio() : null, !isOld ? null : Field("Look", TagField("look", "Look", v.cut.look, () => { }, of, "Not known", true)), !isOld ? null : Soft("How a saved character looks stays the same in every picture."),
+            k == 0 ? null : H3("3. Choose a background"), k == 0 ? null : BackField(theme), fresh ? H3("3. How they look") : null, fresh ? LookBox(() => hint()) : null, fresh ? NewBio() : null, !isOld || !Develop ? null : Field("Look", TagField("look", "Look", v.cut.look, () => { }, of, "Not known", true)), !isOld ? null : Soft("How a saved character looks stays the same in every picture."),
             !isOld ? null : Pieces(v.cut, touched, of, false), !isOld ? null : Line("Pictures", many, "How many to make in one go. Each one is different."), options,
             isOld ? missing : null);
         make = Fit(B(Ready ? button : "Engine is starting", async () =>

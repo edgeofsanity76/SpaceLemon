@@ -11,14 +11,23 @@ partial class Studio
     void ShowAsked(string url)
     {
         wholeAsk.Child = null; var job = OfJob.Match(url); var file = OfFile.Match(url); if (!job.Success && !file.Success) return; string query = job.Success ? "job=" + job.Groups[1].Value : "f=" + file.Groups[1].Value;
+        if (!Develop) { ShowBio(url, job.Success ? Jobs.FirstOrDefault(x => x.id == job.Groups[1].Value) : null); return; }
         if (!askOpen) { var open = B("Full prompt", () => { askOpen = true; ShowAsked(url); }, "", "Shows everything the model was told for this picture"); open.Margin = new Thickness(0, 14, 14, 0); open.VerticalAlignment = VerticalAlignment.Top; wholeAsk.Child = open; return; }
         var j = job.Success ? Jobs.FirstOrDefault(x => x.id == job.Groups[1].Value) : null; var inside = new ContentControl { Focusable = false };
         var hide = B("Hide the prompt", () => { askOpen = false; ShowAsked(url); }, "", "Leaves only the picture"); DockPanel.SetDock(hide, Dock.Right); var head = new DockPanel { Margin = new Thickness(0, 0, 0, 10), Children = { hide, H3("Full prompt") } }; DockPanel.SetDock(head, Dock.Top);
         var pane = new Border { Width = 380, Background = Brush("panel"), BorderBrush = Brush("line"), BorderThickness = new Thickness(1, 0, 0, 0), Padding = new Thickness(14), Child = new DockPanel { Children = { head, new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = inside } } } };
         wholeAsk.Child = pane; FillAsked(inside, query, j, CloseWhole);
     }
+    /// Without the prompt: who a new character is
+    void ShowBio(string url, Job j)
+    {
+        if (j?.bio == null) return; if (!askOpen) { var open = B("Bio", () => { askOpen = true; ShowAsked(url); }, "", "Shows who this new character is"); open.Margin = new Thickness(0, 14, 14, 0); open.VerticalAlignment = VerticalAlignment.Top; wholeAsk.Child = open; return; }
+        var hide = B("Hide the bio", () => { askOpen = false; ShowAsked(url); }, "", "Leaves only the picture"); DockPanel.SetDock(hide, Dock.Right);
+        wholeAsk.Child = new Border { Width = 320, Background = Brush("panel"), BorderBrush = Brush("line"), BorderThickness = new Thickness(1, 0, 0, 0), Padding = new Thickness(14), Child = Col(10, new DockPanel { Children = { hide, H3("Bio") } }, BioOf(j), Soft("Who this new character is. It is saved with them.")) };
+    }
+    object BioOf(Job j) => BioLines(new[] { ("Age", j.bio.age), ("Height", j.bio.height + " cm"), ("Measurements", j.bio.figure + " cm"), ("Lives in", j.bio.home), ("Profession", j.bio.work), ("Likes", j.bio.likes), ("Extra info", j.bio.extra) }.Where(x => !string.IsNullOrEmpty(x.Item2)).Select(x => x.Item1 + ": " + x.Item2));
     /// The same for one that is still being drawn
-    Button AskedButton(Job j) => B("Full prompt", () =>
+    Button AskedButton(Job j) => !Develop ? null : B("Full prompt", () =>
     {
         var inside = new ContentControl { Focusable = false, MinHeight = 120 }; FillAsked(inside, "job=" + j.id, null, null);
         new Dialog("Full prompt of " + j.title, d => Col(14, new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, MaxHeight = Math.Max(240, ActualHeight * .6), Content = inside }, Bar(B(T("Close"), () => d.Close()))), 620).ShowDialog();
@@ -63,7 +72,7 @@ partial class Studio
         FrameworkElement fixedTags(string text) { var w = new WrapPanel(); foreach (var x in PromptWords(text)) w.Children.Add(ReadChip(x)); return w; }
         var copy = B("Copy the prompt", () => { Clipboard.SetText(may && fulls.TryGetValue(j.id, out var f) ? f : a.prompt); Toast("Prompt copied."); }, "", "Copies the full prompt as text");
         string say = (a.exact ? "Exactly what the model was told, in this order." : "This picture is from before the app kept the full prompt. This is worked out from what was saved with it.") + (may ? " Change anything, then press Regenerate. \"Adult\" always stays." : "");
-        var bio = j?.bio == null ? null : Fold("askbio", "Bio", "Who this new character is. It is saved with them", true, BioLines(new[] { ("Age", j.bio.age), ("Height", j.bio.height + " cm"), ("Measurements", j.bio.figure + " cm"), ("Lives in", j.bio.home), ("Profession", j.bio.work), ("Likes", j.bio.likes), ("Extra info", j.bio.extra) }.Where(x => !string.IsNullOrEmpty(x.Item2)).Select(x => x.Item1 + ": " + x.Item2)));
+        var bio = j?.bio == null ? null : Fold("askbio", "Bio", "Who this new character is. It is saved with them", true, BioOf(j));
         inside.Content = Col(10, bio, T(say, "soft", 13), tags, Bar(again, reset, copy), string.IsNullOrEmpty(a.second) ? null : Col(8, H3("The second person"), fixedTags(a.second)), string.IsNullOrEmpty(a.negative) ? null : Col(8, H3("Negative prompt"), a.exact && a.yours ? T("The one from Advanced, or the one you gave this picture. The app only adds the last group, which keeps everybody an adult.", "soft", 13) : null, fixedTags(a.negative)));
     }
 }

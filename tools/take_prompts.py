@@ -116,7 +116,7 @@ def main(home, to):
         p = pose.check(x["pose"])
         p.pop("strength")
         off = [r for r in store.RATINGS if r in store.ratings() and r not in x["ratings"]]
-        if any(rules.same(t) not in mild for t in p["tags"]) and not {"sfw", "nsfw"} <= set(off):  # a tag that PG and PG13 don't know: not for them
+        if any(rules.same(t) not in mild and (read.SPICY.search(t) or not read.of_pose(t)) for t in p["tags"]) and not {"sfw", "nsfw"} <= set(off):  # a tag that PG and PG13 don't know: not for them
             off = sorted({*off, "sfw", "nsfw"}, key=store.RATINGS.index)
             above.append(x["name"])
         write(os.path.join(out, "poses", x["name"] + ".json"), json.dumps({**p, "off": off}) + "\n")

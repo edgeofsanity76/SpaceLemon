@@ -2353,7 +2353,21 @@ class Creating(unittest.TestCase):
                 self.assertEqual(read.pose_tags("picture"), ["standing on one leg", "arms up"])
             with mock.patch.object(read, "scores", lambda im: {"child": .5, "standing": .9}):
                 self.assertRaises(store.Problem, read.pose_tags, "picture")
-        self.assertEqual(read.pose_tags(None, text), ["standing", "arms up", "looking at viewer"])
+        self.assertEqual(read.pose_tags(None, text), ["standing", "arms up", "looking at viewer", "holding book"])
+
+    def test_many_kinds_of_pose_tags_are_read(self):
+        seen = {"arm around waist": .9, "bent over": .8, "holding sword": .7, "holding": .9, "reading": .7, "sitting on chair": .6, "head on hand": .6, "smile": .9, "red dress": .9, "blue eyes": .9, "sword": .9, "feet": .8, "morning": .5, "glowing eyes": .5, "hand on another's head": .6, "arm at side": .4}
+        with mock.patch.object(read, "here", lambda: True), mock.patch.object(read, "scores", lambda im: seen):
+            self.assertEqual(set(read.pose_tags("picture")), {"arm around waist", "bent over", "holding sword", "reading", "sitting on chair", "head on hand", "arm at side"})
+        self.assertTrue(read.of_pose("smelling a rose", {"smelling a rose"}))
+        self.assertFalse(read.of_pose("red dress"))
+        self.assertNotIn("underwear", pick.with_pose("adult woman, standing", ["holding underwear", "sitting"], rating="nsfw"))
+        self.assertIn("underwear", pick.with_pose("adult woman, standing", ["holding underwear", "sitting"], rating="nsfw+"))
+
+    def test_prompts_are_only_shown_where_the_app_is_made(self):
+        import main
+        with mock.patch.object(published, "here", lambda: False):
+            self.assertRaises(store.Problem, asyncio.run, main.asked(mock.Mock(query={"f": "x"})))
 
     def test_the_skin_tone_fits_the_home(self):
         every = [*bio.WORLD, *names.CITIES, *(c for x in bio.CITIES.values() for c in x)]

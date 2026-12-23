@@ -7,6 +7,7 @@ import threading
 import numpy as np
 from PIL import Image
 
+import invent
 import mix
 import pick
 import rules
@@ -76,15 +77,57 @@ outstretched arms|outstretched arm|spread arms|reaching|hand on own chin|hand on
 looking at viewer|looking back|looking to the side|looking up|looking down|looking ahead|facing away|from side|from behind|from above|from below|profile""".replace("\n", "").split("|"))
 
 
+# more that says how the body is placed, in the words of the reader: "bent over", "arm around waist", "v arms", "head on hand"
+PLACED = re.compile(r"^(?:all fours|bent over|hunched over|arched back|upside-down|midair|splits?|back-to-back|[vwm] (?:arms|legs)|(?:wide )?spread legs|legs? (?:up|lift|lock|wrap|hold|grab)|(?:arm|head|heel|foot)s? (?:up|down|back|lift|rest|held back|wrap|grab|hug)|"
+                    r"(?:clenched|open|heart|locked) (?:hands?|arms)|head on (?:hand|pillow|chest|own .*)|arms? (?:around|across|on|over|above|under|between) .*|between (?:legs|thighs|fingers)|(?:\w+ )+position|[\w-]+ pose)$", re.I)
+# sorted with the poses and the actions by how they are written, but it is a thing, an effect or a body part
+THING = re.compile(r"^(?:feet|stool|v|holding|handsfree|handcuffs|handheld .*|hand (?:puppet|net|mirror|fan|bell|towel|wraps?|soap|cream).*|crossed bandaids|spreader bar|knees|gaping|melting|drawstring|rigging|drooling|bleeding|burning|fading|dithering|dissolving|evening|(?:early )?morning.*|snowing|rising sun.*|icing|pudding|dumpling|duckling|splashing|sidelighting|multitasking|imagining|misunderstanding|cheating .*|crossdressing|"
+                   r"bulging eyes|from outside|crosshatching|hatching .*|plunging neckline|vanishing point|casing ejection|giving up the ghost|wrestling outfit|riding crop|smoking (?:pipe|gun)|warning sign|steering wheel|steaming body|dowsing rod|throwing knife|flying (?:fish|paper|button|teardrops)|incoming (?:gift|food)|"
+                   r"(?:trading|sliding|folding|cooking|mixing|cutting|rolling|wading|gaming|milking|vending|magnifying|weighing|gatling) (?:cards?|doors?|fan|chair|pot|bowl|board|suitcase|pool|machine|glass|scale|gun)|drawing tablet|parasol|stripper pole|legs|"
+                   r"(?:glowing|floating|falling|flaming|shooting|unmoving|vignetting|foreshortening|streaming|flying sweatdrops|lightning|washing machine|frying|playing (?:card|cards)|fitting room|sewing|watering can|drinking (?:glass|straw)|winding key|vaulting|wedding|swing$|earrings?|"
+                   r"recording$|breathing fire|lighting|building|railing|ceiling|painting \(|drawing \(|string|spring|king|ring|wing|matching|missing|clothing|covering own eyes print|gleaming|sparkling|dripping|sleeping bag|swimming goggles|parking|crossing|living|dining|changing|training|racing|fishing (?:rod|line)|knitting needle|"
+                   r"boxing (?:gloves|ring)|climbing (?:gear|harness)|hanging (?:light|plant|scroll).*|serving (?:cart|dome)|shopping (?:bag|cart|basket)|diving (?:mask|suit|helmet|regulator).*).*|.* print)$", re.I)
+OTHERS = re.compile(r"another|on (?:lap|person)\b|\bduo$", re.I)  # needs a second person, and every picture has one character
+SPICY = re.compile(r"\b(?:nude|naked|topless|bottomless|nipples?|breasts?|pussy|penis|testicles|anus|ass|crotch|privates|sex\w*|cum|ejaculat\w*|orgasm|masturbat\w*|handjob|paizuri|fingering|groping|humping|moaning|cowgirl|mating|straddling|licking|peeing|spanking|armpits?|"
+                   r"spread legs|undress\w*|underwear|panties|bra|lingerie|condom)\b", re.I)  # never in PG and PG13, whatever a pose says
+MOST = 12  # as many as a pose keeps
+
+
+def _poses():
+    """What the person's own lists call a pose or an action, in any theme and rating."""
+    out = set()
+    for kind, names in (("theme", store.themes()), ("rating", store.ratings())):
+        for name in names:
+            for man in (False, True):
+                for k, g in rules.rules(kind, name, man).items():
+                    if k in ("poses", "arms", "views", "actions"):
+                        out |= {rules.same(x) for x in g["terms"]}
+    return out
+
+
+def of_pose(x, own=()):
+    """Does this tag belong to a pose: how the body is placed, what the hands do, or where we look from? Not the expression, and not what is worn. own: see _poses"""
+    if store.YOUNG.search(x) or invent.FACE.match(x):
+        return False
+    if x.lower() in POSE or rules.same(x) in own:
+        return True
+    if JUNK.match(x) or THING.match(x) or OTHERS.search(x) or wall.BACKDROP.match(x) or wall.COMPANY.match(x):
+        return False
+    return bool(PLACED.match(x)) or pick.sort(x) in ("pose", "actions")
+
+
 def pose_tags(im=None, prompt=""):
     """The tags for the pose in a picture, the surest first. Without the reader: from the prompt, if it is known."""
+    own = _poses()
     if im is None or not here():
-        return [x for x in (mix.bare(y) for y in pick.words(prompt)) if x.lower() in POSE][:8]
+        return [x for x in (mix.bare(y) for y in pick.words(prompt)) if of_pose(x, own)][:MOST]
     got = scores(im)
     if any(CHILD.match(x) for x in got):
         raise store.Problem("This picture seems to show a child. The app only makes adults, so choose another picture.")
-    keep = [x for x in sorted(got, key=lambda x: -got[x]) if x in POSE]
-    return [x for x in keep if not any(y != x and y.startswith(x + " ") for y in keep)][:8]  # "standing on one leg" says more than "standing"
+    keep = [x for x in sorted(got, key=lambda x: -got[x]) if of_pose(x, own)]
+    if not {"nsfw+", "nsfw++"} & set(store.ratings()):
+        keep = [x for x in keep if not SPICY.search(x)]
+    return [re.sub(r"(?<!\\)([()])", r"\\\1", x) for x in keep if not any(y != x and y.startswith(x + " ") for y in keep)][:MOST]  # "standing on one leg" says more than "standing"
 
 
 def _too_much(rating):

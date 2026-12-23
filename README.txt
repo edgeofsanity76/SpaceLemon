@@ -55,8 +55,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
          Pick from four: a new character starts with four quick drafts with the look you asked for, each with another face,
          outfit and pose. Press "Choose this one" under the best one. The app finishes it, and when you save it the others go.
          "Draw four others" tries again. Switch it off above Generate to get as many drafts as you ask for, with the same face.
-         Full prompt: click a picture to see it large, with everything the model was told beside it. In a draft
-         you can change all of it there, as tags or as text, and draw it again.
+         Click a picture to see it large. Beside a draft of a new character stands their bio.
          Outfit:
            Automatic          an outfit that fits the theme and rating, from the words of the Prompts tab.
                               "Another" makes a different one
@@ -139,7 +138,8 @@ Create   Make new characters, one or several at once. They go into Characters wh
          "My poses" shows the poses you saved. There you can import many at once, from pictures or a whole folder: check them, give
          them one name if you like, and save. Only the pose is kept, not the picture. Advanced has them too, under Poses: rename
          them, change the figure or the tags, or remove them.
-         A pose is saved with tags, such as sitting or crossed arms. They go into the prompt together with the stick figure, in
+         A pose is saved with tags read from the picture: how the body is placed, what the hands do and where we look
+         from. They go into the prompt together with the stick figure, in
          place of other tags for the body. Change them in the Pose window. Reading them needs "Read tags from pictures".
 Edit     Brush over part of a character and redraw only that part, or crop, erase, restore and paint by hand. The old character
          stays; the edit is saved as a new version. Drafts can be edited before they are finished.
@@ -171,7 +171,7 @@ Characters  All your characters by name, each with a headshot. Click one to see 
          Rating: open a picture and choose another rating, or tick several and use "Change rating to...". The file moves to that
          folder and gets the new name; Undo puts it back. Pictures on a character sheet stay until you take them off it.
          Export character: all pictures of a character as transparent PNG files, with a headshot and a text file, in a folder or
-         one zip file. Choose which ratings go along, and whether the prompts do. For a few pictures: tick them, then Export.
+         one zip file. Choose which ratings go along. The prompts never do. For a few pictures: tick them, then Export.
          Exports go to "Exported characters" and never replace an older one.
          "Retry" on a picture draws it again at once. "Save as new" keeps both. "Overwrite" puts the new one in its place, also
          on sheets; the old one moves to "Removed pictures", the round arrow above the pictures. There you can bring

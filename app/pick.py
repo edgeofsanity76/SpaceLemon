@@ -415,6 +415,9 @@ def idle(text, theme, man):
 def with_pose(text, tags, theme="", rating="", posed=False):
     """The prompt with the tags of the pose it follows. They take the place of how the body is placed there, so that the words and the figure say the same;
     where we look from only changes when the pose says something about it. posed: the person chose tags for the pose, and those stay."""
+    if rating in ("sfw", "nsfw"):
+        import read
+        tags = [x for x in tags if not read.SPICY.search(bare(x))]
     if not tags:
         return text
     sort_of, kinds = lambda x: rules.same(bare(x)), {k: {rules.same(x) for g in POSES if g[0] == k for x in g[-1].split("|")} for k in ("poses", "arms", "views")}

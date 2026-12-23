@@ -16,7 +16,7 @@ public class TagGroup { public string key, name; public bool one; public List<st
 /// A prompt in pieces. Every piece is a list of booru tags, each with or without an influence: (red hair:1.2)
 public class Cut
 {
-    public List<string> look = new List<string>(), clothes = new List<string>(), pose = new List<string>(), actions = new List<string>(), special = new List<string>(), intimate = new List<string>(), always = new List<string>(); // always: what the theme and rating put in every picture. No box shows it, and it stays in the prompt
+    public List<string> look = new List<string>(), clothes = new List<string>(), pose = new List<string>(), actions = new List<string>(), special = new List<string>(), intimate = new List<string>(), always = new List<string>(); public readonly HashSet<string> own = new HashSet<string>(); // own: the pieces that the person filled in, in place of those of the picture. always: what the theme and rating put in every picture. No box shows it, and it stays in the prompt
     public List<string> Of(string part) => part == "look" ? look : part == "pose" ? pose : part == "actions" ? actions : part == "clothes" ? clothes : part == "intimate" ? intimate : part == "always" ? always : special;
     public Cut Copy() => new Cut { look = look.ToList(), clothes = clothes.ToList(), pose = pose.ToList(), actions = actions.ToList(), special = special.ToList(), intimate = intimate.ToList(), always = always.ToList() };
     public string Text(bool close = true) => string.Join(", ", always.Concat(special).Concat(close ? intimate : new List<string>()).Concat(look).Concat(actions).Concat(pose).Concat(clothes));
@@ -237,11 +237,12 @@ partial class Studio
         foreach (var x in now) { mMine[x.Key] = x.Value; lastDraw[x.Key] = string.Join(", ", x.Value); }
     }
     /// What the person wants worn. It goes together with the clothes of the theme, and the line below says what comes out
-    FrameworkElement ClothingField(Cut c, List<string> mine, Action changed, Func<(string theme, string rating, bool man)> of, bool pic)
+    FrameworkElement ClothingField(Cut c, List<string> mine, Action changed, Func<(string theme, string rating, bool man)> of, bool pic, bool hidden = false)
     {
         var says = Soft(""); says.MinHeight = 36; AutomationProperties.SetName(says, "Wears"); int turn = 0;
         async Task show()
         {
+            if (hidden && !pic) { says.Text = "Wears the clothes they have already" + (mine.Count == 0 ? "." : ", with: " + string.Join(", ", mine.Select(TagText))); return; }
             int me = ++turn; var (theme, rating, man) = of(); var all = pic ? mine.ToList() : mine.Count == 0 ? c.clothes.ToList() : (await Api.Post<Named>("/api/pieces/worn", new { text = string.Join(", ", c.clothes), mine = string.Join(", ", mine), theme, rating, man })).names;
             if (me == turn) says.Text = pic ? "Wears the outfit of the reference picture" + (all.Count == 0 ? "." : ", with: " + string.Join(", ", all.Select(TagText))) : all.Count == 0 ? "Wears: nothing chosen" : "Wears: " + string.Join(", ", all.Select(TagText));
         }
@@ -283,7 +284,8 @@ partial class Studio
                 var n = Pick(Enumerable.Range(1, MostTags(part)).Select(x => (x.ToString(), x == 1 ? "1 tag" : x + " tags")), HowMany(part).ToString(), v => { RandomTags[part] = int.Parse(v); Run(() => Api.Do("/api/option", new { key = "tags", part, value = int.Parse(v) })); }, "How many random tags, " + name.ToLower());
                 n.Width = 92; n.ToolTip = "How many tags the random button gives"; return n;
             }
-            FrameworkElement field() => TagField(part, name, have, () => { own = true; changed(part); }, of, empty, false, new object[] { B(random, roll, "", about + " that fit the theme and rating. Press it again for others"), much() });
+            FrameworkElement given() => Col(6, T("As in the picture", "text", 14), Bar(B("Choose others", () => { c.own.Add(part); have.Clear(); own = true; changed(part); f.Content = field(); }, "", "Leaves out what the character does or how they stand in the picture, so that you can choose something else"))); // the tags of a generated character are not shown
+            FrameworkElement field() => !Develop && have.Count > 0 && !c.own.Contains(part) && (isPic || mOutfit == "picture" && !mMine.ContainsKey(part)) ? given() : TagField(part, name, have, () => { own = true; changed(part); }, of, empty, false, new object[] { B(random, roll, "", about + " that fit the theme and rating. Press it again for others"), much() });
             f.Content = field(); return isPic ? Field(name, f, tip) : Col(6, H3(name), Soft(tip), f);
         }
         return Col(10, two ? null : one("pose", "Pose", "How the body and arms are placed, where we look from, and the expression.", "The app decides", "Random pose", "Picks tags for the pose"), two ? null : one("actions", "Actions", isPic ? "What the character is doing. One or two work best." : "What the character is doing. Leave it empty, and every picture gets something from the theme to do.", isPic ? "Nothing in particular" : "Picked at random from the theme", "Random action", "Picks actions"));
