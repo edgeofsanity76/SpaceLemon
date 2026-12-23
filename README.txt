@@ -126,6 +126,8 @@ Create   Make new characters, one or several at once. They go into Characters wh
          With "Read tags from pictures" (Advanced, Set up models) every new drawing is compared with its prompt. When the hair
          or the eyes have clearly another colour, it is drawn again by itself, up to 2 times. When what the character should
          be holding is missing, once. If the colour is still wrong, the picture says so. Clothes are not compared.
+         New characters follow one of your saved poses, chosen at random, and get its tags. Choose tags under Pose, set
+         a pose or press "From the prompt" to decide yourself. Advanced, under Poses, has the weight and the ratings.
          Pose: "Set a pose" makes new drafts follow a stick figure. Start from a ready-made pose, a picture or one of your
          characters (only the pose is taken from it), then drag the points. Save a pose to use it again. Regenerate keeps the
          pose. A pose counts for new pictures, not for "This picture, with changes".

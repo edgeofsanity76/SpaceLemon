@@ -1243,6 +1243,42 @@ class PickFromFour(unittest.TestCase):
             _, all_ = self.made(d, four=False, count=2)
             self.assertEqual((len(all_), {j.get("four") for j in all_}, len({j["face_new"]["seed"] for j in all_})), (2, {None}, 1))
 
+    def test_a_new_picture_follows_a_saved_pose(self):
+        import asyncio
+        import pick
+        import pose
+        import store
+        import engine
+        p = {"w": 832, "h": 1216, "strength": .8, "points": [[.5, .1 + n / 30] for n in range(18)]}
+        tags = {"One": "kneeling", "Two": "squatting", "Three": "arms up", "Four": "on one knee", "Five": "lying", "Off": "standing on one leg"}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "DIR", os.path.join(d, "poses")), mock.patch.object(store, "DATA", d), mock.patch.object(pose, "here", lambda: True):
+            pose._dealt.clear()
+            E, all_ = self.made(d, stand="saved")  # there is no saved pose yet: the prompt decides
+            self.assertEqual([j["pose"] for j in all_], [None] * 4)
+            pose.keep_all([{"name": n, "pose": {**p, "tags": [t]}} for n, t in tags.items()])
+            pose.allow(["Off"], [])
+            pose.change("Off", {**p, "tags": ["standing on one leg"]})  # it stays switched off
+            self.assertEqual({x["name"]: "sfw" in x["ratings"] for x in pose.saved()}, {n: n != "Off" for n in tags})
+            E, all_ = self.made(d, stand="saved")
+            self.assertEqual(len({j["pose"]["name"] for j in all_}), 4)
+            for j in all_:
+                self.assertEqual((j["pose"]["tags"], j["pose"]["strength"]), ([tags[j["pose"]["name"]]], .5))
+                self.assertEqual([x for x in pick.words(j["prompt"]) if x in tags.values()], j["pose"]["tags"])
+                self.assertNotIn("sitting", pick.words(j["prompt"]))
+                j["status"] = "review"
+            with mock.patch.object(engine.parts, "need", lambda: None), mock.patch.object(engine, "INPUT", d), mock.patch.object(E, "again", mock.AsyncMock()) as again:
+                asyncio.run(E.four_again(all_[0]["four"]))
+            self.assertEqual(again.await_count, 4)
+            for c in again.await_args_list:  # none is right: other poses too, and the old one leaves the prompt
+                j, text = c.args
+                self.assertEqual([x for x in pick.words(text) if x in tags.values()], j["pose"]["tags"])
+            own = {**p, "tags": ["crossed arms"]}
+            for ask, want in (({"pose": own}, ["crossed arms"]), ({"stand": ""}, None), ({"extra": "sitting"}, None)):  # what the person chose goes first
+                _, all_ = self.made(d, **{"stand": "saved", **ask})
+                self.assertEqual([(j["pose"] or {}).get("tags") for j in all_], [want] * 4, ask)
+        self.assertTrue(pick.placed("red hat, (sitting:1.1)"))
+        self.assertFalse(pick.placed("red hat, umbrella"))
+
     def test_several_get_the_intimate_details_that_were_chosen(self):
         import pick
         ask = {"label": "", "look": None, "four": False, "man": False, "prompt": "red hair, green eyes", "themes": ["fantasy"], "ratings": ["sfw"], "outfit": "auto", "clothing": ""}

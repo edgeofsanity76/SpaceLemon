@@ -1009,6 +1009,9 @@ class Engine:
         both = await off(None, duo.second, both, rating) if both and want_scene else None
         stands = [None] if redraw or clothes_only else [pose.check(x) for x in r.get("poses") or [r.get("pose")]]  # a redrawn picture keeps the pose it has
         kept = ((store.prompt_of(old).get("pose") or {}).get("tags") if old else None) or []  # the prompt of the old picture has these already, or the person took them out
+        # a new picture follows one of the saved poses, unless the person chose something else
+        mine_ = await off(None, pose.saved) if r.get("stand") == "saved" and stands == [None] and not (old or both or look == "chibi") and pose.here() else []
+        figures = []
         idle, done = not (old or both or r.get("pose") or r.get("poses")), {}  # what each theme had already
         for (stem, p, c, n, suit), at in zip(todo, where or [(theme, rating)] * len(todo)):
             who = whose.get(stem) or stem.split(f"_{store.slug(at[1])}_")[0].replace("_", " ")
@@ -1022,14 +1025,17 @@ class Engine:
                 store.final_prompt(whole, c, n)
                 for i in range(count):  # checks every prompt before anything starts
                     one, all_ = store.choose(whole), store.choose(c)
-                    act = await off(None, pick.doing, one, *at, store.man(one), done.setdefault(at[0], [])) if idle else ""
+                    stand = stands[len(ready) % len(stands)]
+                    if mine_ and not pick.placed(f"{extra}, {v}", *at):
+                        stand = pose.deal(mine_, at[1])
+                    act = await off(None, pick.doing, one, *at, store.man(one), done.setdefault(at[0], [])) if idle and not stand else ""
                     likes = [x for x in bio.acts(bios.get(whose.get(stem, "")) or bio.saved(whose.get(stem, ""))) if x not in done.get(at[0], [])] if act else []
                     if likes and random.random() < .5:  # something they like, instead of something from the theme
                         act = random.choice(likes)
                     if act:  # nothing was chosen: every draft gets something else to do
                         done[at[0]].append(pick.bare(act))
                         one = pick.with_doing(one, act, bool(r.get("posed")))
-                    stand = stands[len(ready) % len(stands)]
+                    figures.append(stand)
                     if stand and stand["tags"] and stand["tags"] != kept and not both:
                         one = await off(None, pick.with_pose, one, stand["tags"], at[0], at[1], bool(r.get("posed")))
                     scene = wall.scene_for(at[0], rows) if rows is not None else want_scene
@@ -1049,7 +1055,7 @@ class Engine:
             j = {"id": uuid.uuid4().hex[:12], "batch": batch, "library": store.current()["id"], "old": old, "theme": theme, "rating": rating, "stem": stem,
                  "title": stem.split(f"_{store.slug(rating)}_")[0].replace("_", " "), "prompt": p, "common": c, "negative": n, "negative_how": how, "negative_own": own if how else "",
                  "full": full, "full_negative": neg, "seed": first + (k if four and seed is not None else i), "mode": "redraw" if redraw else "dress" if clothes_only else "new", "look": str(r.get("look") or "") if r.get("label") and r.get("look") not in (None, "-") else "",
-                 "bio": bios.get(whose.get(stem, "")), "bio_of": base.get(whose.get(stem, ""), ""), "intimate": close.get(whose.get(stem, ""), ""), "pose": stands[k % len(stands)], "shape": r["shape"] if r.get("shape") in PAGE and not redraw and not clothes_only else "",
+                 "bio": bios.get(whose.get(stem, "")), "bio_of": base.get(whose.get(stem, ""), ""), "intimate": close.get(whose.get(stem, ""), ""), "pose": figures[k], "shape": r["shape"] if r.get("shape") in PAGE and not redraw and not clothes_only else "",
                  "style": look, "scene": scene, "crop": bool(r.get("crop", store.settings()["crop"])) and not scene, **({"light": light, "shot": shot} if scene else {}), "clothing": mine, "activity": act, "extras": ", ".join(pick.there(extras, p)),
                  "amount": min(1.0, max(.1, float(r.get("amount") or .5))), "model": model, "sheet": r.get("sheet") or "", "made": time.time()}
             if both:
@@ -1059,6 +1065,8 @@ class Engine:
                 j["full"], j["duo"]["full"], j["full_negative"] = duo.words(p, theme, rating, both, scene, light, shot, n)
             if four:
                 j.update(four=batch, vary=bool(r.get("vary")), posed=bool(r.get("posed") or (j["pose"] or {}).get("tags")))
+            if mine_ and j["pose"]:
+                j["stand"] = "saved"
             if r.get("print"):
                 j["print"] = r["print"]
             if old and r.get("auto") in ("new", "replace"):  # goes into the library by itself
@@ -1376,6 +1384,7 @@ class Engine:
         mine = [x for x in self.jobs.values() if x.get("four") == four and self.offered(x) and x["status"] in ("review", "failed")]
         if not mine:
             raise store.Problem("These drafts are still being made.")
+        poses = await asyncio.get_running_loop().run_in_executor(None, pose.saved) if any(x.get("stand") == "saved" for x in mine) else []
         for x in mine:
             text = None
             if x.get("vary"):
@@ -1383,6 +1392,12 @@ class Engine:
                 text = await off(None, pick.another, x["prompt"], x["title"], x["theme"], x["rating"], bool(x.get("posed")))
                 if x.get("clothing"):
                     text = await off(None, pick.put_on, text, x["clothing"], x["theme"], x["rating"], store.man(text))
+            if x.get("stand") == "saved" and (new := pose.deal(poses, x["rating"])):  # the pose was up to the app too
+                text = x["prompt"] if text is None else text
+                for t in x["pose"]["tags"]:
+                    text = pick.without(text, t)
+                text = await asyncio.get_running_loop().run_in_executor(None, pick.with_pose, text, new["tags"], x["theme"], x["rating"])
+                x["pose"] = new
             if x.get("face_new"):
                 x["face_new"] = {**x["face_new"], "seed": random.randrange(1, 2 ** 48)}
                 self.drop_face(x)

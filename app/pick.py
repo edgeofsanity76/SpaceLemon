@@ -429,6 +429,11 @@ def with_pose(text, tags, theme="", rating="", posed=False):
     return ", ".join([*left, *tags])
 
 
+def placed(text, theme="", rating=""):
+    """Does the text say how the body is placed, or where we look from?"""
+    return with_pose(text, ["looking at viewer", "from side"], theme, rating) != ", ".join([*words(text), "looking at viewer", "from side"])
+
+
 def without(text, x):
     """The prompt without this tag."""
     return ", ".join(y for y in words(text) if rules.same(bare(y)) != rules.same(bare(x))) if x else text

@@ -51,26 +51,36 @@ partial class Studio
         async Task again() { mine = await Api.Get<List<PoseRow>>("/api/poses"); draw(); }
         async Task import(List<string> files) { if (files != null && await ImportPoses(files) > 0) await again(); }
         List<PoseRow> shown() => mine.Where(x => (x.name + ", " + string.Join(", ", x.pose.tags ?? new List<string>())).IndexOf(find.Trim(), StringComparison.OrdinalIgnoreCase) >= 0).ToList();
-        void feet() => foot.Content = picking ? Bar(B(gone.Count == 0 ? "Remove" : $"Remove {gone.Count}", async () =>
+        void feet() => foot.Content = picking ? Bar(B("Use for ratings", () => { if (PoseRatings(mine.Where(x => gone.Contains(x.name)).ToList())) { picking = false; gone.Clear(); Run(again); } }, "main", "Choose for which ratings the app may use the ticked poses by itself", gone.Count > 0), B(gone.Count == 0 ? "Remove" : $"Remove {gone.Count}", async () =>
             {
                 if (!Dialog.Sure($"Remove {Many(gone.Count, "saved pose")}? Pictures made with them stay.", "Remove")) return;
                 foreach (var n in gone.ToList()) await Api.Do("/api/poses/remove", new { name = n }); Toast($"{Many(gone.Count, "pose")} removed."); gone.Clear(); picking = false; await again();
-            }, "main", "Removes the ticked poses", gone.Count > 0), B("Tick all", () => { foreach (var x in shown()) gone.Add(x.name); draw(); }), B("Cancel", () => { picking = false; gone.Clear(); draw(); }))
-            : Bar(last, mine.Count == 0 ? null : B("Remove poses", () => { picking = true; draw(); }, "plain", "Tick the poses you don't want any more"));
+            }, "", "Removes the ticked poses", gone.Count > 0), B("Tick all", () => { foreach (var x in shown()) gone.Add(x.name); draw(); }), B("Cancel", () => { picking = false; gone.Clear(); draw(); }))
+            : Bar(last, mine.Count == 0 ? null : B("Choose several", () => { picking = true; draw(); }, "plain", "Tick poses, to remove them or to choose for which ratings they are used"));
         void draw()
         {
             var w = new WrapPanel(); foreach (var x in shown())
             {
                 var name = T(x.name, "soft", 12); name.TextTrimming = TextTrimming.CharacterEllipsis; name.TextWrapping = TextWrapping.NoWrap; name.HorizontalAlignment = HorizontalAlignment.Center;
                 var pic = new Border { Child = new PoseBoard(x.pose, 150, true) { HorizontalAlignment = HorizontalAlignment.Center }, Height = 150 }; FrameworkElement tile; string about = x.name + (x.pose.tags?.Count > 0 ? ": " + string.Join(", ", x.pose.tags) : "");
-                if (picking) { tile = Tick(Col(4, pic, name), gone.Contains(x.name), v => { if (v) gone.Add(x.name); else gone.Remove(x.name); feet(); }, about); } else tile = B(Col(4, pic, name), () => click(x, again), "card", about);
+                string only = PoseUse(x.ratings); var under = only == "" ? name : (FrameworkElement)Col(2, name, new TextBlock { Text = only, FontSize = 11, Foreground = Brush("text"), HorizontalAlignment = HorizontalAlignment.Center }); if (only != "") about += ". " + only;
+                if (picking) { tile = Tick(Col(4, pic, under), gone.Contains(x.name), v => { if (v) gone.Add(x.name); else gone.Remove(x.name); feet(); }, about); } else tile = B(Col(4, pic, under), () => click(x, again), "card", about);
                 tile.Width = 170; tile.Margin = new Thickness(0, 0, 8, 8); AutomationProperties.SetName(tile, x.name); w.Children.Add(tile);
             }
             double at = room.VerticalOffset; room.Content = w; room.ScrollToVerticalOffset(at); box.Content = mine.Count == 0 ? Soft("You have no saved poses yet. Import some from pictures, or press Save pose on a picture you made.") : w.Children.Count == 0 ? (object)Soft("No pose has that name or tag.") : room;
-            head.Content = mine.Count == 0 ? null : Soft(Many(mine.Count, "saved pose") + ". " + (picking ? "Tick the ones to remove." : say)); feet();
+            head.Content = mine.Count == 0 ? null : Soft(Many(mine.Count, "saved pose") + ". " + (picking ? "Tick the ones to change or remove." : say)); feet();
         }
         draw(); var search = Box("", v => { find = v; draw(); }, "Find by name or tag"); AutomationProperties.SetName(search, "Find a pose");
         return Col(12, Bar(B(T("Import pictures", "dark", 14, true), () => import(PosePictures()), "main", "Choose many pictures at once. The app finds the pose in each of them"), B("Import a folder", () => import(PoseFolder()), "", "Every picture in a folder, and in the folders inside it")), mine.Count > 8 ? search : null, head, box, foot);
+    }
+    /// How strongly a picture follows a saved pose
+    static FrameworkElement PoseWeight()
+    {
+        var says = Soft(""); void say(double v) => says.Text = $"{v:0.0#}: " + (v < .4 ? "low" : v < .6 ? "medium low" : v < .8 ? "medium high" : "high"); say(PoseBoard.Weight); says.VerticalAlignment = VerticalAlignment.Center; double sent = PoseBoard.Weight;
+        var much = new Slider { Minimum = .3, Maximum = 1, Value = PoseBoard.Weight, Width = 220, TickFrequency = .05, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center }; AutomationProperties.SetName(much, "Weight of the pose");
+        var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) }; wait.Tick += (s, e) => { wait.Stop(); if (sent != much.Value) { sent = Math.Round(much.Value, 2); Run(() => Api.Do("/api/option", new { key = "pose_weight", value = sent })); } };
+        much.ValueChanged += (s, e) => { say(e.NewValue); wait.Stop(); wait.Start(); };
+        return Field("Weight of the pose", Bar(much, says), "Low: the pose is a hint, and the drawing is free. High: the figure is followed closely, which can make the drawing stiff");
     }
     /// The saved poses, to choose one
     public async Task<Pose> PoseLibrary()
@@ -78,18 +88,28 @@ partial class Studio
         var mine = await Api.Get<List<PoseRow>>("/api/poses"); Pose got = null;
         new Dialog("My poses", d => PosePanel(mine, "Click a pose to use it.", (x, again) => { got = x.pose; d.Close(); }, B("Close", () => d.Close())), 790).ShowDialog(); return got;
     }
+    /// When the app may choose this pose by itself: nothing to say when that is always
+    string PoseUse(List<string> on) => on == null || Ratings.All(on.Contains) ? "" : on.Count == 0 ? "Only when you choose it" : string.Join(", ", on.Select(r => U.Rated(r))) + " only";
+    /// A tick for each rating
+    FrameworkElement RatingTicks(HashSet<string> on) => Bar(Ratings.Select(r => (object)Tick(U.Rated(r), on.Contains(r), v => { if (v) on.Add(r); else on.Remove(r); })).ToArray());
+    bool PoseRatings(List<PoseRow> rows)
+    {
+        var on = new HashSet<string>(Ratings.Where(r => rows.Any(x => x.ratings == null || x.ratings.Contains(r)))); bool done = false;
+        new Dialog("Use for ratings", d => Col(12, Soft($"For which new pictures may the app choose {(rows.Count == 1 ? "this pose" : $"these {rows.Count} poses")} by itself? With nothing ticked, they are only used when you choose them."), RatingTicks(on),
+            Bar(B("Save", async () => { await Api.Do("/api/poses/use", new { names = rows.Select(x => x.name).ToList(), ratings = on.ToList() }); done = true; d.Close(); }, "main"), B("Cancel", () => d.Close()))), 460).ShowDialog(); return done;
+    }
     /// A saved pose: its figure, tags and name
     public void EditPose(PoseRow x, Func<Task> again)
     {
-        string name = x.name; var board = new PoseBoard(x.pose, 560);
+        string name = x.name; var board = new PoseBoard(x.pose, 560); var on = new HashSet<string>(x.ratings ?? Ratings.ToList());
         new Dialog("Edit pose", d =>
         {
             async Task save()
             {
                 if (name.Trim() == "") throw new Problem("Give the pose a name."); if (board.On.Count(v => v) < 5) throw new Problem("The pose needs at least 5 points.");
-                await Api.Do("/api/poses/change", new { x.name, pose = board.Pose(), @new = name.Trim() == x.name ? "" : name.Trim() }); d.Close(); await again(); Toast("The pose is saved.");
+                await Api.Do("/api/poses/use", new { names = new[] { x.name }, ratings = on.ToList() }); await Api.Do("/api/poses/change", new { x.name, pose = board.Pose(), @new = name.Trim() == x.name ? "" : name.Trim() }); d.Close(); await again(); Toast("The pose is saved.");
             }
-            var side = Col(12, Field("Name of this pose", Box(name, v => name = v, "Name of this pose", 40)), PoseTags(board), Soft("Drag a point to bend the figure. Right-click a point to hide or show it."), Tick("Arms and legs move along", true, v => board.Together = v), Bar(B("Mirror", board.Flip), B("Fit to page", board.Fit)),
+            var side = Col(12, Field("Name of this pose", Box(name, v => name = v, "Name of this pose", 40)), PoseTags(board), Field("The app may choose it for", RatingTicks(on), "New pictures with these ratings can get this pose at random. With nothing ticked, it is only used when you choose it"), Soft("Drag a point to bend the figure. Right-click a point to hide or show it."), Tick("Arms and legs move along", true, v => board.Together = v), Bar(B("Mirror", board.Flip), B("Fit to page", board.Fit)),
                 Bar(B("Save", save, "main"), B("Remove", async () => { if (!Dialog.Sure($"Remove the pose \"{x.name}\"? Pictures made with it stay.", "Remove")) return; await Api.Do("/api/poses/remove", new { x.name }); d.Close(); await again(); Toast("The pose is removed."); }, "", "Takes this pose out of My poses"), B("Cancel", () => d.Close()))); side.Width = 300;
             var mat = new Border { Child = board, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BorderBrush = Brush("line"), BorderThickness = new Thickness(1) }; DockPanel.SetDock(side, Dock.Right); return new DockPanel { Children = { side, mat } };
         }, 910).ShowDialog();

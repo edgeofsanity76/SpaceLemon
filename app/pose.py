@@ -2,6 +2,7 @@
 
 A pose is {"w", "h": the shape of the page, "points": 18 x [x, y] from 0 to 1 or None when that part is not seen, "strength"}."""
 import os
+import random
 import re
 import time
 
@@ -187,7 +188,7 @@ def read(im, closer=False):
         (a, b), (c, d) = at.min(0), at.max(0)
         g = .5 * max(c - a, d - b)
         room = max(min(0, a), a - g), max(min(0, b), b - g), min(max(w, c), c + g), min(max(h, d), d + g)
-    p, k, ox, oy = fit({"w": w, "h": h, "points": out, "strength": .8}, room)
+    p, k, ox, oy = fit({"w": w, "h": h, "points": out, "strength": weight()}, room)
     return {"pose": p, "place": [round(v, 4) for v in (ox / p["w"], oy / p["h"], w * k / p["w"], h * k / p["h"])]}  # where the picture lies under the figure
 
 
@@ -215,7 +216,7 @@ def change(name, p):
         raise store.Problem("That pose was not found.")
     if not p:
         raise store.Problem("There is no pose to save.")
-    store.write_json(f, p)
+    store.write_json(f, {**p, "off": (store.read_json(f, None) or {}).get("off") or []})
 
 
 def inside(im):
@@ -273,12 +274,17 @@ def draw(p, W, H):
     return Image.fromarray(im)
 
 
+def here():
+    """Is the part for poses installed?"""
+    return os.path.isfile(os.path.join(store.ENGINE, "models", "controlnet", MODEL))
+
+
 def put(g, j, folder):
     """Makes the first drawing of this sticker follow its pose."""
     p = j.get("pose")
     if not p or "13" not in g:
         return
-    if not os.path.isfile(os.path.join(store.ENGINE, "models", "controlnet", MODEL)):
+    if not here():
         raise store.Problem("The model for poses is not here. Open Advanced, press Set up models, and tick Poses. Or take the pose off.")
     from engine import PAGE, SCENE
     if j.get("scene"):  # the same page as a scene without a pose
@@ -307,14 +313,49 @@ def _file(name):
     return name, os.path.join(DIR, name + ".json")
 
 
+def weight():
+    """How strongly pictures follow a saved pose, set in Advanced."""
+    return min(1.1, max(.2, float(store.settings()["pose_weight"])))
+
+
 def saved():
-    out = []
+    out, s = [], weight()
     for f in sorted(os.listdir(DIR), key=lambda f: [int(x) if x.isdigit() else x for x in re.split(r"([0-9]+)", f[:-5].lower())]) if os.path.isdir(DIR) else []:
         if f.endswith(".json"):
             p = store.read_json(os.path.join(DIR, f), None)
             if p:
-                out.append({"name": f[:-5], "pose": p})
+                off = p.pop("off", None) or []
+                out.append({"name": f[:-5], "pose": {**p, "strength": s}, "ratings": [x for x in store.ratings() if x not in off]})
     return out
+
+
+_dealt = set()  # what was used lately, so that all of them get a turn
+
+
+def deal(rows, rating):
+    """One of the saved poses (rows) for a new picture with this rating, at random. None when there is none for it."""
+    rows = [x for x in rows if rating in x["ratings"]]
+    if not rows:
+        return None
+    left = [x for x in rows if x["name"] not in _dealt]
+    if not left:
+        _dealt.difference_update(x["name"] for x in rows)
+        left = rows
+    x = random.choice(left)
+    _dealt.add(x["name"])
+    return {**check(x["pose"]), "name": x["name"]}
+
+
+def allow(names, ratings):
+    """For which ratings the app may choose these poses by itself."""
+    files = [_file(x)[1] for x in names]
+    if not all(os.path.isfile(f) for f in files):
+        raise store.Problem("That pose was not found.")
+    for f in files:
+        p = store.read_json(f, None)
+        if p:
+            p["off"] = [x for x in store.ratings() if x not in ratings]
+            store.write_json(f, p)
 
 
 def keep(name, p):

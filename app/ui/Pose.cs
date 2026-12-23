@@ -4,9 +4,9 @@ using System.Windows; using System.Windows.Automation; using System.Windows.Cont
 using static U;
 
 /// 18 points from 0 to 1 on a page of w x h. A point that is not seen is null.
-public class Pose { public double w = 896, h = 1344, strength = .8; public List<double[]> points; public List<string> tags; }
+public class Pose { public double w = 896, h = 1344, strength = PoseBoard.Weight; public List<double[]> points; public List<string> tags; }
 public class PoseRead { public Pose pose; public double[] place; public bool tagged; }
-public class PoseRow { public string name; public Pose pose; }
+public class PoseRow { public string name; public Pose pose; public List<string> ratings; }
 
 class PoseBoard : Canvas
 {
@@ -17,7 +17,7 @@ class PoseBoard : Canvas
     static readonly Dictionary<int, int[]> Along = new Dictionary<int, int[]> { [0] = new[] { 14, 15, 16, 17 }, [1] = new[] { 0, 2, 3, 4, 5, 6, 7, 14, 15, 16, 17 }, [2] = new[] { 3, 4 }, [3] = new[] { 4 }, [5] = new[] { 6, 7 }, [6] = new[] { 7 }, [8] = new[] { 9, 10 }, [9] = new[] { 10 }, [11] = new[] { 12, 13 }, [12] = new[] { 13 } };
     static Brush Hue(int i) => (Brush)new BrushConverter().ConvertFromString(Hues[i]);
 
-    public List<string> Tags = new List<string>(); public double W = 896, H = 1344, Strength = .8; public Point[] P = new Point[18]; public bool[] On = new bool[18]; public bool Together = true, ShowPicture = true; public BitmapSource Picture; public Rect Place; public readonly List<(Point[] p, bool[] on, double w, double h)> Undo = new List<(Point[], bool[], double, double)>(); public Action Changed;
+    public List<string> Tags = new List<string>(); public double W = 896, H = 1344, Strength = Weight; public static double Weight = .5; public Point[] P = new Point[18]; public bool[] On = new bool[18]; public bool Together = true, ShowPicture = true; public BitmapSource Picture; public Rect Place; public readonly List<(Point[] p, bool[] on, double w, double h)> Undo = new List<(Point[], bool[], double, double)>(); public Action Changed;
     readonly bool still; double room = 520; int held = -1; bool all; Point last;
     public PoseBoard(Pose p, double room, bool still = false)
     {
@@ -86,16 +86,22 @@ class PoseBoard : Canvas
 partial class Studio
 {
     /// The pose part of a form: the figure in small, and the buttons to change it
-    FrameworkElement PoseField(Func<Pose> get, Action<Pose> set, string sticker = null)
+    /// saved, save: whether one of the saved poses is used when none is set; without them that is not a choice
+    FrameworkElement PoseField(Func<Pose> get, Action<Pose> set, string sticker = null, Func<bool> saved = null, Action<bool> save = null)
     {
-        var box = new ContentControl { Focusable = false };
+        var box = new ContentControl { Focusable = false }; bool any = false;
+        async Task look() { any = (await Api.Get<List<PoseRow>>("/api/poses")).Any(x => x.ratings == null || x.ratings.Count > 0); draw(); }
         void draw()
         {
-            var p = get(); Action mine = () => Run(async () => { var r = await PoseLibrary(); if (r != null) { set(r); draw(); } }); Action edit = () => Run(async () => { var r = await PoseDialog(p, sticker); if (r != null) { set(r); draw(); } });
-            box.Content = p == null ? (object)Join(new TextBlock { Text = "From the prompt", VerticalAlignment = VerticalAlignment.Center }, B("Set a pose", edit, "", "Copy the pose of a picture, or bend a stick figure yourself"), B("My poses", mine, "", "Your saved poses, and importing many from pictures"))
-                : new DockPanel { Children = { new Border { Child = new PoseBoard(p, 108, true), CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 12, 0), HorizontalAlignment = HorizontalAlignment.Left }, Bar(B("Change", edit, "", "Change the pose"), B("My poses", mine, "", "Your saved poses, and importing many from pictures"), B("No pose", () => { set(null); draw(); }, "plain", "The prompt decides again")) } };
+            var p = get(); bool auto = any && saved != null && saved();
+            Action mine = () => Run(async () => { var r = await PoseLibrary(); if (r != null) set(r); if (saved != null) await look(); else draw(); }); Action edit = () => Run(async () => { var r = await PoseDialog(p, sticker); if (r != null) { set(r); draw(); } });
+            var words = new TextBlock { Text = auto ? "One of my saved poses" : "From the prompt", VerticalAlignment = VerticalAlignment.Center };
+            var turn = !any || saved == null ? null : auto ? B("From the prompt", () => { save(false); draw(); }, "plain", "Don't use a saved pose: the tags under Pose, or those of the theme, decide") : B("Use saved poses", () => { save(true); draw(); }, "plain", "Every new picture follows one of your saved poses, chosen at random");
+            box.Content = p == null ? (object)Col(8, words, Bar(B("Set a pose", edit, "", "Copy the pose of a picture, or bend a stick figure yourself"), B("My poses", mine, "", "Choose one of your saved poses, or import many from pictures"), turn))
+                : new DockPanel { Children = { new Border { Child = new PoseBoard(p, 108, true), CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 12, 0), HorizontalAlignment = HorizontalAlignment.Left }, Bar(B("Change", edit, "", "Change the pose"), B("My poses", mine, "", "Your saved poses, and importing many from pictures"), B("No pose", () => { set(null); draw(); }, "plain", any && saved != null ? "The app chooses again" : "The prompt decides again")) } };
         }
-        draw(); return Line("Pose", box, "Without a set pose, the words in the prompt decide. With one, new pictures follow the stick figure: then remove words that say something else, such as standing.");
+        draw(); if (saved != null) Run(look);
+        return Line("Pose", box, saved != null ? "A new picture follows one of your saved poses and uses its tags. You decide instead when you choose tags under Pose, set a pose here, or press From the prompt. In Advanced, under Poses, you choose which poses the app may use." : "Without a set pose, the words in the prompt decide. With one, new pictures follow the stick figure: then remove words that say something else, such as standing.");
     }
     /// The tags of the pose on this board. They are used in the prompt together with the stick figure
     FrameworkElement PoseTags(PoseBoard board, bool tagged = true) => Col(6, Field("Tags of this pose", TagField("pose", "Tags of this pose", board.Tags, () => { }, () => ("", "", false), "No tags: only the stick figure decides"), "They go into the prompt together with the stick figure, in place of other tags for the body"),

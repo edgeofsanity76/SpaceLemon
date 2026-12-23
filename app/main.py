@@ -171,7 +171,7 @@ async def state(request):
     show = ("id", "print", "bio", "status", "stage", "part", "old", "theme", "rating", "title", "seed", "mode", "sheet", "made", "error", "warn", "took", "phase", "batch", "kind", "rev", "step", "pose", "shape", "style", "duo", "group", "scene", "light", "shot", "garment", "clothing", "extras", "intimate", "ref", "look", "prompt", "common", "negative", "negative_how", "negative_own", "model", "face_of", "w", "h", "quality", "seconds", "auto", "four", "chosen")
     s = store.settings()
     now = parts.NOW
-    return web.json_response({"fetch": -1 if not now["busy"] else round(100 * now["done"] / max(1, now["total"])), "engine": E.message, "gpu": E.card, "ready": E.ready, "review": s["review"], "preview": s["preview"], "crop": s["crop"], "four": s["four"], "play": s["play"], "face": s["face"], "clothes": s["clothes"], "notify": s["notify"], "updates": s["updates"], "tags": s["tags"],
+    return web.json_response({"fetch": -1 if not now["busy"] else round(100 * now["done"] / max(1, now["total"])), "engine": E.message, "gpu": E.card, "ready": E.ready, "review": s["review"], "preview": s["preview"], "crop": s["crop"], "pose_weight": s["pose_weight"], "four": s["four"], "play": s["play"], "face": s["face"], "clothes": s["clothes"], "notify": s["notify"], "updates": s["updates"], "tags": s["tags"],
                               "paused": E.paused, "until": E.until or 0, "dressed": E.arrived, "left": sum(E.left(j) for j in E.live()), "saved": SAVED[-20:],
                               "jobs": [{**{k: j.get(k) for k in show}, "whole": bool(j.get("whole")), "held": bool(j.get("after")) and not j.get("prompt_id"), "retry": E.may_restart(j), "left": E.left(j), "place": E.place(j), "redo": E.may_redo(j), "better": E.may_follow(j), "redoing": (j.get("redo") or {}).get("part", 0), "own_face": bool(j.get("face_new")) and os.path.isfile(face.file(j, eng.INPUT)), "frame": E.frames.get(j["id"], (0,))[0]} for j in sorted(E.jobs.values(), key=lambda j: j["made"])]})
 
@@ -294,6 +294,9 @@ async def option(request):
     if r.get("key") == "tags" and r.get("part") in pick.ORDER:  # how many tags the random button gives
         many = max(1, min(pick.MOST[r["part"]], int(r.get("value") or 1)))
         await work(lambda: store.save_settings(tags={**store.settings()["tags"], r["part"]: many}))
+        return web.json_response({})
+    if r.get("key") == "pose_weight":
+        await work(partial(store.save_settings, pose_weight=round(min(1.1, max(.2, float(r.get("value") or .5))), 2)))
         return web.json_response({})
     if r.get("key") not in ("review", "preview", "crop", "four", "clothes", "play", "notify", "updates"):
         raise store.Problem("Unknown setting.")
@@ -1501,6 +1504,14 @@ async def change_pose(request):
         await work(pose.change, r.get("name"), r["pose"])
     if r.get("new"):
         await work(pose.rename, r.get("name"), r["new"])
+    return web.json_response({})
+
+
+@routes.post("/api/poses/use")
+async def use_poses(request):
+    """r: names, ratings: when the app may choose these poses by itself"""
+    r = await request.json()
+    await work(pose.allow, r.get("names") or [], r.get("ratings") or [])
     return web.json_response({})
 
 

@@ -71,7 +71,7 @@ static class Program
 }
 
 /// What was typed for one sticker, kept until it is replaced
-class Form { public Cut cut; public bool touched; public Pose pose; public string prompt = "", common = "", how = "", own = "", seed = "", mode = "new", amount = "0.5", count = "1", rating = ""; public bool open; public string first; }
+class Form { public Cut cut; public bool touched, words; public Pose pose; public string prompt = "", common = "", how = "", own = "", seed = "", mode = "new", amount = "0.5", count = "1", rating = ""; public bool open; public string first; }
 
 partial class Studio : Window
 {
@@ -250,7 +250,7 @@ partial class Studio : Window
     {
         State s;
         try { s = await Api.Get<State>("/api/state"); } catch (Problem) { s = new State { fetch = -1, engine = "App closed", jobs = Jobs.Concat(Fix).Concat(Costumes).ToList(), dressed = dressed, preview = Preview, review = Review, crop = Crop, play = Play, face = FaceLevel, clothes = SameClothes, notify = Notify, updates = Updates, paused = Paused, until = until, left = left0 }; }
-        Meter.Id = s.gpu ?? Meter.Id; bool changed = Ready != s.ready; Ready = s.ready; Preview = s.preview; Review = s.review; Crop = s.crop; Four = s.four; Play = s.play; FaceLevel = s.face ?? "normal"; SameClothes = s.clothes; if (s.tags != null) RandomTags = s.tags; Jobs = s.jobs.Where(j => j.kind != "edit" && j.print == null).ToList(); Costumes = s.jobs.Where(j => j.print != null).ToList(); Fix = s.jobs.Where(j => j.kind == "edit").ToList();
+        Meter.Id = s.gpu ?? Meter.Id; bool changed = Ready != s.ready; Ready = s.ready; Preview = s.preview; Review = s.review; Crop = s.crop; Four = s.four; if (s.pose_weight > 0) PoseBoard.Weight = s.pose_weight; Play = s.play; FaceLevel = s.face ?? "normal"; SameClothes = s.clothes; if (s.tags != null) RandomTags = s.tags; Jobs = s.jobs.Where(j => j.kind != "edit" && j.print == null).ToList(); Costumes = s.jobs.Where(j => j.print != null).ToList(); Fix = s.jobs.Where(j => j.kind == "edit").ToList();
         string sig = string.Join(",", Jobs.Select(j => j.id + (j.Live ? "live" : j.status) + j.seed + "." + j.rev)) + Preview;
         foreach (var (k, v) in new[] { ("review", Review), ("preview", Preview) }) switches[k].IsChecked = v;
         Paused = s.paused; left0 = s.left; until = s.until; fetching = s.fetch; int n = s.jobs.Count(j => j.Live); engineStopped = s.engine == "Stopped";
@@ -673,7 +673,7 @@ partial class Studio : Window
         void touched(string part) { v.touched = true; if (!isOld) mMine[part] = v.cut.Of(part).ToList(); }
         TextBox seed = Box(v.seed, x => v.seed = x);
         var amount = Field("How much to change: 0.3 a little, 0.5 clearly, 0.7 a lot", Box(v.amount, x => v.amount = x)); amount.Visibility = v.mode == "redraw" ? Visibility.Visible : Visibility.Collapsed;
-        var stand = PoseField(() => v.pose, x => v.pose = x, old); stand.Visibility = v.mode == "redraw" ? Visibility.Collapsed : Visibility.Visible;
+        bool dealt = !isOld && !Scenic; var stand = dealt ? PoseField(() => v.pose, x => v.pose = x, old, () => !v.words, x => v.words = !x) : PoseField(() => v.pose, x => v.pose = x, old); stand.Visibility = v.mode == "redraw" ? Visibility.Collapsed : Visibility.Visible;
         var shape = ShapeField(); shape.Visibility = stand.Visibility; int k = !isOld && Scenic ? 1 : 0; bool two = k == 1 && mDuo != null; if (two) stand.Visibility = Visibility.Collapsed; string had = isOld ? p.scene ?? "" : "";
         var many = Box(v.count, x => v.count = x); many.Width = isOld ? 60 : 46; many.HorizontalAlignment = HorizontalAlignment.Left; many.ToolTip = "How many to make in one go. Each one is different."; AutomationProperties.SetName(many, "How many pictures");
         var begin = !isOld ? null : Line("Start from", Pick(new[] { ("new", "Scratch: a new picture"), ("redraw", "This picture, with changes") }, v.mode, x => { v.mode = x; amount.Visibility = x == "redraw" ? Visibility.Visible : Visibility.Collapsed; shape.Visibility = stand.Visibility = x == "redraw" ? Visibility.Collapsed : Visibility.Visible; }, "Start from"));
@@ -684,7 +684,7 @@ partial class Studio : Window
         string used() // what was chosen under More options, for when it is folded
         {
             bool has(string part) => mMine.TryGetValue(part, out var l) && l.Count > 0;
-            var on = new[] { (gRef != null, "reference picture"), (gWear != "", "outfit"), (gWear == "" && mOutfit == "picture", "outfit, pose and actions of the picture"), (has("clothes"), "clothing"), (!two && has("pose") && mOutfit != "picture", "pose"), (!two && has("actions") && mOutfit != "picture", "actions"), (has("extras"), "extras"), (close && !kept && has("body"), "intimate details"), (mStyle != "", "style"), (!two && v.pose != null, "set pose"), (Shape != "", "orientation"), (v.how != "", "negative"), (v.seed.Trim() != "", "seed") }.Where(x => x.Item1).Select(x => x.Item2).ToList();
+            var on = new[] { (gRef != null, "reference picture"), (gWear != "", "outfit"), (gWear == "" && mOutfit == "picture", "outfit, pose and actions of the picture"), (has("clothes"), "clothing"), (!two && has("pose") && mOutfit != "picture", "pose"), (!two && has("actions") && mOutfit != "picture", "actions"), (has("extras"), "extras"), (close && !kept && has("body"), "intimate details"), (mStyle != "", "style"), (!two && v.pose != null, "set pose"), (dealt && v.words && v.pose == null, "pose from the prompt"), (Shape != "", "orientation"), (v.how != "", "negative"), (v.seed.Trim() != "", "seed") }.Where(x => x.Item1).Select(x => x.Item2).ToList();
             return on.Count == 0 ? "Clothing, pose, actions, style and more. All of it is optional." : "In use: " + string.Join(", ", on) + ".";
         }
         // built when it is opened: most pictures don't need it
@@ -710,7 +710,7 @@ partial class Studio : Window
         make = Fit(B(Ready ? button : "Engine is starting", async () =>
             {
                 string s = v.seed.Trim(); string no = lacks(); if (no != "") throw new Problem(no); if (s != "" && !s.All(char.IsDigit)) throw new Problem("The seed is a whole number, or empty for a random one.");
-                var made = await Api.Post<Started>("/api/generate", new { old = old ?? "", sheet, theme, label = label?.Invoke(), man = fresh && mMan, rating, prompt = v.cut.Text(!fresh), v.common, look = fresh ? mLook : "-", negative_how = v.how, negative_own = v.own, garment = isOld ? "" : gWear, clothing = isOld ? "" : string.Join(", ", suit), extras = isOld ? null : string.Join(", ", extras), intimate = close && !kept ? string.Join(", ", body) : null, bio = fresh ? mBio : null, dressed = true, posed = !isOld && mMine.ContainsKey("pose"), reference = isOld ? null : gRef, seed = s, v.mode, v.pose, shape = Shape, scene = isOld ? had : k == 1 ? SceneText() : "", light = isOld ? p.light ?? "" : Light, shot = isOld ? p.shot ?? "full" : Shot, crop = Crop, face = FaceLevel, clothes = SameClothes, amount = Read(v.amount, "How much to change", .1, 1), style = isOld ? null : mStyle, duo = isOld ? null : k == 1 && mDuo != null ? (object)mDuo : "", count = fresh && Four ? 1 : (int)Read(v.count, "How many", 1, 20), four = fresh && Four, vary = fresh && gWear == "" && mOutfit != "picture" && (gRef == null || gRef.use == "style") });
+                var made = await Api.Post<Started>("/api/generate", new { old = old ?? "", sheet, theme, label = label?.Invoke(), man = fresh && mMan, rating, prompt = v.cut.Text(!fresh), v.common, look = fresh ? mLook : "-", negative_how = v.how, negative_own = v.own, garment = isOld ? "" : gWear, clothing = isOld ? "" : string.Join(", ", suit), extras = isOld ? null : string.Join(", ", extras), intimate = close && !kept ? string.Join(", ", body) : null, bio = fresh ? mBio : null, dressed = true, posed = !isOld && mMine.ContainsKey("pose"), reference = isOld ? null : gRef, seed = s, v.mode, v.pose, stand = dealt && !v.words && mOutfit != "picture" && !(mMine.TryGetValue("pose", out var own) && own.Count > 0) ? "saved" : "", shape = Shape, scene = isOld ? had : k == 1 ? SceneText() : "", light = isOld ? p.light ?? "" : Light, shot = isOld ? p.shot ?? "full" : Shot, crop = Crop, face = FaceLevel, clothes = SameClothes, amount = Read(v.amount, "How much to change", .1, 1), style = isOld ? null : mStyle, duo = isOld ? null : k == 1 && mDuo != null ? (object)mDuo : "", count = fresh && Four ? 1 : (int)Read(v.count, "How many", 1, 20), four = fresh && Four, vary = fresh && gWear == "" && mOutfit != "picture" && (gRef == null || gRef.use == "style") });
                 if (!isOld && ForSheet() != null) foreach (var id in made.jobs) placed[id] = mPlace.Value;
                 await Poll(); if (isOld) Render();
             }, "main", null, Ready), button, "Engine is starting");
