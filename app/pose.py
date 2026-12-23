@@ -381,6 +381,12 @@ def suits(tags, levels=None):
     return [x for x in store.ratings() if x not in order or order.index(x) >= need]
 
 
+def stricter(tags, left, levels=None):
+    """The ratings for a pose when something else in its picture is only for R and 18+, while its own tags would allow more. None: the tags decide."""
+    now, whole_ = (set(suits(x, levels)) for x in (list(tags), [*tags, *left]))
+    return [x for x in store.ratings() if x in whole_] if "nsfw" in now and "nsfw" not in whole_ else None
+
+
 def saved(at=None):
     """The poses of the person. Those that came with the app are not among them: see defaults. auto: the ratings come from the tags, and nobody chose them"""
     levels = _levels() if at is None and os.path.isdir(DIR) and os.listdir(DIR) else {}

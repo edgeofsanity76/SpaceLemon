@@ -5,7 +5,7 @@ using static U;
 
 /// 18 points from 0 to 1 on a page of w x h. A point that is not seen is null.
 public class Pose { public double w = 896, h = 1344, strength = PoseBoard.Weight; public List<double[]> points; public List<string> tags; public string name; /* only when the app chose it */ }
-public class PoseRead { public Pose pose; public double[] place; public bool tagged; }
+public class PoseRead { public Pose pose; public double[] place; public bool tagged; public List<string> chosen; /* the ratings it is for; null: from the tags */ }
 public class PoseDefaults { public int count; public bool develop; }
 public class PoseRow { public string name; public Pose pose; public List<string> ratings; public bool auto; }
 
@@ -143,10 +143,10 @@ partial class Studio
         string name = title + " pose"; for (int i = 2; mine.Contains(name, StringComparer.OrdinalIgnoreCase); i++) name = $"{title} pose {i}";
         var board = new PoseBoard(r.pose, 560); BitmapSource im = null; try { im = await Task.Run(() => Pics.Decode(raw, 700)); } catch (Exception e) when (e is NotSupportedException || e is FileFormatException || e is IOException) { }
         board.Picture = im; board.Place = new Rect(r.place[0], r.place[1], r.place[2], r.place[3]); board.ShowPicture = true; board.Draw();
-        List<string> chosen = null; Action says = null;
+        List<string> chosen = r.chosen; Action says = null;
         new Dialog("Save this pose", d =>
         {
-            var side = Col(12, Soft("This is the pose the app found. " + PoseHelp), Tick("Show the picture", true, v => { board.ShowPicture = v; board.Draw(); }), Bar(B("Reset view", board.ResetView, "", "Shows the whole page again")), PageOf(board), PoseTags(board, r.tagged, () => says?.Invoke()), PoseFor(null, v => chosen = v, () => board.Tags, out says), Field("Name of this pose", Box(name, v => name = v, "Name of this pose", 40)),
+            var side = Col(12, Soft("This is the pose the app found. " + PoseHelp), Tick("Show the picture", true, v => { board.ShowPicture = v; board.Draw(); }), Bar(B("Reset view", board.ResetView, "", "Shows the whole page again")), PageOf(board), PoseTags(board, r.tagged, () => says?.Invoke()), PoseFor(chosen, v => chosen = v, () => board.Tags, out says), Field("Name of this pose", Box(name, v => name = v, "Name of this pose", 40)),
                 Bar(B("Save", async () => { await Api.Do("/api/poses", new { name, pose = board.Pose(), ratings = chosen }); d.Close(); Toast($"Saved. Choose \"{name.Trim()}\" under Set a pose."); }, "main"), B("Cancel", () => d.Close()))); side.Width = 300;
             var mat = new Border { Child = board, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BorderBrush = Brush("line"), BorderThickness = new Thickness(1) }; DockPanel.SetDock(side, Dock.Right); return new DockPanel { Children = { side, mat } };
         }, 910).ShowDialog();

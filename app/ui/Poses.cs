@@ -9,7 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using static U;
 
-public class PoseLook : PoseRead { public List<string> chosen; /* the ratings that were ticked by hand; null: from the tags */ public string look; public int points; }
+public class PoseLook : PoseRead { public string look; public int points; }
 public class PosesSaved { public int saved; }
 
 /// The library of saved poses: choose one by eye, and bring in many from pictures at once
@@ -145,7 +145,7 @@ partial class Studio
             {
                 BitmapSource im = null; try { im = Pics.Decode(Convert.FromBase64String(r.look), 0); } catch (Exception e) when (e is NotSupportedException || e is FileFormatException || e is IOException) { }
                 string name = Path.GetFileNameWithoutExtension(file).Replace('_', ' '); if (name.Length > 40) name = name.Substring(0, 40); bool on = r.points >= 12; var frame = new Border { Height = 176, HorizontalAlignment = HorizontalAlignment.Center };
-                var tags = T("", "soft", 12); tags.TextWrapping = TextWrapping.Wrap; var fits = PoseFor(null, v => r.chosen = v, () => r.pose.tags ?? new List<string>(), out var look_, true); void show() { tags.Text = r.pose.tags?.Count > 0 ? string.Join(", ", r.pose.tags) : "No tags"; frame.Child = PoseOver(r, im, 176, 164); }
+                var tags = T("", "soft", 12); tags.TextWrapping = TextWrapping.Wrap; var fits = PoseFor(r.chosen, v => r.chosen = v, () => r.pose.tags ?? new List<string>(), out var look_, true); void show() { tags.Text = r.pose.tags?.Count > 0 ? string.Join(", ", r.pose.tags) : "No tags"; frame.Child = PoseOver(r, im, 176, 164); }
                 show(); var tick = Tick(r.points >= 12 ? "Save" : "Save (check it)", on, v => { on = v; count(); }, r.points >= 12 ? "Save this pose" : "Only a part of the figure was found"); AutomationProperties.SetName(tick, "Save " + name);
                 var look = B(frame, () => { AdjustPose(name, r, im); show(); look_(); }, "card", "Click to correct the pose"); AutomationProperties.SetName(look, "Correct " + name); var called = Box(name, v => name = v, "Name of this pose", 40); AutomationProperties.SetName(called, "Name of " + name);
                 w.Children.Add(new Border { Child = Col(6, look, called, fits, tags, tick), Width = 180, Margin = new Thickness(0, 0, 10, 14) }); rows.Add((file, r, im, () => name, () => on));

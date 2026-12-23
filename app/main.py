@@ -522,6 +522,18 @@ async def rule_shares(request):
     return web.json_response({"shares": await work(rules.shares, q.get("theme", ""), q.get("rating", ""), q.get("man") == "1")})
 
 
+@routes.get("/api/rules/file")
+async def rules_file(request):
+    return web.json_response({"text": await work(rules.as_text)})
+
+
+@routes.post("/api/rules/file")
+async def take_rules_file(request):
+    """The ratings from a file that was edited. go: change them, not only say what would change"""
+    r = await request.json()
+    return web.json_response(await work(rules.from_text, r.get("text"), bool(r.get("go"))))
+
+
 @routes.post("/api/rules/{what}")
 async def change_rules(request):
     r, what = await request.json(), request.match_info["what"]
@@ -1485,22 +1497,23 @@ async def open_detectors(request):
 
 # ---------------------------------------------------------------- poses
 def read_pose(r):
+    left = []  # the tags of the picture that are not about the pose. They still count for its rating
     if r.get("f"):
         with Image.open(store.sticker_path(r["f"])) as im:
-            got, words = pose.read(im, True), read.pose_tags(im, store.prompt_of(r["f"]).get("prompt") or "")
+            got, words = pose.read(im, True), read.pose_tags(im, store.prompt_of(r["f"]).get("prompt") or "", left)
         got = pose.whole(got, words)
         got["pose"]["tags"] = words
-        return {**got, "tagged": bool(words) or read.here()}
+        return {**got, "tagged": bool(words) or read.here(), "chosen": pose.stricter(words, left)}
     try:
         with Image.open(io.BytesIO(base64.b64decode(r.get("image") or ""))) as im:
             im = ImageOps.exif_transpose(im).convert("RGBA")
     except (OSError, ValueError, Image.DecompressionBombError):
         raise store.Problem("This file is not a picture the app can read. Use a PNG, JPG or WebP.") from None
     got = pose.read(im, True)
-    words = read.pose_tags(pose.around(im, got["place"])) if read.here() else []
+    words = read.pose_tags(pose.around(im, got["place"]), left=left) if read.here() else []
     got = pose.whole(got, words)
     got["pose"]["tags"] = words
-    got["tagged"] = read.here()
+    got["tagged"], got["chosen"] = read.here(), pose.stricter(words, left)
     if r.get("look"):  # one of many: a small picture to check it by
         page = Image.new("RGB", im.size, "white")
         page.paste(im, mask=im.getchannel("A"))

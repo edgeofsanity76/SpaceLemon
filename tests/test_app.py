@@ -2489,13 +2489,22 @@ class Creating(unittest.TestCase):
                 self.assertEqual(read.pose_tags("picture"), ["standing on one leg", "arms up"])
             with mock.patch.object(read, "scores", lambda im: {"child": .5, "standing": .9}):
                 self.assertRaises(store.Problem, read.pose_tags, "picture")
-        self.assertEqual(read.pose_tags(None, text), ["standing", "arms up", "looking at viewer", "holding book"])
+        self.assertEqual(read.pose_tags(None, text), ["standing", "arms up", "looking at viewer"])
 
     def test_many_kinds_of_pose_tags_are_read(self):
         seen = {"arm around waist": .9, "bent over": .8, "holding sword": .7, "holding": .9, "reading": .7, "sitting on chair": .6, "head on hand": .6, "smile": .9, "red dress": .9, "blue eyes": .9, "sword": .9, "feet": .8, "morning": .5, "glowing eyes": .5, "hand on another's head": .6, "arm at side": .4}
         with mock.patch.object(read, "here", lambda: True), mock.patch.object(read, "scores", lambda im: seen):
-            self.assertEqual(set(read.pose_tags("picture")), {"arm around waist", "bent over", "holding sword", "reading", "sitting on chair", "head on hand", "arm at side"})
-        self.assertTrue(read.of_pose("smelling a rose", {"smelling a rose"}))
+            self.assertEqual(set(read.pose_tags("picture")), {"arm around waist", "bent over", "sitting", "head on hand", "arm at side"})
+            left = []
+            read.pose_tags("picture", left=left)
+            self.assertTrue({"holding sword", "reading"} <= set(left) and "red dress" not in left)
+        self.assertTrue(read.of_pose("zz curl", {"zz curl"}))
+        for x in ("holding weapon", "handgun", "selfie", "trembling", "sparkling eyes", "reading", "hand on hilt", "looking at phone"):
+            self.assertFalse(read.of_pose(x), x)
+        self.assertEqual(pose.words(["sitting", "holding sword"]), ["sitting", "holding sword"])  # what a person adds stays
+        levels = {"zz act": 2}
+        self.assertEqual(pose.stricter(["standing"], ["zz act"], levels), [x for x in store.ratings() if x not in ("sfw", "nsfw")])
+        self.assertIsNone(pose.stricter(["standing"], ["holding sword"], levels))
         self.assertFalse(read.of_pose("red dress"))
         self.assertNotIn("underwear", pick.with_pose("adult woman, standing", ["holding underwear", "sitting"], rating="nsfw"))
         self.assertIn("underwear", pick.with_pose("adult woman, standing", ["holding underwear", "sitting"], rating="nsfw+"))
@@ -2889,6 +2898,38 @@ class Published(unittest.TestCase):
 
 
 class Rules(unittest.TestCase):
+    def test_ratings_in_a_file(self):
+        """Everything goes out and comes back the same. What was edited changes, what is not in the file stays."""
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "prompts")
+            shutil.copytree(store.settings()["prompts"], root)
+            now = {**store.settings(), "prompts": root}
+            with mock.patch.object(store, "settings", lambda: now), mock.patch.object(store, "DATA", d), mock.patch.object(rules.published, "fixed", lambda kind, name: False):
+                mix._looked = -9.0
+                text = rules.as_text()
+                self.assertEqual(rules.from_text("\ufeff" + text.replace("\n", "\r\n")), {"rows": [], "left": []})
+                small = "=== PG - women ===\n--- POSES ---\nin use: yes\nrarely means: 2%\nalways:\nregularly: standing,\n  (sitting:1.2), zz new pose\nnever: lying\n"
+                was = rules.clean("rating", rules.rules("rating", "sfw"))
+                (row,) = rules.from_text(small)["rows"]
+                self.assertEqual((row["name"], row["part"], row["added"], row["other"]), ("sfw", "women", ["zz new pose"], True))
+                self.assertEqual(rules.clean("rating", rules.rules("rating", "sfw")), was)  # only looked at
+                rules.from_text(small, True)
+                got = rules.rules("rating", "sfw")
+                self.assertEqual(got["poses"]["terms"], {"standing": 3, "sitting": 3, "zz new pose": 3, "lying": 0})
+                self.assertEqual((got["poses"]["force"], got["poses"]["rare"], got["faces"]["terms"]), ({"sitting": 1.2}, .02, was["faces"]["terms"]))
+                rules.from_text("=== PG13 - shared prompt ===\n1girl, {prompt}, zz clean lines\n", True)
+                self.assertEqual(rules.shared("nsfw"), "1girl, {prompt}, zz clean lines")
+                for bad, line in (("standing", 1), ("=== PG - women ===\nnormal: standing", 2), ("=== PG - women ===\n--- POSE ---", 2), ("=== PG - women ===\n--- POSES ---\nregulary: standing", 3),
+                                  ("=== PG - women ===\n--- POSES ---\nnormal: standing\nregulary: sitting", 4), ("=== PG - women ===\n--- POSES ---\nnormal: standing\nnever: standing", 4)):
+                    with self.assertRaisesRegex(store.Problem, f"Line {line}:"):
+                        rules.from_text(bad, True)
+                for bad in ("", "=== PG - women ===\n--- POSES ---\nnormal: child"):
+                    self.assertRaises(store.Problem, rules.from_text, bad, True)
+                self.assertTrue(rules.from_text("=== ZZ - women ===\n--- POSES ---\nnormal: standing")["left"])
+            with mock.patch.object(rules.published, "fixed", lambda kind, name: True):
+                self.assertEqual((len(rules.from_text(small)["left"]), rules.from_text(small)["rows"]), (1, []))
+            mix._looked = -9.0
+
     def test_note_about_pg_outfits(self):
         """Create says that PG clothes are used only when the theme has none for the rating."""
         for more, lent in (({"tops": {"zz velvet top": 2}}, False), ({"tops": {}}, True)):

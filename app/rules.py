@@ -587,6 +587,135 @@ def reset(kind, name, man):
     _away(_path(kind, name, man))
 
 
+# ---------------------------------------------------------------- all ratings in one text file, to edit somewhere else
+PART = re.compile(r"\s*={2,}\s*(.+?)\s*-\s*(women|men|shared prompt)\s*={2,}\s*", re.I)
+ABOUT = """# The ratings of SpaceLemon Studio, to edit and import again: Prompts, Ratings, Import ratings.
+# Move a tag to another line to use it more or less often: always, regularly, normal, rarely, never. Tags are separated by commas.
+# (tag:1.2) has more impact, (tag:0.8) less. A tag you take out is gone after the import. "in use: no" leaves the whole group out.
+# A rating or a group that is not in the file stays as it is, so you can delete the parts you don't want to change.
+# Keep the lines with === and --- as they are.
+"""
+
+
+def as_text():
+    """The words and the shared prompt of every rating in one text."""
+    out = [ABOUT]
+    for r in store.ratings():
+        out += [f"\n=== {store.shown(r)} - shared prompt ===", shared(r)]
+        for man in (False, True):
+            out.append(f"\n=== {store.shown(r)} - {'men' if man else 'women'} ===")
+            for k, g in rules("rating", r, man).items():
+                out += ["", f"--- {k.upper()} ---", f"in use: {'yes' if g['on'] else 'no'}", f"rarely means: {g['rare'] * 100:.2f}%"]
+                out += [f"{LEVELS[i]}: {', '.join(weigh(x, g['force'].get(x, 1)) for x, v in g['terms'].items() if v == i)}".rstrip() for i in range(4, -1, -1)]
+    return "\n".join(out) + "\n"
+
+
+def _from_text(text):
+    """-> {(rating, "women", "men" or "shared prompt"): {group: rules} or the prompt}. Stops at a line that it can't place, so that nothing is lost unseen."""
+    if "\ufffd" in text:
+        raise store.Problem("Some letters in this file can't be read. Save it as UTF-8 in your editor, and try again.")
+    out, part, group, level, groups = {}, None, None, None, {k for k, _, _ in GROUPS["rating"]}
+    for n, line in enumerate(text.lstrip("\ufeff").splitlines(), 1):
+        def wrong(why):
+            return store.Problem(f"Line {n}: {why} Nothing was changed. The line is: {line.strip()[:80]}")
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if m := PART.fullmatch(line):
+            part, group, level = (store.inner(m[1].strip()), m[2].lower()), None, None
+            if part in out:
+                raise wrong("this part is in the file twice.")
+            out[part] = "" if part[1] == "shared prompt" else {}
+        elif line.lstrip().startswith("=="):
+            raise wrong("this should look like === PG - women ===.")
+        elif part is None:
+            raise wrong("there is no line such as === PG - women === above it.")
+        elif part[1] == "shared prompt":
+            out[part] = f"{out[part]} {line.strip()}".strip()
+        elif m := HEAD.fullmatch(line):
+            key, level = m[1].lower(), None
+            if key not in groups:
+                raise wrong("this group is not known.")
+            if key in out[part]:
+                raise wrong("this group is there twice for the same rating.")
+            group = out[part][key] = _empty()
+        elif group is None:
+            raise wrong("there is no line such as --- POSES --- above it.")
+        else:
+            key, colon, rest = line.partition(":")
+            key = key.strip().lower()
+            if key == "in use":
+                group["on"], level = rest.strip().lower() not in ("no", "off", "false"), None
+                continue
+            if key == "rarely means":
+                much, level = re.search(r"\d*[.,]?\d+", rest), None
+                if not much:
+                    raise wrong("this needs a number, such as 3%.")
+                group["rare"] = min(SHARE[RARELY], max(.001, float(much[0].replace(",", ".")) / 100))
+                continue
+            if colon and key in LEVELS:
+                level = LEVELS.index(key)
+            elif level is None or re.fullmatch(r"[a-z][a-z ]*", key) and colon:
+                raise wrong("it should begin with always, regularly, normal, rarely or never.")
+            else:
+                rest = line  # the tags of the line above go on
+            for x, v in map(_heavy, words(rest)):
+                if x in group["terms"] and group["terms"][x] != level:
+                    raise wrong(f"{x} is there with two frequencies.")
+                group["terms"][x] = level
+                if v != 1:
+                    group["force"][x] = v
+    if not out:
+        raise store.Problem("There are no ratings in this file. Use Export ratings first, and edit that file.")
+    return out
+
+
+def from_text(text, go=False):
+    """What a file with ratings changes. go: do it. The files as they were go to data/removed.
+    -> {"rows": [{name, part, added, gone, moved: words, other: is anything else different}], "left": why something is left out}"""
+    rows, left, todo = [], [], []
+    for (name, part), got in _from_text(str(text or "")).items():
+        if name not in store.ratings():
+            left.append(f"There is no rating {store.shown(name)} here. Make it first with New rating.")
+            continue
+        if published.fixed("rating", name):
+            left.append(f"{store.shown(name)} came with the app and is read-only.")
+            continue
+        row = {"name": name, "part": part, "added": [], "gone": [], "moved": [], "other": False}
+        if part == "shared prompt":
+            if not got or " ".join(got.split()) == " ".join(shared(name).split()):
+                continue
+            if store.YOUNG.search(store.booru(got)):
+                raise store.Problem("These characters are adults only. Take out the word for a child or teenager in the shared prompt.")
+            row["other"] = True
+            todo.append((name, None, got))
+        else:
+            now = rules("rating", name, part == "men")
+            new = clean("rating", {**now, **got})
+            old = clean("rating", now)
+            for k in got:
+                a, b = old[k], new[k]
+                row["added"] += [x for x in b["terms"] if x not in a["terms"]]
+                row["gone"] += [x for x in a["terms"] if x not in b["terms"]]
+                row["moved"] += [x for x, v in b["terms"].items() if x in a["terms"] and (a["terms"][x], a["force"].get(x, 1)) != (v, b["force"].get(x, 1))]
+                row["other"] |= a["on"] != b["on"] or abs(a["rare"] - b["rare"]) > 1e-4
+            if not (row["added"] or row["gone"] or row["moved"] or row["other"]):
+                continue
+            todo.append((name, part == "men", new))
+        rows.append(row)
+    if go and todo:
+        to, root = os.path.join(store.DATA, "removed", "ratings_" + time.strftime("%Y%m%d_%H%M%S")), store.settings()["prompts"]
+        for name, man, got in todo:
+            p = os.path.join(root, name, "rating.txt") if man is None else _path("rating", name, man)
+            if os.path.isfile(p):
+                os.makedirs(to, exist_ok=True)
+                shutil.copy2(p, os.path.join(to, os.path.basename(p) if man is not None else f"shared prompt {name}.txt"))
+            if man is None:
+                save_shared(name, got)
+            else:
+                save("rating", name, man, got)
+    return {"rows": rows, "left": list(dict.fromkeys(left))}
+
+
 def shared(rating):
     """The shared prompt of a rating, as its file has it."""
     return (mix.data().shared.get(rating) or mix.data().shared.get("sfw") or (store.COMMON, ""))[0]
