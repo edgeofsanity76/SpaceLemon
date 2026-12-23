@@ -68,22 +68,57 @@ def _look(rgb, box):
     return np.stack([(x - W / 2) * k + cx, (y - H / 2) * k + cy], 1), sure
 
 
-def _find(rgb, box=None):
-    """The points of the figure in a picture and how sure the reader is, or None. box: where to start looking"""
+def _find(rgb, box=None, every=False):
+    """The points of the figure in a picture and how sure the reader is, or None. box: where to start looking; every: take more looks for an arm or a leg that is missing"""
     h, w = rgb.shape[:2]
     seen = None if box else np.abs(rgb.astype(int) - np.median(np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]]), axis=0)).max(2) > 24
     if not box:
         ys, xs = np.nonzero(seen)
         box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1) if len(xs) > 50 else (0, 0, w, h)
-    for _ in range(3):  # look again at only the part where somebody was found
+    best, looked, all_ = None, 0, []
+    for wide in (.12, .3, .55):  # look again at only the part where somebody was found
         pts, sure = _look(rgb, box)
         ok = np.arange(len(sure)) < 17
         ok &= sure > .3
         if ok.sum() < 5:
-            return None
+            if best is None and not looked and box != (0, 0, w, h):  # something thin, such as a staff, may have made the part too large or too narrow
+                looked, box = 1, (0, 0, w, h)
+                continue
+            break
+        all_.append((pts, sure))
+        if best is None or sure[:17].sum() > best[1][:17].sum():
+            best = pts, sure
         (a, b), (c, d) = pts[ok].min(0), pts[ok].max(0)
-        g = .12 * max(c - a, d - b)
+        # an arm or a leg is missing: it is outside the points that were found, so the part gets wider instead of closer
+        g = (.12 if ok.sum() >= 16 else wide + .1) * max(c - a, d - b)
         box = (max(0, a - g), max(0, b - g), min(w, c + g), min(h, d + g))
+    return _together(rgb, best, all_) if every and best and (best[1][:17] <= .3).any() else best
+
+
+# left and right, for a mirrored look
+SWAP = [0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15]
+
+
+def _together(rgb, best, looks):
+    """Finds more of a figure that is not complete: every look sees something else. A point counts when one look is sure of it, or when two of them
+    put it in the same place."""
+    h, w = rgb.shape[:2]
+    pts, sure = best[0].copy(), best[1].copy()
+    there = pts[:17][sure[:17] > .3]
+    (a, b), (c, d) = there.min(0), there.max(0)
+    size = max(c - a, d - b)
+    boxes = [(max(0, a - g), max(0, b - g), min(w, c + g), min(h, d + g)) for g in (.1 * size, .45 * size)] + [(0, 0, w, h)]
+    looks = [(p[:17], s[:17]) for p, s in looks]
+    for x0, y0, x1, y1 in boxes:
+        looks.append(tuple(v[:17] for v in _look(rgb, (x0, y0, x1, y1))))
+        p, s = _look(np.ascontiguousarray(rgb[:, ::-1]), (w - x1, y0, w - x0, y1))
+        looks.append((np.stack([w - 1 - p[SWAP][:, 0], p[SWAP][:, 1]], 1), s[SWAP]))
+    base = np.median(there, 0)
+    good = [(p, s) for p, s in looks if (s > .3).sum() >= 5 and np.hypot(*(np.median(p[s > .3], 0) - base)) < .5 * size]  # the same person
+    for i in np.nonzero(sure[:17] <= .3)[0]:
+        seen = sorted(((float(s[i]), p[i]) for p, s in good if s[i] > .12), key=lambda v: -v[0])
+        if seen and (seen[0][0] > .3 or sum(np.hypot(*(q - seen[0][1])) < .07 * size for _, q in seen) >= 3):
+            pts[i], sure[i] = seen[0][1], max(seen[0][0], .31)
     return pts, sure
 
 
@@ -111,7 +146,7 @@ def _near(rgb):
                     if ok.sum() >= 9 and high > H * .35:
                         best.append((float(sure[:17][ok].sum()), box))
         for _, box in sorted(best, reverse=True)[:2]:
-            got = _find(rgb, box)
+            got = _find(rgb, box, True)
             if got and (got[1][:17] > .3).sum() >= 9 and got[1][:17].mean() > .4:
                 return got[0][:17], got[1][:17]
     return None
@@ -130,7 +165,7 @@ def read(im, closer=False):
     h, w = rgb.shape[:2]
     best = None
     for turn in (0, 1, 3):  # the reader expects people upright, so somebody lying down is also looked at on either side
-        got = _find(np.ascontiguousarray(np.rot90(rgb, turn)))
+        got = _find(np.ascontiguousarray(np.rot90(rgb, turn)), every=closer)
         got = got and (got[0][:17], got[1][:17])
         if got and (best is None or got[1].sum() > best[1].sum() * 1.08):
             (x, y), sure = got[0].T, got[1]
@@ -146,7 +181,13 @@ def read(im, closer=False):
     out = [None if i is None or not ok[i] else [float(pts[i][0] / w), float(pts[i][1] / h)] for i in COCO]
     if out[2] and out[5]:
         out[1] = [(out[2][0] + out[5][0]) / 2, (out[2][1] + out[5][1]) / 2]
-    p, k, ox, oy = fit({"w": w, "h": h, "points": out, "strength": .8})
+    room = None
+    if closer and any(out[i] is None for i in (3, 4, 6, 7, 9, 10, 12, 13)):  # a part is hidden or was not found: the page keeps what is around the figure in the picture
+        at = np.array([[q[0] * w, q[1] * h] for q in out if q])
+        (a, b), (c, d) = at.min(0), at.max(0)
+        g = .5 * max(c - a, d - b)
+        room = max(min(0, a), a - g), max(min(0, b), b - g), min(max(w, c), c + g), min(max(h, d), d + g)
+    p, k, ox, oy = fit({"w": w, "h": h, "points": out, "strength": .8}, room)
     return {"pose": p, "place": [round(v, 4) for v in (ox / p["w"], oy / p["h"], w * k / p["w"], h * k / p["h"])]}  # where the picture lies under the figure
 
 
@@ -187,13 +228,17 @@ def inside(im):
     return [None if not q else [round((q[0] - x) / w, 4), round((q[1] - y) / h, 4)] for q in got["pose"]["points"]]
 
 
-def fit(p):
-    """The figure in the middle of the page shape that suits it, with room around it for hair, hands and feet. Also how it was scaled and moved."""
+def fit(p, room=None):
+    """The figure in the middle of the page shape that suits it, with room around it for hair, hands and feet. Also how it was scaled and moved. room: what has to be on the page too"""
     q = np.array([[x[0] * p["w"], x[1] * p["h"]] for x in p["points"] if x])
     (a, b), (c, d) = q.min(0), q.max(0)
+    if room:
+        a, b, c, d = min(a, room[0]), min(b, room[1]), max(c, room[2]), max(d, room[3])
     w, h = max(c - a, 1), max(d - b, 1)
-    head = h * .14 if p["points"][0] else h * .05  # the top of the head is above the highest point
-    foot = h * .06  # and shoes are below the lowest
+    head = foot = 0
+    if not room:
+        head = h * .14 if p["points"][0] else h * .05  # the top of the head is above the highest point
+        foot = h * .06  # and shoes are below the lowest
     W, H = size((w * 1.35, (h + head + foot) * 1.14))
     k = min(W / (w * 1.35), H / ((h + head + foot) * 1.14))
     ox, oy = W / 2 - (a + c) / 2 * k, H / 2 - (b - head + d + foot) / 2 * k

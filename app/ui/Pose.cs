@@ -117,7 +117,7 @@ partial class Studio
             var side = Col(12, Soft("This is the pose the app found. Drag any point that is not right. Right-click a point to hide or show it."), Tick("Show the picture", true, v => { board.ShowPicture = v; board.Draw(); }), PoseTags(board, r.tagged), Field("Name of this pose", Box(name, v => name = v, "Name of this pose", 40)),
                 Bar(B("Save", async () => { await Api.Do("/api/poses", new { name, pose = board.Pose() }); d.Close(); Toast($"Saved. Choose \"{name.Trim()}\" under Set a pose."); }, "main"), B("Cancel", () => d.Close()))); side.Width = 300;
             var mat = new Border { Child = board, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BorderBrush = Brush("line"), BorderThickness = new Thickness(1) }; DockPanel.SetDock(side, Dock.Right); return new DockPanel { Children = { side, mat } };
-        }, 860).ShowDialog();
+        }, 910).ShowDialog();
     }
     public async Task<Pose> PoseDialog(Pose start, string sticker)
     {

@@ -2200,6 +2200,35 @@ class Creating(unittest.TestCase):
         self.assertEqual(pose.around(Image.new("RGB", (1000, 500)), [-2, -1, 4, 3]).size, (250, 166))
         self.assertEqual(pose.around(Image.new("RGB", (100, 200)), [.1, .1, .8, .8]).size, (100, 200))
 
+    def test_the_whole_figure_is_read(self):
+        """An arm that the first look misses is looked for again, and the page keeps the picture around a figure with a part missing."""
+        body = np.stack([np.tile([300., 420.], 9)[:17], np.linspace(100, 900, 17)], 1)
+
+        def look(rgb, box):
+            close = box[3] - box[1] < 950
+            sure = np.full(133, .9)
+            sure[9] = .1 if close else .5  # a hand, only seen from further away
+            sure[10] = .2  # the other one is never clear, but always in the same place
+            sure[15] = 0  # a foot that is not there
+            pts = np.zeros((133, 2))
+            pts[:17] = body
+            if rgb is not im:  # the mirrored look
+                pts[:17] = body[pose.SWAP] * (-1, 1) + (rgb.shape[1] - 1, 0)
+                sure[:17] = sure[:17][pose.SWAP]
+            return pts, sure
+        im = np.full((1000, 800, 3), 255, np.uint8)
+        im[100:900, 300:420] = 0
+        with mock.patch.object(pose, "_look", look):
+            pts, sure = pose._find(im, every=True)
+            self.assertTrue(sure[9] > .3 and sure[10] > .3 and sure[15] < .3)
+            self.assertTrue(np.allclose(pts[[9, 10]], body[[9, 10]], atol=1.5))
+        p = {"w": 1000, "h": 1000, "strength": .8, "points": [[.5, .3 + n / 60] for n in range(18)]}
+        tight, k, ox, oy = pose.fit(p)
+        loose, K, OX, OY = pose.fit(p, (200, 100, 800, 900))
+        self.assertLess(K, k)
+        for x, y in ((200, 100), (800, 900)):
+            self.assertTrue(0 <= x * K + OX <= loose["w"] and 0 <= y * K + OY <= loose["h"])
+
     def test_the_tags_of_a_pose(self):
         text = "adult woman, red hair, smile, standing, (arms up:1.2), looking at viewer, holding book, blue dress"
         got = pick.words(pick.with_pose(text, ["sitting", "crossed legs"]))

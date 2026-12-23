@@ -92,7 +92,7 @@ partial class Studio
             var side = Col(12, Field("Name of this pose", Box(name, v => name = v, "Name of this pose", 40)), PoseTags(board), Soft("Drag a point to bend the figure. Right-click a point to hide or show it."), Tick("Arms and legs move along", true, v => board.Together = v), Bar(B("Mirror", board.Flip), B("Fit to page", board.Fit)),
                 Bar(B("Save", save, "main"), B("Remove", async () => { if (!Dialog.Sure($"Remove the pose \"{x.name}\"? Pictures made with it stay.", "Remove")) return; await Api.Do("/api/poses/remove", new { x.name }); d.Close(); await again(); Toast("The pose is removed."); }, "", "Takes this pose out of My poses"), B("Cancel", () => d.Close()))); side.Width = 300;
             var mat = new Border { Child = board, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BorderBrush = Brush("line"), BorderThickness = new Thickness(1) }; DockPanel.SetDock(side, Dock.Right); return new DockPanel { Children = { side, mat } };
-        }, 860).ShowDialog();
+        }, 910).ShowDialog();
     }
     /// Finds the pose in every picture, lets the person check them, and saves the ticked ones. Gives how many were saved
     public async Task<int> ImportPoses(List<string> files)
@@ -112,7 +112,7 @@ partial class Studio
             {
                 BitmapSource im = null; try { im = Pics.Decode(Convert.FromBase64String(r.look), 0); } catch (Exception e) when (e is NotSupportedException || e is FileFormatException || e is IOException) { }
                 string name = Path.GetFileNameWithoutExtension(file).Replace('_', ' '); if (name.Length > 40) name = name.Substring(0, 40); bool on = r.points >= 12; var frame = new Border { Height = 176, HorizontalAlignment = HorizontalAlignment.Center };
-                var tags = T("", "soft", 12); tags.TextWrapping = TextWrapping.Wrap; void show() { tags.Text = r.pose.tags?.Count > 0 ? string.Join(", ", r.pose.tags) : "No tags"; var b = new PoseBoard(r.pose, 176, true) { Picture = im, Place = new Rect(r.place[0], r.place[1], r.place[2], r.place[3]) }; if (b.Width > 164) b = new PoseBoard(r.pose, 176 * 164 / b.Width, true) { Picture = im, Place = b.Place }; b.Draw(); frame.Child = b; }
+                var tags = T("", "soft", 12); tags.TextWrapping = TextWrapping.Wrap; void show() { tags.Text = r.pose.tags?.Count > 0 ? string.Join(", ", r.pose.tags) : "No tags"; frame.Child = PoseOver(r, im, 176, 164); }
                 show(); var tick = Tick(r.points >= 12 ? "Save" : "Save (check it)", on, v => { on = v; count(); }, r.points >= 12 ? "Save this pose" : "Only a part of the figure was found"); AutomationProperties.SetName(tick, "Save " + name);
                 var look = B(frame, () => { AdjustPose(name, r, im); show(); }, "card", "Click to correct the pose"); AutomationProperties.SetName(look, "Correct " + name); var called = Box(name, v => name = v, "Name of this pose", 40); AutomationProperties.SetName(called, "Name of " + name);
                 w.Children.Add(new Border { Child = Col(6, look, called, tags, tick), Width = 180, Margin = new Thickness(0, 0, 10, 14) }); rows.Add((file, r, im, () => name, () => on));
@@ -141,6 +141,15 @@ partial class Studio
         }, 830).ShowDialog();
         return saved;
     }
+    /// The figure over the whole picture, or over the part around somebody who is small in it
+    static PoseBoard PoseOver(PoseLook r, BitmapSource im, double high, double wide)
+    {
+        double x = r.place[0], y = r.place[1], w = Math.Max(r.place[2], .01), h = Math.Max(r.place[3], .01), left = x, top = y, right = x + w, bottom = y + h; // the picture, measured in pages
+        if (Math.Max(w, h) > 2.2) { left = Math.Max(left, -.15); top = Math.Max(top, -.15); right = Math.Min(right, 1.15); bottom = Math.Min(bottom, 1.15); }
+        foreach (var q in r.pose.points.Where(q => q != null)) { left = Math.Min(left, q[0] - .02); right = Math.Max(right, q[0] + .02); top = Math.Min(top, q[1] - .02); bottom = Math.Max(bottom, q[1] + .02); }
+        double W = Math.Max(.05, right - left), H = Math.Max(.05, bottom - top); var seen = new Pose { w = W * r.pose.w, h = H * r.pose.h, points = r.pose.points.Select(q => q == null ? null : new[] { (q[0] - left) / W, (q[1] - top) / H }).ToList() };
+        var b = new PoseBoard(seen, Math.Min(high, wide * seen.h / seen.w), true) { Picture = im, Place = new Rect((x - left) / W, (y - top) / H, w / W, h / H) }; b.Draw(); return b;
+    }
     /// One pose over its picture, to drag the points that are not right
     void AdjustPose(string name, PoseLook r, BitmapSource im)
     {
@@ -149,6 +158,6 @@ partial class Studio
         {
             var side = Col(12, Soft("Drag any point that is not right. Right-click a point to hide or show it."), Tick("Show the picture", true, v => { board.ShowPicture = v; board.Draw(); }), Tick("Arms and legs move along", true, v => board.Together = v), PoseTags(board, r.tagged), Bar(B("Done", () => { r.pose = board.Pose(); d.Close(); }, "main"), B("Cancel", () => d.Close()))); side.Width = 260;
             var mat = new Border { Child = board, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BorderBrush = Brush("line"), BorderThickness = new Thickness(1) }; DockPanel.SetDock(side, Dock.Right); return new DockPanel { Children = { side, mat } };
-        }, 820).ShowDialog();
+        }, 870).ShowDialog();
     }
 }
