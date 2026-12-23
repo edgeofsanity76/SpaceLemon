@@ -1304,6 +1304,19 @@ class PickFromFour(unittest.TestCase):
         self.assertTrue(pick.placed("red hat, (sitting:1.1)"))
         self.assertFalse(pick.placed("red hat, umbrella"))
 
+    def test_several_get_a_skin_tone_from_home(self):
+        import names
+        import pick
+        ask = {"label": "", "look": None, "four": False, "man": False, "themes": ["fantasy"], "ratings": ["sfw"], "outfit": "auto", "clothing": "", "names": ["Amara Okafor", "Astrid Lindqvist", "Zora Quill"]}
+        with tempfile.TemporaryDirectory() as d:
+            for prompt in ("", "red hair, green eyes"):
+                for _ in range(4):
+                    _, all_ = self.made(d, **ask, prompt=prompt)
+                    for j in all_:
+                        self.assertTrue(names.SHADE[names.land(j["bio"]["home"])].get(pick.skin(j["prompt"])), (j["title"], j["bio"]["home"], j["prompt"]))
+            _, all_ = self.made(d, **ask, prompt="red hair, green eyes, pale skin")  # the person chose it
+            self.assertEqual({pick.skin(j["prompt"]) for j in all_}, {"pale skin"})
+
     def test_several_get_the_intimate_details_that_were_chosen(self):
         import pick
         ask = {"label": "", "look": None, "four": False, "man": False, "prompt": "red hair, green eyes", "themes": ["fantasy"], "ratings": ["sfw"], "outfit": "auto", "clothing": ""}
@@ -2304,6 +2317,26 @@ class Creating(unittest.TestCase):
             with mock.patch.object(read, "scores", lambda im: {"child": .5, "standing": .9}):
                 self.assertRaises(store.Problem, read.pose_tags, "picture")
         self.assertEqual(read.pose_tags(None, text), ["standing", "arms up", "looking at viewer"])
+
+    def test_the_skin_tone_fits_the_home(self):
+        every = [*bio.WORLD, *names.CITIES, *(c for x in bio.CITIES.values() for c in x)]
+        self.assertEqual([c for c in every if names.land(c) not in names.SHADE], [])
+        self.assertEqual([x for s in names.SETS for x in s.lands if x.lower() not in names.SHADE], [])
+        for home in every:  # every country has more than one, and what is drawn now and then need not be what stays
+            self.assertGreaterEqual(sum(v > 0 for v in names.SHADE[names.land(home)].values()), 2)
+            self.assertTrue(any(names.common(x, home) for x in names.SKINS))
+        self.assertLessEqual({names.tone("Lagos, Nigeria") for _ in range(60)}, {"dark skin", "very dark skin"})
+        self.assertLessEqual({bio.tone("Amara Okafor", "western") for _ in range(60)}, {"dark skin", "very dark skin"})  # the name says where
+        self.assertLessEqual({bio.tone("Astrid Lindqvist", "", now="dark skin") for _ in range(60)}, {"pale skin", "fair skin", "tan"})
+        self.assertEqual(bio.tone("Astrid Lindqvist", "", "Lagos, Nigeria", "dark skin"), "dark skin")  # the home that was filled in counts more
+        self.assertEqual(bio.tone("Astrid Lindqvist", "", now="blue skin"), "blue skin")
+        for _ in range(40):  # nobody knows this name: the home goes with the skin tone, and a tone the person chose with a name stays possible
+            self.assertTrue(names.common("dark skin", bio.invent("dark skin", "beach", False, name="Zed Qwerty")["home"]))
+        self.assertEqual(names.land(bio.invent("dark skin", "", False, name="Astrid Lindqvist")["home"]), "sweden")
+        self.assertEqual(pick.in_tone("adult woman, red hair, fair skin, freckles", "tan"), "adult woman, red hair, tan, freckles")
+        self.assertEqual(pick.in_tone("adult woman, blue skin", "tan"), "adult woman, blue skin")
+        for _ in range(20):
+            self.assertFalse(pick.skin(", ".join(pick.together("same", False))))
 
     def test_names_fit_the_home(self):
         lands, last = [x for s in names.SETS for x in s.lands], [x.lower() for s in names.SETS for x in s.last]

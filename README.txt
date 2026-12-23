@@ -98,6 +98,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
          hairstyle or hair colour in the prompt does not come through.
          A character without a picture gets a face first, and the figure follows it. The draft shows that face: "New face" draws
          another one and the drafts with it, "Regenerate" keeps it. When you save the character, later pictures follow it too.
+         The skin tone of a new character, when you don't choose it, is one that is often seen in the country they live in.
          Any character can go into any theme: the whole look (hair, eyes, skin, body) stays, the clothes, pose and theme prompt
          come from the theme. Clothes of an elf or a cat bring the ears and tail along, unless the character has their own.
          Clothes: the first picture of a character in a theme, also a draft, is the guide for the next ones in that

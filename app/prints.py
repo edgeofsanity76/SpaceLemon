@@ -197,7 +197,8 @@ def _someone(d, kind, i, plan):
     if who in ("K", "Q") and not any(_is_man(x) == (who == "K") and d.new(x) for x in d.pool):
         name = store.random_name([*d.born, *((s.get("born") or {}).get("name", "") for s in plan.get("slots", []))], who == "K")
         d.born.add(name)
-        return {"f": None, "costume": True, "born": {"name": name, "man": who == "K", "look": store.choose(store.LOOK_MAN if who == "K" else store.LOOK)}}
+        look = store.choose(store.LOOK_MAN if who == "K" else store.LOOK)
+        return {"f": None, "costume": True, "born": {"name": name, "man": who == "K", "look": pick.in_tone(look, bio.tone(name, "", now=pick.skin(look)))}}
     return {"f": d.take(*_wishes(kind, i, plan), plain=kind != "year"), **({"costume": True} if who else {})}
 
 

@@ -583,7 +583,16 @@ async def random_look(request):
     """A random look for a new character: hair, eyes, skin and build. No clothes. share: tags for several characters instead."""
     if share := request.query.get("share"):
         return web.json_response({"names": pick.together(share, request.query.get("man") == "1", request.query.get("now", ""))})
-    return web.json_response({"look": store.choose(store.LOOK_MAN if request.query.get("man") == "1" else store.LOOK)})
+    q, look = request.query, store.choose(store.LOOK_MAN if request.query.get("man") == "1" else store.LOOK)
+    tone = await work(partial(bio.tone, q.get("name", ""), q.get("theme", ""), q.get("home", ""), pick.skin(look)))
+    return web.json_response({"look": pick.in_tone(look, tone), "tone": tone})
+
+
+@routes.get("/api/skin")
+async def skin_tone(request):
+    """The skin tone that was made up (now), or another one when it is not often seen where the new character lives."""
+    q = request.query
+    return web.json_response({"tone": await work(partial(bio.tone, q.get("name", ""), q.get("theme", ""), q.get("home", ""), q.get("now", "")))})
 
 
 @routes.get("/api/bio")

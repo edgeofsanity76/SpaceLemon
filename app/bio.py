@@ -102,6 +102,19 @@ def cities(theme):
     return CITIES.get(theme, WORLD)
 
 
+def places(name, theme, look=""):
+    """Where somebody with this name could live. When the look has a skin tone, the places where it is often seen go first."""
+    some = names.homes(name, cities(theme), [*WORLD, *(c for x in CITIES.values() for c in x)])
+    skin = next((x for x in names.SKINS if re.search(rf"(?<!very )\b{x}\b(?! ?lines?)", look or "", re.I)), "")
+    return next(filter(None, ([x for x in some if names.common(skin, x, least)] for least in (2, 1))), some) if skin else some
+
+
+def tone(name, theme, home="", now="", r=random):
+    """The skin tone for somebody new, to go with where they live. now: the one that was made up before; it stays when it fits"""
+    some = [home] if names.land(home) in names.SHADE else places(name, theme)
+    return now if now and any(names.common(now, x) for x in some) else names.tone(r.choice(some), r)
+
+
 def invent(look, theme, man, r=random, name=""):
     """A bio that goes with this look, and a home that goes with the name."""
     has = lambda p: re.search(p, look or "", re.I)
@@ -122,7 +135,7 @@ def invent(look, theme, man, r=random, name=""):
     b["figure"] = f"{chest}-{waist}-{hips}"
     pool = [*LIKES["any"], *(LIKES["old"] if theme in OLD else () if theme in NEW else LIKES["new"])]
     b["likes"] = ", ".join(r.sample(pool, 3))
-    b["home"] = r.choice(names.homes(name, cities(theme), [*WORLD, *(c for x in CITIES.values() for c in x)]))
+    b["home"] = r.choice(places(name, theme, look))
     b["extra"] = r.choice([*QUIRKS["any"], *(QUIRKS["old"] if theme in OLD else () if theme in NEW else QUIRKS["new"]), *QUIRKS.get(theme, ()) * 6])  # one of the theme about one time in four
     return {k: str(b[k]) for k in PARTS}
 

@@ -101,7 +101,7 @@ partial class Studio
             bool chosen(string part) => mMine.TryGetValue(part, out var was) && was.Count > 0 && string.Join(", ", was) != (lastDraw.TryGetValue(part, out var l) ? l : null);
             bool look = fresh && got.look.Count > 0, own = look && !string.IsNullOrWhiteSpace(mLook) && mLook != lastLook; bool all = !own && !parts.Any(x => chosen(x.Item1)) || Dialog.Sure("Replace the tags you chose yourself with those of the picture? With Cancel, only what you did not choose yourself is filled in.", "Replace");
             if (gRef != pic || formCut == null) return;
-            if (look && (all || !own)) { if (got.man != mMan) { mLookOther = mLook; mMan = got.man; } mLook = lastLook = string.Join(", ", got.look); n += got.look.Count; }
+            if (look && (all || !own)) { if (got.man != mMan) { mLookOther = mLook; mMan = got.man; } mLook = lastLook = string.Join(", ", got.look); lastTone = ""; n += got.look.Count; }
             foreach (var (part, tags) in parts) if (all || !chosen(part)) { mMine[part] = tags.ToList(); lastDraw[part] = string.Join(", ", tags); var have = formCut.Of(part); have.Clear(); have.AddRange(tags); n += tags.Count; }
         }
         Render(); Toast(n == 0 ? "No tags were found in this picture." : $"{Many(n, "tag")} read from the picture. Change what you like." + (again || batch || fresh ? "" : " The looks of a saved character stay the same."));

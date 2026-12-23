@@ -591,17 +591,27 @@ partial class Studio : Window
     {
         return Pick(Same(Ratings.Contains(value) || string.IsNullOrEmpty(value) ? Ratings : Ratings.Concat(new[] { value })), value, changed);
     }
-    string lastLook = ""; // the random look that was filled in last
+    string lastLook = "", lastTone = ""; // the random look that was filled in last, and the skin tone that the app chose in it
+    Action<string> retone; readonly DispatcherTimer toneTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) }; bool toneSet;
+    /// A skin tone that the app chose goes along with where the new character lives, which follows from the name or the bio. One the person chose stays
+    async Task FitTone()
+    {
+        toneTimer.Stop(); string was = lastTone; if (was == "" || !Words(mLook).Contains(was)) return;
+        var x = await Api.Get<Named>($"/api/skin?now={Api.Enc(was)}&name={Api.Enc(mName.Trim())}&home={Api.Enc(mBio.home ?? "")}&theme={Api.Enc(mTheme ?? "")}");
+        if (x.tone == was || lastTone != was || !Words(mLook).Contains(was)) return; // it fits, or something changed meanwhile
+        bool same = mLook == lastLook; mLook = string.Join(", ", Words(mLook).Select(t => t == was ? x.tone : t)); lastTone = x.tone; if (same) lastLook = mLook; retone?.Invoke(mLook);
+    }
+    void ToneSoon() { if (lastTone == "") return; if (!toneSet) { toneSet = true; toneTimer.Tick += (s, e) => { toneTimer.Stop(); Run(FitTone); }; } toneTimer.Stop(); toneTimer.Start(); }
     /// How a new character looks: empty, because that is up to the person
     FrameworkElement LookBox(Action changed)
     {
         var have = LookWords(mLook); var box = new ContentControl { Focusable = false };
-        void took() { mLook = string.Join(", ", have); changed(); }
+        void took() { mLook = string.Join(", ", have); if (!have.Contains(lastTone)) lastTone = ""; changed(); }
         void fill(string x) { have = LookWords(x); took(); box.Content = field(); }
         bool may() => have.Count == 0 || mLook == lastLook || Dialog.Sure("Replace the look you chose?", "Replace");
-        FrameworkElement field() => TagField("look", "Look", have, took, () => ("", "", mMan), "Nothing chosen yet.", false, new object[] { B("Random look", async () => { if (!may()) return; fill((await Api.Get<Named>("/api/random-look?man=" + (mMan ? 1 : 0))).look); lastLook = mLook; }, "", "Makes up a look: hair, eyes, skin and build. Press it again for another one. You can change it after that"),
-            B("Save as my template", async () => { if (have.Count == 0) throw new Problem("Choose a look first."); var x = (await Api.Post<Named>("/api/template", new { text = mLook, man = mMan })).template; if (mMan) templateMan = x; else template = x; Toast("Saved as your template."); }, "plain", "Keeps this look, so you can fill it in again later"), B("Load my template", async () => { if (may()) fill((await Api.Post<Named>("/api/look-of", new { text = mMan ? templateMan : template })).look); }, "plain") });
-        box.Content = field(); return box;
+        FrameworkElement field() => TagField("look", "Look", have, took, () => ("", "", mMan), "Nothing chosen yet.", false, new object[] { B("Random look", async () => { if (!may()) return; var x = await Api.Get<Named>($"/api/random-look?man={(mMan ? 1 : 0)}&name={Api.Enc(mName.Trim())}&home={Api.Enc(mBio.home ?? "")}&theme={Api.Enc(mTheme ?? "")}"); fill(x.look); lastLook = mLook; lastTone = x.tone ?? ""; }, "", "Makes up a look: hair, eyes, skin and build. The skin tone goes with where they live, which follows from the name or the bio. Press it again for another one. You can change it after that"),
+            B("Save as my template", async () => { if (have.Count == 0) throw new Problem("Choose a look first."); var x = (await Api.Post<Named>("/api/template", new { text = mLook, man = mMan })).template; if (mMan) templateMan = x; else template = x; Toast("Saved as your template."); }, "plain", "Keeps this look, so you can fill it in again later"), B("Load my template", async () => { if (may()) { fill((await Api.Post<Named>("/api/look-of", new { text = mMan ? templateMan : template })).look); lastTone = ""; } }, "plain") });
+        retone = x => { have = LookWords(x); box.Content = field(); changed(); }; box.Content = field(); return box;
     }
     Bio mBio = new Bio(), lastBio; // of the new character in the form; empty: at random
     /// The boxes of a bio. dice: also a button that makes one up
@@ -610,7 +620,7 @@ partial class Studio : Window
         var box = new ContentControl { Focusable = false }; FrameworkElement one(string name, string v, string hint, int most, Action<string> put, string tip) { var t = Box(v ?? "", put, hint, most); AutomationProperties.SetName(t, name); return Field(name, t, tip); }
         FrameworkElement all() => Col(10, Row(one("Age", b.age, empty, 3, v => b.age = v, "18 or more"), one("Height", b.height, empty, 12, v => b.height = v, "In cm, such as 172. Feet work too: 5 ft 8")),
             one("Measurements", b.figure, empty == "" ? "" : empty + ", or for example 92-66-96", 20, v => b.figure = v, "Chest, waist and hips in cm, such as 92-66-96. Inches work too"), one("Likes", b.likes, empty == "" ? "" : empty + ", or for example reading, fishing", 90, v => b.likes = v, "Interests, separated by commas. Many of them give the character something to do in new pictures"),
-            one("Lives in", b.home, empty == "" ? "" : empty + ", or for example Lisbon, Portugal", 60, v => b.home = v, "City and country. For the bio and the character card: it does not change the drawing"), one("Extra info", b.extra, empty, 120, v => b.extra = v, "Something quirky about them, such as: Collects spoons and won't say why. For the bio and the character card: it does not change the drawing"), dice == null ? null : B("Random bio", async () => { var x = await dice(); if (x == null) return; (b.age, b.height, b.figure, b.likes, b.home, b.extra) = (x.age, x.height, x.figure, x.likes, x.home, x.extra); box.Content = all(); }, "", "Makes up a bio that goes with the look. Press it again for another one"));
+            one("Lives in", b.home, empty == "" ? "" : empty + ", or for example Lisbon, Portugal", 60, v => { b.home = v; if (b == mBio) ToneSoon(); }, "City and country. A skin tone that the app chose goes along with it. One you chose stays"), one("Extra info", b.extra, empty, 120, v => b.extra = v, "Something quirky about them, such as: Collects spoons and won't say why. For the bio and the character card: it does not change the drawing"), dice == null ? null : B("Random bio", async () => { var x = await dice(); if (x == null) return; (b.age, b.height, b.figure, b.likes, b.home, b.extra) = (x.age, x.height, x.figure, x.likes, x.home, x.extra); box.Content = all(); if (b == mBio) ToneSoon(); }, "", "Makes up a bio that goes with the look. Press it again for another one"));
         box.Content = all(); return box;
     }
     FrameworkElement NewBio() => Fold("bio", "Bio (optional)", "Age, height, measurements, interests and where they live", false, Soft("What you leave empty is made up to go with the look. Height, measurements and age also shape the drawing where the look says nothing about them, and interests give them something to do. The look is fixed once you save a picture."),
@@ -709,7 +719,7 @@ partial class Studio : Window
             isOld ? missing : null);
         make = Fit(B(Ready ? button : "Engine is starting", async () =>
             {
-                string s = v.seed.Trim(); string no = lacks(); if (no != "") throw new Problem(no); if (s != "" && !s.All(char.IsDigit)) throw new Problem("The seed is a whole number, or empty for a random one.");
+                string s = v.seed.Trim(); string no = lacks(); if (no != "") throw new Problem(no); if (s != "" && !s.All(char.IsDigit)) throw new Problem("The seed is a whole number, or empty for a random one."); if (fresh) await FitTone();
                 var made = await Api.Post<Started>("/api/generate", new { old = old ?? "", sheet, theme, label = label?.Invoke(), man = fresh && mMan, rating, prompt = v.cut.Text(!fresh), v.common, look = fresh ? mLook : "-", negative_how = v.how, negative_own = v.own, garment = isOld ? "" : gWear, clothing = isOld ? "" : string.Join(", ", suit), extras = isOld ? null : string.Join(", ", extras), intimate = close && !kept ? string.Join(", ", body) : null, bio = fresh ? mBio : null, dressed = true, posed = !isOld && mMine.ContainsKey("pose"), reference = isOld ? null : gRef, seed = s, v.mode, v.pose, stand = dealt && !v.words && mOutfit != "picture" && !(mMine.TryGetValue("pose", out var own) && own.Count > 0) ? "saved" : "", shape = Shape, scene = isOld ? had : k == 1 ? SceneText() : "", light = isOld ? p.light ?? "" : Light, shot = isOld ? p.shot ?? "full" : Shot, crop = Crop, face = FaceLevel, clothes = SameClothes, amount = Read(v.amount, "How much to change", .1, 1), style = isOld ? null : mStyle, duo = isOld ? null : k == 1 && mDuo != null ? (object)mDuo : "", count = fresh && Four ? 1 : (int)Read(v.count, "How many", 1, 20), four = fresh && Four, vary = fresh && gWear == "" && mOutfit != "picture" && (gRef == null || gRef.use == "style") });
                 if (!isOld && ForSheet() != null) foreach (var id in made.jobs) placed[id] = mPlace.Value;
                 await Poll(); if (isOld) Render();

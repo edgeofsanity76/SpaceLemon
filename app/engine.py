@@ -880,6 +880,7 @@ class Engine:
                 raise store.Problem("Choose at least one character, one theme and one rating folder.")
             if len(want) > 100:
                 raise store.Problem(f"That is {len(want)} pictures at once. The most is 100, so choose fewer.")
+            tinted = fresh and bool(mix.TONE.search(mix.NOT_TONE.sub("", texts[0])))  # the person chose a skin tone for them
             if fresh and not texts[0].strip():  # nobody described them: a random look for each, and an outfit, since the look has no clothes
                 texts[0], keep = store.LOOK_MAN if r.get("man") else store.LOOK, keep or "auto"
             if fresh:
@@ -892,7 +893,10 @@ class Engine:
                 close.update({x: body for x in names if not mix.intimate(x)})
             looks, todo, where = (pick.spread(store.choose(texts[0].replace("{name}", "")), names, bool(r.get("man"))) if r.get("spread") else {x: pick.complete(store.choose(texts[0].replace("{name}", "")), bool(r.get("man"))) for x in names}) if fresh else {}, [], []
             for x in names if fresh else ():
-                bios[x] = bio.fill(None, looks[x], next((t for y, t, _ in want if y == x), ""), bool(r.get("man")), name=x)
+                at_ = next((t for y, t, _ in want if y == x), "")
+                if not tinted and (tone := pick.skin(looks[x])) in bio.names.SKINS:
+                    looks[x] = pick.in_tone(looks[x], bio.tone(x, at_, now=tone))
+                bios[x] = bio.fill(None, looks[x], at_, bool(r.get("man")), name=x)
                 looks[x] = bio.refine(looks[x], bios[x], bool(r.get("man")))
             for x, t, g in want:
                 c, n = mix.shared(t, g)[0], texts[2]
@@ -919,7 +923,7 @@ class Engine:
                 pick.check_look(r["look"])
                 close[" ".join(parts[0].split())] = ", ".join(pick.only_bodily(r.get("intimate"))) or pick.born(theme, bool(r.get("man")), rating)  # nothing chosen: at random
                 r["look"] = ", ".join([*(["adult man", "male focus"] if r.get("man") else ["adult woman"]), *(x for x in pick.words(r["look"]) if x.lower() not in pick.WHO)])
-                r["look"] = pick.toned(r["look"], texts[0])
+                r["look"] = pick.toned(r["look"], texts[0], bio.tone(" ".join(parts[0].split()), theme, bio.check(r.get("bio"))["home"]))
                 who, look_ = " ".join(parts[0].split()), r["look"]
                 base[who] = look_
                 twin = next((x for x in reversed(list(self.jobs.values())) if x.get("bio") and x.get("title") == name.replace("_", " ") and x.get("bio_of") == look_), None)  # more drafts of the same one: still the same person

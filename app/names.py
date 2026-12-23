@@ -40,6 +40,25 @@ CITIES = ("Hamburg, Germany", "Krakow, Poland", "Naples, Italy", "Seville, Spain
           "Busan, South Korea", "Shanghai, China", "Izmir, Turkey", "Ghent, Belgium", "Lyon, France", "Salzburg, Austria", "Utrecht, Netherlands", "Galway, Ireland", "Swansea, Wales", "Thessaloniki, Greece", "Vancouver, Canada", "Savannah, USA", "Amman, Jordan", "Cluj, Romania", "Brno, Czechia", "Abuja, Nigeria")  # more homes for a name
 
 
+# How often a skin tone is drawn at random for somebody from a country: pale, fair, tan, dark, very dark. Every country has all kinds of people, so
+# these are only what is seen most there, and a tone that the person chose always stays.
+SKINS = ("pale skin", "fair skin", "tan", "dark skin", "very dark skin")
+SHADES = {(4, 6, 1, 0, 0): "Scotland, Ireland, Wales, Sweden, Norway, Iceland, Estonia, Finland, Denmark, Latvia, Lithuania, Poland, Czechia, Slovakia, Russia, Ukraine",
+          (3, 6, 1, 1, 0): "England, UK, United Kingdom, Germany, Austria, Switzerland, Netherlands, Belgium, Canada",
+          (2, 6, 2, 1, 0): "France, Monaco, Australia, New Zealand, Hungary, Romania, Bulgaria, Serbia, Croatia",
+          (2, 5, 3, 3, 0): "USA, United States",
+          (3, 7, 1, 0, 0): "Japan, South Korea, China, Taiwan",
+          (0, 5, 5, 0, 0): "Spain, Italy, Greece, Portugal, Argentina, Chile, Turkey",
+          (0, 2, 6, 1, 0): "Mexico, Peru, Colombia, Venezuela, Iran, Lebanon, Jordan, Oman, Egypt, Morocco, Tunisia, Algeria, Saudi Arabia, Syria, Iraq",
+          (0, 2, 6, 2, 0): "Nepal, Thailand, Vietnam, Philippines, Indonesia, Malaysia, Cambodia",
+          (0, 1, 5, 5, 0): "India, Pakistan, Bangladesh, Sri Lanka",
+          (0, 3, 5, 4, 0): "Brazil, Cuba, Dominican Republic",
+          (0, 0, 2, 7, 2): "Jamaica, Bahamas, Barbados, Haiti",
+          (0, 2, 2, 6, 2): "South Africa",
+          (0, 0, 0, 6, 4): "Kenya, Nigeria, Ghana, Ethiopia, Senegal, Tanzania, Uganda, Cameroon, Zimbabwe"}
+SHADE = {x.strip().lower(): dict(zip(SKINS, many)) for many, lands in SHADES.items() for x in lands.split(",")}
+
+
 class Row:
     def __init__(self, line):
         lands, *names = (x.strip() for x in line.split("|"))
@@ -78,6 +97,18 @@ def homes(name, wanted, everywhere):
     lands = [x.lower() for x in s.lands]
     here = lambda some: [x for x in some if land(x) in lands]
     return here(wanted) or here(dict.fromkeys((*everywhere, *CITIES))) or wanted
+
+
+def tone(home, r=random):
+    """A skin tone for somebody who lives there."""
+    many = SHADE.get(land(home)) or dict.fromkeys(SKINS[:4], 1)
+    return r.choices(list(many), list(many.values()))[0]
+
+
+def common(skin, home, least=2):
+    """Is this skin tone often seen there? Yes for a country that is not known, and for something like blue skin. least=1: is it drawn at all?"""
+    many = SHADE.get(land(home))
+    return not many or skin not in many or many[skin] >= least
 
 
 def new(used, man=False, home="", cities=(), r=random):

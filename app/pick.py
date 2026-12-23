@@ -6,6 +6,7 @@ from functools import lru_cache
 
 import invent
 import mix
+import names
 import rules
 import store
 import wear
@@ -494,10 +495,20 @@ def _group(x):
 ONE = {g[0] for g in LOOKS if g[2]}  # groups that take a single tag, such as hair colour
 
 
-def toned(look, before=""):
-    """The look of a new character always has a skin tone: the one they had before, or one at random."""
+def skin(text):
+    """The skin tone in a prompt, or ''."""
+    return next((bare(x).lower() for x in words(text) if _group(x) == "skin"), "")
+
+
+def toned(look, before="", tone=""):
+    """The look of a new character always has a skin tone: the one they had before, this one, or one at random."""
     had = next((x for x in words(before) if _group(x) == "skin"), "")
-    return mix.toned(look, had or random.choice(("pale skin", "fair skin", "tan", "dark skin")))
+    return mix.toned(look, had or tone or random.choice(names.SKINS[:4]))
+
+
+def in_tone(look, tone):
+    """The look with this skin tone in place of the one it has."""
+    return ", ".join(tone if _group(x) == "skin" and bare(x).lower() in names.SKINS else x for x in words(look))
 
 
 def complete(chosen, man):
@@ -538,7 +549,7 @@ def together(share, man, now=""):
     for i in range(400):
         if many and all(len(got.get(g, [])) >= n for g, n in SHARED):
             break
-        look_ = [x for x in words(store.choose(store.LOOK_MAN if man else store.LOOK)) if bare(x).lower() not in WHO and x != "mature female"]  # every woman gets that one
+        look_ = [x for x in words(store.choose(store.LOOK_MAN if man else store.LOOK)) if bare(x).lower() not in WHO and x != "mature female" and _group(x) != "skin"]  # every woman gets that one, and the skin tone follows from where each of them lives
         if not many:
             got = random.sample(list({_group(x): x for x in look_}.values()), 3)
             if i > 20 or not old & {x.lower() for x in got}:
