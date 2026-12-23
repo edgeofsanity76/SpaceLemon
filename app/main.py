@@ -524,12 +524,13 @@ async def rule_shares(request):
 
 @routes.get("/api/rules/file")
 async def rules_file(request):
-    return web.json_response({"text": await work(rules.as_text)})
+    """kind: rating or theme. name, any number of times: only these"""
+    return web.json_response({"text": await work(rules.as_text, request.query.get("kind") or "rating", request.query.getall("name", None))})
 
 
 @routes.post("/api/rules/file")
 async def take_rules_file(request):
-    """The ratings from a file that was edited. go: change them, not only say what would change"""
+    """The ratings or themes from a file that was edited. go: change them, not only say what would change"""
     r = await request.json()
     return web.json_response(await work(rules.from_text, r.get("text"), bool(r.get("go"))))
 

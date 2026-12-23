@@ -2952,6 +2952,24 @@ class Rules(unittest.TestCase):
                 for bad in ("", "=== PG - women ===\n--- POSES ---\nnormal: child"):
                     self.assertRaises(store.Problem, rules.from_text, bad, True)
                 self.assertTrue(rules.from_text("=== ZZ - women ===\n--- POSES ---\nnormal: standing")["left"])
+                # themes: all, or only some
+                every = rules.as_text("theme")
+                self.assertEqual(every.count("\n=== Theme "), 2 * len(store.themes()))
+                self.assertEqual(rules.from_text(every), {"rows": [], "left": []})
+                self.assertEqual(rules.as_text("theme", ["fantasy", "beach"]).count("\n=== Theme "), 4)
+                self.assertRaises(store.Problem, rules.as_text, "theme", ["zz none"])
+                self.assertRaises(store.Problem, rules.as_text, "zz")
+                late = set(rules.late("fantasy")["tops"])
+                rows = rules.from_text("=== Theme Fantasy - women ===\n--- WORLD ---\nalways: high fantasy, zz mist\n--- HATS ---".replace("\n--- HATS ---", "") + "\n=== theme fantasy - men ===\n--- SHOES ---\nnormal: zz clogs", True)["rows"]
+                self.assertEqual([(r["kind"], r["name"], r["part"]) for r in rows], [("theme", "fantasy", "women"), ("theme", "fantasy", "men")])
+                mix._looked = -9.0
+                for man in (False, True):  # what is always there is one list for both, also when only one of them was written
+                    self.assertEqual({x for x, v in rules.rules("theme", "fantasy", man)["world"]["terms"].items() if v == rules.ALWAYS}, {"high fantasy", "zz mist"})
+                self.assertEqual(list(rules.rules("theme", "fantasy", True)["shoes"]["terms"]), ["zz clogs"])
+                self.assertEqual(set(rules.late("fantasy")["tops"]), late)  # clothes for higher ratings are still only for those
+                for bad in ("=== Theme fantasy - women ===\n--- HATS ---", "=== Theme fantasy - shared prompt ===\nx",
+                            "=== Theme beach - women ===\n--- WORLD ---\nalways: zz a\n=== Theme beach - men ===\n--- WORLD ---\nalways: zz b"):
+                    self.assertRaises(store.Problem, rules.from_text, bad, True)
             with mock.patch.object(rules.published, "fixed", lambda kind, name: True):
                 self.assertEqual((len(rules.from_text(small)["left"]), rules.from_text(small)["rows"]), (1, []))
             mix._looked = -9.0

@@ -7,7 +7,7 @@ public class RuleList { public List<RuleRow> themes, ratings; }
 public class RuleTerm { public string text; public int level; public double force = 1; }
 public class RuleGroup { public string key, name, tip; public bool on = true; public double rare; public List<RuleTerm> terms; }
 public class RuleSet { public List<RuleGroup> groups; public string prompt; public bool edited, own, @fixed, publisher; }
-public class RatingChange { public string name, part; public List<string> added, gone, moved; public bool other; }
+public class RatingChange { public string kind, name, part; public List<string> added, gone, moved; public bool other; }
 public class RatingFile { public string text; public List<RatingChange> rows; public List<string> left; }
 public class RuleShares { public Dictionary<string, int> shares; }
 
@@ -41,7 +41,9 @@ partial class Studio
             FrameworkElement list = Col(8, Bar(B("New " + rKind, () => NewRules(null), "plain", $"Makes a {rKind} of your own, starting from one that is here"), B("Make a copy", () => NewRules(rName), "", $"Makes a {rKind} of your own that starts with the words of {Rated(rName)}. You can change all of it"),
                         B("Remove " + rKind, RemoveRules, "", rules?.own == true ? $"Takes {rName} away. Its files go to the folder data\\removed" : $"This {rKind} came with the app, so it can't be removed", rules?.own == true)),
                     rKind != "rating" ? null : Bar(B(extraNew ? "Update R and 18+" : "Get R and 18+", GetExtra, extraNew ? "main" : "plain", extraNew ? "There are newer prompt files for the ratings R and 18+. Your own copies stay. Adults only" : "Downloads the optional prompt files for the ratings R and 18+. Adults only")),
-                    rKind != "rating" ? null : Bar(B("Export ratings", ExportRatings, "plain", "Saves the tags and shared prompts of all ratings in one text file, to edit it in Notepad or another program"),
+                    rKind != "theme" ? null : Bar(B("Export themes", ExportThemes, "plain", "Saves the tags of all themes, or of the ones you tick, in one text file, to edit it in Notepad or another program"),
+                        B("Import themes", ImportRatings, "plain", "Takes in a file that you exported and edited. You see what changes first")),
+                    rKind != "rating" ? null : Bar(B("Export ratings", () => ExportLists("rating", null), "plain", "Saves the tags and shared prompts of all ratings in one text file, to edit it in Notepad or another program"),
                         B("Import ratings", ImportRatings, "plain", "Takes in a file that you exported and edited. You see what changes first")),
                     Col(2, rows.Select(x =>
                     {
@@ -71,32 +73,44 @@ partial class Studio
         Toast($"R and 18+ are here: {Many(r.prompts, "prompt")} in {Many(r.files, "file")}." + (r.left > 0 ? $" {Many(r.left, "line")} about the young were left out." : ""));
     }
 
-    async Task ExportRatings()
+    /// Asks which themes: all of them, or the ticked ones
+    async Task ExportThemes()
     {
-        await ruleSaving; var got = await Api.Get<RatingFile>("/api/rules/file");
-        var o = new Microsoft.Win32.SaveFileDialog { Filter = "Text file|*.txt", Title = "Export ratings", FileName = $"Ratings {DateTime.Now:yyyy-MM-dd}.txt", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) }; if (o.ShowDialog(this) != true) return;
+        var all = ruleList.themes.Select(x => x.name).ToList(); var on = new HashSet<string>(all); bool go = false; var list = new WrapPanel(); var ok = new ContentControl { Focusable = false };
+        void foot() => ok.Content = Bar(B(on.Count == all.Count ? "Export all" : $"Export {on.Count}", () => { go = true; Window.GetWindow(ok)?.Close(); }, "main", "Choose where the file goes", on.Count > 0), B("Cancel", () => Window.GetWindow(ok)?.Close()));
+        void fill() { list.Children.Clear(); foreach (var n in all) { var t = Tick(Rated(n), on.Contains(n), v => { if (v) on.Add(n); else on.Remove(n); foot(); }); t.Width = 156; t.Margin = new Thickness(0, 3, 0, 3); list.Children.Add(t); } foot(); }
+        void only(IEnumerable<string> names) { on.Clear(); on.UnionWith(names); fill(); } fill(); var scroll = Scroll(list); scroll.MaxHeight = 420;
+        new Dialog("Export themes", d => Col(14, T("Which themes go into the file? Each one with its tags for women and men."), Bar(B("All", () => only(all), "", "Ticks every theme"), B("None", () => only(new string[0]), "", "Takes all ticks away"), B("Only " + Rated(rName), () => only(new[] { rName }), "", "Only the theme that is open now")), scroll, ok), 600).ShowDialog();
+        if (go) await ExportLists("theme", on.Count == all.Count ? null : all.Where(on.Contains).ToList());
+    }
+    /// All ratings or themes, or only these, in one text file
+    async Task ExportLists(string kind, List<string> only)
+    {
+        await ruleSaving; if (kind == "theme" && only == null) Toast("Collecting all themes...");
+        var got = await Api.Get<RatingFile>($"/api/rules/file?kind={kind}" + string.Concat((only ?? new List<string>()).Select(n => "&name=" + Api.Enc(n)))); string what = only?.Count == 1 ? "Theme " + only[0] : kind == "theme" ? "Themes" : "Ratings";
+        var o = new Microsoft.Win32.SaveFileDialog { Filter = "Text file|*.txt", Title = $"Export {kind}s", FileName = $"{what} {DateTime.Now:yyyy-MM-dd}.txt", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) }; if (o.ShowDialog(this) != true) return;
         try { System.IO.File.WriteAllText(o.FileName, got.text.Replace("\r\n", "\n").Replace("\n", "\r\n"), new System.Text.UTF8Encoding(true)); } catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { throw new Problem("The file could not be saved there: " + e.Message); }
-        Toast("The ratings are saved. Edit the file, then press Import ratings.");
+        Toast($"The {(only?.Count == 1 ? "theme is" : kind + "s are")} saved. Edit the file, then press Import {kind}s.");
     }
     async Task ImportRatings()
     {
-        await ruleSaving; var o = new Microsoft.Win32.OpenFileDialog { Filter = "Text file|*.txt", Title = "Choose the file with ratings" }; if (o.ShowDialog(this) != true) return; string text;
+        await ruleSaving; var o = new Microsoft.Win32.OpenFileDialog { Filter = "Text file|*.txt", Title = $"Choose the file with {rKind}s" }; if (o.ShowDialog(this) != true) return; string text;
         try { text = System.IO.File.ReadAllText(o.FileName); } catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { throw new Problem("The file could not be opened: " + e.Message); }
         await TakeRatings(text);
     }
     async Task TakeRatings(string text)
     {
         var got = await Api.Post<RatingFile>("/api/rules/file", new { text }); bool go = false;
-        if (got.rows.Count == 0 && got.left.Count == 0) { Toast("This file is the same as the ratings that are here."); return; }
+        if (got.rows.Count == 0 && got.left.Count == 0) { Toast("Nothing in this file is different from what is here."); return; }
         FrameworkElement words(string name, List<string> l) { if (l.Count == 0) return null; var t = Soft($"{name}: {string.Join(", ", l.Take(12))}{(l.Count > 12 ? $" and {l.Count - 12} more" : "")}"); t.ToolTip = l.Count > 12 ? string.Join(", ", l) : null; return t; }
         string sum(RatingChange x) => x.part == "shared prompt" ? "another shared prompt" : string.Join(", ", new[] { x.added.Count > 0 ? $"{x.added.Count} added" : "", x.gone.Count > 0 ? $"{x.gone.Count} removed" : "", x.moved.Count > 0 ? $"{x.moved.Count} changed" : "", x.other ? "group settings" : "" }.Where(s => s != ""));
         var list = Scroll(Col(12, got.rows.Select(x => (object)Col(2, T($"{Rated(x.name)}, {x.part}: {sum(x)}", "text", 14, true), words("Added", x.added), words("Removed", x.gone), words("Another frequency or impact", x.moved))).ToArray())); list.MaxHeight = 420;
-        new Dialog("Import ratings", d => Col(14, got.rows.Count == 0 ? T("Nothing in this file can be changed here.") : T("This is what changes. The lists as they are now go to the folder data\\removed."), got.rows.Count == 0 ? null : list, got.left.Count == 0 ? null : Note("Left out: " + string.Join(" ", got.left)),
-            Bar(got.rows.Count == 0 ? null : B("Import", () => { go = true; d.Close(); }, "main", "Changes the ratings as shown here"), B(got.rows.Count == 0 ? "Close" : "Cancel", () => d.Close()))), 560).ShowDialog();
+        new Dialog($"Import {rKind}s", d => Col(14, got.rows.Count == 0 ? T("Nothing in this file can be changed here.") : T("This is what changes. The lists as they are now go to the folder data\\removed."), got.rows.Count == 0 ? null : list, got.left.Count == 0 ? null : Note("Left out: " + string.Join(" ", got.left)),
+            Bar(got.rows.Count == 0 ? null : B("Import", () => { go = true; d.Close(); }, "main", "Changes the lists as shown here"), B(got.rows.Count == 0 ? "Close" : "Cancel", () => d.Close()))), 560).ShowDialog();
         if (!go) return;
         await Api.Post<RatingFile>("/api/rules/file", new { text, go = true });
-        foreach (var k in ruleUndo.Keys.Where(k => k.StartsWith("rating|")).ToList()) ruleUndo.Remove(k); foreach (var k in forms.Keys.Where(k => k.StartsWith("make:")).ToList()) forms.Remove(k);
-        cuts.Clear(); rKey = ""; await LoadFolders(); Render(); Toast("The ratings are imported.");
+        ruleUndo.Clear(); foreach (var k in forms.Keys.Where(k => k.StartsWith("make:")).ToList()) forms.Remove(k);
+        cuts.Clear(); rKey = ""; await LoadFolders(); Render(); Toast("The file is imported.");
     }
 
     // ------------------------------------------------------------ a theme or rating

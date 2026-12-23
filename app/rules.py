@@ -587,53 +587,79 @@ def reset(kind, name, man):
     _away(_path(kind, name, man))
 
 
-# ---------------------------------------------------------------- all ratings in one text file, to edit somewhere else
-PART = re.compile(r"\s*={2,}\s*(.+?)\s*-\s*(women|men|shared prompt)\s*={2,}\s*", re.I)
-ABOUT = """# The ratings of SpaceLemon Studio, to edit and import again: Prompts, Ratings, Import ratings.
+# ---------------------------------------------------------------- ratings or themes in one text file, to edit somewhere else
+PART = re.compile(r"\s*={2,}\s*(theme\s+)?(.+?)\s*-\s*(women|men|shared prompt)\s*={2,}\s*", re.I)
+ABOUT = """# The {0}s of SpaceLemon Studio, to edit and import again: Prompts, {1}s, Import {0}s.
 # Move a tag to another line to use it more or less often: always, regularly, normal, rarely, never. Tags are separated by commas.
 # (tag:1.2) has more impact, (tag:0.8) less. A tag you take out is gone after the import. "in use: no" leaves the whole group out.
-# A rating or a group that is not in the file stays as it is, so you can delete the parts you don't want to change.
+# A {0} or a group that is not in the file stays as it is, so you can delete the parts you don't want to change.
 # Keep the lines with === and --- as they are.
+#
+# The groups:
 """
 
 
-def as_text():
-    """The words and the shared prompt of every rating in one text."""
-    out = [ABOUT]
-    for r in store.ratings():
-        out += [f"\n=== {store.shown(r)} - shared prompt ===", shared(r)]
+def _lists(kind, name, man):
+    out = []
+    marks = _worn_above(name, man)[1] if kind == "theme" else {}
+    got = rules(kind, name, man)
+    for r in ("nsfw", ABOVE[0]) if marks else ():
+        if only := list(dict.fromkeys(x for g in WORN for x in got[g]["terms"] if marks.get(same(x)) in ((r,) if r == "nsfw" else ABOVE))):
+            out.append(f"# Only in pictures from {store.shown(r)} on: {', '.join(only)}")
+    for k, g in got.items():
+        out += ["", f"--- {k.upper()} ---", f"in use: {'yes' if g['on'] else 'no'}", f"rarely means: {g['rare'] * 100:.2f}%"]
+        out += [f"{LEVELS[i]}: {', '.join(weigh(x, g['force'].get(x, 1)) for x, v in g['terms'].items() if v == i)}".rstrip() for i in range(4, -1, -1)]
+    return out
+
+
+def as_text(kind="rating", names=None):
+    """The words of the ratings, with their shared prompts, or of the themes in one text. names: only these"""
+    if kind not in GROUPS:
+        raise store.Problem("Only ratings and themes can be exported.")
+    every = list(store.ratings() if kind == "rating" else store.themes())
+    names = every if names is None else [x for x in every if x in names]
+    if not names:
+        raise store.Problem(f"Choose at least one {kind}.")
+    out = [ABOUT.format(kind, kind.capitalize()) + "\n".join(f"# {k.upper()} = {n}. {tip}" for k, n, tip in GROUPS[kind])]
+    if kind == "theme":
+        out.append("# The always line of WORLD is the same for women and men.")
+    for r in names:
+        title = store.shown(r) if kind == "rating" else f"Theme {r}"
+        if kind == "rating":
+            out += [f"\n=== {title} - shared prompt ===", shared(r)]
         for man in (False, True):
-            out.append(f"\n=== {store.shown(r)} - {'men' if man else 'women'} ===")
-            for k, g in rules("rating", r, man).items():
-                out += ["", f"--- {k.upper()} ---", f"in use: {'yes' if g['on'] else 'no'}", f"rarely means: {g['rare'] * 100:.2f}%"]
-                out += [f"{LEVELS[i]}: {', '.join(weigh(x, g['force'].get(x, 1)) for x, v in g['terms'].items() if v == i)}".rstrip() for i in range(4, -1, -1)]
+            out += [f"\n=== {title} - {'men' if man else 'women'} ===", *_lists(kind, r, man)]
     return "\n".join(out) + "\n"
 
 
 def _from_text(text):
-    """-> {(rating, "women", "men" or "shared prompt"): {group: rules} or the prompt}. Stops at a line that it can't place, so that nothing is lost unseen."""
+    """-> {("rating" or "theme", name, "women", "men" or "shared prompt"): {group: rules} or the prompt}. Stops at a line that it can't place, so that nothing is lost unseen."""
     if "\ufffd" in text:
         raise store.Problem("Some letters in this file can't be read. Save it as UTF-8 in your editor, and try again.")
-    out, part, group, level, groups = {}, None, None, None, {k for k, _, _ in GROUPS["rating"]}
+    out, part, group, level = {}, None, None, None
+    themes = {x.lower().replace(" ", "_"): x for x in store.themes()}
     for n, line in enumerate(text.lstrip("\ufeff").splitlines(), 1):
         def wrong(why):
             return store.Problem(f"Line {n}: {why} Nothing was changed. The line is: {line.strip()[:80]}")
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         if m := PART.fullmatch(line):
-            part, group, level = (store.inner(m[1].strip()), m[2].lower()), None, None
+            name = m[2].strip()
+            part, group, level = ("theme", themes.get(name.lower().replace(" ", "_"), name), m[3].lower()) if m[1] else ("rating", store.inner(name), m[3].lower()), None, None
+            if m[1] and part[2] == "shared prompt":
+                raise wrong("a theme has no shared prompt.")
             if part in out:
                 raise wrong("this part is in the file twice.")
-            out[part] = "" if part[1] == "shared prompt" else {}
+            out[part] = "" if part[2] == "shared prompt" else {}
         elif line.lstrip().startswith("=="):
             raise wrong("this should look like === PG - women ===.")
         elif part is None:
             raise wrong("there is no line such as === PG - women === above it.")
-        elif part[1] == "shared prompt":
+        elif part[2] == "shared prompt":
             out[part] = f"{out[part]} {line.strip()}".strip()
         elif m := HEAD.fullmatch(line):
             key, level = m[1].lower(), None
-            if key not in groups:
+            if key not in {k for k, _, _ in GROUPS[part[0]]}:
                 raise wrong("this group is not known.")
             if key in out[part]:
                 raise wrong("this group is there twice for the same rating.")
@@ -665,33 +691,34 @@ def _from_text(text):
                 if v != 1:
                     group["force"][x] = v
     if not out:
-        raise store.Problem("There are no ratings in this file. Use Export ratings first, and edit that file.")
+        raise store.Problem("There are no ratings or themes in this file. Export them first, and edit that file.")
     return out
 
 
 def from_text(text, go=False):
-    """What a file with ratings changes. go: do it. The files as they were go to data/removed.
-    -> {"rows": [{name, part, added, gone, moved: words, other: is anything else different}], "left": why something is left out}"""
-    rows, left, todo = [], [], []
-    for (name, part), got in _from_text(str(text or "")).items():
-        if name not in store.ratings():
-            left.append(f"There is no rating {store.shown(name)} here. Make it first with New rating.")
+    """What a file with ratings or themes changes. go: do it. The files as they were go to data/removed.
+    -> {"rows": [{kind, name, part, added, gone, moved: words, other: is anything else different}], "left": why something is left out}"""
+    rows, left, todo, world = [], [], [], {}
+    fixed_ones = lambda g: {x: g["world"]["force"].get(x, 1) for x, v in g["world"]["terms"].items() if v == ALWAYS}
+    for (kind, name, part), got in _from_text(str(text or "")).items():
+        title = store.shown(name) if kind == "rating" else name
+        if name not in (store.ratings() if kind == "rating" else store.themes()):
+            left.append(f"There is no {kind} {title} here. Make it first with New {kind}.")
             continue
-        if published.fixed("rating", name):
-            left.append(f"{store.shown(name)} came with the app and is read-only.")
+        if published.fixed(kind, name):
+            left.append(f"{title} came with the app and is read-only.")
             continue
-        row = {"name": name, "part": part, "added": [], "gone": [], "moved": [], "other": False}
+        row = {"kind": kind, "name": name, "part": part, "added": [], "gone": [], "moved": [], "other": False}
         if part == "shared prompt":
             if not got or " ".join(got.split()) == " ".join(shared(name).split()):
                 continue
             if store.YOUNG.search(store.booru(got)):
                 raise store.Problem("These characters are adults only. Take out the word for a child or teenager in the shared prompt.")
             row["other"] = True
-            todo.append((name, None, got))
+            todo.append((kind, name, None, got))
         else:
-            now = rules("rating", name, part == "men")
-            new = clean("rating", {**now, **got})
-            old = clean("rating", now)
+            now = rules(kind, name, part == "men")
+            new, old = clean(kind, {**now, **got}), clean(kind, now)
             for k in got:
                 a, b = old[k], new[k]
                 row["added"] += [x for x in b["terms"] if x not in a["terms"]]
@@ -700,19 +727,30 @@ def from_text(text, go=False):
                 row["other"] |= a["on"] != b["on"] or abs(a["rare"] - b["rare"]) > 1e-4
             if not (row["added"] or row["gone"] or row["moved"] or row["other"]):
                 continue
-            todo.append((name, part == "men", new))
+            if kind == "theme" and fixed_ones(new) != fixed_ones(old):  # these are one list for women and men
+                if world.setdefault(name, fixed_ones(new)) != fixed_ones(new):
+                    raise store.Problem(f"The always line of WORLD in the theme {name} is not the same for women and men. It is one list for both, so write the same in both. Nothing was changed.")
+            todo.append((kind, name, part == "men", new))
         rows.append(row)
     if go and todo:
-        to, root = os.path.join(store.DATA, "removed", "ratings_" + time.strftime("%Y%m%d_%H%M%S")), store.settings()["prompts"]
-        for name, man, got in todo:
-            p = os.path.join(root, name, "rating.txt") if man is None else _path("rating", name, man)
-            if os.path.isfile(p):
-                os.makedirs(to, exist_ok=True)
-                shutil.copy2(p, os.path.join(to, os.path.basename(p) if man is not None else f"shared prompt {name}.txt"))
+        to, root = os.path.join(store.DATA, "removed", "lists_" + time.strftime("%Y%m%d_%H%M%S") + f"_{random.randrange(1000):03d}"), store.settings()["prompts"]
+        where = os.path.join(root, "themes")
+        for kind, name, man, got in todo:
+            old = {os.path.basename(p): p for p in ([os.path.join(where, x) for x in os.listdir(where) if mix.theme_of(x) == name] if name in world and os.path.isdir(where) else [])}
+            old |= {f"shared prompt {name}.txt": os.path.join(root, name, "rating.txt")} if man is None else {os.path.basename(p): p for p in [_path(kind, name, man)]}
+            for x, p in old.items():
+                if os.path.isfile(p) and not os.path.exists(os.path.join(to, x)):
+                    os.makedirs(to, exist_ok=True)
+                    shutil.copy2(p, os.path.join(to, x))
+        for kind, name, man, got in todo:
             if man is None:
                 save_shared(name, got)
-            else:
-                save("rating", name, man, got)
+                continue
+            if kind == "theme" and name in world:
+                g, both = got["world"], world[name]
+                got["world"] = {**g, "terms": {**{x: v for x, v in g["terms"].items() if v != ALWAYS and x not in both}, **dict.fromkeys(both, ALWAYS)},
+                                "force": {**{x: v for x, v in g["force"].items() if x in g["terms"] and g["terms"][x] != ALWAYS and x not in both}, **{x: v for x, v in both.items() if v != 1}}}
+            save(kind, name, man, got)
     return {"rows": rows, "left": list(dict.fromkeys(left))}
 
 
