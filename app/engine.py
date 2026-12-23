@@ -607,7 +607,7 @@ class Engine:
             im.save(os.path.join(folder, name))
         else:  # the missing strip does not bring anybody else
             got = match.seen(im)
-            j["pair"], j["wrong"] = people.several(im, got), match.wrong(got, j.get("prompt"))
+            j["pair"], j["wrong"] = wall.one(j.get("rating")) and people.several(im, got), match.wrong(got, j.get("prompt"))
         sides = cut_sides(im) if fits else {}
         cut = sum(sides.values())
         j.setdefault("page", list(im.size))
@@ -1047,12 +1047,12 @@ class Engine:
         mine_ = await off(None, {"saved": pose.defaults, "mine": pose.saved}[r["stand"]]) if r.get("stand") in ("saved", "mine") and stands == [None] and not (old or both or look == "chibi") and pose.here() else []
         own_pose = ", ".join(str(x) for x in r.get("pose_own") or [])  # what the person chose under Pose. Only an expression says nothing about how the body stands
         turns, figures, free, asked = pose.Turns(mine_), [], [], []
-        idle, done = not (old or both or r.get("pose") or r.get("poses")), {}  # what each theme had already
+        idle, done = not (old or both or r.get("print") and (r.get("pose") or r.get("poses"))), {}  # what each theme had already
         for (stem, p, c, n, suit), at in zip(todo, where or [(theme, rating)] * len(todo)):
             who = whose.get(stem) or stem.split(f"_{store.slug(at[1])}_")[0].replace("_", " ")
             p = await off(None, mix.with_intimate, p, who, at[1], close.get(whose.get(stem, ""), ""))  # above PG the character's intimate details are in it, as far as the rating allows
             if idle and where and str(r.get("outfit") or "auto") in ("auto", "random"):
-                p = await off(None, pick.idle, p, at[0], store.man(p))
+                p = await off(None, pick.idle, p, at[0], store.man(p), at[1])
             for v in vary:
                 whole = ", ".join(x for x in (y.strip().strip(",").strip() for y in (p, extra, v)) if x)
                 if r.get("extras"):  # the other details from Create
@@ -1063,12 +1063,14 @@ class Engine:
                     stand = stands[len(ready) % len(stands)]
                     free.append(bool(mine_) and not pick.placed(f"{extra}, {v}, {own_pose}", *at))
                     able = turns.able(at[1]) if free[-1] else None
-                    act = await off(None, pick.doing, one, *at, store.man(one), done.setdefault(at[0], []), able) if idle and not stand else ""
+                    if stand and stand.get("tags"):  # the person chose a pose: something that is possible in it
+                        able = lambda x, tags=stand["tags"]: not pick.clash(x, tags)
+                    act = await off(None, pick.doing, one, *at, store.man(one), done.setdefault(at[0], []), able) if idle else ""
                     likes = [x for x in bio.acts(bios.get(whose.get(stem, "")) or bio.saved(whose.get(stem, ""))) if x not in done.get(at[0], []) and (not able or able(x))] if act else []
                     if likes and random.random() < .5:  # something they like, instead of something from the theme
                         act = random.choice(likes)
                     if act:  # nothing was chosen: every draft gets something else to do
-                        done[at[0]].append(pick.bare(act))
+                        done[at[0]] += map(pick.bare, pick.words(act))
                     whole_ = pick.with_doing(one, act, True) if act else one
                     if free[-1]:  # the prompt is there: now the pose that goes with it best
                         stand = turns.deal(at[1], man=store.man(whole_), prompt=whole_)
@@ -1078,13 +1080,12 @@ class Engine:
                     figures.append(stand)
                     if stand and stand["tags"] and stand["tags"] != kept and not both:
                         one = await off(None, pick.with_pose, one, stand["tags"], at[0], at[1], bool(r.get("posed")) and not free[-1])
-                    if act and pick.bare(act) not in map(pick.bare, pick.words(one)):
-                        act = ""
+                    act = pick.still(act, one)
                     if not old:  # a picture that is there keeps the one it has
                         one = await off(None, pick.with_face, one, *at, store.man(one), all_)
                     scene = wall.scene_for(at[0], rows) if rows is not None else want_scene
                     scene = store.choose(scene) if scene else ""
-                    ready.append((act, suit, at, i, stem, one, all_, n, scene, *wall.behind(wardrobe.stress(one, r["stress"]) if r.get("stress") else wardrobe.stress(one, suit["words"]) if suit else one, all_, n, scene, light, shot)))
+                    ready.append((act, suit, at, i, stem, one, all_, n, scene, *wall.behind(wardrobe.stress(one, r["stress"]) if r.get("stress") else wardrobe.stress(one, suit["words"]) if suit else one, all_, n, scene, light, shot, at[1])))
         seed = int(r["seed"]) if str(r.get("seed") or "").strip().isdigit() else None
         follow = face.level(r.get("face"))
         old_face = old if not old or (store.prompt_of(old).get("style") or "") in ("", look) else ""  # the face of a chibi is no guide for another style
@@ -1475,13 +1476,13 @@ class Engine:
         tried = [x for x in j.get("tried") or [] if x != was.get("name")][-4:] + ([was["name"]] if was.get("name") else [])
         if got := pose.Turns(rows, [*others, *tried]).deal(j["rating"], was.get("name"), store.man(text), rest):
             j["tried"] = tried
-            for t in was.get("tags") or ([j["activity"]] if j.get("activity") and not was else []):  # something to do was chosen for a picture without a pose, and may not go with this one
+            for t in was.get("tags") or (pick.words(j["activity"]) if j.get("activity") and not was else []):  # something to do was chosen for a picture without a pose, and may not go with this one
                 text = pick.without(text, t)
             text = pick.with_pose(text, got["tags"], j["theme"], j["rating"])
             j["edits"] = {k: x for k, x in (j.get("edits") or {}).items() if k not in had}  # what was changed about the old pose
             j["pose"], j["stand"], j["stood"] = got, j.get("stand") or "saved", False
-            if j.get("activity") and pick.bare(j["activity"]) not in map(pick.bare, pick.words(text)):
-                j["activity"] = ""
+            if j.get("activity"):
+                j["activity"] = pick.still(j["activity"], text)
         return text
 
     async def new_face(self, j):
@@ -1559,7 +1560,7 @@ class Engine:
                         now = pick.words(whole)
                     if j.get("look"):
                         j["look"] = ", ".join([*(["adult man", "male focus"] if store.man(j["prompt"]) else ["adult woman"]), *now])
-            full, neg = wardrobe.prompt(prompt) if j.get("kind") == "wear" else wall.words_around(prompt, bool(j.get("group"))) if j.get("whole") else wall.behind(prompt, j["common"], j["negative"], j.get("scene"), j.get("light") or "", j.get("shot") or "full")
+            full, neg = wardrobe.prompt(prompt) if j.get("kind") == "wear" else wall.words_around(prompt, bool(j.get("group"))) if j.get("whole") else wall.behind(prompt, j["common"], j["negative"], j.get("scene"), j.get("light") or "", j.get("shot") or "full", j["rating"])
             if j.get("duo"):
                 full, j["duo"]["full"], neg = duo.words(prompt, j["theme"], j["rating"], j["duo"], j["scene"], j.get("light") or "", j.get("shot") or "full", j["negative"])
             j.update(prompt=prompt, full=full, full_negative=neg)
@@ -1598,7 +1599,7 @@ class Engine:
             j["seed"] = random.randrange(1, 2 ** 48)
             if self.stands_freely(j):
                 j["prompt"] = await asyncio.get_running_loop().run_in_executor(None, self.other_pose, j, j["prompt"])
-                j["full"], j["full_negative"] = wall.behind(j["prompt"], j["common"], j["negative"], j.get("scene"), j.get("light") or "", j.get("shot") or "full")
+                j["full"], j["full_negative"] = wall.behind(j["prompt"], j["common"], j["negative"], j.get("scene"), j.get("light") or "", j.get("shot") or "full", j["rating"])
             if j.get("redo"):
                 j["redo"]["seed"] = j["seed"]
             new = j.get("face_new")

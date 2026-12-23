@@ -8,7 +8,7 @@ import socket
 import subprocess
 import sys
 import time
-from functools import lru_cache, partial
+from functools import lru_cache, partial, reduce
 
 APP = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP)
@@ -294,10 +294,6 @@ async def option(request):
     if r.get("key") == "face" and (r.get("value") in face.LEVELS or r.get("value") == face.OFF):
         await work(partial(store.save_settings, face=r["value"]))
         return web.json_response({})
-    if r.get("key") == "tags" and r.get("part") in pick.ORDER:  # how many tags the random button gives
-        many = max(1, min(pick.MOST[r["part"]], int(r.get("value") or 1)))
-        await work(lambda: store.save_settings(tags={**store.settings()["tags"], r["part"]: many}))
-        return web.json_response({})
     if r.get("key") == "pose_weight":
         await work(partial(store.save_settings, pose_weight=round(min(1.1, max(.2, float(r.get("value") or .5))), 2)))
         return web.json_response({})
@@ -451,7 +447,7 @@ def full_of(rel):
     p = store.prompt_of(rel)
     if not p["prompt"] or p.get("source") != "picture":
         raise store.Problem("No prompt was kept with this picture.")
-    full, neg = wall.behind(p["prompt"], p["common"], p["negative"], p.get("scene"), p.get("light") or "", p.get("shot") or "full")
+    full, neg = wall.behind(p["prompt"], p["common"], p["negative"], p.get("scene"), p.get("light") or "", p.get("shot") or "full", rel.split("/")[1] if rel.count("/") > 1 else "")
     return {**eng.worked_out(full, neg, p.get("style"), p.get("shot", "full") != "full" or bool(p.get("duo") or p.get("group"))), "exact": False}
 
 
@@ -1305,7 +1301,7 @@ async def keep_job(j, r):
         job_ = j["stem"].partition(f"_{store.slug(j['rating'])}_{j['theme']}")[2].replace("_", " ").strip()
         if other:
             await work(mix.drop, j["title"])
-        out["learned"] = await work(mix.learn, j["title"], j["theme"], j["rating"], await work(pick.without, j["prompt"], j.get("activity")), job_, j.get("look") or "", j.get("intimate") or "")
+        out["learned"] = await work(mix.learn, j["title"], j["theme"], j["rating"], await work(lambda: reduce(pick.without, pick.words(j.get("activity") or ""), j["prompt"])), job_, j.get("look") or "", j.get("intimate") or "")
         if j.get("bio"):
             await work(bio.keep, j["title"], j["bio"], True)
         await work(store.add_person, j["title"], out["learned"])

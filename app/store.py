@@ -856,6 +856,7 @@ def _unframed(text):
 
 # ---------------------------------------------------------------- men
 MAN = re.compile(r"\b(?:adult man|adult male|male focus)\b", re.I)
+HER = re.compile(r"\badult (?:woman|female)\b", re.I)
 HIS = ((r"\b1girl\b", "1boy"), (r"\b(adult |old )?woman\b", r"\1man"), (r"\bfemale\b", "male"), (r"\bhousewife\b", "house husband"), (r"\bmilf\b", "mature male"))
 NOT_HIS = re.compile(r"^(?:.*\b(?:breasts?|cleavage|pussy|clitoris|labia|lingerie|bikini|bodice|corset|skirt|dress|gown|high heels|pantyhose|garters?|lace|pearls?|sarong|boa|makeup|earrings|victory rolls|gloves|showgirl style|rhinestones|choker|sequins)|"
                      r"pearl .*|revealing clothes)$", re.I)
@@ -864,7 +865,10 @@ NOT_HIS = re.compile(r"^(?:.*\b(?:breasts?|cleavage|pussy|clitoris|labia|lingeri
 def man(text):
     """Is this the prompt of a man? 'adult man' or 'male focus' says so, or 1boy together with solo. 1boy by itself is a couple."""
     tags = {x.strip().lower() for x in booru(text).split(",")}
-    return bool(MAN.search(booru(text))) or {"1boy", "solo"} <= tags
+    his, hers = MAN.search(booru(text)), HER.search(booru(text))
+    if his and hers:  # two people: the first one is the character
+        return his.start() < hers.start()
+    return bool(his) or {"1boy", "solo"} <= tags
 
 
 def _his(common):

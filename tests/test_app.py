@@ -1427,6 +1427,43 @@ class PickFromFour(unittest.TestCase):
         self.assertTrue(pick.placed("red hat, (sitting:1.1)"))
         self.assertFalse(pick.placed("red hat, umbrella"))
 
+    def test_solo_is_only_for_the_milder_ratings(self):
+        import wall
+        common = "(1girl:1.1), (solo:1.3), adult woman, {prompt}, masterpiece"
+        for rating in ("", "sfw", "nsfw", "nsfw+"):
+            full = wall.behind("red hair, coat, 1boy, couple", common, "", "", rating=rating)[0]
+            self.assertTrue(full.startswith("(white background, simple background:1.2), (1girl, solo:1.2)"), full)
+            self.assertNotIn("couple", full)
+        for rating in ("nsfw++", "ZZ mine"):
+            for scene in ("", "forest"):
+                full, neg = wall.behind("red hair, coat, solo, adult woman, 1boy, couple, adult man", common, "blurry", scene, rating=rating)
+                tags = [x.strip(" ()").split(":")[0] for x in full.split(",")]
+                self.assertNotIn("solo", tags)
+                self.assertTrue({"1girl", "1boy", "couple"} <= set(tags) or scene, full)
+                self.assertIn("childlike", neg)
+            his = wall.behind("adult man, coat, 1girl", common, "", "", rating=rating)[0]
+            self.assertTrue("adult male" in his and "adult woman" in his, his)  # both are adults
+            hers = wall.behind("red hair, coat, 1boy", common, "", "", rating=rating)[0]
+            self.assertTrue("adult female" in hers and "adult man" in hers, hers)
+            self.assertRaises(store.Problem, wall.behind, "coat, teenager", common, "", "", rating=rating)
+        self.assertTrue(store.man("coat, adult man, adult woman"))
+        self.assertFalse(store.man("coat, adult woman, 1boy, adult man"))
+
+    def test_an_empty_actions_box_gets_one_from_the_theme(self):
+        import pick
+        import rules
+        theirs = {rules.same(x) for m in (False, True) for x in rules.rules("theme", "pirate", m)["actions"]["terms"]}
+        for i in range(40):
+            text = pick.idle(rules.make("pirate", "sfw", i)[1], "pirate", False, "sfw")
+            act = pick.doing(text, "pirate", "sfw", False, (), lambda x: not pick.clash(x, ["standing"]))
+            self.assertTrue(act, text)
+            self.assertTrue(all(rules.same(pick.bare(x)) in theirs for x in pick.words(act)), act)
+            self.assertLessEqual(len(pick.words(act)), 2)
+            self.assertLessEqual(len(pick.draw("actions", "pirate", "sfw", False, seed=i)), 2)
+        self.assertTrue(pick.at_once("holding cup", "singing"))
+        self.assertFalse(pick.at_once("holding cup", "holding sword"))
+        self.assertEqual(pick.still("(singing:1.1), holding cup", "red hat, singing"), "(singing:1.1)")
+
     def test_the_pose_fits_the_prompt(self):
         import pick
         import pose

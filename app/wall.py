@@ -240,6 +240,23 @@ def words(p, scene, light, shot):
     return person, common, f"(no humans:1.3), {back}, masterpiece, best quality, amazing quality", p["negative"]
 
 
+def one(rating):
+    """Must there be one person in a picture of this rating? Only in PG, PG13 and R. In the others the lists and the shared prompt say who is there."""
+    return rating in ("", None, "sfw", "nsfw", "nsfw+")
+
+
+def open_(prompt, common):
+    """(prompt, common) for a rating that does not ask for one person: nothing around them, but what the words say about a second one stays. Everybody is an adult."""
+    solo = re.compile(r"^solo$", re.I)
+    prompt, common = (drop(x, BACKDROP, store.PLACE, solo) for x in (prompt, common.replace("{sticker}", store.MARK)))
+    him, said = store.man(prompt), f"{prompt}, {common}"
+    if re.search(r"\b1girl\b" if him else r"\b(?:1boy|hetero)\b", said, re.I) and not re.search(r"\badult (?:woman|female)\b" if him else r"\badult (?:man|male)\b", prompt, re.I):
+        own, other = ("adult man", "adult woman") if him else ("adult woman", "adult man")
+        prompt = f"{prompt}, {other}" if (store.MAN if him else store.HER).search(prompt) else f"{own}, {prompt}, {other}"
+    a, mark, b = common.partition(store.MARK)
+    return prompt, ", ".join(x for x in (a.strip(" ,"), mark or store.MARK, b.strip(" ,")) if x)
+
+
 def alone(prompt, common):
     """(prompt, common) for a picture from Create: one character and nothing around them, whatever the words say. behind() puts the white page in front."""
     him = store.man(prompt)
@@ -269,10 +286,15 @@ def single(full, him, weight=1.5):
 WHITE = "(white background, simple background:1.2)"
 
 
-def behind(prompt, common, negative, scene, light="", shot="full"):
+def behind(prompt, common, negative, scene, light="", shot="full", rating=""):
     """(prompt, negative) for the engine: from Create on a white page, from Scene with a background."""
     import pick
     common = pick.give_way(common, prompt)
+    if not one(rating):
+        if not scene:
+            full, negative = store.final_prompt(*open_(prompt, common), negative)
+            return f"{WHITE}, {full}", negative
+        prompt, common = (drop(x, re.compile(r"^solo$", re.I)) for x in (prompt, common))
     if not scene:
         full, negative = store.final_prompt(*alone(prompt, common), negative)
         return f"{WHITE}, {single(full, store.man(prompt), 1.2)}", negative

@@ -110,9 +110,6 @@ partial class Studio
     static string LookNeeds(IEnumerable<string> look) { var l = look.Select(Bare).ToList(); bool hair = l.Any(HairTag.IsMatch), eyes = l.Any(x => EyeTag.IsMatch(x) && x != "hair between eyes"); return hair && eyes ? "" : !hair && !eyes ? "a hair colour and an eye colour" : hair ? "an eye colour" : "a hair colour"; }
 
     readonly Dictionary<string, Cut> cuts = new Dictionary<string, Cut>(); readonly Dictionary<string, List<string>> mMine = new Dictionary<string, List<string>>(); // mMine: pieces that the person chose, which stay when the theme or outfit changes
-    Dictionary<string, int> RandomTags = new Dictionary<string, int>(); // how many tags the random button gives, for each box
-    static int MostTags(string part) => part == "pose" ? 2 : part == "actions" ? 3 : 6; // more poses work against each other
-    int HowMany(string part) => Math.Min(MostTags(part), RandomTags.TryGetValue(part, out var n) ? n : part == "actions" ? 1 : part == "intimate" ? 2 : 3);
     public static bool Intimate(string rating) => rating == "nsfw+" || rating == "nsfw++"; // ratings with intimate details: R and 18+
     readonly Dictionary<string, string> lastDraw = new Dictionary<string, string>(); // what the random button filled in last: that may be replaced without asking
     Action formHint; // the name was changed: may the button be used?
@@ -255,15 +252,10 @@ partial class Studio
         async Task roll()
         {
             if (have.Count > 0 && string.Join(", ", have) != drawn && !Dialog.Sure("Replace the intimate details?", "Replace")) return;
-            var (theme, rating, man) = at(); var got = (await Api.Post<Named>("/api/pieces/random", new { part = "intimate", theme, rating, man, many = HowMany("intimate"), now = string.Join(", ", have), others = "" })).names;
+            var (theme, rating, man) = at(); var got = (await Api.Post<Named>("/api/pieces/random", new { part = "intimate", theme, rating, man, now = string.Join(", ", have), others = "" })).names;
             have.Clear(); have.AddRange(got); drawn = string.Join(", ", have); changed(); f.Content = field();
         }
-        FrameworkElement much()
-        {
-            var n = Pick(Enumerable.Range(1, MostTags("intimate")).Select(x => (x.ToString(), x == 1 ? "1 tag" : x + " tags")), HowMany("intimate").ToString(), v => { RandomTags["intimate"] = int.Parse(v); Run(() => Api.Do("/api/option", new { key = "tags", part = "intimate", value = int.Parse(v) })); }, "How many random tags, intimate details");
-            n.Width = 92; n.ToolTip = "How many tags the random button gives"; return n;
-        }
-        FrameworkElement field() => TagField("intimate", "Intimate details", have, changed, at, fresh ? "Picked at random" : "None", false, new object[] { B("Random intimate details", roll, "", "Picks intimate details that fit the theme and rating. Press it again for others"), much() });
+        FrameworkElement field() => TagField("intimate", "Intimate details", have, changed, at, fresh ? "Picked at random" : "None", false, new object[] { B("Random intimate details", roll, "", "Picks intimate details that fit the theme and rating. Press it again for others") });
         f.Content = field(); return f;
     }
     /// Pose and actions. Special attributes have no box: the theme and rating bring their own, and what a prompt has of them stays in it. from: the number of the first heading
@@ -276,16 +268,11 @@ partial class Studio
             async Task roll()
             {
                 if (own && have.Count > 0 && !Dialog.Sure($"Replace what you chose under {name}?", "Replace")) return;
-                var (theme, rating, man) = of(); var got = (await Api.Post<Named>("/api/pieces/random", new { part, theme, rating, man, many = HowMany(part), now = string.Join(", ", have), others = string.Join(", ", new[] { "clothes", "pose", "actions", "special", "intimate" }.Where(p => p != part).SelectMany(p => c.Of(p))) })).names;
+                var (theme, rating, man) = of(); var got = (await Api.Post<Named>("/api/pieces/random", new { part, theme, rating, man, now = string.Join(", ", have), others = string.Join(", ", new[] { "clothes", "pose", "actions", "special", "intimate" }.Where(p => p != part).SelectMany(p => c.Of(p))) })).names;
                 have.Clear(); have.AddRange(got); own = false; lastDraw[part] = string.Join(", ", have); changed(part); f.Content = field();
             }
-            FrameworkElement much()
-            {
-                var n = Pick(Enumerable.Range(1, MostTags(part)).Select(x => (x.ToString(), x == 1 ? "1 tag" : x + " tags")), HowMany(part).ToString(), v => { RandomTags[part] = int.Parse(v); Run(() => Api.Do("/api/option", new { key = "tags", part, value = int.Parse(v) })); }, "How many random tags, " + name.ToLower());
-                n.Width = 92; n.ToolTip = "How many tags the random button gives"; return n;
-            }
             FrameworkElement given() => Col(6, T("As in the picture", "text", 14), Bar(B("Choose others", () => { c.own.Add(part); have.Clear(); own = true; changed(part); f.Content = field(); }, "", "Leaves out what the character does or how they stand in the picture, so that you can choose something else"))); // the tags of a generated character are not shown
-            FrameworkElement field() => !Develop && have.Count > 0 && !c.own.Contains(part) && (isPic || mOutfit == "picture" && !mMine.ContainsKey(part)) ? given() : TagField(part, name, have, () => { own = true; changed(part); }, of, empty, false, new object[] { B(random, roll, "", about + " that fit the theme and rating. Press it again for others"), much() });
+            FrameworkElement field() => !Develop && have.Count > 0 && !c.own.Contains(part) && (isPic || mOutfit == "picture" && !mMine.ContainsKey(part)) ? given() : TagField(part, name, have, () => { own = true; changed(part); }, of, empty, false, new object[] { B(random, roll, "", about + " that fit the theme and rating. Press it again for others") });
             f.Content = field(); return isPic ? Field(name, f, tip) : Col(6, H3(name), Soft(tip), f);
         }
         return Col(10, two ? null : one("pose", "Pose", "How the body and arms are placed, where we look from, and the expression.", "The app decides", "Random pose", "Picks tags for the pose"), two ? null : one("actions", "Actions", isPic ? "What the character is doing. One or two work best." : "What the character is doing. Leave it empty, and every picture gets something from the theme to do.", isPic ? "Nothing in particular" : "Picked at random from the theme", "Random action", "Picks actions"));

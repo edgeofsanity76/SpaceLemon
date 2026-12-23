@@ -287,6 +287,7 @@ def groups(theme, rating, man):
     return got
 
 
+SECOND = .35  # so often somebody does a second thing, when there is one that goes with the first
 MOST = {"pose": rules.POSES, "actions": 3, "special": 6, "intimate": 6}  # tags from one press of the random button. Nobody can do more than three things at once
 # which lists the tags of a piece come from, in this order, until there are enough
 ORDER = {"pose": rules.STANCE, "actions": ("actions",) * 3, "special": ("props", "roles", "details", "props", "details", "props"), "intimate": ("details",) * 6}
@@ -320,7 +321,7 @@ def _beside(k, x, got):
 def draw(part, theme, rating, man, now="", others="", seed=None, many=None):
     """Tags for one piece at random, from the words of this theme and rating in the Prompts tab: what is used
     often comes up often, what is never used does not. They fit the other tags of the prompt, and differ from now.
-    many: how many there should be; there can be fewer when the lists are short."""
+    many: how many there should be; there can be fewer when the lists are short. None: what is right for this piece."""
     if part not in ("pose", "actions", "special", "intimate"):
         raise store.Problem("There is nothing to draw at random here.")
     if rating == "+":  # a new character: the intimate details of R and 18+, kept for later
@@ -362,7 +363,11 @@ def draw(part, theme, rating, man, now="", others="", seed=None, many=None):
                 one(*both(k), name=k)
         got = [x for _, x in got_][:many]
     elif part == "actions":
-        got = one(*both("actions"))
+        got = one(d.theme.get("actions")) or one(*both("actions"))  # what belongs to the theme
+        if got and d.r.random() < SECOND:
+            before, good_ = list(got), good
+            good = lambda x: good_(x) and at_once(x, before[0])
+            got = [*before, *one(d.theme.get("actions"))]
     elif part == "intimate":
         got = one(d.rating.get("details"), most=2)
     else:  # something of the rating and something of the theme
@@ -378,13 +383,25 @@ WHOLE = re.compile(r"^(?:climbing|swinging on|running|racing|riding|walking|jump
 LOW = re.compile(r"\b(?:sitting|lying|on (?:back|side|stomach)|kneeling|squatting|crouching|seiza|wariza|indian style|knees up|one knee|crossed legs|reclining|all fours|sleeping|legs up|floating|fighting stance|lunging|standing on one leg)\b", re.I)
 
 
+FREE = re.compile(r"^(?:looking|singing|laughing|talking|listening|whistling|winking|thinking|daydreaming|watching|shouting|whispering|sweating|breathing|smelling|licking|blushing|walking|strolling|floating)\b", re.I)
+
+
+def at_once(a, b):
+    """Can somebody do both? One of the two leaves the hands free, and neither takes the whole body in another way."""
+    a, b = bare(a), bare(b)
+    if _within(a, b) or FREE.match(a) and FREE.match(b) and a.split()[0].lower() == b.split()[0].lower():
+        return False
+    return any(FREE.match(x) and not WHOLE.match(y) and not REST.match(y) for x, y in ((a, b), (b, a)))
+
+
 def doing(text, theme, rating, man, seen=(), able=None):
-    """able: says whether there is a pose for it. Something to do in this theme, at random, for a prompt that says nothing about it: 'mending a sail'. It fits the
+    """able: says whether there is a pose for it, when the app chooses the pose after this. Then the pose in the prompt is no reason to do nothing. Now and then it is
+    two things that go together, with a comma. Something to do in this theme, at random, for a prompt that says nothing about it: 'mending a sail'. It fits the
     pose, and is not in seen if there is anything else. '' when the prompt has an action, or nothing fits."""
     if theme not in store.themes() or rating not in store.ratings():
         return ""
     had = cut(text, theme, rating)
-    if had["actions"] or any(BOTH_ARMS.search(x) or invent.BUSY.match(bare(x)) for x in had["pose"]):
+    if had["actions"] or not able and any(BOTH_ARMS.search(x) or invent.BUSY.match(bare(x)) for x in had["pose"]):
         return ""
     d = rules.Draw(theme, rating, random.random(), bool(man))
     d.have += [rules.same(bare(x)) for x in words(text)]
@@ -394,11 +411,12 @@ def doing(text, theme, rating, man, seen=(), able=None):
     if man:  # the lists for men are short
         hers = rules.rules("theme", theme, False)["actions"]["terms"]
         g = {**g, "terms": {**{x: v for x, v in hers.items() if v and not store.NOT_HIS.match(x)}, **g["terms"]}}
-    low, own = any(LOW.search(x) for x in had["pose"]), _own(theme, rating)
+    low, own = not able and any(LOW.search(x) for x in had["pose"]), _own(theme, rating)
     good = lambda x: not store.YOUNG.search(x) and not re.match(r"racing (?:driver|champion)", x, re.I) and not (low and WHOLE.match(x)) and sort(x, own) == "actions" and (not able or able(x))
     for want in (lambda x: good(x) and x not in seen, good):
         if got := d.pick(g, need=True, want=want):
-            return d.heavy(got[0])
+            more = d.pick(g, need=True, want=lambda x: good(x) and at_once(x, got[0])) if random.random() < SECOND else []
+            return ", ".join(map(d.heavy, (got[0], *more[:1])))
     return ""
 
 
@@ -407,9 +425,18 @@ def with_doing(text, x, posed=False):
     return ", ".join([x, *(y for y in words(text) if posed or y.lower() != "standing")])
 
 
-def idle(text, theme, man):
-    """A prompt that was made at random, without what the theme gave them to do and to have: every picture gets something else to do."""
+def still(act, text):
+    """What of the things to do is in the prompt"""
+    has = {bare(x) for x in words(text)}
+    return ", ".join(x for x in words(act) if bare(x) in has)
+
+
+def idle(text, theme, man, rating=""):
+    """A prompt that was made at random, without what the theme gave them to do and to have: every picture gets something else to do. In PG and PG13 also
+    without the actions of the rating, such as waving: those of the theme say more."""
     acts = {rules.same(x) for m in (False, bool(man)) for k in ("actions", "props") for x, v in rules.rules("theme", theme, m)[k]["terms"].items() if v != rules.ALWAYS} if theme in store.themes() else set()
+    if acts and rating in ("sfw", "nsfw") and rating in store.ratings() and rules.rules("theme", theme, False)["actions"]["on"]:
+        acts |= {rules.same(x) for m in (False, bool(man)) for x, v in rules.rules("rating", rating, m)["actions"]["terms"].items() if v != rules.ALWAYS}
     return ", ".join(x for x in words(text) if rules.same(bare(x)) not in acts)
 
 
