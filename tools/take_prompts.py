@@ -135,6 +135,7 @@ def poses(out):
         if {"sfw", "nsfw"} <= set(off):
             above.append(name)
         write(os.path.join(out, "poses", name + ".json"), json.dumps({**p, "off": off}) + "\n")
+    write(os.path.join(out, "poses.json"), json.dumps(sorted(names.get(x["name"], x["name"]) for x in rows), indent=0) + "\n")
     print(len(rows), "poses,", len(names), "of them with a new name,", len(above), "only for R and 18+")
 
 

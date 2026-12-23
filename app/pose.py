@@ -399,7 +399,10 @@ def defaults():
     """The poses for pictures where nobody chose one. They come with the app, and can't be changed or chosen. On the computer
     where they are made (published.here) they are the saved ones."""
     import published
-    return saved() if published.here() else saved(os.path.join(published.DEFAULTS, "poses"))
+    if published.here():
+        return saved()
+    now = store.read_json(os.path.join(published.DEFAULTS, "poses.json"), None)  # a new version is put over an old one, so poses of before can still be there
+    return [x for x in saved(os.path.join(published.DEFAULTS, "poses")) if now is None or x["name"] in now]
 
 
 _dealt = set()  # what was used lately, so that all of them get a turn

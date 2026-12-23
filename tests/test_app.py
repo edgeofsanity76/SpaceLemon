@@ -2419,6 +2419,18 @@ class Creating(unittest.TestCase):
             self.assertIn(names.land(bio.invent("", random.choice([*bio.CITIES, ""]), man, name=name)["home"]), names.NEW, name)
         self.assertEqual(names.land(bio.invent("", "western", False, name="Amara Okafor")["home"]), "nigeria")  # somebody who is there already stays who they are
 
+    def test_default_poses_of_an_older_version_are_not_used(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(published, "DEFAULTS", d), mock.patch.object(published, "here", lambda: False):
+            os.makedirs(os.path.join(d, "poses"))
+            for x in ("New 1", "Old 1"):
+                store.write_json(os.path.join(d, "poses", x + ".json"), {"w": 832, "h": 1216, "points": [[.5, .1 + n * .04] for n in range(18)], "off": []})
+            self.assertEqual(len(pose.defaults()), 2)
+            store.write_json(os.path.join(d, "poses.json"), ["New 1"])
+            self.assertEqual([x["name"] for x in pose.defaults()], ["New 1"])
+        with mock.patch.object(published, "here", lambda: False):
+            folder = os.path.join(published.DEFAULTS, "poses")
+            self.assertEqual({x["name"] + ".json" for x in pose.defaults()}, set(os.listdir(folder)))
+
     def test_every_picture_has_an_expression(self):
         for theme in store.themes():
             for rating in ("sfw", "nsfw"):
