@@ -2081,7 +2081,7 @@ class Creating(unittest.TestCase):
                 self.assertGreaterEqual(int(b["age"]), 22)
                 self.assertEqual(bio.check(b), b)
                 self.assertRegex(b["home"], r"^[A-Z][\w ]+, [A-Z][\w ]+$")  # city, country
-                self.assertTrue(b["extra"].startswith("Lives in "))
+                self.assertIn(b["extra"], [x for g in bio.QUIRKS.values() for x in g])
             self.assertFalse({"video games", "coffee", "photography"} & set(tall["likes"].split(", ")))
         self.assertGreaterEqual(int(bio.invent("old man", "noir", True, r)["age"]), 60)
 
@@ -2090,6 +2090,8 @@ class Creating(unittest.TestCase):
         self.assertEqual(bio.tags({"height": "165", "figure": "88-64-90"}, "medium breasts", False), [])
         self.assertEqual(bio.tags({"age": "50", "height": "195", "figure": "120-85-98"}, "", True), ["tall", "broad shoulders", "mature male"])
         self.assertEqual(bio.acts({"likes": "Reading, long walks, chess"}), ["reading"])
+        for x in (x for g in bio.QUIRKS.values() for x in g):
+            self.assertEqual(bio.check({"extra": x})["extra"], x)  # it fits, and says nothing that is not allowed
         for group in bio.LIKES.values():
             for x in group.values():
                 self.assertTrue(not x or pick.sort(x) == "actions", x)
