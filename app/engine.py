@@ -1013,8 +1013,8 @@ class Engine:
         both = await off(None, duo.second, both, rating) if both and want_scene else None
         stands = [None] if redraw or clothes_only else [pose.check(x) for x in r.get("poses") or [r.get("pose")]]  # a redrawn picture keeps the pose it has
         kept = ((store.prompt_of(old).get("pose") or {}).get("tags") if old else None) or []  # the prompt of the old picture has these already, or the person took them out
-        # a new picture follows one of the saved poses, unless the person chose something else
-        mine_ = await off(None, pose.saved) if r.get("stand") == "saved" and stands == [None] and not (old or both or look == "chibi") and pose.here() else []
+        # a new picture follows one of the default poses, unless the person chose something else
+        mine_ = await off(None, pose.defaults) if r.get("stand") == "saved" and stands == [None] and not (old or both or look == "chibi") and pose.here() else []
         figures = []
         idle, done = not (old or both or r.get("pose") or r.get("poses")), {}  # what each theme had already
         for (stem, p, c, n, suit), at in zip(todo, where or [(theme, rating)] * len(todo)):
@@ -1388,7 +1388,7 @@ class Engine:
         mine = [x for x in self.jobs.values() if x.get("four") == four and self.offered(x) and x["status"] in ("review", "failed")]
         if not mine:
             raise store.Problem("These drafts are still being made.")
-        poses = await asyncio.get_running_loop().run_in_executor(None, pose.saved)
+        poses = await asyncio.get_running_loop().run_in_executor(None, pose.defaults)
         for x in mine:
             text = None
             if x.get("vary"):
@@ -1405,7 +1405,7 @@ class Engine:
 
     @staticmethod
     def other_pose(j, text, rows=None):
-        """The prompt with another one of the saved poses, for a draft that got its pose from the app. When the person changed the tags of the pose in this
+        """The prompt with another one of the default poses, for a draft that got its pose from the app. When the person changed the tags of the pose in this
         prompt, those decide, and the stick figure goes."""
         had = {rewrite.key(x) for x in j["pose"]["tags"]}
         new = rewrite.difference(j["prompt"], text)
@@ -1413,7 +1413,7 @@ class Engine:
             j["pose"] = None
             j.pop("stand")
             return text
-        if got := pose.deal(pose.saved() if rows is None else rows, j["rating"], j["pose"].get("name")):
+        if got := pose.deal(pose.defaults() if rows is None else rows, j["rating"], j["pose"].get("name")):
             for t in j["pose"]["tags"]:
                 text = pick.without(text, t)
             text = pick.with_pose(text, got["tags"], j["theme"], j["rating"])
@@ -1461,7 +1461,7 @@ class Engine:
         return bool(j.get("old") or j.get("kind") == "wall" or j["title"] in mix.data().people and not store.stranger(j["title"]))
 
     async def again(self, j, prompt=None, full=None, stand=False):
-        """Not happy with the draft: draw it again with a new seed, and with another prompt when it was changed. stand: with another saved pose too"""
+        """Not happy with the draft: draw it again with a new seed, and with another prompt when it was changed. stand: with another default pose too"""
         self.need_ready()
         if j["status"] not in ("review", "failed", "done"):
             raise store.Problem("This character is still being made.")

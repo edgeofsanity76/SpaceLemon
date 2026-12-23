@@ -19,6 +19,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 import bio
+import flags
 import card
 import heads
 import mix
@@ -623,6 +624,8 @@ def trading(plan, i):
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), 16, fill=255)
     im.paste(pic, box[:2], mask)
     d.rounded_rectangle((box[0], box[1], box[2] - 1, box[3] - 1), 16, outline=c, width=5)
+    if sign := flags.flag(who["home"], 48):  # in the corner of the picture
+        im.paste(sign, (box[2] - 22 - sign.width, box[1] + 22), sign)
     theme = x["theme"].replace("_", " ").capitalize()
     d.rounded_rectangle((box[0] + 40, 618, box[2] - 40, 664), 23, fill=c)
     d.text((box[0] + 62, 641), theme, font=fit(theme, 27, 330), fill="white", anchor="lm")
@@ -636,10 +639,13 @@ def trading(plan, i):
         y += 39
     left, y = 432, 688
     room = CW - e - 24 - left
-    said = [("Age", who["age"]), ("Height", f"{who['height']} cm" if who["height"] else ""), ("Likes", who["likes"]), ("Lives in", who["home"])]
+    said = [("Age", who["age"]), ("Height", f"{who['height']} cm" if who["height"] else ""), ("Lives in", who["home"]), ("Work", who["work"]), ("Likes", who["likes"])]
+    size = 22
+    while size > 17 and sum(len(card._lines(f"{k}: {v}", font(size, "segoeui.ttf"), room - 14)[:2]) for k, v in said if v) * size * 1.36 > 208:
+        size -= 1
     for k, v in said:
         if v:
-            small, thick = font(22, "segoeui.ttf"), font(22)
+            small, thick = font(size, "segoeui.ttf"), font(size)
             rows = card._lines(f"{k}: {v}", small, room - 14)[:2]
             for n, row in enumerate(rows):
                 if n == 0:
@@ -647,7 +653,7 @@ def trading(plan, i):
                     d.text((left + thick.getlength(k + ": "), y), row[len(k) + 1:].strip(), font=small, fill=(236, 238, 244))
                 else:
                     d.text((left, y), row, font=small, fill=(236, 238, 244))
-                y += 30
+                y += round(size * 1.36)
     d.line((e + 28, 902, CW - e - 28, 902), fill=mixed(dark, (255, 255, 255), .3), width=2)
     if who["extra"]:
         size = 26

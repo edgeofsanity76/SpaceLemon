@@ -172,7 +172,7 @@ partial class Studio
     {
         // many: several tags of a "one" group may be chosen, such as hair colours to share out
         var lists = await Api.Get<Dictionary<string, List<TagGroup>>>($"/api/choices?theme={Api.Enc(theme ?? "")}&rating={Api.Enc(rating ?? "")}&man={(man ? 1 : 0)}"); int turn = 0;
-        var groups = (part == "extras" ? new[] { "special" } : part == "every" ? new[] { "special", "pose", "actions" } : part == "vary" ? new[] { "clothes", "pose", "actions", "special" } : new[] { part }).SelectMany(x => lists[x]).ToList();
+        var groups = (part == "extras" ? new[] { "special" } : part == "figure" ? new[] { "pose", "actions", "special", "clothes" } : part == "every" ? new[] { "special", "pose", "actions" } : part == "vary" ? new[] { "clothes", "pose", "actions", "special" } : new[] { part }).SelectMany(x => lists[x]).ToList();
         new Dialog(title, d =>
         {
             var tiles = new List<(string tag, Button b)>(); var board = new StackPanel(); var mine = new WrapPanel(); var all = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Height = Math.Max(240, Math.Min(500, ActualHeight * .5)), Content = board };

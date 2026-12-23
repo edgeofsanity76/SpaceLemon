@@ -619,13 +619,26 @@ partial class Studio : Window
     {
         var box = new ContentControl { Focusable = false }; FrameworkElement one(string name, string v, string hint, int most, Action<string> put, string tip) { var t = Box(v ?? "", put, hint, most); AutomationProperties.SetName(t, name); return Field(name, t, tip); }
         FrameworkElement all() => Col(10, Row(one("Age", b.age, empty, 3, v => b.age = v, "18 or more"), one("Height", b.height, empty, 12, v => b.height = v, "In cm, such as 172. Feet work too: 5 ft 8")),
+            one("Lives in", b.home, empty == "" ? "" : empty + ", or for example Lisbon, Portugal", 60, v => { b.home = v; if (b == mBio) ToneSoon(); }, "City and country. A skin tone that the app chose goes along with it. One you chose stays"), one("Profession", b.work, empty == "" ? "" : empty + ", to go with the country", 60, v => b.work = v, "What they do for a living. Left empty, it is something that goes with the country they live in. For the bio and the cards: it does not change the drawing"),
             one("Measurements", b.figure, empty == "" ? "" : empty + ", or for example 92-66-96", 20, v => b.figure = v, "Chest, waist and hips in cm, such as 92-66-96. Inches work too"), one("Likes", b.likes, empty == "" ? "" : empty + ", or for example reading, fishing", 90, v => b.likes = v, "Interests, separated by commas. Many of them give the character something to do in new pictures"),
-            one("Lives in", b.home, empty == "" ? "" : empty + ", or for example Lisbon, Portugal", 60, v => { b.home = v; if (b == mBio) ToneSoon(); }, "City and country. A skin tone that the app chose goes along with it. One you chose stays"), one("Extra info", b.extra, empty, 120, v => b.extra = v, "Something quirky about them, such as: Collects spoons and won't say why. For the bio and the character card: it does not change the drawing"), dice == null ? null : B("Random bio", async () => { var x = await dice(); if (x == null) return; (b.age, b.height, b.figure, b.likes, b.home, b.extra) = (x.age, x.height, x.figure, x.likes, x.home, x.extra); box.Content = all(); if (b == mBio) ToneSoon(); }, "", "Makes up a bio that goes with the look. Press it again for another one"));
+            one("Extra info", b.extra, empty, 120, v => b.extra = v, "Something quirky about them, such as: Collects spoons and won't say why. For the bio and the character card: it does not change the drawing"), dice == null ? null : B("Random bio", async () => { var x = await dice(); if (x == null) return; (b.age, b.height, b.figure, b.likes, b.home, b.extra) = (x.age, x.height, x.figure, x.likes, x.home, x.extra); box.Content = all(); if (b == mBio) ToneSoon(); }, "", "Makes up a bio that goes with the look. Press it again for another one"));
         box.Content = all(); return box;
     }
     FrameworkElement NewBio() => Fold("bio", "Bio (optional)", "Age, height, measurements, interests and where they live", false, Soft("What you leave empty is made up to go with the look. Height, measurements and age also shape the drawing where the look says nothing about them, and interests give them something to do. The look is fixed once you save a picture."),
         BioFields(mBio, async () => { string now = Api.Js.Serialize(mBio); if (now != Api.Js.Serialize(new Bio()) && now != (lastBio == null ? "" : Api.Js.Serialize(lastBio)) && !Dialog.Sure("Replace the bio you wrote?", "Replace")) return null; return lastBio = await Api.Post<Bio>("/api/bio/random", new { look = mLook, theme = mTheme, man = mMan, name = mName }); }, "Random"));
-    static object BioLines(IEnumerable<string> lines) => lines.Select(x => { int i = x.IndexOf(':'); var t = T("", "text", 13); t.TextWrapping = TextWrapping.Wrap; t.Inlines.Add(new System.Windows.Documents.Run(x.Substring(0, i + 1)) { Foreground = Brush("soft") }); t.Inlines.Add(new System.Windows.Documents.Run(x.Substring(i + 1))); return t; });
+    static object BioLines(IEnumerable<string> lines) => lines.Select(x => { int i = x.IndexOf(':'); var t = T("", "text", 13); t.TextWrapping = TextWrapping.Wrap; t.Inlines.Add(new System.Windows.Documents.Run(x.Substring(0, i + 1)) { Foreground = Brush("soft") }); t.Inlines.Add(new System.Windows.Documents.Run(x.Substring(i + 1))); if (x.StartsWith("Lives in:")) t.Inlines.Add(new System.Windows.Documents.InlineUIContainer(Flag(x.Substring(i + 1), 14)) { BaselineAlignment = BaselineAlignment.Center }); return t; });
+    static readonly Dictionary<string, ImageSource> flags = new Dictionary<string, ImageSource>();
+    /// The flag of the country in "Kyoto, Japan". Nothing is shown for a country the app does not know
+    static Image Flag(string home, double high)
+    {
+        var im = new Image { Height = high, Margin = new Thickness(7, 0, 0, 0), Visibility = Visibility.Collapsed }; string land = home.Split(',').Last().Trim(); AutomationProperties.SetName(im, "Flag of " + land); im.ToolTip = land; FlagInto(im, home); return im;
+    }
+    static async void FlagInto(Image im, string home)
+    {
+        string land = home.Split(',').Last().Trim().ToLowerInvariant(); if (land == "") { im.Visibility = Visibility.Collapsed; return; }
+        try { if (!flags.TryGetValue(land, out var pic)) { var raw = await Api.Bytes("/api/flag?home=" + Api.Enc(land)); flags[land] = pic = raw.Length == 0 ? null : Pics.Decode(raw, 0); } im.Source = pic; im.Visibility = pic == null ? Visibility.Collapsed : Visibility.Visible; }
+        catch (Exception e) when (e is Problem || e is System.Net.Http.HttpRequestException || e is TaskCanceledException || e is NotSupportedException || e is System.IO.FileFormatException) { im.Visibility = Visibility.Collapsed; } // a bio without a flag is fine too
+    }
     /// Who the character in this picture is, in the panel beside it
     async Task<object> BioBlock(string f)
     {
@@ -640,7 +653,7 @@ partial class Studio : Window
     /// A draft waiting for a decision: finish it, or draw it again
     StackPanel Review1(Job j) => Inside(Look(Draft(j), j.title + " (draft)"), TilePic, Warned(j, IsScene(j) ? "Quick draft. Finish adds detail and enlarges it." : "Quick draft. Finish adds detail, enlarges it and removes the background."),
         B("Finish", async () => { if (await Settle(new[] { j }, "Finishing") == null) return; await Act(j.id, "finish"); ticks.Remove(j.id); await Refresh(); }, "main"),
-        Icons(B("Regenerate", async () => { await Redraw(j); await Refresh(); }, "", j.stand == "saved" ? "Draws another draft with the same face, in another of your saved poses" : "Draws another draft with the same prompt and the same face"), EditJob(j), PoseButton(Draft(j), j.title), TagsButton(j),
+        Icons(B("Regenerate", async () => { await Redraw(j); await Refresh(); }, "", j.stand == "saved" ? "Draws another draft with the same face, in another default pose" : "Draws another draft with the same prompt and the same face"), EditJob(j), PoseButton(Draft(j), j.title), TagsButton(j),
             !j.own_face ? null : B("New face", async () => { await Act(j.id, "again", new { face = true }); ticks.Remove(j.id); await Refresh(); }, "", "Draws another face, and then every draft of this character again. Regenerate keeps this face"), B("Discard", async () => { if (!SureDrop(j)) return; await Act(j.id, "discard"); await Refresh(); })),
         !j.own_face ? null : SmallPic($"/img/face/{j.id}?v={j.seed}", j.title + " (face)", "The face that new pictures of this character follow"));
 

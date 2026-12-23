@@ -9,10 +9,11 @@ import mix
 import names
 import quirk
 import store
+import work
 
-PARTS = ("age", "height", "figure", "likes", "home", "extra")
-NAMES = {"age": "Age", "height": "Height", "figure": "Measurements", "likes": "Likes", "home": "Lives in", "extra": "Extra info"}
-LONG = {"likes": 90, "home": 60, "extra": 120}
+PARTS = ("age", "height", "figure", "home", "work", "likes", "extra")
+NAMES = {"age": "Age", "height": "Height", "figure": "Measurements", "likes": "Likes", "home": "Lives in", "work": "Profession", "extra": "Extra info"}
+LONG = {"work": 60, "likes": 90, "home": 60, "extra": 120}
 OLD = {"ancient", "desert_nights", "fantasy", "feudal_japan", "gothic", "medieval", "mythic", "pirate", "steampunk", "western", "beastkin"}
 NEW = {"cyberpunk", "scifi", "wasteland", "superhero"}
 # what they like, and what that looks like in a picture ("" when it can't be seen). any time, before cameras, today
@@ -77,7 +78,7 @@ def check(b):
     b, out = b if isinstance(b, dict) else {}, {}
     for k in PARTS:
         out[k] = re.sub(r"\s+", " ", str(b.get(k) or "")).strip()[:LONG.get(k, 24)]
-    if store.YOUNG.search(f"{out['likes']}, {out['home']}, {out['extra']}, {out['age']}, {out['figure']}, {out['height']}") or any(int(x or y) < 18 for x, y in card.AGE.findall(f"{out['likes']}, {out['home']}, {out['extra']}")):
+    if store.YOUNG.search(f"{out['likes']}, {out['home']}, {out['work']}, {out['extra']}, {out['age']}, {out['figure']}, {out['height']}") or any(int(x or y) < 18 for x, y in card.AGE.findall(f"{out['likes']}, {out['home']}, {out['work']}, {out['extra']}")):
         raise store.Problem("The bio says something about a child or teenager. These characters are adults only, so take it out.")
     if out["age"]:
         age = number(out["age"], 0, 9999)
@@ -122,8 +123,8 @@ def quirk_(theme, name=""):
     return quirk.new([*QUIRKS["any"], *(QUIRKS["old"] if theme in OLD else () if theme in NEW else QUIRKS["new"]), *own], [b["extra"] for b in store.read_json(_file(), {}).values() if isinstance(b, dict) and b.get("extra")], name)
 
 
-def invent(look, theme, man, r=random, name="", extra=""):
-    """A bio that goes with this look, and a home that goes with the name. extra: when there is one already"""
+def invent(look, theme, man, r=random, name="", extra="", home=""):
+    """A bio that goes with this look, and a home that goes with the name. extra: when there is one already. home: where the person said they live, for their work"""
     has = lambda p: re.search(p, look or "", re.I)
     b = {"age": r.randint(62, 74) if has(r"\bold (?:wo)?man\b|wrinkles") else r.randint(45, 56) if has(r"\bmature male\b") else r.choice((r.randint(22, 30), r.randint(25, 38), r.randint(30, 44)))}
     tall = has(r"\btall\b") or r.random() < .12
@@ -143,6 +144,7 @@ def invent(look, theme, man, r=random, name="", extra=""):
     pool = [*LIKES["any"], *(LIKES["old"] if theme in OLD else () if theme in NEW else LIKES["new"])]
     b["likes"] = ", ".join(r.sample(pool, 3))
     b["home"] = r.choice(places(name, theme, look))
+    b["work"] = work.new(names.land(home or b["home"]), theme in OLD, r)
     b["extra"] = extra or quirk_(theme)
     return {k: str(b[k]) for k in PARTS}
 
@@ -150,7 +152,7 @@ def invent(look, theme, man, r=random, name="", extra=""):
 def fill(b, look, theme, man, r=random, name=""):
     """What the person wrote, and the rest at random."""
     mine = check(b)
-    new = invent(", ".join([look or "", *tags({k: mine[k] for k in ("height", "age", "figure")}, look, man)]), theme, man, r, name, mine["extra"])
+    new = invent(", ".join([look or "", *tags({k: mine[k] for k in ("height", "age", "figure")}, look, man)]), theme, man, r, name, mine["extra"], mine["home"])
     return {k: mine[k] or new[k] for k in PARTS}
 
 
@@ -199,7 +201,12 @@ def acts(b):
 
 def saved(name):
     b = next((v for k, v in store.read_json(_file(), {}).items() if store._plain(k) == store._plain(name)), None)
-    return {k: str(b.get(k) or "") for k in PARTS} if isinstance(b, dict) else None
+    if not isinstance(b, dict):
+        return None
+    if "work" not in b and b.get("home"):  # from before there was work in a bio: the same one every time
+        p = mix.data().people.get(name) or {}
+        b = {**b, "work": work.new(names.land(b["home"]), p.get("theme") in OLD, random.Random(store._plain(name)))}
+    return {k: str(b.get(k) or "") for k in PARTS}
 
 
 def of(name, look="", theme="", man=False):

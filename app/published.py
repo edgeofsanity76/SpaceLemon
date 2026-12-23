@@ -6,7 +6,7 @@ copies are never touched. What somebody had changed before this was so becomes a
 
 defaults/<theme or rating> <name>.txt   which words, and how often (rules.py)
 defaults/published.json                 the words that are in every picture of a theme, and the shared prompts
-defaults/poses/*.json                   the poses that a new character can get"""
+defaults/poses/*.json                   the poses of pictures where nobody chose one. They are read from there (pose.py)"""
 import hashlib
 import json
 import os
@@ -113,24 +113,8 @@ def _files():
     return {os.path.relpath(os.path.join(d, f), DEFAULTS).replace("\\", "/"): _sum(os.path.join(d, f)) for d, _, fs in os.walk(DEFAULTS) for f in fs}
 
 
-def poses(files, had):
-    """The poses of this version. One that the person changed stays as it is, and one they removed does not come back. -> {name: fingerprint}"""
-    import pose
-    now = {f[6:]: x for f, x in files.items() if f.startswith("poses/")}
-    os.makedirs(pose.DIR, exist_ok=True)
-    for f, x in now.items():
-        to = os.path.join(pose.DIR, f)
-        if had.get(f) == _sum(to) if os.path.isfile(to) else f not in had:
-            shutil.copyfile(os.path.join(DEFAULTS, "poses", f), to)
-    for f, x in had.items():  # not in this version any more
-        p = os.path.join(pose.DIR, f)
-        if f not in now and os.path.isfile(p) and _sum(p) == x:
-            pose.drop(f[:-5])
-    return {**{f: x for f, x in had.items() if f in now}, **now}
-
-
 def apply():
-    """Once for every new version: the published prompts and poses take the place of the older ones."""
+    """Once for every new version: the published prompts take the place of the older ones."""
     if here():
         return []
     files, was, all_ = _files(), store.read_json(_record(), {}), everything()
@@ -148,7 +132,7 @@ def apply():
             if name in store.ratings() and rules.shared(name) != text:
                 rules._save_shared(name, text)
         mix._looked = -9.0
-        store.write_json(_record(), {**was, "files": files, "ratings": all_["ratings"], "poses": poses(files, was.get("poses") or {})})
+        store.write_json(_record(), {**was, "files": files, "ratings": all_["ratings"]})
     return made
 
 

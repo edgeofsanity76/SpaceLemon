@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as ndi
 
 import bio
+import flags
 import face
 import mix
 import pick
@@ -326,6 +327,8 @@ def page(said, views, faces, hero):
                 d.text((at, y), head + ":", font=b, fill=dark)
                 at, line = at + b.getlength(head + ": "), line[len(head) + 1:].strip()
             d.text((at, y), line, font=f, fill=(48, 48, 56))
+            if head == bio.NAMES["home"] and i == len(_lines(row, f, iw - 60)) - 1 and (sign := flags.flag(row, round(size * .8))) and at + f.getlength(line) + 14 + sign.width < ix + iw - 20:
+                im.paste(sign, (round(at + f.getlength(line) + 14), round(y + size * .3)), sign)
             y += round(size * 1.36)
     fy, n = top + vh + G, max(1, len(faces))
     fh = low - fy

@@ -318,22 +318,30 @@ def weight():
     return min(1.1, max(.2, float(store.settings()["pose_weight"])))
 
 
-def saved():
-    out, s = [], weight()
-    for f in sorted(os.listdir(DIR), key=lambda f: [int(x) if x.isdigit() else x for x in re.split(r"([0-9]+)", f[:-5].lower())]) if os.path.isdir(DIR) else []:
+def saved(at=None):
+    """The poses of the person. Those that came with the app are not among them: see defaults"""
+    out, s, at = [], weight(), at or DIR
+    for f in sorted(os.listdir(at), key=lambda f: [int(x) if x.isdigit() else x for x in re.split(r"([0-9]+)", f[:-5].lower())]) if os.path.isdir(at) else []:
         if f.endswith(".json"):
-            p = store.read_json(os.path.join(DIR, f), None)
+            p = store.read_json(os.path.join(at, f), None)
             if p:
                 off = p.pop("off", None) or []
                 out.append({"name": f[:-5], "pose": {**p, "strength": s}, "ratings": [x for x in store.ratings() if x not in off]})
     return out
 
 
+def defaults():
+    """The poses for pictures where nobody chose one. They come with the app, and can't be changed or chosen. On the computer
+    where they are made (published.here) they are the saved ones."""
+    import published
+    return saved() if published.here() else saved(os.path.join(published.DEFAULTS, "poses"))
+
+
 _dealt = set()  # what was used lately, so that all of them get a turn
 
 
 def deal(rows, rating, but=None):
-    """One of the saved poses (rows) for a new picture with this rating, at random. None when there is none for it. but: the name of the one it has now"""
+    """One of the default poses (rows) for a new picture with this rating, at random. None when there is none for it. but: the name of the one it has now"""
     rows = [x for x in rows if rating in x["ratings"] and x["name"] != but]
     if not rows:
         return None

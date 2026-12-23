@@ -16,7 +16,7 @@ partial class Studio
     async Task LoadAdvanced() { adv = await Api.Get<AdvInfo>("/api/advanced"); negative = await Api.Get<NegativeInfo>("/api/negative"); aOther = adv.own != ""; }
     async Task<Action> AdvancedView()
     {
-        if (adv == null) await LoadAdvanced(); var poses = await Api.Get<List<PoseRow>>("/api/poses");
+        if (adv == null) await LoadAdvanced(); await LoadPoses(); var poses = await Api.Get<List<PoseRow>>("/api/poses");
         return () =>
         {
             async Task model(string m) { await Api.Do("/api/model", new { model = m }); await LoadAdvanced(); Render(); Toast("New pictures are drawn with " + Plainly(m == "" ? adv.standard : m) + "."); }
@@ -74,7 +74,7 @@ partial class Studio
                 box(cardRows()),
                 box(H3("Negative prompt"), Soft("What should not be in a picture. It is the same for every theme and rating. In Create you can add words to it, or use other ones, for one picture."), Fold("negative", "Read or change it", "The text of the negative prompt", false, area,
                     Bar(B("Save negative prompt", () => keepNot(not), "main", "New pictures use this text"), B("Standard negative prompt", async () => { if (Dialog.Sure("Put back the negative prompt that came with the app? Your text is replaced.", "Put back")) await keepNot(""); }, "", "Puts back the negative prompt that came with the app", negative.text != negative.standard)))),
-                box(H3("Poses"), Soft("New characters follow one of these poses, chosen at random, and its tags go into the prompt. In Create you can choose another pose or none."), PoseWeight(), PosePanel(poses, "Click a pose to change its name, tags or figure.", EditPose)),
+                box(H3("Poses"), Soft(DefaultPoses.develop ? "Develop mode: these are the default poses. A picture without a chosen pose gets one of them at random. They go along with the next version, where they can't be changed or chosen." : $"A picture without a chosen pose gets one of the {DefaultPoses.count} default poses that came with the app. Those are fixed. To decide yourself, save poses of your own here and choose one in Create."), PoseWeight(), PosePanel(poses, "Click a pose to change its name, tags or figure.", EditPose)),
                 box(Join(H3("LoRAs"), find), Soft("Small add-ons that teach the model a style, a background or an object. Switch one on, and it is used for everything you make from then on. Start with one at 0.8: several at once can spoil the picture."), count, rows),
                 box(H3("LoRAs for animations"), Soft("These teach AniSora a movement or an effect. They must be made for Wan 2.2 I2V 14B. Such a LoRA is often two files, one for high and one for low noise: put both in the LoRAs folder, and the app uses them together. Start with one at 0.8."), filmCount, films));
             page.MaxWidth = 780; page.HorizontalAlignment = HorizontalAlignment.Left;

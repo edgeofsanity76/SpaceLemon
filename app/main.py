@@ -27,6 +27,7 @@ import export as export_  # noqa: E402
 import face  # noqa: E402
 import find  # noqa: E402
 import bio  # noqa: E402
+import flags  # noqa: E402
 import gaps  # noqa: E402
 import prints  # noqa: E402
 import published  # noqa: E402
@@ -596,6 +597,17 @@ async def skin_tone(request):
     """The skin tone that was made up (now), or another one when it is not often seen where the new character lives."""
     q = request.query
     return web.json_response({"tone": await work(partial(bio.tone, q.get("name", ""), q.get("theme", ""), q.get("home", ""), q.get("now", "")))})
+
+
+@routes.get("/api/flag")
+async def flag_of(request):
+    """The flag of the country in a home such as "Kyoto, Japan". Nothing when it is not known."""
+    im = await work(flags.flag, request.query.get("home", ""), 48)
+    if im is None:
+        return web.Response(status=204)
+    out = io.BytesIO()
+    im.save(out, "PNG")
+    return web.Response(body=out.getvalue(), content_type="image/png")
 
 
 @routes.get("/api/bio")
@@ -1491,6 +1503,13 @@ async def pose_read(request):
 @routes.get("/api/poses")
 async def poses(request):
     return web.json_response(await work(pose.saved))
+
+
+@routes.get("/api/poses/defaults")
+async def default_poses(request):
+    """for: the ratings that have some. develop: the person makes them here, so they can be changed and chosen"""
+    rows = await work(pose.defaults)
+    return web.json_response({"count": len(rows), "for": sorted({x for r in rows for x in r["ratings"]}), "develop": published.here()})
 
 
 @routes.post("/api/poses")

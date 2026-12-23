@@ -6,6 +6,7 @@ using static U;
 /// 18 points from 0 to 1 on a page of w x h. A point that is not seen is null.
 public class Pose { public double w = 896, h = 1344, strength = PoseBoard.Weight; public List<double[]> points; public List<string> tags; }
 public class PoseRead { public Pose pose; public double[] place; public bool tagged; }
+public class PoseDefaults { public int count; public bool develop; }
 public class PoseRow { public string name; public Pose pose; public List<string> ratings; }
 
 class PoseBoard : Canvas
@@ -86,25 +87,28 @@ class PoseBoard : Canvas
 partial class Studio
 {
     /// The pose part of a form: the figure in small, and the buttons to change it
-    /// saved, save: whether one of the saved poses is used when none is set; without them that is not a choice
+    /// The poses that came with the app: used when nobody chose one. Only where they are made (develop) they can be changed and chosen
+    internal static PoseDefaults DefaultPoses = new PoseDefaults();
+    static async Task LoadPoses() => DefaultPoses = await Api.Get<PoseDefaults>("/api/poses/defaults");
+    /// saved, save: whether one of the default poses is used when none is set; without them that is not a choice
     FrameworkElement PoseField(Func<Pose> get, Action<Pose> set, string sticker = null, Func<bool> saved = null, Action<bool> save = null)
     {
         var box = new ContentControl { Focusable = false }; bool any = false;
-        async Task look() { any = (await Api.Get<List<PoseRow>>("/api/poses")).Any(x => x.ratings == null || x.ratings.Count > 0); draw(); }
+        async Task look() { await LoadPoses(); any = DefaultPoses.count > 0; draw(); }
         void draw()
         {
             var p = get(); bool auto = any && saved != null && saved();
             Action mine = () => Run(async () => { var r = await PoseLibrary(); if (r != null) set(r); if (saved != null) await look(); else draw(); }); Action edit = () => Run(async () => { var r = await PoseDialog(p, sticker); if (r != null) { set(r); draw(); } });
-            var words = new TextBlock { Text = auto ? "One of my saved poses" : "From the prompt", VerticalAlignment = VerticalAlignment.Center };
-            var turn = !any || saved == null ? null : auto ? B("From the prompt", () => { save(false); draw(); }, "plain", "Don't use a saved pose: the tags under Pose, or those of the theme, decide") : B("Use saved poses", () => { save(true); draw(); }, "plain", "Every new picture follows one of your saved poses, chosen at random");
+            var words = new TextBlock { Text = auto ? "A default pose, chosen by the app" : "From the prompt", VerticalAlignment = VerticalAlignment.Center };
+            var turn = !any || saved == null ? null : auto ? B("From the prompt", () => { save(false); draw(); }, "plain", "Don't use a default pose: the tags under Pose, or those of the theme, decide") : B("Use default poses", () => { save(true); draw(); }, "plain", "Every new picture follows one of the default poses, chosen at random");
             box.Content = p == null ? (object)Col(8, words, Bar(B("Set a pose", edit, "", "Copy the pose of a picture, or bend a stick figure yourself"), B("My poses", mine, "", "Choose one of your saved poses, or import many from pictures"), turn))
                 : new DockPanel { Children = { new Border { Child = new PoseBoard(p, 108, true), CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 12, 0), HorizontalAlignment = HorizontalAlignment.Left }, Bar(B("Change", edit, "", "Change the pose"), B("My poses", mine, "", "Your saved poses, and importing many from pictures"), B("No pose", () => { set(null); draw(); }, "plain", any && saved != null ? "The app chooses again" : "The prompt decides again")) } };
         }
         draw(); if (saved != null) Run(look);
-        return Line("Pose", box, saved != null ? "A new picture follows one of your saved poses and uses its tags. You decide instead when you choose tags under Pose, set a pose here, or press From the prompt. In Advanced, under Poses, you choose which poses the app may use." : "Without a set pose, the words in the prompt decide. With one, new pictures follow the stick figure: then remove words that say something else, such as standing.");
+        return Line("Pose", box, saved != null ? "Without a pose of your own, a new picture gets one of the default poses, with its tags. You decide instead when you choose tags under Pose, set a pose, choose one of My poses, or press From the prompt." : "Without a set pose, the words in the prompt decide. With one, new pictures follow the stick figure: then remove words that say something else, such as standing.");
     }
     /// The tags of the pose on this board. They are used in the prompt together with the stick figure
-    FrameworkElement PoseTags(PoseBoard board, bool tagged = true) => Col(6, Field("Tags of this pose", TagField("pose", "Tags of this pose", board.Tags, () => { }, () => ("", "", false), "No tags: only the stick figure decides"), "They go into the prompt together with the stick figure, in place of other tags for the body"),
+    FrameworkElement PoseTags(PoseBoard board, bool tagged = true) => Col(6, Field("Tags of this pose", TagField("figure", "Tags of this pose", board.Tags, () => { }, () => ("", "", false), "No tags: only the stick figure decides"), "They go into the prompt together with the stick figure, in place of other tags for the body. Any tag can go here"),
         tagged ? null : Soft("To have the tags read from pictures, get \"Read tags from pictures\" in Advanced, under Set up models."));
     async Task<string> PickSticker(string title = "Choose a character with the right pose")
     {

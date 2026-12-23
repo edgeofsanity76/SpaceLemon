@@ -38,6 +38,8 @@ import rename  # noqa: E402
 import renew  # noqa: E402
 import published  # noqa: E402
 import quirk  # noqa: E402
+import flags  # noqa: E402
+import work  # noqa: E402
 import around  # noqa: E402
 import blend  # noqa: E402
 import group  # noqa: E402
@@ -1257,7 +1259,7 @@ class PickFromFour(unittest.TestCase):
         import engine
         p = {"w": 832, "h": 1216, "strength": .8, "points": [[.5, .1 + n / 30] for n in range(18)]}
         tags = {"One": "kneeling", "Two": "squatting", "Three": "arms up", "Four": "on one knee", "Five": "lying", "Off": "standing on one leg"}
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "DIR", os.path.join(d, "poses")), mock.patch.object(store, "DATA", d), mock.patch.object(pose, "here", lambda: True):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "DIR", os.path.join(d, "poses")), mock.patch.object(store, "DATA", d), mock.patch.object(pose, "here", lambda: True), mock.patch.object(published, "here", lambda: True):
             pose._dealt.clear()
             E, all_ = self.made(d, stand="saved")  # there is no saved pose yet: the prompt decides
             self.assertEqual([j["pose"] for j in all_], [None] * 4)
@@ -2167,6 +2169,24 @@ class Creating(unittest.TestCase):
             self.assertFalse({"video games", "coffee", "photography"} & set(tall["likes"].split(", ")))
         self.assertGreaterEqual(int(bio.invent("old man", "noir", True, r)["age"]), 60)
 
+    def test_work_goes_with_the_country(self):
+        for home in {x for g in (bio.WORLD, *bio.CITIES.values()) for x in g}:
+            land = home.rsplit(", ", 1)[1]
+            self.assertIn(land, work.JOBS)
+            self.assertIsNotNone(flags.flag(home), home)
+            self.assertEqual(flags.flag(home, 40).size, (60, 40))
+        for rows in (work.ANY, *work.JOBS.values()):
+            for x in rows:
+                self.assertEqual(bio.check({"work": x.rstrip("*")})["work"], x.rstrip("*"))
+        of = lambda land: {x.rstrip("*") for x in work.JOBS[land]}
+        for _ in range(60):
+            self.assertIn(bio.fill({"home": "Osaka, Japan"}, "", "beach", False)["work"].lower(), {x.lower() for x in of("Japan")})
+            self.assertFalse(work.new("japan", True).lower() + "*" in work.JOBS["Japan"])  # nothing of our time in a theme of long ago
+        self.assertEqual(bio.fill({"work": "Spy"}, "", "", False)["work"], "Spy")
+        self.assertTrue(work.new("atlantis"))
+        self.assertIsNone(flags.flag("Poseidonis, Atlantis"))
+        self.assertIsNotNone(flags.flag("Leeds, UK"))
+
     def test_extra_info_is_never_the_same(self):
         got = [bio.invent("adult woman", ("fantasy", "scifi", "")[i % 3], False)["extra"] for i in range(400)]
         self.assertEqual(len({quirk._plain(x) for x in got}), 400)
@@ -2584,19 +2604,21 @@ class Published(unittest.TestCase):
         self.assertEqual(rules.shared("sfw"), published.everything()["ratings"]["sfw"])
         self.assertEqual(published.apply(), [])
 
-    def test_poses_come_along_once(self):
+    def test_default_poses_are_apart(self):
         published.apply()
-        names = [x["name"] for x in pose.saved()]
-        self.assertGreater(len(names), 20)
-        a, b, c = names[:3]
-        pose.drop(a)
-        pose.allow([b], ["sfw"])
-        mine = open(os.path.join(pose.DIR, b + ".json"), encoding="utf8").read()
-        store.write_json(published._record(), {**store.read_json(published._record(), {}), "files": {}})
-        os.remove(os.path.join(pose.DIR, c + ".json"))
-        published.apply()
-        self.assertNotIn(a, [x["name"] for x in pose.saved()])
-        self.assertEqual(open(os.path.join(pose.DIR, b + ".json"), encoding="utf8").read(), mine)
+        self.assertEqual(pose.saved(), [])  # nothing to edit or choose
+        there = pose.defaults()
+        self.assertGreater(len(there), 20)
+        name = there[0]["name"]
+        for do in (lambda: pose.drop(name), lambda: pose.change(name, there[0]["pose"]), lambda: pose.rename(name, "x"), lambda: pose.allow([name], [])):
+            with self.assertRaises(store.Problem):
+                do()
+        pose.keep("Mine", {**there[0]["pose"], "tags": ["sitting", "straw hat", "beach umbrella"]})  # any tag
+        self.assertEqual([(x["name"], x["pose"]["tags"]) for x in pose.saved()], [("Mine", ["sitting", "straw hat", "beach umbrella"])])
+        self.assertEqual(len(pose.defaults()), len(there))
+        self.assertEqual(pick.sift("figure", "sitting, straw hat, red hair")["home"], {})
+        store.save_settings(publisher=True)
+        self.assertEqual([x["name"] for x in pose.defaults()], ["Mine"])
 
     def test_nothing_happens_where_they_are_made(self):
         store.save_settings(publisher=True)

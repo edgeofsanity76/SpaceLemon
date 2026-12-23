@@ -18,7 +18,7 @@ public class LibItem { public string f, name, rating, theme; public double t, an
 public class Slot { public string sticker; public bool logo; }
 public class Sheet { public bool sticker = true; public string colour = "#ffffff"; public string id, name, rating, note; public bool names; public double height, border, cell_w, cell_h, changed; public int per, cols, rows; public Page page; public List<Slot> slots; }
 public class PrintOf { public string kind; public int i; }
-public class Bio { public string age = "", height = "", figure = "", likes = "", home = "", extra = ""; }
+public class Bio { public string age = "", height = "", figure = "", likes = "", home = "", work = "", extra = ""; }
 public class BioInfo { public string name; public Bio bio; public List<string> lines; }
 public class Job
 {

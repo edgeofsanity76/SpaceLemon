@@ -128,6 +128,8 @@ SEEN = re.compile(r"\b(?:pose|shot|portrait|close-up|upper body|full body|lower 
 
 def allowed(part, x, own=None):
     """May this tag be typed or chosen in this box? every, vary: the boxes of Multi, where pose and actions have none of their own."""
+    if part == "figure":  # the tags of a saved pose: whatever goes with it
+        return True
     x = bare(x)
     k, low = sort(x, own), x.lower()
     if part == "look":
@@ -462,7 +464,7 @@ def find(part, q, limit=40):
     """Booru tags that fit one box, the most used first."""
     of, out = _sorted(), []
     for x in store.tags(q, 10 ** 6):
-        if x["tag"] in of and allowed(part, x["tag"]):
+        if part == "figure" and not store.YOUNG.search(store.booru(x["tag"])) or x["tag"] in of and allowed(part, x["tag"]):
             out.append(x)
             if len(out) == limit:
                 break
