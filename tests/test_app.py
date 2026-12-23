@@ -2171,6 +2171,35 @@ class Creating(unittest.TestCase):
             self.assertEqual(len(pose.saved()), 5)  # all of them or none
             self.assertEqual(pose.check({k: v for k, v in p.items() if k != "tags"})["tags"], [])  # saved by an older version
 
+    def test_a_saved_pose_is_changed(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "DIR", os.path.join(d, "poses")), mock.patch.object(pose.store, "DATA", d):
+            p = {"w": 832, "h": 1216, "strength": .8, "points": [[.5, .1 + n / 30] for n in range(18)], "tags": ["sitting"]}
+            pose.keep_all([{"name": "One", "pose": p}, {"name": "Two", "pose": p}])
+            pose.change("One", {**p, "tags": ["standing"]})
+            self.assertRaises(store.Problem, pose.rename, "One", "Two")
+            pose.rename("One", "one")
+            pose.rename("one", "Three")
+            self.assertEqual({x["name"]: x["pose"]["tags"] for x in pose.saved()}, {"Three": ["standing"], "Two": ["sitting"]})
+            for wrong in (lambda: pose.change("Four", p), lambda: pose.rename("Four", "Five"), lambda: pose.change("Two", None)):
+                self.assertRaises(store.Problem, wrong)
+
+    def test_somebody_small_is_found(self):
+        """The reader only knows a person who fills what it looks at, so it looks at parts of the picture."""
+        im = np.asarray(Image.effect_noise((1600, 800), 90).convert("RGB"))
+        who = (1150, 400, 1330, 760)
+
+        def look(rgb, box):
+            x0, y0, x1, y1 = box
+            big = (who[3] - who[1]) / (y1 - y0)
+            seen = big > .5 and x0 <= who[0] and x1 >= who[2] and y0 <= who[1] and y1 >= who[3]
+            return np.stack([np.resize(np.linspace(who[0], who[2], 17), 133), np.resize(np.linspace(who[1], who[3], 17), 133)], 1), np.full(133, .9 if seen else .1)
+        with mock.patch.object(pose, "_look", look):
+            self.assertIsNone(pose._find(im))
+            pts, sure = pose._near(im)
+            self.assertTrue(who[0] <= pts[:, 0].min() and pts[:, 1].max() <= who[3])
+        self.assertEqual(pose.around(Image.new("RGB", (1000, 500)), [-2, -1, 4, 3]).size, (250, 166))
+        self.assertEqual(pose.around(Image.new("RGB", (100, 200)), [.1, .1, .8, .8]).size, (100, 200))
+
     def test_the_tags_of_a_pose(self):
         text = "adult woman, red hair, smile, standing, (arms up:1.2), looking at viewer, holding book, blue dress"
         got = pick.words(pick.with_pose(text, ["sitting", "crossed legs"]))

@@ -3,6 +3,7 @@
 A pose is {"w", "h": the shape of the page, "points": 18 x [x, y] from 0 to 1 or None when that part is not seen, "strength"}."""
 import os
 import re
+import time
 
 import cv2
 import numpy as np
@@ -67,12 +68,13 @@ def _look(rgb, box):
     return np.stack([(x - W / 2) * k + cx, (y - H / 2) * k + cy], 1), sure
 
 
-def _find(rgb):
-    """The points of the figure in a picture and how sure the reader is, or None."""
+def _find(rgb, box=None):
+    """The points of the figure in a picture and how sure the reader is, or None. box: where to start looking"""
     h, w = rgb.shape[:2]
-    seen = np.abs(rgb.astype(int) - np.median(np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]]), axis=0)).max(2) > 24
-    ys, xs = np.nonzero(seen)
-    box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1) if len(xs) > 50 else (0, 0, w, h)
+    seen = None if box else np.abs(rgb.astype(int) - np.median(np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]]), axis=0)).max(2) > 24
+    if not box:
+        ys, xs = np.nonzero(seen)
+        box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1) if len(xs) > 50 else (0, 0, w, h)
     for _ in range(3):  # look again at only the part where somebody was found
         pts, sure = _look(rgb, box)
         ok = np.arange(len(sure)) < 17
@@ -85,12 +87,44 @@ def _find(rgb):
     return pts, sure
 
 
-def read(im):
-    """The pose of the (largest) person in a picture."""
+LONGEST = 15  # seconds to look for somebody small
+
+
+def _near(rgb):
+    """Somebody who is small in the picture: the reader only knows a person who fills what it looks at. So it looks at parts of the picture, each
+    enlarged to the size it reads best, from large parts to small ones, until there is somebody."""
+    (h, w), end = rgb.shape[:2], time.monotonic() + LONGEST
+    for part in (.68, .42, .26, .16):
+        H = part * max(h, min(w * 1.33, h * 1.6))  # what the reader sees is upright
+        H = min(H, h)
+        W, best = H * .75, []
+        for y in np.linspace(0, h - H, max(1, int(np.ceil((h - H) / (H * .42))) + 1)):
+            for x in np.linspace(0, max(0, w - W), max(1, int(np.ceil((w - W) / (W * .45))) + 1)):
+                if time.monotonic() > end:
+                    break
+                box = (x, y, min(w, x + W), y + H)
+                at = rgb[int(y):int(y + H):8, int(x):int(x + W):8]
+                if at.size and at.std(axis=(0, 1)).max() > 6:  # nobody in an even part, such as the sky
+                    pts, sure = _look(rgb, box)
+                    ok = sure[:17] > .35
+                    high = np.ptp(pts[:17][ok], axis=0).max() if ok.sum() > 1 else 0
+                    if ok.sum() >= 9 and high > H * .35:
+                        best.append((float(sure[:17][ok].sum()), box))
+        for _, box in sorted(best, reverse=True)[:2]:
+            got = _find(rgb, box)
+            if got and (got[1][:17] > .3).sum() >= 9 and got[1][:17].mean() > .4:
+                return got[0][:17], got[1][:17]
+    return None
+
+
+def read(im, closer=False):
+    """The pose of the (largest) person in a picture. closer: also somebody who is small in it, which takes longer"""
     im = im.convert("RGBA")
     page = Image.new("RGBA", im.size, "white")
     page.alpha_composite(im)
-    page = page.convert("RGB")
+    whole = page = page.convert("RGB")
+    if closer:
+        page = page.copy()
     page.thumbnail((1600, 1600))
     rgb = np.asarray(page)
     h, w = rgb.shape[:2]
@@ -101,6 +135,11 @@ def read(im):
         if got and (best is None or got[1].sum() > best[1].sum() * 1.08):
             (x, y), sure = got[0].T, got[1]
             best = np.stack({0: (x, y), 1: (w - 1 - y, x), 3: (y, h - 1 - x)}[turn], 1), sure
+    if closer and (best is None or (best[1] > .3).sum() < 10 or best[1].mean() < .42):
+        whole.thumbnail((3000, 3000))
+        got = _near(np.asarray(whole))
+        if got and (best is None or got[1].sum() > best[1].sum()):
+            best = got[0] * (w / whole.width), got[1]
     if best is None:
         raise store.Problem("No person was found in this picture. Try one with one clear figure, or draw the pose yourself.")
     pts, ok = best[0], best[1] > .3
@@ -109,6 +148,33 @@ def read(im):
         out[1] = [(out[2][0] + out[5][0]) / 2, (out[2][1] + out[5][1]) / 2]
     p, k, ox, oy = fit({"w": w, "h": h, "points": out, "strength": .8})
     return {"pose": p, "place": [round(v, 4) for v in (ox / p["w"], oy / p["h"], w * k / p["w"], h * k / p["h"])]}  # where the picture lies under the figure
+
+
+def around(im, place):
+    """Only the part of a picture that lies under the figure's page, for somebody who is small in it."""
+    x, y, w, h = place
+    a, b, c, d = -x / w * im.width, -y / h * im.height, (1 - x) / w * im.width, (1 - y) / h * im.height
+    box = max(0, round(a)), max(0, round(b)), min(im.width, round(c)), min(im.height, round(d))
+    return im.crop(box) if box[2] - box[0] > 20 and box[3] - box[1] > 20 else im
+
+
+def rename(old, new):
+    (_, a), (new, b) = _file(old), _file(new)
+    if not os.path.isfile(a):
+        raise store.Problem("That pose was not found.")
+    if os.path.exists(b) and os.path.normcase(a) != os.path.normcase(b):
+        raise store.Problem(f"There is already a pose called {new}.")
+    os.replace(a, b)
+
+
+def change(name, p):
+    """Another figure or other tags for a saved pose."""
+    f, p = _file(name)[1], check(p)
+    if not os.path.isfile(f):
+        raise store.Problem("That pose was not found.")
+    if not p:
+        raise store.Problem("There is no pose to save.")
+    store.write_json(f, p)
 
 
 def inside(im):

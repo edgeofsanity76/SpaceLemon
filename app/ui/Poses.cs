@@ -31,38 +31,68 @@ partial class Studio
         if (got.Count == 0) throw new Problem("There are no pictures in that folder. PNG, JPG, WebP and BMP can be read.");
         return got;
     }
-    /// All saved poses as pictures. Gives the one that was clicked
+    /// The file for the pose reader. A huge picture is made smaller first, the right way up
+    static byte[] PoseBytes(string path)
+    {
+        var raw = File.ReadAllBytes(path);
+        try
+        {
+            var frame = BitmapDecoder.Create(new MemoryStream(raw), BitmapCreateOptions.DelayCreation | BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.None).Frames[0]; int big = Math.Max(frame.PixelWidth, frame.PixelHeight); if (big <= 4000 && raw.Length < 25_000_000) return raw;
+            int turn = 0; try { if ((frame.Metadata as BitmapMetadata)?.GetQuery("/app1/ifd/{ushort=274}") is ushort o) turn = o == 3 ? 180 : o == 6 ? 90 : o == 8 ? 270 : 0; } catch (Exception e) when (e is NotSupportedException || e is ArgumentException || e is InvalidOperationException) { }
+            var im = new BitmapImage(); im.BeginInit(); im.CacheOption = BitmapCacheOption.OnLoad; im.CreateOptions = BitmapCreateOptions.IgnoreColorProfile; im.StreamSource = new MemoryStream(raw); if (frame.PixelWidth >= frame.PixelHeight) im.DecodePixelWidth = Math.Min(3000, big); else im.DecodePixelHeight = Math.Min(3000, big); im.EndInit();
+            BitmapEncoder to = frame.Format == System.Windows.Media.PixelFormats.Bgra32 ? (BitmapEncoder)new PngBitmapEncoder() : new JpegBitmapEncoder { QualityLevel = 92 }; to.Frames.Add(BitmapFrame.Create(turn == 0 ? (BitmapSource)im : new TransformedBitmap(im, new System.Windows.Media.RotateTransform(turn)))); var s = new MemoryStream(); to.Save(s); return s.ToArray();
+        }
+        catch (Exception e) when (e is NotSupportedException || e is FileFormatException || e is InvalidOperationException || e is ArgumentException || e is System.Runtime.InteropServices.COMException || e is OverflowException) { return raw; } // Windows can't open it, but the reader may
+    }
+    /// All saved poses as pictures, with importing and removing. click: what happens to the one that is clicked; again draws the list anew
+    FrameworkElement PosePanel(List<PoseRow> mine, string say, Action<PoseRow, Func<Task>> click, UIElement last = null)
+    {
+        var gone = new HashSet<string>(); bool picking = false; string find = ""; var box = new ContentControl { Focusable = false }; var foot = new ContentControl { Focusable = false }; var head = new ContentControl { Focusable = false }; var room = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 480 };
+        async Task again() { mine = await Api.Get<List<PoseRow>>("/api/poses"); draw(); }
+        async Task import(List<string> files) { if (files != null && await ImportPoses(files) > 0) await again(); }
+        List<PoseRow> shown() => mine.Where(x => (x.name + ", " + string.Join(", ", x.pose.tags ?? new List<string>())).IndexOf(find.Trim(), StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+        void feet() => foot.Content = picking ? Bar(B(gone.Count == 0 ? "Remove" : $"Remove {gone.Count}", async () =>
+            {
+                if (!Dialog.Sure($"Remove {Many(gone.Count, "saved pose")}? Pictures made with them stay.", "Remove")) return;
+                foreach (var n in gone.ToList()) await Api.Do("/api/poses/remove", new { name = n }); Toast($"{Many(gone.Count, "pose")} removed."); gone.Clear(); picking = false; await again();
+            }, "main", "Removes the ticked poses", gone.Count > 0), B("Tick all", () => { foreach (var x in shown()) gone.Add(x.name); draw(); }), B("Cancel", () => { picking = false; gone.Clear(); draw(); }))
+            : Bar(last, mine.Count == 0 ? null : B("Remove poses", () => { picking = true; draw(); }, "plain", "Tick the poses you don't want any more"));
+        void draw()
+        {
+            var w = new WrapPanel(); foreach (var x in shown())
+            {
+                var name = T(x.name, "soft", 12); name.TextTrimming = TextTrimming.CharacterEllipsis; name.TextWrapping = TextWrapping.NoWrap; name.HorizontalAlignment = HorizontalAlignment.Center;
+                var pic = new Border { Child = new PoseBoard(x.pose, 150, true) { HorizontalAlignment = HorizontalAlignment.Center }, Height = 150 }; FrameworkElement tile; string about = x.name + (x.pose.tags?.Count > 0 ? ": " + string.Join(", ", x.pose.tags) : "");
+                if (picking) { tile = Tick(Col(4, pic, name), gone.Contains(x.name), v => { if (v) gone.Add(x.name); else gone.Remove(x.name); feet(); }, about); } else tile = B(Col(4, pic, name), () => click(x, again), "card", about);
+                tile.Width = 170; tile.Margin = new Thickness(0, 0, 8, 8); AutomationProperties.SetName(tile, x.name); w.Children.Add(tile);
+            }
+            double at = room.VerticalOffset; room.Content = w; room.ScrollToVerticalOffset(at); box.Content = mine.Count == 0 ? Soft("You have no saved poses yet. Import some from pictures, or press Save pose on a picture you made.") : w.Children.Count == 0 ? (object)Soft("No pose has that name or tag.") : room;
+            head.Content = mine.Count == 0 ? null : Soft(Many(mine.Count, "saved pose") + ". " + (picking ? "Tick the ones to remove." : say)); feet();
+        }
+        draw(); var search = Box("", v => { find = v; draw(); }, "Find by name or tag"); AutomationProperties.SetName(search, "Find a pose");
+        return Col(12, Bar(B(T("Import pictures", "dark", 14, true), () => import(PosePictures()), "main", "Choose many pictures at once. The app finds the pose in each of them"), B("Import a folder", () => import(PoseFolder()), "", "Every picture in a folder, and in the folders inside it")), mine.Count > 8 ? search : null, head, box, foot);
+    }
+    /// The saved poses, to choose one
     public async Task<Pose> PoseLibrary()
     {
-        var mine = await Api.Get<List<PoseRow>>("/api/poses"); Pose got = null; var gone = new HashSet<string>(); bool picking = false; string find = "";
-        new Dialog("My poses", d =>
+        var mine = await Api.Get<List<PoseRow>>("/api/poses"); Pose got = null;
+        new Dialog("My poses", d => PosePanel(mine, "Click a pose to use it.", (x, again) => { got = x.pose; d.Close(); }, B("Close", () => d.Close())), 790).ShowDialog(); return got;
+    }
+    /// A saved pose: its figure, tags and name
+    public void EditPose(PoseRow x, Func<Task> again)
+    {
+        string name = x.name; var board = new PoseBoard(x.pose, 560);
+        new Dialog("Edit pose", d =>
         {
-            var box = new ContentControl { Focusable = false }; var foot = new ContentControl { Focusable = false };
-            async Task import(List<string> files) { if (files == null) return; if (await ImportPoses(files) > 0) { mine = await Api.Get<List<PoseRow>>("/api/poses"); draw(); } }
-            void feet() => foot.Content = picking ? Bar(B(gone.Count == 0 ? "Remove" : $"Remove {gone.Count}", async () =>
-                {
-                    if (!Dialog.Sure($"Remove {Many(gone.Count, "saved pose")}? Pictures made with them stay.", "Remove")) return;
-                    foreach (var n in gone.ToList()) await Api.Do("/api/poses/remove", new { name = n }); gone.Clear(); picking = false; mine = await Api.Get<List<PoseRow>>("/api/poses"); draw();
-                }, "main", "Removes the ticked poses", gone.Count > 0), B("Tick all", () => { foreach (var x in shown()) gone.Add(x.name); draw(); }), B("Cancel", () => { picking = false; gone.Clear(); draw(); }))
-                : Bar(B("Close", () => d.Close()), mine.Count == 0 ? null : B("Remove poses", () => { picking = true; draw(); }, "plain", "Tick the poses you don't want any more"));
-            List<PoseRow> shown() => mine.Where(x => x.name.IndexOf(find.Trim(), StringComparison.OrdinalIgnoreCase) >= 0).ToList();
-            void draw()
+            async Task save()
             {
-                var w = new WrapPanel(); foreach (var x in shown())
-                {
-                    var name = T(x.name, "soft", 12); name.TextTrimming = TextTrimming.CharacterEllipsis; name.TextWrapping = TextWrapping.NoWrap; name.HorizontalAlignment = HorizontalAlignment.Center;
-                    var pic = new Border { Child = new PoseBoard(x.pose, 150, true) { HorizontalAlignment = HorizontalAlignment.Center }, Height = 150 }; FrameworkElement tile;
-                    if (picking) tile = Tick(Col(4, pic, name), gone.Contains(x.name), v => { if (v) gone.Add(x.name); else gone.Remove(x.name); feet(); });
-                    else tile = B(Col(4, pic, name), () => { got = x.pose; d.Close(); }, "card", x.name + (x.pose.tags?.Count > 0 ? ": " + string.Join(", ", x.pose.tags) : ""));
-                    tile.Width = 176; tile.Margin = new Thickness(0, 0, 8, 8); AutomationProperties.SetName(tile, x.name); w.Children.Add(tile);
-                }
-                box.Content = mine.Count == 0 ? Soft("You have no saved poses yet. Import some from pictures, or press Save pose on a picture you made.") : w.Children.Count == 0 ? (object)Soft("No pose has that name.") : new ScrollViewer { Content = w, Height = Math.Min(480, 200 * Math.Ceiling(w.Children.Count / 4.0)), VerticalScrollBarVisibility = ScrollBarVisibility.Auto }; feet();
+                if (name.Trim() == "") throw new Problem("Give the pose a name."); if (board.On.Count(v => v) < 5) throw new Problem("The pose needs at least 5 points.");
+                await Api.Do("/api/poses/change", new { x.name, pose = board.Pose(), @new = name.Trim() == x.name ? "" : name.Trim() }); d.Close(); await again(); Toast("The pose is saved.");
             }
-            draw(); var search = Box("", v => { find = v; draw(); }, "Find a pose by name");
-            return Col(14, Bar(B(T("Import pictures", "dark", 14, true), () => import(PosePictures()), "main", "Choose many pictures at once. The app finds the pose in each of them"), B("Import a folder", () => import(PoseFolder()), "", "Every picture in a folder, and in the folders inside it")),
-                mine.Count > 8 ? search : null, mine.Count > 0 ? Soft("Click a pose to use it.") : null, box, foot);
-        }, 790).ShowDialog();
-        return got;
+            var side = Col(12, Field("Name of this pose", Box(name, v => name = v, "Name of this pose", 40)), PoseTags(board), Soft("Drag a point to bend the figure. Right-click a point to hide or show it."), Tick("Arms and legs move along", true, v => board.Together = v), Bar(B("Mirror", board.Flip), B("Fit to page", board.Fit)),
+                Bar(B("Save", save, "main"), B("Remove", async () => { if (!Dialog.Sure($"Remove the pose \"{x.name}\"? Pictures made with it stay.", "Remove")) return; await Api.Do("/api/poses/remove", new { x.name }); d.Close(); await again(); Toast("The pose is removed."); }, "", "Takes this pose out of My poses"), B("Cancel", () => d.Close()))); side.Width = 300;
+            var mat = new Border { Child = board, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, BorderBrush = Brush("line"), BorderThickness = new Thickness(1) }; DockPanel.SetDock(side, Dock.Right); return new DockPanel { Children = { side, mat } };
+        }, 860).ShowDialog();
     }
     /// Finds the pose in every picture, lets the person check them, and saves the ticked ones. Gives how many were saved
     public async Task<int> ImportPoses(List<string> files)
@@ -94,7 +124,7 @@ partial class Studio
                     if (stop) break; string why = null;
                     try
                     {
-                        if (new FileInfo(f).Length > 60_000_000) why = "too big"; else { var raw = await Task.Run(() => Convert.ToBase64String(File.ReadAllBytes(f))); var r = await Api.Post<PoseLook>("/api/pose/read", new { image = raw, look = true }); if (stop) break; add(f, r); }
+                        if (new FileInfo(f).Length > 300_000_000) why = "too big"; else { var raw = await Task.Run(() => Convert.ToBase64String(PoseBytes(f))); var r = await Api.Post<PoseLook>("/api/pose/read", new { image = raw, look = true }); if (stop) break; add(f, r); }
                     }
                     catch (Problem e) { why = e.Message; } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { why = "can't be opened"; }
                     if (why != null) { bad.Add(Path.GetFileName(f)); reasons.Add(Path.GetFileName(f) + ": " + why); failed.Visibility = Visibility.Visible; failed.Text = $"{Many(bad.Count, "picture")} could not be used: " + string.Join(", ", bad.Take(6)) + (bad.Count > 6 ? $" and {bad.Count - 6} more" : "") + "."; failed.ToolTip = string.Join("\n", reasons.Take(40)); }
