@@ -1427,6 +1427,22 @@ class PickFromFour(unittest.TestCase):
         self.assertTrue(pick.placed("red hat, (sitting:1.1)"))
         self.assertFalse(pick.placed("red hat, umbrella"))
 
+    def test_the_pose_fits_the_prompt(self):
+        import pick
+        import pose
+        tags = {"A": ["standing", "hand on own hip"], "B": ["sitting", "looking at viewer"], "C": ["wariza"], "D": ["standing", "from behind", "looking back"], "E": ["lying", "on side"], "F": ["running"], "G": ["standing", "hands up"]}
+        rows = [{"name": n, "ratings": store.ratings(), "pose": {"w": 832, "h": 1216, "points": [[.5, .1 + i / 30 * (1 + k / 9)] for i in range(18)], "tags": t}} for k, (n, t) in enumerate(tags.items())]
+        with mock.patch.object(pose, "_wanted", lambda rating, man: {}), mock.patch.object(pose, "_alike", lambda a, b: False):
+            for text, want in (("red hat, sitting", "B"), ("contrapposto, hand on own hip", "A"), ("from behind, standing", "D"), ("on stomach", "E"), ("running, park", "F"), ("standing, waving, running shoes", "G")):
+                for _ in range(6):
+                    pose._dealt.clear()
+                    self.assertEqual(pose.Turns(rows).deal("sfw", prompt=text)["name"], want, text)
+            t = pose.Turns(rows)
+            self.assertEqual([t.deal("sfw", prompt="sitting")["name"] for _ in range(2)], ["B", "C"])  # the best one, then the next best
+            self.assertTrue(pose.Turns(rows).able("sfw")("running"))
+            self.assertFalse(pose.Turns(rows[:5]).able("sfw")("running"))
+        self.assertIn("running shoes", pick.with_pose("running shoes, running, red hat", ["sitting"]))
+
     def test_poses_that_go_with_the_rating_come_first(self):
         up = [[.5, .1], [.5, .2], [.4, .2], [.35, .35], [.35, .5], [.6, .2], [.65, .35], [.65, .5], [.45, .5], [.45, .7], [.45, .9], [.55, .5], [.55, .7], [.55, .9], None, None, None, None]
         def one(n, *tags):
@@ -2951,7 +2967,23 @@ class Rules(unittest.TestCase):
                         rules.from_text(bad, True)
                 for bad in ("", "=== PG - women ===\n--- POSES ---\nnormal: child"):
                     self.assertRaises(store.Problem, rules.from_text, bad, True)
-                self.assertTrue(rules.from_text("=== ZZ - women ===\n--- POSES ---\nnormal: standing")["left"])
+                # a rating that is not here yet is made, with only the words of the file
+                fresh = "=== ZZ+ - shared prompt ===\n{prompt}, zz light\n=== ZZ+ - women ===\n--- POSES ---\nnormal: standing, zz bow\n"
+                r = rules.from_text(fresh)["rows"]
+                self.assertEqual([(x["name"], x["part"], x["fresh"], x["added"]) for x in r], [("ZZ+", "shared prompt", True, []), ("ZZ+", "women", True, ["standing", "zz bow"])])
+                self.assertNotIn("ZZ+", store.ratings())
+                rules.from_text(fresh, True)
+                mix._looked = -9.0
+                self.assertIn("ZZ+", store.ratings())
+                self.assertEqual((rules.shared("ZZ+"), list(rules.rules("rating", "ZZ+")["poses"]["terms"])), ("{prompt}, zz light", ["standing", "zz bow"]))
+                self.assertEqual(rules.from_text(fresh), {"rows": [], "left": []})
+                rules.from_text("=== ZZ two - men ===\n--- POSES ---\nnormal: standing", True)  # without a shared prompt it gets the one of PG
+                mix._looked = -9.0
+                self.assertEqual(rules.shared("ZZ two"), rules.shared("sfw"))
+                for bad in ("=== zz+ - women ===\n--- POSES ---\nnormal: standing", "=== teen - women ===\n--- POSES ---\nnormal: standing", "=== fantasy - women ===\n--- POSES ---\nnormal: standing",
+                            "=== ZZ three - shared prompt ===\nschoolgirl", "=== ZZ three - women ===\n--- POSES ---\nnormal: schoolgirl"):
+                    self.assertRaises(store.Problem, rules.from_text, bad, True)
+                self.assertNotIn("ZZ three", store.ratings())
                 # themes: all, or only some
                 every = rules.as_text("theme")
                 self.assertEqual(every.count("\n=== Theme "), 2 * len(store.themes()))

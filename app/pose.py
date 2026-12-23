@@ -444,6 +444,10 @@ def _wanted(rating, man):
     return {rules.same(x): g[k]["rare"] if v == rules.RARELY else rules.SHARE[v] for k in ("views", "arms", "poses") if g[k]["on"] for x, v in g[k]["terms"].items() if k != "views" or v == rules.NEVER}
 
 
+LIKED = 1.2  # what it is worth that a pose goes with the rating, next to pick.WORTH
+CLOSE = .5  # poses that go with the prompt almost as well as the best one are as good
+
+
 class Turns:
     """Deals out poses (rows) for pictures that are made together: every pose once, and only then again. One that looks like a pose that was dealt
     already comes after the others. used: the names that are taken from the start"""
@@ -482,9 +486,16 @@ class Turns:
             odds[""] = part / (1 - part) * (sum(odds.values()) or 1)
         return by, odds, never
 
+    def able(self, rating):
+        """A function that says whether somebody can do this in one of the poses for the rating"""
+        import pick
+        tags = [x["pose"].get("tags") or [] for x in self.rows if rating in x["ratings"]]
+        return lambda x: not tags or any(not pick.clash(x, t) for t in tags)
+
     def deal(self, rating, but=None, man=False, prompt=""):
-        """A pose for this rating, at random. Those with tags from the lists of the rating come first, as often as the lists say. None when there is none for it.
-        but: the name of the one it has now. prompt: what somebody does there; a pose in which that is possible goes first"""
+        """The pose that goes best with the prompt: how they stand, what their hands do, where we look from. Among those that go equally well, one with
+        tags from the lists of the rating, as often as the lists say, otherwise at random. None when there is none for this rating.
+        but: the name of the one it has now"""
         rows = [x for x in self.rows if rating in x["ratings"] and x["name"] != but]
         if not rows:
             return None
@@ -498,9 +509,12 @@ class Turns:
             able = [x for x in rows if not any(pick.clash(a, x["pose"].get("tags") or []) for a in acts)]
             rows = able or rows
             by = {t: some for t, xs in by.items() if (some := [x for x in xs if x in able])} if able else by
-        if by and random.random() < PREFER:
-            rows = by[random.choices(list(by), [odds[t] for t in by])[0]]
         rows = [x for x in rows if x["name"] not in self.near] or rows
+        liked = {x["name"] for x in by[random.choices(list(by), [odds[t] for t in by])[0]]} if by and random.random() < PREFER else set()
+        asked = pick.stance(prompt)
+        much = {x["name"]: pick.fits(asked, x["pose"].get("tags") or []) + LIKED * (x["name"] in liked) for x in rows}
+        best = max(much.values())
+        rows = [x for x in rows if much[x["name"]] > best - CLOSE]
         left = [x for x in rows if x["name"] not in _dealt]  # what earlier pictures did not have comes first
         if not left:
             _dealt.difference_update(x["name"] for x in rows)

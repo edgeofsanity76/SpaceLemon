@@ -1,5 +1,6 @@
 """Prompts in pieces: how somebody looks, what they wear, their pose, what they do, and everything else.
 The window shows lists of booru tags for each piece instead of a box to type in. Every tag can have an influence: (red hair:1.2)."""
+import functools
 import random
 import re
 from functools import lru_cache
@@ -377,8 +378,8 @@ WHOLE = re.compile(r"^(?:climbing|swinging on|running|racing|riding|walking|jump
 LOW = re.compile(r"\b(?:sitting|lying|on (?:back|side|stomach)|kneeling|squatting|crouching|seiza|wariza|indian style|knees up|one knee|crossed legs|reclining|all fours|sleeping|legs up|floating|fighting stance|lunging|standing on one leg)\b", re.I)
 
 
-def doing(text, theme, rating, man, seen=()):
-    """Something to do in this theme, at random, for a prompt that says nothing about it: 'mending a sail'. It fits the
+def doing(text, theme, rating, man, seen=(), able=None):
+    """able: says whether there is a pose for it. Something to do in this theme, at random, for a prompt that says nothing about it: 'mending a sail'. It fits the
     pose, and is not in seen if there is anything else. '' when the prompt has an action, or nothing fits."""
     if theme not in store.themes() or rating not in store.ratings():
         return ""
@@ -394,7 +395,7 @@ def doing(text, theme, rating, man, seen=()):
         hers = rules.rules("theme", theme, False)["actions"]["terms"]
         g = {**g, "terms": {**{x: v for x, v in hers.items() if v and not store.NOT_HIS.match(x)}, **g["terms"]}}
     low, own = any(LOW.search(x) for x in had["pose"]), _own(theme, rating)
-    good = lambda x: not store.YOUNG.search(x) and not re.match(r"racing (?:driver|champion)", x, re.I) and not (low and WHOLE.match(x)) and sort(x, own) == "actions"
+    good = lambda x: not store.YOUNG.search(x) and not re.match(r"racing (?:driver|champion)", x, re.I) and not (low and WHOLE.match(x)) and sort(x, own) == "actions" and (not able or able(x))
     for want in (lambda x: good(x) and x not in seen, good):
         if got := d.pick(g, need=True, want=want):
             return d.heavy(got[0])
@@ -422,6 +423,8 @@ def clash(x, tags):
     x, tags = bare(x), [bare(t) for t in tags]
     if any(rules.same(x) == rules.same(t) for t in tags):
         return False
+    if wear.is_wear(x):  # running shoes
+        return False
     return bool(WHOLE.match(x) or REST.match(x) and any(store._UP.match(t) for t in tags) or (HANDS.match(x) or x.lower().startswith("holding ")) and any(TWO.search(t) for t in tags))
 
 
@@ -438,12 +441,67 @@ def _placing(theme="", rating=""):
 
     def places(x):
         s, b = sort_of(x), bare(x)
+        if wear.is_wear(b):  # running shoes
+            return None
         if s in kinds["views"] or rules.VIEW.match(b):
             return "view"
         if s in kinds["poses"] or not (s in kinds["arms"] or s in stances or invent.STANCE.match(b)):
             return "body" if s in kinds["poses"] else None
         return "arms" if s in kinds["arms"] or invent.ARMS.search(b) else "body"
     return places
+
+
+# What looks alike in a pose: (kind, name, words). The first that matches counts
+ALIKE = [(kind, name, re.compile(rf"^(?:{words_})", re.I)) for kind, name, words_ in (
+    ("body", "lie", r"lying|on (?:back|side|stomach)$|reclining|sleeping"), ("body", "squat", r"squatting|crouching"),
+    ("body", "kneel", r"kneeling|on one knee|all fours"),
+    ("body", "sit", r"sitting|wariza|yokozuwari|seiza|indian style|crossed legs|knees up|lotus position|hugging own legs|knees to chest|reading|typing|writing|steering|driving|playing (?:piano|drums)"),
+    ("body", "leap", r"jumping|running|leaping|kicking|flying|midair|dancing"),
+    ("body", "back", r"leaning back"), ("body", "lean", r"leaning|bent over"), ("body", "stand", r"standing|contrapposto|walking|legs apart|fighting stance|dynamic pose"),
+    ("arms", "hip", r"hands? on (?:own )?hips?\b"), ("arms", "pocket", r"hands? in (?:own )?pockets?\b"), ("arms", "crossed", r"crossed arms|arms crossed"),
+    ("arms", "behind", r"arms behind back"), ("arms", "head", r"arms behind head|hands? (?:on|in|behind) (?:own )?(?:head|hair)|adjusting (?:hair|head|hat)"),
+    ("arms", "face", r"hands? (?:on|to|over) (?:own )?(?:face|cheeks?|chin|mouth)|finger to mouth|adjusting eyewear|blowing kiss|drinking|eating"),
+    ("arms", "together", r"own hands (?:together|clasped)|hands (?:together|clasped)|heart hands|praying|hands on own chest"),
+    ("arms", "out", r"outstretched|spread arms|reaching|pointing|selfie"), ("arms", "leg", r"hands? on (?:own )?(?:knees?|thighs?|legs?)|arm support"),
+    ("arms", "up", r"arms? up|hands? up|waving|salut|peace sign|\bv$|beckoning|stretching|flexing|paw pose|claw pose|cheering|casting spell"),
+    ("view", "back", r"from behind|looking back|facing away|(?:looking )?over (?:own )?shoulder|back$"), ("view", "side", r"from side|profile|three-quarter view|looking to the side|looking away|looking afar"),
+    ("view", "front", r"looking at viewer|facing viewer|straight-on"))]
+NEAR = {frozenset(x): v for x, v in ((("kneel", "squat"), .3), (("kneel", "sit"), .2), (("sit", "squat"), .2), (("leap", "stand"), .3), (("lean", "stand"), .3), (("back", "stand"), .3), (("back", "sit"), .3), (("up", "out"), .4), (("up", "face"), .3),
+                                     (("up", "head"), .4), (("face", "head"), .3), (("behind", "head"), .2))}
+WORTH = {"body": 3, "arms": 1.5, "view": .5}
+
+
+@functools.lru_cache(4000)
+def alike(x):
+    """What a tag says about a pose: ("body", "sit"), or None"""
+    x = bare(x)
+    return None if wear.is_wear(x) else next(((kind, name) for kind, name, what in ALIKE if what.match(x)), None)
+
+
+def stance(text):
+    """The words of a prompt that say something about the pose."""
+    return [x for x in words(text) if alike(x)]
+
+
+def fits(asked, tags):
+    """How well a pose with these tags goes with what a prompt says about it (see stance). More is better."""
+    has, names, much = [a for x in tags if (a := alike(x))], {rules.same(bare(x)) for x in tags}, 0
+    body = {n for k, n in has if k == "body"} or {"stand"}  # it says nothing: they stand
+    turned = ("view", "back") in has
+    for x in asked:
+        kind, name = alike(x)
+        if rules.same(bare(x)) in names:
+            much += WORTH[kind] * (4 if name == "back" else 1)
+        elif kind == "body":
+            much += 3 * max(.7 if n == name else NEAR.get(frozenset((n, name)), 0) for n in body)
+        elif kind == "view":
+            much += (1.6 if name == "back" else .4) * ((kind, name) in has)
+        else:
+            much += 1.5 * max([.7 if n == name else NEAR.get(frozenset((n, name)), 0) for k, n in has if k == "arms"] or [0])
+    if turned and not any(alike(x) == ("view", "back") for x in asked):
+        much -= 1  # nobody asked to see the back
+    kinds = {alike(x)[0] for x in asked}
+    return much - .3 * sum(k in kinds and k != "view" and not any(alike(x) == (k, n) for x in asked) for k, n in set(has))
 
 
 def with_pose(text, tags, theme="", rating="", posed=False):

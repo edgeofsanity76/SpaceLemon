@@ -1046,7 +1046,7 @@ class Engine:
         # a new picture follows one of the default poses, unless the person chose something else
         mine_ = await off(None, {"saved": pose.defaults, "mine": pose.saved}[r["stand"]]) if r.get("stand") in ("saved", "mine") and stands == [None] and not (old or both or look == "chibi") and pose.here() else []
         own_pose = ", ".join(str(x) for x in r.get("pose_own") or [])  # what the person chose under Pose. Only an expression says nothing about how the body stands
-        turns, figures, free = pose.Turns(mine_), [], []
+        turns, figures, free, asked = pose.Turns(mine_), [], [], []
         idle, done = not (old or both or r.get("pose") or r.get("poses")), {}  # what each theme had already
         for (stem, p, c, n, suit), at in zip(todo, where or [(theme, rating)] * len(todo)):
             who = whose.get(stem) or stem.split(f"_{store.slug(at[1])}_")[0].replace("_", " ")
@@ -1062,18 +1062,24 @@ class Engine:
                     one, all_ = store.choose(whole), store.choose(c)
                     stand = stands[len(ready) % len(stands)]
                     free.append(bool(mine_) and not pick.placed(f"{extra}, {v}, {own_pose}", *at))
-                    if free[-1]:
-                        stand = turns.deal(at[1], man=store.man(one), prompt=one)
-                    act = await off(None, pick.doing, one, *at, store.man(one), done.setdefault(at[0], [])) if idle and not stand else ""
-                    likes = [x for x in bio.acts(bios.get(whose.get(stem, "")) or bio.saved(whose.get(stem, ""))) if x not in done.get(at[0], [])] if act else []
+                    able = turns.able(at[1]) if free[-1] else None
+                    act = await off(None, pick.doing, one, *at, store.man(one), done.setdefault(at[0], []), able) if idle and not stand else ""
+                    likes = [x for x in bio.acts(bios.get(whose.get(stem, "")) or bio.saved(whose.get(stem, ""))) if x not in done.get(at[0], []) and (not able or able(x))] if act else []
                     if likes and random.random() < .5:  # something they like, instead of something from the theme
                         act = random.choice(likes)
                     if act:  # nothing was chosen: every draft gets something else to do
                         done[at[0]].append(pick.bare(act))
-                        one = pick.with_doing(one, act, bool(r.get("posed")))
+                    whole_ = pick.with_doing(one, act, True) if act else one
+                    if free[-1]:  # the prompt is there: now the pose that goes with it best
+                        stand = turns.deal(at[1], man=store.man(whole_), prompt=whole_)
+                    asked.append(pick.stance(whole_) if free[-1] else [])
+                    if act:
+                        one = pick.with_doing(one, act, bool(r.get("posed") or stand))
                     figures.append(stand)
                     if stand and stand["tags"] and stand["tags"] != kept and not both:
                         one = await off(None, pick.with_pose, one, stand["tags"], at[0], at[1], bool(r.get("posed")) and not free[-1])
+                    if act and pick.bare(act) not in map(pick.bare, pick.words(one)):
+                        act = ""
                     if not old:  # a picture that is there keeps the one it has
                         one = await off(None, pick.with_face, one, *at, store.man(one), all_)
                     scene = wall.scene_for(at[0], rows) if rows is not None else want_scene
@@ -1104,6 +1110,7 @@ class Engine:
             if four:
                 j.update(four=batch, vary=bool(r.get("vary")), posed=bool(r.get("posed") or (j["pose"] or {}).get("tags")))
             j["stood"] = not free[k]  # the person chose the pose
+            j["asked"] = asked[k]  # what the prompt said about the pose, before it got one
             if free[k] and not both:
                 j["stand"] = r["stand"]
             if own_pose:
@@ -1461,13 +1468,19 @@ class Engine:
         others = [x["pose"].get("name") for x in list(self.jobs.values()) if x is not j and x.get("batch") == j.get("batch") and x.get("pose")]  # they were made together
         if rows is None:
             rows = pose.saved() if j.get("stand") == "mine" else pose.defaults()
-        if got := pose.Turns(rows, others).deal(j["rating"], was.get("name"), store.man(text), text):
+        rest = text
+        for t in was.get("tags") or []:
+            rest = pick.without(rest, t)
+        rest = ", ".join([rest, *(x for x in j.get("asked") or [] if x not in pick.words(rest))])
+        tried = [x for x in j.get("tried") or [] if x != was.get("name")][-4:] + ([was["name"]] if was.get("name") else [])
+        if got := pose.Turns(rows, [*others, *tried]).deal(j["rating"], was.get("name"), store.man(text), rest):
+            j["tried"] = tried
             for t in was.get("tags") or ([j["activity"]] if j.get("activity") and not was else []):  # something to do was chosen for a picture without a pose, and may not go with this one
                 text = pick.without(text, t)
             text = pick.with_pose(text, got["tags"], j["theme"], j["rating"])
             j["edits"] = {k: x for k, x in (j.get("edits") or {}).items() if k not in had}  # what was changed about the old pose
             j["pose"], j["stand"], j["stood"] = got, j.get("stand") or "saved", False
-            if not was:
+            if j.get("activity") and pick.bare(j["activity"]) not in map(pick.bare, pick.words(text)):
                 j["activity"] = ""
         return text
 

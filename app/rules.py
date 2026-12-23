@@ -628,7 +628,7 @@ def as_text(kind="rating", names=None):
     names = every if names is None else [x for x in every if x in names]
     if not names:
         raise store.Problem(f"Choose at least one {kind}.")
-    out = [ABOUT.format(kind, kind.capitalize(), "\n# A theme with a new name is made when you import the file. It needs at least one tag in the always line of WORLD." if kind == "theme" else "") + "\n".join(f"# {k.upper()} = {n}. {tip}" for k, n, tip in GROUPS[kind])]
+    out = [ABOUT.format(kind, kind.capitalize(), f"\n# A {kind} with a new name is made when you import the file." + (" It needs at least one tag in the always line of WORLD." if kind == "theme" else "")) + "\n".join(f"# {k.upper()} = {n}. {tip}" for k, n, tip in GROUPS[kind])]
     if kind == "theme":
         out.append("# The always line of WORLD is the same for women and men.")
     for r in names:
@@ -705,16 +705,21 @@ def _from_text(text):
 
 def from_text(text, go=False):
     """What a file with ratings or themes changes. go: do it. The files as they were go to data/removed.
-    -> {"rows": [{kind, name, part, added, gone, moved: words, other: is anything else different, fresh: is the theme new}], "left": why something is left out}"""
-    rows, left, todo, world, fresh = [], [], [], {}, []
+    -> {"rows": [{kind, name, part, added, gone, moved: words, other: is anything else different, fresh: is it new here}], "left": why something is left out}"""
+    rows, left, todo, world, fresh, made = [], [], [], {}, [], []
     fixed_ones = lambda g: {x: g["world"]["force"].get(x, 1) for x, v in g["world"]["terms"].items() if v == ALWAYS}
-    for (kind, name, part), got in _from_text(str(text or "")).items():
+    parts = _from_text(str(text or ""))
+    new_themes = {n for k, n, _ in parts if k == "theme"}
+    for (kind, name, part), got in parts.items():
         title = store.shown(name) if kind == "rating" else name
-        first = kind == "theme" and name not in store.themes()  # a theme that is not here yet is made
-        if kind == "rating" and name not in store.ratings():
-            left.append(f"There is no rating {title} here. Make it first with New rating.")
-            continue
-        if first and name not in fresh:
+        first = name not in (store.themes() if kind == "theme" else store.ratings())  # what is not here yet is made
+        if first and kind == "rating":
+            if name in new_themes:
+                raise store.Problem(f"{title} can't be the name of a rating and of a theme. Nothing was changed.")
+            name = _rating_name(name)
+            if name not in made:
+                made.append(name)
+        elif first and name not in fresh:
             if not re.search("[a-z]", name) or store.YOUNG.search(name.replace("_", " ")) or name in {store.slug(x).lower() for x in store.ratings()}:
                 raise store.Problem(f"A new theme can't be called {name or 'that'}. Use letters, not the name of a rating, and no word for a child or teenager. Nothing was changed.")
             fresh.append(name)
@@ -723,7 +728,7 @@ def from_text(text, go=False):
             continue
         row = {"kind": kind, "name": name, "part": part, "added": [], "gone": [], "moved": [], "other": False, "fresh": first}
         if part == "shared prompt":
-            if not got or " ".join(got.split()) == " ".join(shared(name).split()):
+            if not got or not first and " ".join(got.split()) == " ".join(shared(name).split()):
                 continue
             if store.YOUNG.search(store.booru(got)):
                 raise store.Problem("These characters are adults only. Take out the word for a child or teenager in the shared prompt.")
@@ -760,11 +765,15 @@ def from_text(text, go=False):
                 if os.path.isfile(p) and not os.path.exists(os.path.join(to, x)):
                     os.makedirs(to, exist_ok=True)
                     shutil.copy2(p, os.path.join(to, x))
+        for name in made:
+            os.makedirs(os.path.join(root, name))
+            _save_shared(name, next((got for k, n, man, got in todo if n == name and k == "rating" and man is None), None) or shared("sfw"))
         for name in fresh:
             store.save_theme(name, ", ".join(weigh(x, v) for x, v in world[name].items()), True)
         for kind, name, man, got in todo:
             if man is None:
-                save_shared(name, got)
+                if name not in made:
+                    save_shared(name, got)
                 continue
             if kind == "theme" and name in world:
                 g, both = got["world"], world[name]
@@ -796,19 +805,25 @@ def _save_shared(rating, prompt):
     mix.write(os.path.join(store.settings()["prompts"], rating, "rating.txt"), f"# What every {rating} picture gets. {{prompt}} marks where the character goes.\n\n--- COMMON PROMPT ---\n{prompt}\n")
 
 
+def _rating_name(name):
+    """The name for a rating that is not here yet. Stops when it can't have this one."""
+    name = " ".join(str(name or "").split())
+    if store.inner(name) not in (name, *store.ratings()):  # one of the standard ratings that is not here, such as R
+        name = store.inner(name)
+    if not re.fullmatch(r"[^\W_][\w+ -]{0,39}", name) or store.YOUNG.search(re.sub(r"[_-]", " ", name)) or name.lower() in (*mix.KEEP, "con", "nul", "aux", "prn"):
+        raise store.Problem("Give the rating a name with letters and numbers.")
+    if store.slug(name).lower() in {store.slug(x).lower() for x in store.ratings()} or store.inner(name) != name or name.lower() in store.themes():
+        raise store.Problem(f"There is already a rating or theme called {name}.")
+    return name
+
+
 def new(kind, name, like):
     """A new theme or rating, with the rules of another one to start from."""
     _check(kind, like)
     if kind == "theme":
         name = store.save_theme(name, mix.data().themes.get(like, "") or str(name), True)
     else:
-        name = " ".join(str(name or "").split())
-        if store.inner(name) not in (name, *store.ratings()):  # one of the standard ratings that is not here, such as R
-            name = store.inner(name)
-        if not re.fullmatch(r"[^\W_][\w+ -]{0,39}", name) or store.YOUNG.search(re.sub(r"[_-]", " ", name)) or name.lower() in (*mix.KEEP, "con", "nul", "aux", "prn"):
-            raise store.Problem("Give the rating a name with letters and numbers.")
-        if store.slug(name).lower() in {store.slug(x).lower() for x in store.ratings()} or store.inner(name) != name or name.lower() in store.themes():
-            raise store.Problem(f"There is already a rating or theme called {name}.")
+        name = _rating_name(name)
         both = shared(like)
         os.makedirs(os.path.join(store.settings()["prompts"], name))
         _save_shared(name, both)
