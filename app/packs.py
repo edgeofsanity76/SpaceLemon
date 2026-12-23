@@ -200,9 +200,9 @@ def take(paths, rating="", replace=False):
 # ---------------------------------------------------------------- the optional R and 18+ prompts
 # One fixed file of one fixed version, so nothing else can come in this way. After tools/pack_prompts.py,
 # put the new commit, size and fingerprint here.
-EXTRA = {"url": "https://raw.githubusercontent.com/edgeofsanity76/SpaceLemon/a812fba31333631d05f55c6616878e644b50c66f/optional-prompts-18plus/SpaceLemon-optional-prompts-18plus.zip",
+EXTRA = {"url": "https://raw.githubusercontent.com/edgeofsanity76/SpaceLemon/430bd196a886144874b0d90daf6b93e1647f999d/optional-prompts-18plus/SpaceLemon-optional-prompts-18plus.zip",
          "page": "https://github.com/edgeofsanity76/SpaceLemon/tree/main/optional-prompts-18plus",
-         "size": 188202, "sha256": "7279967707d0555465114f78eff44608bf8792d4968ef56ff044b7988f02e067", "ratings": ("nsfw+", "nsfw++")}
+         "size": 188444, "sha256": "50b45b0ef61a93d6f1306390c584c0cfb7d7ebc5f5658a5487ba7d70eb5eb96c", "ratings": ("nsfw+", "nsfw++")}
 
 
 def extra():

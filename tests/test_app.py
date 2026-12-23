@@ -42,6 +42,7 @@ import flags  # noqa: E402
 import work  # noqa: E402
 import around  # noqa: E402
 import blend  # noqa: E402
+import example  # noqa: E402
 import group  # noqa: E402
 import detail  # noqa: E402
 import face  # noqa: E402
@@ -74,13 +75,44 @@ class Content(unittest.TestCase):
     """What comes with the app."""
 
     def test_example_library(self):
-        rows = {x["id"]: x for x in store.libraries()}
-        self.assertIn("example", rows)
-        pics = [os.path.relpath(os.path.join(d, f), rows["example"]["path"]).split(os.sep) for d, _, fs in os.walk(rows["example"]["path"]) for f in fs]
-        self.assertEqual(len({p[1] for p in pics}), 10)
-        for p in pics:
-            self.assertEqual(p[2], "sfw")
-            self.assertNotIn("sexy", p[0])
+        with open(os.path.join(example.FROM, "people.json"), encoding="utf8") as f:
+            got = json.load(f)
+        pics = [os.path.relpath(os.path.join(d, x), example.FROM).replace(os.sep, "/") for d, _, fs in os.walk(example.FROM) for x in fs if x.endswith(".png")]
+        self.assertEqual(sorted(pics), sorted(x["f"] for x in got["people"]))
+        self.assertEqual(len({x["name"] for x in got["people"]}), 10)
+        self.assertFalse(set(pics) & set(got["before"]))
+        for x in got["people"]:
+            theme, name, rating, _ = x["f"].split("/")
+            self.assertEqual((theme, name, rating), (x["theme"], x["name"].replace(" ", "_"), "sfw"))
+            self.assertIn(theme, store.themes())
+            self.assertFalse(store.YOUNG.search(x["look"]))
+            self.assertTrue(all(x["bio"][k] for k in bio.PARTS), x["bio"])
+            self.assertGreaterEqual(int(x["bio"]["age"]), 20)
+
+    def test_new_examples_take_the_place_of_the_old_ones(self):
+        with open(os.path.join(example.FROM, "people.json"), encoding="utf8") as f:
+            got = json.load(f)
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(store, "DATA", os.path.join(d, "data")), mock.patch.object(store, "HOME", d), mock.patch.object(mix, "learn", return_value=True) as learn, mock.patch.object(bio, "keep") as kept:
+            to = os.path.join(d, "libraries", "Example")
+            mine = os.path.join(to, "pirate", "Corsa_Redwake", "sfw", "Corsa_Redwake_sfw_pirate_00002_.png")
+            for p in (*(os.path.join(to, x) for x in got["before"]), mine):
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                Image.new("RGB", (4, 4)).save(p)
+            store.write_json(store._people_file("example"), {"names": ["Corsa Redwake"], "gone": []})
+            rows = [{"id": "", "name": "x", "path": os.path.join(d, "x")}, {"id": "example", "name": "Example", "path": to}]
+            with mock.patch.object(store, "libraries", lambda: rows):
+                example.people(example.pictures())
+                self.assertIsNone(example.pictures())  # only once
+            there = {os.path.relpath(os.path.join(a, x), to).replace(os.sep, "/") for a, _, fs in os.walk(to) for x in fs}
+            self.assertEqual(there, {x["f"] for x in got["people"]} | {"pirate/Corsa_Redwake/sfw/Corsa_Redwake_sfw_pirate_00002_.png"})  # what somebody made there stays
+            away = os.path.join(d, "data", "libraries", "example", "removed")
+            self.assertEqual(sum(len(fs) for _, _, fs in os.walk(away)), len(got["before"]))
+            s = store.read_json(store._people_file("example"), {})
+            self.assertEqual((len(s["names"]), len(s["born"]), learn.call_count, kept.call_count), (11, 10, 10, 10))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(store, "DATA", d), mock.patch.object(store, "HOME", d), mock.patch.object(store, "libraries", lambda: [{"id": "", "name": "x", "path": d}]):
+            self.assertEqual(example._place(), os.path.join(d, "libraries", "Example"))  # a new install
+            store.write_json(os.path.join(d, "settings.json"), {})
+            self.assertIsNone(example._place())  # somebody took it out of the app
 
     def test_release_notes_are_about_this_version(self):
         read = lambda f: open(os.path.join(HOME, f), encoding="utf8")
@@ -509,9 +541,9 @@ class Older(unittest.TestCase):
         self.assertEqual(store.prompt_of(self.extra)["source"], "none")
 
     def test_the_example_library_has_its_prompts(self):
-        root = os.path.join(HOME, "libraries", "Example")
+        root = example.FROM
         for d, _, fs in os.walk(root):
-            for f in fs:
+            for f in [x for x in fs if x.endswith(".png")]:
                 with Image.open(os.path.join(d, f)) as im:
                     words = json.loads(im.info["spacelemon"])["prompt"]
                 got = pick.cut(words)

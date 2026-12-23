@@ -61,7 +61,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
                               "Another" makes a different one
            a saved outfit     one you made on the Outfits tab. "Wears" shows what they will wear
            The app suggests a pose. If you leave Actions empty, every picture gets something to do that belongs to the
-           theme, such as mending a sail, and that fits the pose.
+           theme, such as holding a spyglass, and that fits the pose.
            The random button beside Choose fills in tags that fit the theme and rating. When you change the
            rating, what is filled in changes to tags that fit it. What is empty stays empty.
          The themes and ratings that came with the app are read-only, and every update brings the newest ones. Press
@@ -265,7 +265,7 @@ Live preview (top): shows the picture while it is being made.
 Where things are
   library\              all your characters: theme\Name\rating
   wallpapers\           saved wallpapers: theme\Name\rating
-  libraries\            the libraries you made yourself, one folder each. Example comes with the app
+  libraries\            the libraries you made yourself, one folder each. Example comes with the app, and a new version can bring new characters
   Cricut sheets\        exported sheets
   Cards and calendars\  saved decks, trading cards and calendars
   data\settings.json    folders, model and LoRAs. model_folders lists other folders with models

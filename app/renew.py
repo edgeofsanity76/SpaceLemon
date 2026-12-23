@@ -125,7 +125,7 @@ def install(top):
         for d, _, fs in os.walk(app):  # parts of the program that the new version does not have
             rel = os.path.relpath(d, app)
             for f in fs:
-                if (f.endswith(".py") or rel.split(os.sep)[0] == "defaults") and not os.path.isfile(os.path.join(top, "app", rel, f)):
+                if (f.endswith(".py") or rel.split(os.sep)[0] in ("defaults", "examples")) and not os.path.isfile(os.path.join(top, "app", rel, f)):
                     os.remove(os.path.join(d, f))
         prompts = os.path.join(top, "prompts")
         for d, _, fs in os.walk(prompts):  # only lists that are not there yet: the person may have changed theirs

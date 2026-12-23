@@ -14,28 +14,38 @@ Everything is drawn on your own computer. There is no subscription, and your pic
 
 ## What you can do
 
-- **Create characters.** Choose a character, or invent a new one, a woman or a man. Put them in any of 40 themes, from fantasy to feudal Japan, Halloween and motorsport. Choose tags for how they look, pose and act, or press a random button. The app picks the outfit for you, and you can add clothes and other details of your own.
+**Create characters**
+
+- **Invent somebody.** Give a name, choose one of 40 themes, from fantasy to feudal Japan, Halloween and motorsport, and pick the best of four drafts. Choose how they look from lists, or press a random button.
+- **Give them a life.** Every character has a bio, with an age, a home, a profession, likes and something quirky. The app makes it up, or you write it yourself.
 - **Keep them the same person.** New pictures follow the face and clothes of the character. Their look is fixed once you save a picture.
-- **Make scenes.** Draw your characters in a place, such as a castle or a rainy street. Every theme has its own backgrounds, and you choose the light, the weather and how close we are.
-- **Put two characters together.** Friends, rivals or a couple in one scene. Each keeps their own looks and clothes.
-- **Make group pictures.** Select 2 to 12 characters and put them all in one scene or wallpaper. Each is painted into the scene after their own picture, so light and shadow fit.
+- **Choose the pose.** The app has 103 default poses and picks one for you. Or bend a stick figure, or import poses from your own pictures.
+- **Dress them.** Describe an outfit, let a theme invent one, or follow a reference picture. You can also change only the clothes on a finished picture.
 - **Change the style.** Switch the whole look with one click: 90s anime, chibi, watercolour, bold comic lines and more.
-- **Change the outfit.** Swap only the clothes on a finished picture. The face, the hair and the pose stay.
-- **Make a character card.** One page with front, side and back views, expressions, colours and their bio.
-- **Make playing cards, trading cards and a calendar.** A full deck with your characters dressed as jacks, queens, kings and jokers, collectable cards with their bio, or a character for every month. Ready to print.
-- **Make outfits.** Describe one, or let a theme invent it. Save it, and dress any character in it.
-- **Follow a reference picture.** New pictures take over the outfit, or the style and colours, of a picture you choose. The app also reads the picture and fills in the tags for you.
-- **Make wallpapers.** Put a character in a complete scene, for a phone, a laptop or a very wide screen, up to 5120 pixels. Use a saved picture exactly as it is, and the app draws the scene around it.
-- **Make sheets and stickers.** Arrange characters on a page, print it, or export it for a Cricut cutting machine.
-- **Repair and edit.** Redraw a hand, change a pose, remove leftover background, erase or paint an area with the magic wand, or crop.
-- **Replace what went wrong.** Press Retry on a picture to draw it again at once, as a new one or in its place. Or select many and draw them all again in one go.
-- **Go through drafts quickly.** With the keyboard: the arrows choose, Space shows it large, F finishes, R draws it again and Delete discards.
-- **Keep order.** Group pictures by theme, rating, character or date. Compare pictures side by side, make your own collections, and bring back pictures you removed.
+- **Make many at once.** Up to 100 pictures in one go. Every character can get a random theme of their own.
+
+**Put them in a picture**
+
+- **Scenes.** Draw one or two characters in a place, such as a castle or a rainy street. You choose the light, the weather and how close we are.
+- **Group pictures.** Put 2 to 12 characters together in one scene or wallpaper.
+- **Wallpapers.** For a phone, a laptop or a very wide screen, up to 5120 pixels. A saved picture can stay exactly as it is, and the app draws the scene around it.
+- **Animations** (optional). Short movements with the timing of hand-drawn anime. Export them as MP4 or GIF.
+
+**Make things from them**
+
+- **Cards and calendars.** A full deck of playing cards, trading cards with their bio, or a character for every month. Ready to print.
+- **Character cards.** One page with front, side and back views, expressions, colours and their bio.
+- **Sheets and stickers.** Arrange characters on a page, print it, or export it for a Cricut cutting machine.
+
+**Repair and organise**
+
+- **Edit.** Redraw a hand, remove leftover background, erase or paint an area with the magic wand, or crop.
+- **Retry.** Draw a picture again, as a new one or in its place. You can also do this for many at once.
+- **Keep order.** Group pictures by theme, rating, character or date, compare them side by side, and make collections. Removed pictures can be brought back.
 - **Plan the work.** See how long the queue takes, change the order, pause, and let long animations run at night.
 - **Keep it safe.** Back up everything to another drive, and update from inside the app.
-- **Bring them to life.** Optional: short animations, with the timing of hand-drawn anime, clear faces, and playful sequences of up to four movements. Try a quick version first, then have the same movement drawn in high quality. Export as MP4 or GIF.
 
-![Creating a new picture of a character](docs/create.png)
+![Choosing a new character from four drafts](docs/create.png)
 
 ## What you need
 
@@ -58,7 +68,7 @@ Not sure which graphics card you have? Press **Ctrl + Shift + Esc**, open **Perf
 3. **Open.** Double-click **SpaceLemon Studio** in the folder. If Windows says it protected your computer, click **More info**, then **Run anyway**. Windows says this about apps it has not seen often.
 4. **Get the drawing engine.** The app shows its size and where it comes from. Click **Download**.
 5. **Choose the models.** The models are the part that draws. The ones you need are already ticked. Click **Download**, check the list, and confirm. This is a large download, so it takes a while. You can pause it, or close the app and continue later.
-6. **Draw.** Click **Create**, choose a character, and press **Generate**.
+6. **Draw.** Click **Create** and make [your first character](#your-first-character).
 
 ![The setup screen, with the parts you can choose](docs/setup.png)
 
@@ -68,14 +78,16 @@ The app never downloads anything before you say yes. It shows the website and li
 
 ## Your first character
 
-1. In **Create**, press **New**. Give your character a name and type tags for how they look, or press **Choose** to pick them from lists, or press the shuffle button for a random look. Their look stays the same once you save a picture of them. Every new character also gets a bio: age, height, measurements, interests, where they live and extra info. Fill it in under **Bio**, or leave it to the app.
+1. In **Create**, press **New** and give your character a name. For their look, type tags, press **Choose** to pick them from lists, or press the shuffle button. Their look can't be changed any more once you save a picture of them.
 2. Choose a theme, such as *fantasy*, and a rating. *PG* is a good start.
 3. Want something special? Open **More options** for your own clothing, pose, actions, style and more. What you leave empty is up to the app.
-4. Press **Generate**. Four quick drafts appear, each with another face, outfit and pose.
+4. Press **Generate**. Four quick drafts appear, each with another face, outfit, pose and expression.
 5. Press **Choose this one** under the one you like best. The app finishes it. None of them is right? Press **Draw four others**.
 6. Press **Save to Characters**.
 
-Want to look around first? Open **Characters** and choose **Example** at the top. It has ten characters.
+Every new character also gets a **bio**: age, height, measurements, likes, home, profession and extra info. The name, the profession and the skin tone go with the country they live in. Fill it in yourself under **Bio**, or leave it to the app. You can change it later beside their pictures, with **Edit bio**.
+
+Want to look around first? Open **Characters** and choose **Example** at the top. It has ten characters, made with this app.
 
 ![The Characters screen](docs/library.png)
 
@@ -95,6 +107,22 @@ Open a picture in **Characters** and press **Character card**. You get one page 
 
 ![A character card](docs/card.jpg)
 
+## Cards and calendars
+
+Open **Cards**, choose **Playing cards**, **Trading cards** or **Calendar**, and press **Make**. For a deck, the app draws your characters dressed as jacks, queens, kings and jokers. Click a card to change it. **Save set** gives you the pictures, and a PDF to print.
+
+![Playing cards made from characters](docs/cards.png)
+
+## Choosing a pose
+
+You don't have to: when you leave the pose empty, the app takes one of its default poses. To decide yourself, open **More options** in Create:
+
+- **Pose** takes tags, such as *sitting* or *arms up*.
+- **Set a pose** shows a stick figure that you can bend. Start from a ready-made pose, or copy one from a picture.
+- **My poses** has the poses you saved. **Import pictures** and **Import a folder** add many at once. The app finds the pose in each picture, with the tags and ratings that go with it. Check them, correct them where needed, and save. The app only keeps the pose, not the picture.
+
+You can also manage your poses in **Advanced**, under **Poses**.
+
 ## Deciding what the app draws
 
 The **Prompts** tab is where you tell the app which words to use, how often, and how strongly.
@@ -107,9 +135,15 @@ Every picture is a mix of three things:
 - **The theme**: what they wear and do, such as boots, a cape and casting a spell.
 - **The rating**: how much is shown. Themes and ratings are what you change here.
 
-Each word is in one of five columns: **Always**, **Regularly**, **Normal**, **Rarely** or **Never**. Drag a word to another column to change how often it is used. Click it for more impact, right-click for less. The small number shows in how many of 100 pictures a word comes up, and changes at once.
+Each word is in one of five columns: **Always**, **Regularly**, **Normal**, **Rarely** or **Never**. The small number shows in how many of 100 pictures a word comes up.
 
-The themes and ratings that come with the app are read-only, and every new version brings the newest ones. Press **Make a copy** to get one of your own that you can change completely. An update never touches your copies. Changes are saved at once, and **Undo** takes them back.
+The themes and ratings that come with the app are read-only, and every new version brings the newest ones. Press **Make a copy** to get one of your own. In a copy you can:
+
+- drag a word to another column to change how often it is used
+- click a word for more impact, or right-click it for less
+- add and remove words
+
+Changes are saved at once, and **Undo** takes them back. An update never touches your copies.
 
 ## Making outfits
 
@@ -179,7 +213,7 @@ In the **Detailers** tab you can:
 5. **Make one thing stronger.** Click a chosen tag if the app overlooks it, and right-click for less. Small steps are enough.
 6. **Let it surprise you.** The shuffle buttons pick a look, a pose or actions that fit the theme and rating.
 7. **Pick the orientation.** Lying poses are drawn in landscape by themselves. Choose **Landscape** for other wide poses. Standing characters look best in **Portrait**.
-8. **Show the pose.** If words don't give you the pose you want, use **Set a pose**. Copy one from a picture, or bend the stick figure. **My poses** imports many at once from your pictures, with the tags that go with them. When you choose no pose, the app takes one of its default poses.
+8. **Show the pose.** If words don't give you the pose you want, use **Set a pose**. Copy one from a picture, or bend the stick figure. Or import many at once with **My poses**.
 9. **Repair instead of starting again.** One bad hand? Open the picture in **Edit**, brush over the hand and redraw only that part.
 
 ### Dos and don'ts
@@ -218,7 +252,7 @@ The **?** button in the app explains every screen. Point at an icon to see what 
 
 - `app` is the Python side, `app/ui` the Windows window (C#), `prompts` the word lists, and `engine_parts` what the drawing engine is made of.
 - Run the tests with `python -m unittest discover tests -v`, and build the window with `tools/build_window.ps1` (needs the .NET SDK).
-- Before a release, run `python tools/take_prompts.py <folder of the app>`. It puts the words, shared prompts and poses of that app into `app/defaults`, over the older ones. That app needs `"publisher": true` in `data/settings.json`; there the prompts stay editable, and the prompts of generated pictures are shown. When the words of R and 18+ changed, also run `tools/pack_prompts.py`, and put the new commit, size and fingerprint in `app/packs.py`.
+- Before a release, run `python tools/take_prompts.py <folder of the app>`. It puts the words, shared prompts, negative prompt and poses of that app into `app/defaults`, over the older ones. Add `--keep-names` when that app is open. That app needs `"publisher": true` in `data/settings.json`; there the prompts stay editable, and the prompts of generated pictures are shown. When the words of R and 18+ changed, also run `tools/pack_prompts.py`, and put the new commit, size and fingerprint in `app/packs.py`.
 - Work goes to `develop`, where every push is tested. To release, change the number in `VERSION` and merge to `main`. GitHub then tests, builds and publishes the app. It also deletes the older releases, so only the newest version can be downloaded.
 
 ## Questions and credits

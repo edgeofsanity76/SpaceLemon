@@ -23,6 +23,7 @@ import clips  # noqa: E402
 import detail  # noqa: E402
 import edit  # noqa: E402
 import engine as eng  # noqa: E402
+import example  # noqa: E402
 import export as export_  # noqa: E402
 import face  # noqa: E402
 import find  # noqa: E402
@@ -1653,6 +1654,10 @@ CLOSING, LATER = False, []
 
 async def main():
     global CLOSING
+    try:  # new example characters, before anything reads the libraries
+        shown = await work(example.pictures)
+    except Exception as e:  # the app works without them, and the next start tries again
+        shown = print("examples", type(e).__name__, e)
     store.start_empty()
     global THERE
     if "--for" in sys.argv:
@@ -1670,6 +1675,11 @@ async def main():
             print("copies of changed prompts:", ", ".join(made))
     except Exception as e:  # the app works without it, and the next start tries again
         print("published prompts", type(e).__name__, e)
+    try:
+        if shown:
+            await work(example.people, shown)
+    except Exception as e:
+        print("examples", type(e).__name__, e)
     await web.TCPSite(runner, "127.0.0.1", PORT).start()
     await work(renew.tidy)
     task = asyncio.create_task(E.run())

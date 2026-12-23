@@ -1,0 +1,167 @@
+{
+ "set": "1.8",
+ "people": [
+  {
+   "f": "fantasy/Eilidh_Drummond/sfw/Eilidh_Drummond_sfw_fantasy_00001_.png",
+   "name": "Eilidh Drummond",
+   "theme": "fantasy",
+   "look": "adult woman, red hair, long hair, wavy hair, green eyes, fair skin, freckles, pointy ears, tall female, small breasts",
+   "bio": {
+    "age": "41",
+    "height": "179",
+    "figure": "81-64-87",
+    "home": "Inverness, Scotland",
+    "work": "Bagpipe maker",
+    "likes": "cooking, folk tales, good company",
+    "extra": "Argues with their own reflection, and loses"
+   }
+  },
+  {
+   "f": "feudal_japan/Haruka_Kurosawa/sfw/Haruka_Kurosawa_sfw_feudal_japan_00001_.png",
+   "name": "Haruka Kurosawa",
+   "theme": "feudal_japan",
+   "look": "adult woman, black hair, long hair, hime cut, brown eyes, pale skin, small breasts",
+   "bio": {
+    "age": "36",
+    "height": "173",
+    "figure": "84-71-96",
+    "home": "Kyoto, Japan",
+    "work": "Ramen chef",
+    "likes": "folk tales, the flute, herbs",
+    "extra": "Can draw a perfect circle, but only when nobody asks"
+   }
+  },
+  {
+   "f": "beach/Bituin_Pangilinan/sfw/Bituin_Pangilinan_sfw_beach_00001_.png",
+   "name": "Bituin Pangilinan",
+   "theme": "beach",
+   "look": "adult woman, dark brown hair, long hair, ponytail, brown eyes, tan, large breasts",
+   "bio": {
+    "age": "38",
+    "height": "163",
+    "figure": "102-71-98",
+    "home": "Cebu, Philippines",
+    "work": "Boat builder",
+    "likes": "singing, coffee, skateboarding",
+    "extra": "Is afraid of geese and nothing else"
+   }
+  },
+  {
+   "f": "winter_holiday/Dagny_Solberg/sfw/Dagny_Solberg_sfw_winter_holiday_00001_.png",
+   "name": "Dagny Solberg",
+   "theme": "winter_holiday",
+   "look": "adult woman, blonde hair, twin braids, blue eyes, pale skin, freckles, large breasts",
+   "bio": {
+    "age": "33",
+    "height": "169",
+    "figure": "99-71-96",
+    "home": "Tromso, Norway",
+    "work": "Reindeer herder",
+    "likes": "tea, violin, swimming",
+    "extra": "Still uses a paper map"
+   }
+  },
+  {
+   "f": "western/Sadie_Calloway/sfw/Sadie_Calloway_sfw_western_00001_.png",
+   "name": "Sadie Calloway",
+   "theme": "western",
+   "look": "adult woman, black hair, curly hair, medium hair, brown eyes, dark skin, large breasts",
+   "bio": {
+    "age": "22",
+    "height": "168",
+    "figure": "96-65-91",
+    "home": "Santa Fe, USA",
+    "work": "Jazz musician",
+    "likes": "stargazing, long walks, singing",
+    "extra": "Remembers every birthday except their own"
+   }
+  },
+  {
+   "f": "cyberpunk/Minseo_Baek/sfw/Minseo_Baek_sfw_cyberpunk_00001_.png",
+   "name": "Minseo Baek",
+   "theme": "cyberpunk",
+   "look": "adult woman, pink hair, short hair, bob cut, purple eyes, fair skin, large breasts",
+   "bio": {
+    "age": "36",
+    "height": "165",
+    "figure": "88-60-86",
+    "home": "Seoul, South Korea",
+    "work": "Music producer",
+    "likes": "baking, drawing, singing",
+    "extra": "Is convinced that bees would make fine lawyers"
+   }
+  },
+  {
+   "f": "mythic/Calliope_Laskaris/sfw/Calliope_Laskaris_sfw_mythic_00001_.png",
+   "name": "Calliope Laskaris",
+   "theme": "mythic",
+   "look": "adult woman, dark brown hair, long hair, curly hair, yellow eyes, tan, medium breasts",
+   "bio": {
+    "age": "30",
+    "height": "161",
+    "figure": "93-71-93",
+    "home": "Athens, Greece",
+    "work": "Honey maker",
+    "likes": "archery, herbs, chess",
+    "extra": "Has a cat called Biscuit that steals socks"
+   }
+  },
+  {
+   "f": "steampunk/Zofia_Mazur/sfw/Zofia_Mazur_sfw_steampunk_00001_.png",
+   "name": "Zofia Mazur",
+   "theme": "steampunk",
+   "look": "adult woman, silver hair, medium hair, grey eyes, fair skin, glasses, small breasts",
+   "bio": {
+    "age": "27",
+    "height": "173",
+    "figure": "89-71-100",
+    "home": "Krakow, Poland",
+    "work": "Gingerbread baker",
+    "likes": "candle making, painting, swimming",
+    "extra": "Was banned from a duck pond for correcting the menu"
+   }
+  },
+  {
+   "f": "medieval/Rhys_Llewellyn/sfw/Rhys_Llewellyn_sfw_medieval_00001_.png",
+   "name": "Rhys Llewellyn",
+   "theme": "medieval",
+   "look": "adult man, male focus, brown hair, short hair, beard, green eyes, fair skin, muscular",
+   "bio": {
+    "age": "27",
+    "height": "187",
+    "figure": "113-83-95",
+    "home": "Cardiff, Wales",
+    "work": "Sheep farmer",
+    "likes": "painting, gardening, stargazing",
+    "extra": "Never sits down without bowing to the moon"
+   }
+  },
+  {
+   "f": "noir/Lorenzo_Visconti/sfw/Lorenzo_Visconti_sfw_noir_00001_.png",
+   "name": "Lorenzo Visconti",
+   "theme": "noir",
+   "look": "adult man, male focus, black hair, slicked back hair, brown eyes, tan, mustache",
+   "bio": {
+    "age": "28",
+    "height": "180",
+    "figure": "99-79-91",
+    "home": "Milan, Italy",
+    "work": "Gondola builder",
+    "likes": "singing, guitar, gardening",
+    "extra": "Writes reviews about bridges"
+   }
+  }
+ ],
+ "before": [
+  "contemporary/Carla_Benedetto/sfw/Carla_Benedetto_sfw_contemporary_00001_.png",
+  "contemporary/Emma_Mossbrook/sfw/Emma_Mossbrook_sfw_contemporary_00001_.png",
+  "cyberpunk/Carissa_Laredo/sfw/Carissa_Laredo_sfw_cyberpunk_00001_.png",
+  "fantasy/Lorelei_Penstone/sfw/Lorelei_Penstone_sfw_fantasy_00001_.png",
+  "mythic/Phaedra_Solis/sfw/Phaedra_Solis_sfw_mythic_00001_.png",
+  "pirate/Corsa_Redwake/sfw/Corsa_Redwake_sfw_pirate_00001_.png",
+  "professions/Felicity_Winterbridge/sfw/Felicity_Winterbridge_sfw_professions_celebrity_bodyguard_00001_.png",
+  "scifi/Nora_Kestrel/sfw/Nora_Kestrel_sfw_scifi_00001_.png",
+  "sports/Shelby_Knoxwood/sfw/Shelby_Knoxwood_sfw_sports_00001_.png",
+  "steampunk/Henrietta_Lockford/sfw/Henrietta_Lockford_sfw_steampunk_00001_.png"
+ ]
+}
