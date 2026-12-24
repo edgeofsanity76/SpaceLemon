@@ -497,6 +497,16 @@ ALIKE = [(kind, name, re.compile(rf"^(?:{words_})", re.I)) for kind, name, words
 NEAR = {frozenset(x): v for x, v in ((("kneel", "squat"), .3), (("kneel", "sit"), .2), (("sit", "squat"), .2), (("leap", "stand"), .3), (("lean", "stand"), .3), (("back", "stand"), .3), (("back", "sit"), .3), (("up", "out"), .4), (("up", "face"), .3),
                                      (("up", "head"), .4), (("face", "head"), .3), (("behind", "head"), .2))}
 WORTH = {"body": 3, "arms": 1.5, "view": .5}
+# Things to do that don't name a pose, and what they look like most of the time
+HINTS = [(re.compile(rf"^(?:{words_})", re.I), frozenset(x)) for words_, x in (
+    (r"sunbathing|napping|dreaming|stargazing", (("body", "lie"), ("body", "back"))),
+    (r"resting|relaxing|lounging|meditating|bathing|soaking|picnic|fishing", (("body", "sit"), ("body", "lie"), ("body", "back"))),
+    (r"studying|working|riding|painting|drawing(?! (?:bow|sword|weapon))|knitting|gaming|playing (?:chess|cards|video game|games)", (("body", "sit"),)),
+    (r"swimming|floating|diving|climbing|surfing|skating|fighting|playing(?! (?:chess|cards|video game|games|piano|drums))", (("body", "leap"), ("body", "stand"))),
+    (r"investigating|searching|gathering|gardening|petting|examining|inspecting", (("body", "squat"), ("body", "lean"), ("body", "kneel"))),
+    (r"exploring|looking (?:around|out)|talking|singing|confident|elegant|posing|shopping|serving|cooking|holding|carrying|guarding|celebrating|cheering|casting", (("body", "stand"),)),
+    (r"celebrating|cheering|casting|singing", (("arms", "up"), ("arms", "out"))), (r"confident|posing|elegant", (("arms", "hip"), ("arms", "head"))),
+    (r"looking (?:around|out)", (("view", "side"),)))]
 
 
 @functools.lru_cache(4000)
@@ -511,23 +521,58 @@ def stance(text):
     return [x for x in words(text) if alike(x)]
 
 
-def fits(asked, tags):
-    """How well a pose with these tags goes with what a prompt says about it (see stance). More is better."""
+def hints(text):
+    """What the things to do in a prompt say about the pose, where it does not name one: [the kinds of pose that go with it]"""
+    said = {alike(x)[0] for x in stance(text)}
+    return [y for x in words(text) if not wear.is_wear(bare(x)) and not alike(x) for what, looks in HINTS if what.match(bare(x)) and (y := {z for z in looks if z[0] not in said})]
+
+
+ODD = re.compile(r"^(?:all fours|bent over|top-down bottom-up|jack-o' challenge|handstand|upside-down|arched back)", re.I)  # nobody expects these when the prompt does not say so
+
+
+@functools.lru_cache(64)
+def _asks(text):
+    """What fits needs to know about a prompt, which is the same for every pose"""
+    return stance(text), hints(text), [rules.same(bare(x)) for x in words(text) if not alike(x)], _bold(words(text)) - {"breast", "breasts"}, any(ODD.match(bare(x)) for x in words(text))
+
+
+def stands(text, tags):
+    """Is the body in a pose with these tags as the prompt says? True when the prompt says nothing about it"""
+    want = {alike(x) for x in stance(text) if alike(x)[0] == "body"}
+    return not want or bool(want & ({a for x in tags if (a := alike(x)) and a[0] == "body"} or {("body", "stand")}))
+
+
+def _bold(xs):
+    import read
+    return {y.lower() for x in xs for y in read.SPICY.findall(bare(x))}
+
+
+def fits(text, tags):
+    """How well a pose with these tags goes with a prompt: what it says about the body, the arms and the view counts most, then what the things to do suggest. More is better."""
+    asked, hinted, others, bold, odd = _asks(text)
     has, names, much = [a for x in tags if (a := alike(x))], {rules.same(bare(x)) for x in tags}, 0
     body = {n for k, n in has if k == "body"} or {"stand"}  # it says nothing: they stand
     turned = ("view", "back") in has
     for x in asked:
         kind, name = alike(x)
         if rules.same(bare(x)) in names:
-            much += WORTH[kind] * (4 if name == "back" else 1)
+            much += WORTH[kind] * (4 if name == "back" and kind == "view" else 1)
         elif kind == "body":
             much += 3 * max(.7 if n == name else NEAR.get(frozenset((n, name)), 0) for n in body)
         elif kind == "view":
             much += (1.6 if name == "back" else .4) * ((kind, name) in has)
         else:
             much += 1.5 * max([.7 if n == name else NEAR.get(frozenset((n, name)), 0) for k, n in has if k == "arms"] or [0])
+    much += 1.5 * sum(x in names for x in others)  # leg up, head tilt
+    for looks in hinted:
+        kind = next(iter(looks))[0]
+        much += .4 * WORTH[kind] * bool(looks & {*has, *(("body", n) for n in body)})
     if turned and not any(alike(x) == ("view", "back") for x in asked):
         much -= 1  # nobody asked to see the back
+    if not odd and any(ODD.match(bare(x)) for x in tags):
+        much -= 1.5
+    if not bold and _bold(tags):
+        much -= 9  # the prompt has nothing like that
     kinds = {alike(x)[0] for x in asked}
     return much - .3 * sum(k in kinds and k != "view" and not any(alike(x) == (k, n) for x in asked) for k, n in set(has))
 

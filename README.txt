@@ -129,10 +129,10 @@ Create   Make new characters, one or several at once. They go into Characters wh
          With "Read tags from pictures" (Advanced, Set up models) every new drawing is compared with its prompt. When the hair
          or the eyes have clearly another colour, it is drawn again by itself, up to 2 times. When what the character should
          be holding is missing, once. If the colour is still wrong, the picture says so. Clothes are not compared.
-         When you choose no pose, a new picture gets one of the default poses that came with the app, with its tags. Those
-         can't be changed or chosen. Choose tags under Pose, set a pose, choose one of "My poses" or press "From the prompt"
-         to decide yourself. Advanced, under Poses, has the weight. When you make many pictures at once, every pose is used
-         once before one comes back.
+         When you choose no pose, a new picture gets the default pose that fits its prompt best, with its tags. The rating
+         does not matter. The default poses came with the app and can't be changed or chosen. Choose tags under Pose, set a pose, choose one of "My poses" or press "From the prompt"
+         to decide yourself. Advanced, under Poses, has the weight. When you make many pictures at once, the poses
+         that fit take turns.
          Pose: "Set a pose" makes new drafts follow a stick figure. Start from a ready-made pose, a picture or one of your
          characters (only the pose is taken from it), then drag the points. Save a pose to use it again. Regenerate keeps a
          pose you set yourself, and picks another one when the app chose it. A pose counts for new pictures, not for "This picture, with changes".
@@ -142,7 +142,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
          them, change the figure or the tags, or remove them.
          The picture is made to fit on the page, and the tags decide the shape: landscape for lying and the like.
          In the pose window, drag beside the figure to move around the picture, and use the wheel to zoom. With Shift you
-         move or resize the figure. The ratings of a pose come from its tags and the words in Prompts; tick others to decide yourself.
+         move or resize the figure.
          A pose is saved with tags read from the picture: how the body is placed, what the hands do and where we look
          from. They go into the prompt together with the stick figure, in
          place of other tags for the body. Change them in the Pose window. Reading them needs "Read tags from pictures".

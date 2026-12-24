@@ -1420,19 +1420,19 @@ class PickFromFour(unittest.TestCase):
         import pose
         rng = random.Random(4)
         some = lambda: [[rng.random(), rng.random()] for _ in range(18)]
-        rows = [{"name": f"P{n}", "ratings": ["sfw"] if n < 10 else ["nsfw"], "pose": {"w": 832, "h": 1216, "points": some(), "tags": []}} for n in range(12)]
+        rows = [{"name": f"P{n}", "pose": {"w": 832, "h": 1216, "points": some(), "tags": []}} for n in range(10)]
         moved = [[x * .9 + .03, y * .9 + .05] for x, y in rows[0]["pose"]["points"]]
-        rows.append({"name": "Same as P0", "ratings": ["sfw"], "pose": {**rows[0]["pose"], "points": moved}})
+        rows.append({"name": "Same as P0", "pose": {**rows[0]["pose"], "points": moved}})
         with mock.patch.object(pose, "_dealt", {f"P{n}" for n in range(3, 10)}):  # earlier pictures had these
             for _ in range(20):
                 t = pose.Turns(rows)
-                got = [t.deal("sfw")["name"] for _ in range(22)]
+                got = [t.deal()["name"] for _ in range(22)]
                 self.assertEqual(len(set(got[:11])), 11)
                 self.assertEqual(set(collections.Counter(got).values()), {2})  # the second round has every pose once more
                 self.assertIn(got[10], ("P0", "Same as P0"))  # the one that looks like another comes last
-            self.assertIsNone(t.deal("nsfw+"))
+            self.assertIsNone(pose.Turns([]).deal())
             for _ in range(20):  # another pose for one picture: not one that the others have
-                self.assertEqual(pose.Turns(rows, [f"P{n}" for n in range(1, 8)] + ["Same as P0"]).deal("sfw", "P8")["name"], "P9")
+                self.assertEqual(pose.Turns(rows, [f"P{n}" for n in range(1, 8)] + ["Same as P0"]).deal("", "P8")["name"], "P9")
 
     def test_a_new_picture_follows_a_saved_pose(self):
         import asyncio
@@ -1442,17 +1442,14 @@ class PickFromFour(unittest.TestCase):
         import store
         import engine
         p = {"w": 832, "h": 1216, "strength": .8, "points": [[.5, .1 + n / 30] for n in range(18)]}
-        tags = {"One": "kneeling", "Two": "squatting", "Three": "arms up", "Four": "on one knee", "Five": "lying", "Off": "standing on one leg"}
+        tags = {"One": "kneeling", "Two": "squatting", "Three": "arms up", "Four": "on one knee", "Five": "lying"}
         with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "DIR", os.path.join(d, "poses")), mock.patch.object(store, "DATA", d), mock.patch.object(pose, "here", lambda: True), mock.patch.object(published, "here", lambda: True):
             pose._dealt.clear()
             E, all_ = self.made(d, stand="saved")  # there is no saved pose yet: the prompt decides
             self.assertEqual([j["pose"] for j in all_], [None] * 4)
             pose.keep_all([{"name": n, "pose": {**p, "tags": [t]}} for n, t in tags.items()])
-            pose.allow(["Off"], [])
-            pose.change("Off", {**p, "tags": ["standing on one leg"]})  # it stays switched off
-            self.assertEqual({x["name"]: "sfw" in x["ratings"] for x in pose.saved()}, {n: n != "Off" for n in tags})
             E, all_ = self.made(d, stand="saved")
-            self.assertEqual(len({j["pose"]["name"] for j in all_}), 4)
+            self.assertGreater(len({j["pose"]["name"] for j in all_}), 1)  # one that fits can come back before one that does not
             for j in all_:
                 self.assertEqual((j["pose"]["tags"], j["pose"]["strength"]), ([tags[j["pose"]["name"]]], .5))
                 self.assertEqual([x for x in pick.words(j["prompt"]) if x in tags.values()], j["pose"]["tags"])
@@ -1557,34 +1554,41 @@ class PickFromFour(unittest.TestCase):
         import pick
         import pose
         tags = {"A": ["standing", "hand on own hip"], "B": ["sitting", "looking at viewer"], "C": ["wariza"], "D": ["standing", "from behind", "looking back"], "E": ["lying", "on side"], "F": ["running"], "G": ["standing", "hands up"]}
-        rows = [{"name": n, "ratings": store.ratings(), "pose": {"w": 832, "h": 1216, "points": [[.5, .1 + i / 30 * (1 + k / 9)] for i in range(18)], "tags": t}} for k, (n, t) in enumerate(tags.items())]
-        with mock.patch.object(pose, "_wanted", lambda rating, man, theme: {}), mock.patch.object(pose, "_alike", lambda a, b: False):
-            for text, want in (("red hat, sitting", "B"), ("contrapposto, hand on own hip", "A"), ("from behind, standing", "D"), ("on stomach", "E"), ("running, park", "F"), ("standing, waving, running shoes", "G")):
+        rows = [{"name": n, "pose": {"w": 832, "h": 1216, "points": [[.5, .1 + i / 30 * (1 + k / 9)] for i in range(18)], "tags": t}} for k, (n, t) in enumerate(tags.items())]
+        with mock.patch.object(pose, "_alike", lambda a, b: False):
+            for text, want in (("red hat, sitting", "B"), ("contrapposto, hand on own hip", "A"), ("from behind, standing", "D"), ("on stomach", "E"), ("running, park", "F"), ("standing, waving, running shoes", "G"), ("red hat, sunbathing", "E"), ("casting", "G")):
                 for _ in range(6):
                     pose._dealt.clear()
-                    self.assertEqual(pose.Turns(rows).deal("sfw", prompt=text)["name"], want, text)
+                    self.assertEqual(pose.Turns(rows).deal(text)["name"], want, text)
             t = pose.Turns(rows)
-            self.assertEqual([t.deal("sfw", prompt="sitting")["name"] for _ in range(2)], ["B", "C"])  # the best one, then the next best
-            self.assertTrue(pose.Turns(rows).able("sfw")("running"))
-            self.assertFalse(pose.Turns(rows[:5]).able("sfw")("running"))
+            self.assertEqual([t.deal("sitting")["name"] for _ in range(4)], ["B", "C", "B", "C"])  # the best one, then the next best, and never one that does not sit
+            self.assertTrue(pose.Turns(rows).able()("running"))
+            self.assertFalse(pose.Turns(rows[:5]).able()("running"))
         self.assertIn("running shoes", pick.with_pose("running shoes, running, red hat", ["sitting"]))
 
-    def test_poses_that_go_with_the_rating_come_first(self):
+    def test_only_the_prompt_decides_about_the_pose(self):
+        import pick
+        import rules
         up = [[.5, .1], [.5, .2], [.4, .2], [.35, .35], [.35, .5], [.6, .2], [.65, .35], [.65, .5], [.45, .5], [.45, .7], [.45, .9], [.55, .5], [.55, .7], [.55, .9], None, None, None, None]
         def one(n, *tags):
-            return {"name": n, "ratings": store.ratings(), "pose": {"w": 832, "h": 1216, "points": [x and [x[0] + (int(n[1:]) % 7) * .03 * (i % 3), x[1]] for i, x in enumerate(up)], "tags": list(tags)}}
-        rows = [one(f"P{n}", "zz liked") for n in range(10)] + [one(f"P{n}", "zz other") for n in range(10, 40)] + [one(f"P{n}", "zz bad") for n in range(40, 50)]
-        lists = {"zz liked": .45, "zz bad": 0}
+            return {"name": n, "pose": {"w": 832, "h": 1216, "points": [x and [x[0] + (int(n[1:]) % 7) * .03 * (i % 3), x[1]] for i, x in enumerate(up)], "tags": list(tags)}}
         pose._dealt.clear()
-        with mock.patch.object(pose, "_wanted", lambda rating, man, theme: lists):
-            got = [pose.Turns(rows).deal("sfw") for _ in range(200)]
-            self.assertGreater(sum(x["tags"] == ["zz liked"] for x in got), 160)
-            self.assertFalse(any(x["tags"] == ["zz bad"] for x in got))
-            t = pose.Turns(rows)
-            self.assertEqual(len({t.deal("sfw")["name"] for _ in range(50)}), 50)  # together: all of them once, first the ones it likes
-            arms = [one("P1", "standing", "crossed arms"), one("P2", "standing")]
-            self.assertEqual({pose.Turns(arms).deal("sfw", prompt="red hair, holding sword")["name"] for _ in range(20)}, {"P2"})
-            self.assertEqual(pose.Turns(arms[:1]).deal("sfw", prompt="red hair, holding sword")["name"], "P1")
+        rows = [one(f"P{n}", "standing") for n in range(10)] + [one(f"P{n}", "standing", "zz bad") for n in range(10, 20)]
+        with mock.patch.object(rules, "never", lambda: {rules.same("zz bad")}):  # it is in the negative prompt
+            self.assertFalse([x for _ in range(60) if "zz bad" in (x := pose.Turns(rows).deal())["tags"]])
+        arms = [one("P1", "standing", "crossed arms"), one("P2", "standing")]
+        self.assertEqual({pose.Turns(arms).deal("red hair, holding sword")["name"] for _ in range(20)}, {"P2"})
+        self.assertEqual(pose.Turns(arms[:1]).deal("red hair, holding sword")["name"], "P1")
+        bold = [one("P1", "standing", "holding underwear"), one("P2", "standing", "arms up")]  # only for a prompt that has something like it
+        self.assertEqual({pose.Turns(bold).deal("medium breasts, standing")["name"] for _ in range(20)}, {"P2"})
+        self.assertEqual({pose.Turns(bold).deal("standing, holding underwear")["name"] for _ in range(20)}, {"P1"})
+        odd = [one("P1", "all fours", "looking at viewer"), one("P2", "standing")]
+        self.assertEqual([{pose.Turns(odd).deal(x)["name"] for _ in range(20)} for x in ("red hair, looking at viewer", "all fours")], [{"P2"}, {"P1"}])
+        self.assertEqual(pick.hints("sunbathing, sitting"), [])  # it says how they sit
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "DIR", d):  # saved when poses had ratings
+            store.write_json(os.path.join(d, "Old.json"), {**rows[0]["pose"], "strength": .5, "off": ["sfw"], "hand": True})
+            got = pose.saved()[0]
+            self.assertEqual((set(got), {"off", "hand"} & set(got["pose"])), ({"name", "pose"}, set()))
 
     def test_several_get_a_skin_tone_from_home(self):
         import names
@@ -2710,16 +2714,10 @@ class Creating(unittest.TestCase):
         seen = {"arm around waist": .9, "bent over": .8, "holding sword": .7, "holding": .9, "reading": .7, "sitting on chair": .6, "head on hand": .6, "smile": .9, "red dress": .9, "blue eyes": .9, "sword": .9, "feet": .8, "morning": .5, "glowing eyes": .5, "hand on another's head": .6, "arm at side": .4}
         with mock.patch.object(read, "here", lambda: True), mock.patch.object(read, "scores", lambda im: seen):
             self.assertEqual(set(read.pose_tags("picture")), {"arm around waist", "bent over", "sitting", "head on hand", "arm at side"})
-            left = []
-            read.pose_tags("picture", left=left)
-            self.assertTrue({"holding sword", "reading"} <= set(left) and "red dress" not in left)
         self.assertTrue(read.of_pose("zz curl", {"zz curl"}))
         for x in ("holding weapon", "handgun", "selfie", "trembling", "sparkling eyes", "reading", "hand on hilt", "looking at phone"):
             self.assertFalse(read.of_pose(x), x)
         self.assertEqual(pose.words(["sitting", "holding sword"]), ["sitting", "holding sword"])  # what a person adds stays
-        levels = {"zz act": 2}
-        self.assertEqual(pose.stricter(["standing"], ["zz act"], levels), [x for x in store.ratings() if x not in ("sfw", "nsfw")])
-        self.assertIsNone(pose.stricter(["standing"], ["holding sword"], levels))
         self.assertFalse(read.of_pose("red dress"))
         self.assertNotIn("underwear", pick.with_pose("adult woman, standing", ["holding underwear", "sitting"], rating="nsfw"))
         self.assertIn("underwear", pick.with_pose("adult woman, standing", ["holding underwear", "sitting"], rating="nsfw+"))
@@ -3047,27 +3045,6 @@ class Published(unittest.TestCase):
         self.assertIn("moon base", rules.said(rules.of("zz_own", "nsfw")["positive"]))
         self.assertEqual(sorted(f for d_, _, fs in os.walk(os.path.join(store.DATA, "removed")) if "before_json_" in d_ for f in fs if f.startswith("theme ")), ["theme beach.txt", "theme zz_own.txt"])
 
-    def test_ratings_of_a_pose_come_from_the_words(self):
-        levels = {rules.same(x): n for x, n in (("sitting", 0), ("bent over", 1), ("zz only r", 2))}
-        with mock.patch.object(store, "ratings", lambda: ["sfw", "nsfw", "nsfw+", "nsfw++", "Mine"]):
-            for tags, first in ((["sitting"], "sfw"), (["sitting", "bent over"], "nsfw"), (["bent over", "zz only r"], "nsfw+"), (["zz unknown"], "sfw"), (["holding underwear"], "nsfw+"), ([], "sfw")):
-                got = pose.suits(tags, levels)
-                self.assertEqual((got[0], got[-1]), (first, "Mine"), tags)
-        self.assertEqual(pose._levels()[rules.same("sitting")], 0)
-        p = {**pose.defaults()[0]["pose"], "tags": ["holding underwear"]}
-        pose.keep("One", p)
-        row = lambda: next((x["auto"], x["ratings"]) for x in pose.saved())
-        self.assertEqual(row(), (True, []))  # there is only PG and PG13 here
-        pose.allow(["One"], ["sfw", "nsfw"])
-        pose.change("One", {**p, "tags": ["sitting"]})
-        self.assertEqual(row(), (False, ["sfw", "nsfw"]))  # chosen by hand
-        pose.allow(["One"], ["sfw"])
-        self.assertEqual(row(), (False, ["sfw"]))
-        pose.allow(["One"], [], True)
-        self.assertEqual(row(), (True, store.ratings()))
-        pose.keep_all([{"name": "Two", "pose": p, "ratings": ["nsfw"]}, {"name": "Three", "pose": {**p, "tags": ["sitting"]}, "ratings": None}, {"name": "Four", "pose": p, "ratings": []}])
-        self.assertEqual({x["name"]: (x["auto"], x["ratings"]) for x in pose.saved() if x["name"] != "One"}, {"Two": (False, ["nsfw"]), "Three": (True, store.ratings()), "Four": (False, [])})
-
     def test_themes_are_shared_out(self):
         import engine
         names, themes = [f"N{n}" for n in range(10)], ["beach", "gothic", "ninja"]
@@ -3083,7 +3060,7 @@ class Published(unittest.TestCase):
         there = pose.defaults()
         self.assertGreater(len(there), 20)
         name = there[0]["name"]
-        for do in (lambda: pose.drop(name), lambda: pose.change(name, there[0]["pose"]), lambda: pose.rename(name, "x"), lambda: pose.allow([name], [])):
+        for do in (lambda: pose.drop(name), lambda: pose.change(name, there[0]["pose"]), lambda: pose.rename(name, "x")):
             with self.assertRaises(store.Problem):
                 do()
         pose.keep("Mine", {**there[0]["pose"], "tags": ["sitting", "straw hat", "beach umbrella"]})  # any tag

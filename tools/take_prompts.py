@@ -93,7 +93,7 @@ def poses(out):
     """Only the poses. One without a plain name gets it here; in that app the names only change with the rest."""
     import pose
     import store
-    rows, above = pose.saved(), []
+    rows = pose.saved()
     if not rows:
         sys.exit("There are no poses in that app.")
     names = plan(rows)
@@ -101,12 +101,9 @@ def poses(out):
     for x in rows:
         p, name = pose.check(x["pose"]), names.get(x["name"], x["name"])
         p.pop("strength")
-        off = [r for r in store.RATINGS if r in store.ratings() and r not in x["ratings"]]
-        if {"sfw", "nsfw"} <= set(off):
-            above.append(name)
-        write(os.path.join(out, "poses", name + ".json"), json.dumps({**p, "off": off}) + "\n")
+        write(os.path.join(out, "poses", name + ".json"), json.dumps(p) + "\n")
     write(os.path.join(out, "poses.json"), json.dumps(sorted(names.get(x["name"], x["name"]) for x in rows), indent=0) + "\n")
-    print(len(rows), "poses,", len(names), "of them with a new name,", len(above), "only for R and 18+")
+    print(len(rows), "poses,", len(names), "of them with a new name")
 
 
 if __name__ == "__main__":

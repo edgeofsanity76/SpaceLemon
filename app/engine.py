@@ -1082,7 +1082,7 @@ class Engine:
                     one, all_ = store.choose(whole), store.choose(c)
                     stand = stands[len(ready) % len(stands)]
                     free.append(bool(mine_) and not pick.placed(f"{extra}, {v}, {own_pose}", *at))
-                    able = turns.able(at[1]) if free[-1] else None
+                    able = turns.able() if free[-1] else None
                     if stand and stand.get("tags"):  # the person chose a pose: something that is possible in it
                         able = lambda x, tags=stand["tags"]: not pick.clash(x, tags)
                     act = await off(None, pick.doing, one, *at, store.man(one), done.setdefault(at[0], []), able) if idle and random.random() >= pick.NOTHING else ""
@@ -1090,7 +1090,7 @@ class Engine:
                         done[at[0]] += map(pick.bare, pick.words(act))
                     whole_ = pick.with_doing(one, act, True) if act else one
                     if free[-1]:  # the prompt is there: now the pose that goes with it best
-                        stand = turns.deal(at[1], man=store.man(whole_), prompt=whole_, theme=at[0])
+                        stand = turns.deal(f"{whole_}, {all_}".replace(store.MARK, ""))
                     asked.append(pick.stance(whole_) if free[-1] else [])
                     if act:
                         one = pick.with_doing(one, act, bool(r.get("posed") or stand))
@@ -1491,7 +1491,7 @@ class Engine:
             rest = pick.without(rest, t)
         rest = ", ".join([rest, *(x for x in j.get("asked") or [] if x not in pick.words(rest))])
         tried = [x for x in j.get("tried") or [] if x != was.get("name")][-4:] + ([was["name"]] if was.get("name") else [])
-        if got := pose.Turns(rows, [*others, *tried]).deal(j["rating"], was.get("name"), store.man(text), rest, j.get("theme") or ""):
+        if got := pose.Turns(rows, [*others, *tried]).deal(f"{rest}, {j.get('common') or ''}".replace(store.MARK, ""), was.get("name")):
             j["tried"] = tried
             for t in was.get("tags") or (pick.words(j["activity"]) if j.get("activity") and not was else []):  # something to do was chosen for a picture without a pose, and may not go with this one
                 text = pick.without(text, t)

@@ -251,8 +251,7 @@ def change(name, p):
         raise store.Problem("That pose was not found.")
     if not p:
         raise store.Problem("There is no pose to save.")
-    was = store.read_json(f, None) or {}
-    store.write_json(f, {**p, **{k: was[k] for k in ("off", "hand") if was.get(k)}})
+    store.write_json(f, p)
 
 
 def inside(im):
@@ -354,45 +353,16 @@ def weight():
     return min(1.1, max(.2, float(store.settings()["pose_weight"])))
 
 
-def _levels():
-    """{tag: the mildest rating that knows it, in any theme}"""
-    import rules
-    out = {}
-    for n, r in enumerate(x for x in store.RATINGS if x in store.ratings()):
-        for x in rules.every(r):
-            out.setdefault(x, n)
-    return out
-
-
-def suits(tags, levels=None):
-    """The ratings that a pose with these tags goes with: the mildest one that knows all of them, and those above it.
-    A tag that no list has says nothing, unless it is plainly not for PG and PG13."""
-    import pick
-    import read
-    import rules
-    levels, order, need = _levels() if levels is None and tags else levels or {}, [x for x in store.RATINGS if x in store.ratings()], 0
-    for x in map(pick.bare, tags or []):
-        need = max(need, levels.get(rules.same(x), 0), 2 if read.SPICY.search(x) else 0)
-    return [x for x in store.ratings() if x not in order or order.index(x) >= need]
-
-
-def stricter(tags, left, levels=None):
-    """The ratings for a pose when something else in its picture is only for R and 18+, while its own tags would allow more. None: the tags decide."""
-    now, whole_ = (set(suits(x, levels)) for x in (list(tags), [*tags, *left]))
-    return [x for x in store.ratings() if x in whole_] if "nsfw" in now and "nsfw" not in whole_ else None
-
-
 def saved(at=None):
-    """The poses of the person. Those that came with the app are not among them: see defaults. auto: the ratings come from the tags, and nobody chose them"""
-    levels = _levels() if at is None and os.path.isdir(DIR) and os.listdir(DIR) else {}
+    """The poses of the person. Those that came with the app are not among them: see defaults."""
     out, s, at = [], weight(), at or DIR
     for f in sorted(os.listdir(at), key=lambda f: [int(x) if x.isdigit() else x for x in re.split(r"([0-9]+)", f[:-5].lower())]) if os.path.isdir(at) else []:
         if f.endswith(".json"):
             p = store.read_json(os.path.join(at, f), None)
             if p:
-                off, hand = p.pop("off", None) or [], p.pop("hand", False)
-                auto = at == DIR and not off and not hand
-                out.append({"name": f[:-5], "pose": {**p, "strength": s}, "auto": auto, "ratings": suits(p.get("tags"), levels) if auto else [x for x in store.ratings() if x not in off]})
+                for k in ("off", "hand"):  # poses had ratings before
+                    p.pop(k, None)
+                out.append({"name": f[:-5], "pose": {**p, "strength": s}})
     return out
 
 
@@ -427,20 +397,8 @@ def _alike(a, b):
     return len(both) >= 8 and sum(abs(x[k] - y[k]) for x, y in both for k in (0, 1)) / len(both) / 2 < .05
 
 
-PREFER = .9  # in so many pictures the pose is one that goes with the rating, when there are any
-
-
-def _wanted(rating, man, theme):
-    """What a theme says about poses and arms in this rating: {tag: how often}. 0 = never: it is in the negative prompt. Which views it likes says little: most poses look at the viewer"""
-    import rules
-    if rating not in rules.ratings(theme):
-        return {}
-    got = rules.of(theme, rating, man)
-    return {**{rules.same(x): g["rare"] if v == rules.RARELY else rules.SHARE[v] for k in ("arms", "poses") if (g := got["groups"][k])["on"] for x, v in g["terms"].items()}, **dict.fromkeys(rules.never(), 0)}
-
-
-LIKED = 1.2  # what it is worth that a pose goes with the rating, next to pick.WORTH
-CLOSE = .5  # poses that go with the prompt almost as well as the best one are as good
+GOOD = 1  # poses that go with the prompt this much less than the best one are good enough to take turns with it
+CLOSE = .4  # and of those, these are as good as the best one
 
 
 class Turns:
@@ -448,7 +406,7 @@ class Turns:
     already comes after the others. used: the names that are taken from the start"""
     def __init__(self, rows, used=()):
         self.rows, self.shapes = rows, {x["name"]: _shape(x["pose"]) for x in rows}
-        self.times, self.near, self.lists = dict.fromkeys(self.shapes, 0), set(), {}
+        self.times, self.near = dict.fromkeys(self.shapes, 0), set()
         for name in used:
             self.take(name)
 
@@ -457,59 +415,34 @@ class Turns:
             self.times[name] += 1
             self.near |= {x for x, s in self.shapes.items() if _alike(s, self.shapes[name])}
 
-    def fitting(self, rows, rating, man=False, theme=""):
-        """({what: the poses with it}, {what: how often}, the poses that the rating never wants). what: a tag from the lists of the rating, or '' for a pose
-        that is not for milder ratings. These are up to half of the pictures. A tag that few poses have counts less, so that the same ones don't come back all the time"""
+    def able(self):
+        """A function that says whether somebody can do this in one of the poses"""
         import pick
-        import rules
-        if (rating, man, theme) not in self.lists:
-            self.lists[rating, man, theme] = _wanted(rating, man, theme)
-        want, by, odds, never = self.lists[rating, man, theme], {}, {}, []
-        mild = {"nsfw": {"sfw"}, "nsfw+": {"sfw", "nsfw"}, "nsfw++": {"sfw", "nsfw"}}.get(rating, set())
-        for x in rows:
-            tags = [t for t in (rules.same(pick.bare(y)) for y in x["pose"].get("tags") or []) if t in want]
-            if any(not want[t] for t in tags):
-                never.append(x)
-                continue
-            for t in tags:
-                by.setdefault(t, []).append(x)
-                odds[t] = min(want[t], .05 * len(by[t]))
-            if mild & set(store.ratings()) and not mild & set(x["ratings"]):
-                by.setdefault("", []).append(x)
-        if "" in by:
-            part = min(.5, len(by[""]) / 40)
-            odds[""] = part / (1 - part) * (sum(odds.values()) or 1)
-        return by, odds, never
-
-    def able(self, rating):
-        """A function that says whether somebody can do this in one of the poses for the rating"""
-        import pick
-        tags = [x["pose"].get("tags") or [] for x in self.rows if rating in x["ratings"]]
+        tags = [x["pose"].get("tags") or [] for x in self.rows]
         return lambda x: not tags or any(not pick.clash(x, t) for t in tags)
 
-    def deal(self, rating, but=None, man=False, prompt="", theme=""):
-        """The pose that goes best with the prompt: how they stand, what their hands do, where we look from. Among those that go equally well, one with
-        tags from the lists of the rating, as often as the lists say, otherwise at random. None when there is none for this rating.
-        but: the name of the one it has now"""
-        rows = [x for x in self.rows if rating in x["ratings"] and x["name"] != but]
+    def deal(self, prompt="", but=None):
+        """The pose that goes best with the prompt: how they stand, what their hands do, where we look from, what they are doing. Among those that go
+        with it about equally well, one that was not used yet, at random. but: the name of the one it has now"""
+        import pick
+        import rules
+        rows = [x for x in self.rows if x["name"] != but]
         if not rows:
             return None
+        tags = lambda x: x["pose"].get("tags") or []
+        never = rules.never()
+        rows = [x for x in rows if not any(rules.same(pick.bare(t)) in never for t in tags(x))] or rows
+        acts = [x for x in pick.words(prompt) if pick.clash(x, ["standing", "arms up"]) or pick.clash(x, ["sitting"])]  # what does not go with every pose
+        rows = [x for x in rows if not any(pick.clash(a, tags(x)) for a in acts)] or rows
+        much = {x["name"]: pick.fits(prompt, tags(x)) for x in rows}
+        rows = [x for x in rows if much[x["name"]] > 0 and pick.stands(prompt, tags(x))] or rows  # somebody who should sit does, also when few poses have that
+        best = max(much[x["name"]] for x in rows)
+        rows = [x for x in rows if much[x["name"]] >= best - GOOD]
         least = min(self.times[x["name"]] for x in rows)
         rows = [x for x in rows if self.times[x["name"]] == least]
-        by, odds, never = self.fitting(rows, rating, man, theme)
-        rows = [x for x in rows if x not in never] or rows
-        import pick
-        acts = [x for x in pick.words(prompt) if pick.clash(x, ["standing", "arms up"]) or pick.clash(x, ["sitting"])]  # what does not go with every pose
-        if acts:
-            able = [x for x in rows if not any(pick.clash(a, x["pose"].get("tags") or []) for a in acts)]
-            rows = able or rows
-            by = {t: some for t, xs in by.items() if (some := [x for x in xs if x in able])} if able else by
         rows = [x for x in rows if x["name"] not in self.near] or rows
-        liked = {x["name"] for x in by[random.choices(list(by), [odds[t] for t in by])[0]]} if by and random.random() < PREFER else set()
-        asked = pick.stance(prompt)
-        much = {x["name"]: pick.fits(asked, x["pose"].get("tags") or []) + LIKED * (x["name"] in liked) for x in rows}
-        best = max(much.values())
-        rows = [x for x in rows if much[x["name"]] > best - CLOSE]
+        best = max(much[x["name"]] for x in rows)
+        rows = [x for x in rows if much[x["name"]] >= best - CLOSE]
         left = [x for x in rows if x["name"] not in _dealt]  # what earlier pictures did not have comes first
         if not left:
             _dealt.difference_update(x["name"] for x in rows)
@@ -520,49 +453,29 @@ class Turns:
         return {**check(x["pose"]), "name": x["name"]}
 
 
-def allow(names, ratings, auto=False):
-    """For which ratings the app may choose these poses by itself. auto: the ones that go with their tags"""
-    files = [_file(x)[1] for x in names]
-    if not all(os.path.isfile(f) for f in files):
-        raise store.Problem("That pose was not found.")
-    for f in files:
-        p = store.read_json(f, None)
-        if p:
-            p.pop("off", None)
-            p.pop("hand", None)
-            if not auto:
-                p.update(by_hand(ratings))
-            store.write_json(f, p)
-
-
-def keep(name, p, ratings=None):
-    """ratings: the ones the person chose; None: they come from the tags"""
+def keep(name, p):
     name, f = _file(name)
     if os.path.exists(f):
         raise store.Problem(f"There is already a pose called {name}.")
     p = check(p)
     if not p:
         raise store.Problem("There is no pose to save.")
-    store.write_json(f, {**p, **by_hand(ratings)})
-
-
-def by_hand(ratings):
-    return {"off": [x for x in store.ratings() if x not in ratings], "hand": True} if isinstance(ratings, list) else {}
+    store.write_json(f, p)
 
 
 def keep_all(rows):
     """Saves many poses. A name that is there already gets a number."""
-    rows = [(_file(r.get("name") or "Pose")[0], check(r.get("pose")), r.get("ratings")) for r in rows]  # everything is checked before the first one is saved
-    if not rows or not all(p for _, p, _ in rows):
+    rows = [(_file(r.get("name") or "Pose")[0], check(r.get("pose"))) for r in rows]  # everything is checked before the first one is saved
+    if not rows or not all(p for _, p in rows):
         raise store.Problem("There is no pose to save.")
     used = {x["name"].lower() for x in saved()}
-    for name, p, on in rows:
+    for name, p in rows:
         new, n = name, 1
         while new.lower() in used:
             n += 1
             new = f"{name[:40 - len(str(n)) - 1].strip()} {n}"
         used.add(new.lower())
-        keep(new, p, on)
+        keep(new, p)
     return len(rows)
 
 

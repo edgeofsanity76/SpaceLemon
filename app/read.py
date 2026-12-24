@@ -128,21 +128,18 @@ def only_pose(tags, own=None):
     return [x for x in keep if not any(y != x and y.startswith(x + " ") for y in keep)], left  # "standing on one leg" says more than "standing"
 
 
-def pose_tags(im=None, prompt="", left=None):
-    """The tags for the pose in a picture, the surest first. Without the reader: from the prompt, if it is known. left: gets the tags that are not of a pose"""
+def pose_tags(im=None, prompt=""):
+    """The tags for the pose in a picture, the surest first. Without the reader: from the prompt, if it is known."""
     if im is None or not here():
-        keep, rest = only_pose([mix.bare(y) for y in pick.words(prompt)])
+        keep, _ = only_pose([mix.bare(y) for y in pick.words(prompt)])
     else:
         got = scores(im)
         if any(CHILD.match(x) for x in got):
             raise store.Problem("This picture seems to show a child. The app only makes adults, so choose another picture.")
-        keep, rest = only_pose(sorted(got, key=lambda x: -got[x]))
+        keep, _ = only_pose(sorted(got, key=lambda x: -got[x]))
         if not {"nsfw+", "nsfw++"} & set(store.ratings()):
-            rest += [x for x in keep if SPICY.search(x)]
             keep = [x for x in keep if not SPICY.search(x)]
         keep = [re.sub(r"(?<!\\)([()])", r"\\\1", x) for x in keep]
-    if left is not None:
-        left += [x for x in rest if pick.sort(x) in ("pose", "actions") or OTHERS.search(x)]
     return keep[:MOST]
 
 

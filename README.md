@@ -19,7 +19,7 @@ Everything is drawn on your own computer. There is no subscription, and your pic
 - **Invent somebody.** Give a name, choose one of 40 themes, from fantasy to feudal Japan, Halloween and motorsport, and pick the best of four drafts. Choose how they look from lists, or press a random button.
 - **Give them a life.** Every character has a bio, with an age, a home, a profession, likes and something quirky. The app makes it up, or you write it yourself.
 - **Keep them the same person.** New pictures follow the face and clothes of the character. Their look is fixed once you save a picture.
-- **Choose the pose.** The app has 103 default poses and picks one for you. Or bend a stick figure, or import poses from your own pictures.
+- **Choose the pose.** The app has 103 default poses and picks the one that fits your prompt. Or bend a stick figure, or import poses from your own pictures.
 - **Dress them.** Describe an outfit, let a theme invent one, or follow a reference picture. You can also change only the clothes on a finished picture.
 - **Change the style.** Switch the whole look with one click: 90s anime, chibi, watercolour, bold comic lines and more.
 - **Make many at once.** Up to 100 pictures in one go. Every character can get a random theme of their own.
@@ -117,11 +117,11 @@ Do you have a Cricut? Press **Export for Cricut**. You get pages for Print Then 
 
 ## Choosing a pose
 
-You don't have to: when you leave the pose empty, the app takes one of its default poses. To decide yourself, open **More options** in Create:
+You don't have to: when you leave the pose empty, the app takes the default pose that fits the prompt best. To decide yourself, open **More options** in Create:
 
 - **Pose** takes tags, such as *sitting* or *arms up*.
 - **Set a pose** shows a stick figure that you can bend. Start from a ready-made pose, or copy one from a picture.
-- **My poses** has the poses you saved. **Import pictures** and **Import a folder** add many at once. The app finds the pose in each picture, with the tags and ratings that go with it. Check them, correct them where needed, and save. The app only keeps the pose, not the picture.
+- **My poses** has the poses you saved. **Import pictures** and **Import a folder** add many at once. The app finds the pose in each picture, with the tags that go with it. Check them, correct them where needed, and save. The app only keeps the pose, not the picture.
 
 You can also manage your poses in **Advanced**, under **Poses**.
 

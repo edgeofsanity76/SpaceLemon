@@ -1488,23 +1488,22 @@ async def open_detectors(request):
 
 # ---------------------------------------------------------------- poses
 def read_pose(r):
-    left = []  # the tags of the picture that are not about the pose. They still count for its rating
     if r.get("f"):
         with Image.open(store.sticker_path(r["f"])) as im:
-            got, words = pose.read(im, True), read.pose_tags(im, store.prompt_of(r["f"]).get("prompt") or "", left)
+            got, words = pose.read(im, True), read.pose_tags(im, store.prompt_of(r["f"]).get("prompt") or "")
         got = pose.whole(got, words)
         got["pose"]["tags"] = words
-        return {**got, "tagged": bool(words) or read.here(), "chosen": pose.stricter(words, left)}
+        return {**got, "tagged": bool(words) or read.here()}
     try:
         with Image.open(io.BytesIO(base64.b64decode(r.get("image") or ""))) as im:
             im = ImageOps.exif_transpose(im).convert("RGBA")
     except (OSError, ValueError, Image.DecompressionBombError):
         raise store.Problem("This file is not a picture the app can read. Use a PNG, JPG or WebP.") from None
     got = pose.read(im, True)
-    words = read.pose_tags(pose.around(im, got["place"]), left=left) if read.here() else []
+    words = read.pose_tags(pose.around(im, got["place"])) if read.here() else []
     got = pose.whole(got, words)
     got["pose"]["tags"] = words
-    got["tagged"], got["chosen"] = read.here(), pose.stricter(words, left)
+    got["tagged"] = read.here()
     if r.get("look"):  # one of many: a small picture to check it by
         page = Image.new("RGB", im.size, "white")
         page.paste(im, mask=im.getchannel("A"))
@@ -1526,15 +1525,15 @@ async def poses(request):
 
 @routes.get("/api/poses/defaults")
 async def default_poses(request):
-    """for: the ratings that have some. develop: the person makes them here, so they can be changed and chosen"""
+    """develop: the person makes them here, so they can be changed and chosen"""
     rows = await work(pose.defaults)
-    return web.json_response({"count": len(rows), "for": sorted({x for r in rows for x in r["ratings"]}), "develop": published.here()})
+    return web.json_response({"count": len(rows), "develop": published.here()})
 
 
 @routes.post("/api/poses")
 async def keep_pose(request):
     r = await request.json()
-    await work(pose.keep, r.get("name"), r.get("pose"), r.get("ratings"))
+    await work(pose.keep, r.get("name"), r.get("pose"))
     return web.json_response({})
 
 
@@ -1555,25 +1554,6 @@ async def change_pose(request):
     if r.get("new"):
         await work(pose.rename, r.get("name"), r["new"])
     return web.json_response({})
-
-
-@routes.post("/api/poses/use")
-async def use_poses(request):
-    """r: names, ratings: when the app may choose these poses by itself"""
-    r = await request.json()
-    await work(pose.allow, r.get("names") or [], r.get("ratings") or [], bool(r.get("auto")))
-    return web.json_response({})
-
-
-@routes.post("/api/poses/ratings")
-async def pose_ratings(request):
-    """The ratings that go with these tags, for one or more poses. r: tags, a list for each"""
-    r = [pose.words(x) for x in (await request.json()).get("tags") or []]
-
-    def look():
-        levels = pose._levels()
-        return [pose.suits(x, levels) for x in r]
-    return web.json_response(await work(look))
 
 
 @routes.post("/api/poses/remove")
