@@ -1501,6 +1501,22 @@ class PickFromFour(unittest.TestCase):
                     if "scene" not in more:
                         self.assertTrue(body(E.other_pose(j, pick.without(j["prompt"], body(j["prompt"])[0]))))
 
+    def test_regenerate_adds_a_pose_tag_to_an_older_draft(self):
+        import asyncio
+        import engine
+        import pick
+        import pose
+        body = lambda text: [x for x in pick.words(text) if (pick.alike(x) or ("",))[0] == "body"]
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "here", lambda: True):
+            for more, has in (({"stood": True}, True), ({"old": "a.png", "stood": True}, True), ({"old": "a.png", "mode": "redraw", "stood": True}, False)):  # drawn over a picture: that one has the pose
+                E, (j,) = self.made(d, four=False, vary=False, count=1, stand="", prompt="blue dress")
+                bare = ", ".join(x for x in pick.words(j["prompt"]) if x not in body(j["prompt"]))
+                j.update(stand="", prompt=bare, status="review", **more)
+                self.assertFalse(E.stands_freely(j))
+                with mock.patch.object(engine.parts, "need", lambda *a: None), mock.patch.object(engine, "INPUT", d), mock.patch.object(E, "send", mock.AsyncMock()):
+                    asyncio.run(E.again(j, j["prompt"], None, True))
+                self.assertEqual((bool(body(j["prompt"])), bool(body(j["full"])) or not has), (has, True), (more, j["prompt"]))
+
     def test_poses_are_off_until_the_person_wants_them(self):
         import engine
         import pick

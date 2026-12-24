@@ -1618,6 +1618,9 @@ class Engine:
             prompt = await asyncio.get_running_loop().run_in_executor(None, self.other_pose, j, j["prompt"] if prompt is None else prompt)
             edits = j["edits"]
         own = j.get("kind") not in ("wear", "card") and not j.get("whole")
+        if own and stand and full is None and j.get("mode") not in ("redraw", "dress"):  # a draft from before every picture had a tag for what the body does. A prompt that was written by hand stays
+            text = j["prompt"] if prompt is None else prompt
+            prompt = await asyncio.get_running_loop().run_in_executor(None, pick.with_body, text, j.get("theme") or "", j.get("rating") or "", store.man(text), pose.body(j["pose"]) if j.get("pose") else "")
         if own:  # the negative prompt as it is now, in Advanced or for this picture
             j["negative"] = store.negative(j.get("negative_how") or "", j.get("negative_own") or "")
             j["full_negative"] = store.avoided(j["negative"])
