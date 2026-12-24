@@ -88,7 +88,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
          "Pick at random" ticks some for you. New characters can get
          random names. Their look: "Same for all" gives everybody the tags you choose. "Spread across them" shares
          them out: choose red, blonde and black hair, and each gets one. What you don't choose is random.
-         Intimate details, for R and 18+: for all new ones, or random for each when it is empty. With My characters they
+         New ones are always made in PG. Intimate details, for R and 18+: for all new ones, or random for each when it is empty. With My characters they
          only count for those who have none yet. More options: tags for every picture, variations
          (everybody is made once for each line) and poses in turn.
          Face: a new picture of a character who is already in Characters follows their face, so they stay the same

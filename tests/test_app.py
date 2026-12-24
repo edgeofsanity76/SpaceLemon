@@ -1545,6 +1545,15 @@ class PickFromFour(unittest.TestCase):
             _, all_ = self.made(d, **ask, names=["Zora Quill", "Zelda Quill"])
             self.assertEqual([j["intimate"] for j in all_], ["freckled skin"] * 2)
 
+    def test_new_characters_are_always_pg(self):
+        ask = {"label": "", "look": None, "four": False, "man": False, "prompt": "red hair, green eyes", "themes": ["fantasy"], "outfit": "auto", "clothing": "", "names": ["Zora Quill"]}
+        with tempfile.TemporaryDirectory() as d:
+            _, all_ = self.made(d, **ask, ratings=["nsfw+", "nsfw"])
+            self.assertEqual([j["rating"] for j in all_], ["sfw"])
+            with mock.patch.object(store, "ratings", lambda: list(store.RATINGS)), self.assertRaises(store.Problem) as no:
+                self.made(d, rating="nsfw+")
+            self.assertIn("made in PG", str(no.exception))
+
     def test_the_full_prompt_of_a_draft_can_be_changed(self):
         import asyncio
         import engine
@@ -1995,7 +2004,7 @@ class Pieces(unittest.TestCase):
         self.assertEqual({pick.body_part(x) for x in ("puffy nipples", "large nipple", "(dark nipples:1.1)")}, {"nipple"})
         self.assertEqual(pick.body_part("round ass"), pick.body_part("big butt"))
         self.assertEqual(pick.body_part("excessive pubic hair"), "pubic hair")
-        for x in ("pubic hair", "nipples", "navel", "nipples through clothes", "wet skin", "spread thighs", "glowing skin", "breasts out", "bouncing breasts", "red dress"):
+        for x in ("nipples", "navel", "nipples through clothes", "wet skin", "spread thighs", "glowing skin", "breasts out", "bouncing breasts", "red dress"):
             self.assertFalse(pick.bodily(x), x)
 
     def test_intimate_details_only_for_r_and_18(self):
@@ -2004,15 +2013,10 @@ class Pieces(unittest.TestCase):
         with themes(fantasy={r: p for r in store.RATINGS}):
             self.assertEqual(pick.cut("small navel, small navel peek", "fantasy", "nsfw+")["intimate"], ["small navel"])  # a part of the body, not what the clothes do
             self.assertEqual(pick.cut("small navel", "fantasy", "nsfw")["special"], ["small navel"])
-            self.assertEqual([g["tags"] for g in pick.groups("fantasy", "nsfw++", False)["intimate"]], [["small navel"]])
+            self.assertEqual([g["tags"] for g in pick.groups("fantasy", "nsfw++", False)["intimate"]], [list(pick.AT_RANDOM), ["small navel"]])
             self.assertIn(["small navel peek"], [g["tags"] for g in pick.groups("fantasy", "nsfw++", False)["special"]])
             self.assertEqual(pick.groups("fantasy", "nsfw", False)["intimate"], [])
         self.assertRaises(store.Problem, pick.draw, "intimate", "fantasy", "sfw", False)
-        p = part(details={"small navel": 2, "large navel": 2, "wide navel": 2, "deep navel": 2})
-        with themes(fantasy={r: p for r in store.RATINGS}):
-            for i in range(20):
-                got = pick.draw("intimate", "fantasy", "nsfw++", False, seed=i, many=4)
-                self.assertEqual(sum("navel" in x for x in got), 1, got)
 
     def test_always_tags_have_no_box(self):
         """What the positive prompt says anyway is not offered again."""
@@ -2193,15 +2197,20 @@ class Pieces(unittest.TestCase):
             self.assertEqual(mix.intimate("Ann Reed"), ["wide hips"])
 
     def test_new_characters_get_details_at_random(self):
-        with mock.patch.object(pick, "draw", lambda *a, **k: ["(small navel:1.3)", "freckled skin"]):
-            self.assertEqual(pick.born("fantasy", False), "small navel, freckled skin")
-        seen = []
-        with mock.patch.object(pick, "draw", lambda part, theme, rating, man, **k: seen.append(rating) or []):  # the rating of the first picture decides, when it is R or 18+
-            for x in ("sfw", "nsfw", "nsfw+", "nsfw++"):
-                pick.born("fantasy", False, x)
-        self.assertEqual(seen, ["+", "+", "nsfw+", "nsfw++"])
+        """One of a fixed list, whatever the theme is."""
+        now = mock.patch.object(store, "ratings", lambda: list(store.RATINGS))
+        now.start()
+        self.addCleanup(now.stop)
+        self.assertEqual({pick.born(False) for _ in range(1500)}, set(pick.AT_RANDOM))
+        self.assertEqual(set(pick.AT_RANDOM) - {pick.born(True) for _ in range(1500)}, {"female pubic hair"})
+        self.assertEqual(len(pick.AT_RANDOM), 19)
+        self.assertEqual(pick.only_bodily(", ".join(pick.AT_RANDOM)), list(pick.AT_RANDOM))  # each of them can be saved
+        for x in pick.AT_RANDOM:
+            for rating in store.ratings():
+                self.assertEqual(mix.intimate_for("Nobody Here", rating, new=x), [x] if rating in pick.INTIMATE else [])
+            self.assertNotEqual(pick.draw("intimate", "", "+", False, now=x), [x])
         with mock.patch.object(store, "ratings", lambda: ["sfw", "nsfw"]):  # without R and 18+ there are none
-            self.assertEqual(pick.born("fantasy", False), "")
+            self.assertEqual(pick.born(False), "")
 
     def test_intimate_details_stay_with_the_character(self):
         self.addCleanup(rules._seen.clear)

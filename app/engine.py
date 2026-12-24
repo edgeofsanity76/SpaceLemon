@@ -903,10 +903,9 @@ class Engine:
             names = [x for x in names if store.slug(x)]
             for x in names if fresh else ():
                 self.not_taken(x)
-            ratings_of = lambda: [x for x in store.ratings() if not r.get("themes") or any(x in rules.ratings(store.slug(t).lower()) for t in r["themes"])]
             rates = [x for x in r.get("ratings") or [] if x in store.ratings()]
-            if fresh and not rates:
-                rates = ratings_of()[:1]
+            if fresh:  # new characters are always made in PG. The other ratings are for characters who are there already
+                rates = ["sfw"]
             homes = {x: mix.person(x)["theme"] for x in names} if r.get("own_theme") and not fresh else {}
             if gone := [x for x, t in homes.items() if t not in rules.themes()]:  # their own theme was removed: any other that has the rating
                 fits = [t for t, x in rules.themes().items() if any(g in x for g in rates)]
@@ -944,7 +943,7 @@ class Engine:
                     scene = mix.outfit("", t, g, keep, mix.split(looks[x], x)[0])[1] if keep in ("random", "auto") else ""
                     todo.append((f"{store.slug(x)}_{store.slug(g)}_{t}", mix.join(mix.split(looks[x], x)[0], scene) if scene else looks[x], c, n))
                     if x not in close:
-                        close[x] = body or pick.born(t, bool(r.get("man")), next((k for k in rates if k in pick.INTIMATE), "+"))
+                        close[x] = body or pick.born(bool(r.get("man")))
                 else:
                     todo.append((store.slug(mix.label(x, t, g)), mix.mix(x, t, g, keep)["prompt"], c, n))
                 whose[todo[-1][0]] = x
@@ -960,8 +959,10 @@ class Engine:
             person = mix.data().people.get(" ".join(parts[0].split()))
             if r.get("look") not in (None, "-"):  # a new character: how she looks is up to the person. The rest is the outfit and the pose
                 self.not_taken(parts[0])
+                if rating != "sfw" and not r.get("print"):  # somebody new on a playing card has the rating of the cards
+                    raise store.Problem("New characters are made in PG. Save this one first. Then choose them under Existing for another rating.")
                 pick.check_look(r["look"])
-                close[" ".join(parts[0].split())] = ", ".join(pick.only_bodily(r.get("intimate"))) or pick.born(theme, bool(r.get("man")), rating)  # nothing chosen: at random
+                close[" ".join(parts[0].split())] = ", ".join(pick.only_bodily(r.get("intimate"))) or pick.born(bool(r.get("man")))  # nothing chosen: at random
                 r["look"] = ", ".join([*(["adult man", "male focus"] if r.get("man") else ["adult woman"]), *(x for x in pick.words(r["look"]) if x.lower() not in pick.WHO)])
                 r["look"] = pick.toned(r["look"], texts[0], bio.tone(" ".join(parts[0].split()), theme, bio.check(r.get("bio"))["home"]))
                 who, look_ = " ".join(parts[0].split()), r["look"]

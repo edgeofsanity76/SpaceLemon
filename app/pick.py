@@ -25,11 +25,23 @@ BODILY = re.compile(r"^(?:(?:very |slightly )?(?:" + DESCRIBE + r")[ -])+(?P<par
 STATE = re.compile(r"\b(?:out|slip|peek|through|visible|exposed|lift(?:ed|ing)?|pull(?:ed|ing)?|aside|unbuttoned|unzipped|open|covered|bouncing|jiggle|bursting|grab\w*|squeez\w*|touch\w*|holding|press\w*|cleavage|outline)\b", re.I)
 
 
+# what a character gets at random, one of them, whatever the theme is: the list of the owner of the app. The person can still choose any other detail of the body
+AT_RANDOM = ("pubic hair", "female pubic hair", "sparse pubic hair", "excessive pubic hair", "pubic stubble", "stray pubic hair", "pubic hair peek", "shaped pubic hair", "heart-shaped pubic hair",
+             "lightning bolt-shaped pubic hair", "mismatched pubic hair", "no pubic hair", "hairless", "shaved", "landing strip", "brazilian", "full bush", "trimmed pubic hair", "neatly trimmed pubic hair")
+_RANDOM = {rules.same(x) for x in AT_RANDOM}
+
+
+def at_random(man):
+    return [x for x in AT_RANDOM if not (man and x.startswith("female"))]
+
+
 SAME_PART = {"ass": "butt", "buttocks": "butt", "pubes": "pubic hair", "stomach": "belly", "tanlines": "tan lines", "tan line": "tan lines", "areolae": "areola"}
 
 
 def body_part(x):
     """Which part of the body an intimate detail is about, so that one part is not described twice."""
+    if rules.same(bare(x)) in _RANDOM:
+        return "pubic hair"
     m = BODILY.match(bare(x))
     if not m:
         return ""
@@ -48,7 +60,7 @@ rules.KEEP_ANYWHERE = lambda x: _anywhere(x)
 def bodily(x):
     """Is this tag a detail of the body, for the intimate details?"""
     x = bare(x)
-    return bool(BODILY.match(x)) and not STATE.search(x) and not wear.is_wear(x)  # ratings with a piece of their own for what the rating shows of the body: R and 18+
+    return rules.same(x) in _RANDOM or bool(BODILY.match(x)) and not STATE.search(x) and not wear.is_wear(x)  # ratings with a piece of their own for what the rating shows of the body: R and 18+
 WHO = ("adult woman", "adult man", "adult female", "adult male", "male focus")  # the app puts these in by itself
 HAIR = re.compile(r"(?:^bald$|\b(?:aqua|black|blonde|blue|brown|green|gr[ea]y|orange|pink|purple|red|white|silver|multicolored|two-tone|gradient|streaked|split-color)\b.*\bhair$)", re.I)
 EYES = re.compile(r"(?:\beyes$|^heterochromia$)", re.I)
@@ -270,7 +282,7 @@ def groups(theme, rating, man):
     got["actions"] = fits("actions", "Fits the theme and rating") + plain(ACTIONS)
     close = rating in INTIMATE or later  # what the rating shows has a piece of its own
     got["special"] = fits("roles", "Role in this theme") + fits("props", "Details of this theme", lambda x: not store.PLACE.match(x)) + fits("details", "What this rating shows", lambda x: not (close and bodily(x))) + plain(SPECIAL)
-    got["intimate"] = fits("details", "Body details of this rating", bodily) if close else []
+    got["intimate"] = [{"key": "random", "name": "What the app picks from", "one": True, "tags": at_random(man)}, *fits("details", "Body details of this rating", lambda x: bodily(x) and rules.same(x) not in _RANDOM)] if close else []
     got["clothes"] = [g for key, name in (("outfits", "Whole outfits of this theme"), ("tops", "Tops of this theme"), ("bottoms", "Bottoms of this theme"), ("shoes", "Shoes of this theme"), ("extras", "Extras of this theme"))
                       for g in fits(key, name, lambda x: sort(x) == "clothes")] + plain(CLOTHES)
     own = _own(theme, rating)
@@ -283,9 +295,9 @@ def groups(theme, rating, man):
 
 NOTHING = .25  # so often nobody has anything to do: just a pose. With what does not go with the pose it is about a third
 SECOND = .35  # so often somebody does a second thing, when there is one that goes with the first
-MOST = {"pose": rules.POSES, "actions": 3, "special": 6, "intimate": 6}  # tags from one press of the random button. Nobody can do more than three things at once
+MOST = {"pose": rules.POSES, "actions": 3, "special": 6}  # tags from one press of the random button. Nobody can do more than three things at once
 # which lists the tags of a piece come from, in this order, until there are enough
-ORDER = {"pose": rules.STANCE, "actions": ("actions",) * 3, "special": ("props", "roles", "details", "props", "details", "props"), "intimate": ("details",) * 6}
+ORDER = {"pose": rules.STANCE, "actions": ("actions",) * 3, "special": ("props", "roles", "details", "props", "details", "props")}
 ONCE = ("poses", "views", "roles")  # a second one works against the first
 EYES = re.compile(r"\b(?:eyes?|eyebrows?|blush|wink|tears?|tongue|biting)\b", re.I)
 # What the body is like belongs to the look. A random tag does not add fins, a tail or a snake body to somebody
@@ -319,9 +331,10 @@ def draw(part, theme, rating, man, now="", others="", seed=None, many=None):
     many: how many there should be; there can be fewer when the lists are short. None: what is right for this piece."""
     if part not in ("pose", "actions", "special", "intimate"):
         raise store.Problem("There is nothing to draw at random here.")
-    if rating == "+":  # a new character: the intimate details of R and 18+, kept for later
-        rating = random.choice([r for r in INTIMATE if r in rules.ratings(theme)] or ["-"])
-    if part == "intimate" and rating not in INTIMATE:
+    if part == "intimate" and (rating == "+" or rating in INTIMATE):  # one of a fixed list, the same for every theme
+        rows = at_random(man)
+        return [random.Random(seed).choice([x for x in rows if x not in map(bare, words(now))] or rows)]
+    if part == "intimate":
         raise store.Problem("Intimate details are only for R and 18+.")
     if rating not in rules.ratings(theme):
         raise store.Problem("Choose a theme and a rating first.")
@@ -362,8 +375,6 @@ def draw(part, theme, rating, man, now="", others="", seed=None, many=None):
             before, good_ = list(got), good
             good = lambda x: good_(x) and at_once(x, before[0])
             got = [*before, *one(d.g["actions"])]
-    elif part == "intimate":
-        got = one(d.g["details"], most=2)
     else:  # something of the rating and something of the theme
         got = one(d.g["details"], most=2) + one(*d.r.sample([d.g["props"], d.g["roles"]], 2))
     if not got:
@@ -583,12 +594,9 @@ def only_bodily(text):
     return list(dict.fromkeys(x for x in words(text) if bodily(x) and not store.YOUNG.search(x)))
 
 
-def born(theme, man, rating="+"):
-    """Intimate details for a new character, at random. They are saved with the character and go into R and 18+. rating: what the first picture has."""
-    try:
-        return ", ".join(dict.fromkeys(bare(x) for x in draw("intimate", theme, rating if rating in INTIMATE else "+", man, many=store.settings()["tags"].get("intimate") or 2)))
-    except store.Problem:  # no words for it, or no ratings above PG
-        return ""
+def born(man):
+    """The intimate detail of a new character, at random. It is saved with the character and goes into R and 18+."""
+    return draw("intimate", "", "+", man)[0] if any(r in store.ratings() for r in INTIMATE) else ""
 
 
 @lru_cache(maxsize=1)

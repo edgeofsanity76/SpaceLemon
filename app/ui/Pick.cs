@@ -255,7 +255,7 @@ partial class Studio
             var (theme, rating, man) = at(); var got = (await Api.Post<Named>("/api/pieces/random", new { part = "intimate", theme, rating, man, now = string.Join(", ", have), others = "" })).names;
             have.Clear(); have.AddRange(got); drawn = string.Join(", ", have); changed(); f.Content = field();
         }
-        FrameworkElement field() => TagField("intimate", "Intimate details", have, changed, at, fresh ? "Picked at random" : "None", false, new object[] { B("Random intimate details", roll, "", "Picks intimate details that fit the theme and rating. Press it again for others") });
+        FrameworkElement field() => TagField("intimate", "Intimate details", have, changed, at, fresh ? "Picked at random" : "None", false, new object[] { B("Random intimate details", roll, "", "Picks one at random. Press it again for another") });
         f.Content = field(); return f;
     }
     /// Pose and actions. Special attributes have no box: the theme and rating bring their own, and what a prompt has of them stays in it. from: the number of the first heading

@@ -351,7 +351,8 @@ def intimate_for(name, rating, man=False, new=""):
     words_of = lambda r: rules.every(r, sexes=(rules.SEXES[bool(man)],))
     here, known = words_of(rating), set().union(*(words_of(r) for r in store.ratings()))
     top = rating in ("nsfw+", "nsfw++") or store.ratings()[-1] == rating
-    return [x for x in mine if rules.same(bare(x)) in here or top and rules.same(bare(x)) not in known]
+    import pick
+    return [x for x in mine if rules.same(bare(x)) in here or top and (rules.same(bare(x)) not in known or rules.same(bare(x)) in pick._RANDOM)]
 
 
 # ---------------------------------------------------------------- writing
