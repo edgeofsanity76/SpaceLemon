@@ -217,6 +217,8 @@ def themes():
         return _all
     with _lock:
         came, own, here = _found(published.THEMES), _found(folder()), published.here()
+        if here:
+            came = {t: x for t, x in came.items() if t not in _out()}
         key = tuple(sorted(came.items())), tuple(sorted(own.items())), here
         if key != _key:
             out = {}
@@ -229,6 +231,16 @@ def themes():
             _seen.clear()
         _looked = time.monotonic()
         return _all
+
+
+def _out(change=None):
+    """Themes that came with the app and were removed where the prompts are made. The next version comes without them; until then this list keeps them away."""
+    p = os.path.join(store.DATA, "themes_removed.json")
+    out = set(store.read_json(p, []))
+    if change is not None and change != out:
+        store.write_json(p, sorted(change))
+        out = change
+    return out
 
 
 def _again():
@@ -321,6 +333,8 @@ def write(theme, got, to=None):
     p = os.path.join(to, theme + ".json") if to else _path(theme)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     mix.write(p, written(raw(theme, got)))
+    if not to and theme in _out():
+        _out(_out() - {theme})
     _again()
 
 
@@ -467,7 +481,9 @@ def remove_rating(theme, rating):
 
 
 def may_remove(theme):
-    """What came with the app stays, and so does a theme with characters or outfits of its own."""
+    """What came with the app stays, and so does a theme with characters or outfits of its own. Where the prompts are made every theme can go, but not the last one."""
+    if published.here():
+        return len(themes()) > 1
     d = mix.data()
     return not published.fixed(theme) and os.path.isfile(_path(theme)) and not os.path.isfile(os.path.join(published.THEMES, theme + ".json")) and not any(t == theme for t, _ in d.scenes) and not any(p["theme"] == theme for p in d.people.values())
 
@@ -476,8 +492,12 @@ def remove(theme):
     with mix.lock:
         _check(theme)
         if not may_remove(theme):
+            if published.here():
+                raise store.Problem("This is the last theme. Make or import another one first.")
             raise store.Problem(f"The theme {theme} came with the app or has characters, so it stays. Only a theme you made can be removed.")
         _keep_known(themes()[theme])
+        if os.path.isfile(os.path.join(published.THEMES, theme + ".json")):
+            _out(_out() | {theme})
         _away(_path(theme))
 
 

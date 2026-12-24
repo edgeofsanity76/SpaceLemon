@@ -3042,7 +3042,7 @@ class Rules(unittest.TestCase):
         p = mix.mix("", "cherry_blossom", "cosy", "auto", "red hair, green eyes")
         self.assertTrue(p["prompt"] and p["common"] and p["negative"])
         for do in (lambda: rules.add_rating("cherry_blossom", "PG", "beach", "sfw"), lambda: rules.add_rating("cherry_blossom", "teen", "beach", "sfw"), lambda: rules.add_rating("cherry_blossom", "x", "beach", "cosy"),
-                   lambda: rules.new("cherry blossom", "beach"), lambda: rules.new("teen", "beach"), lambda: rules.remove("fantasy"), lambda: rules.look("fantasy", "cosy", False)):
+                   lambda: rules.new("cherry blossom", "beach"), lambda: rules.new("teen", "beach"), lambda: rules.look("fantasy", "cosy", False)):
             self.assertRaises(store.Problem, do)
         for r in ("nsfw", "nsfw+", "sfw"):
             rules.remove_rating("cherry_blossom", r)
@@ -3052,6 +3052,29 @@ class Rules(unittest.TestCase):
         self.assertNotIn("cherry_blossom", store.themes())
         self.assertNotIn("cosy", store.ratings())
         self.assertIn("cosy", store.known())  # its pictures stay in the library
+
+    def test_a_theme_of_the_app_can_go_where_prompts_are_made(self):
+        """It stays away, also after a restart, comes back when it is written again, and its characters get another theme."""
+        self.assertIn("pirate", rules.themes())
+        who = next(n for n, p in mix.data().people.items() if p["theme"] == "pirate")
+        try:
+            rules.remove("pirate")
+            rules._key = None
+            rules._again()
+            self.assertNotIn("pirate", rules.themes())
+            self.assertTrue(mix.mix(who, "beach", "sfw", "auto")["prompt"])
+            store.save_settings(publisher=False)  # on every other computer it still belongs to the app
+            rules._again()
+            self.assertIn("pirate", rules.themes())
+            store.save_settings(publisher=True)
+            rules._again()
+            rules.write("pirate", copy.deepcopy(rules.themes()["beach"]))
+            self.assertIn("pirate", rules.themes())
+        finally:
+            store.save_settings(publisher=True)
+            rules._away(rules._path("pirate"))
+            rules._out(set())
+            rules._again()
 
     def test_a_theme_that_is_gone(self):
         """An old picture can be drawn again when its theme or rating is not there any more."""

@@ -38,13 +38,13 @@ partial class Studio
         return () =>
         {
             FrameworkElement list = Col(8, Bar(B("New theme", () => NewRules(null), "plain", "Makes a theme of your own, starting from one that is here"), B("Make a copy", () => NewRules(rName), "", $"Makes a theme of your own that starts with everything of {rName}. You can change all of it"),
-                        B("Remove theme", RemoveRules, "", Row_?.own == true ? $"Takes {rName} away. Its file goes to the folder data\\removed" : "This theme came with the app or has characters, so it can't be removed", Row_?.own == true),
+                        B("Remove theme", RemoveRules, "", Row_?.own == true ? $"Takes {rName} away. Its file goes to the folder data\\removed" : ruleList.publisher ? "This is the last theme, so it can't be removed" : "This theme came with the app or has characters, so it can't be removed", Row_?.own == true),
                         B("Export themes", ExportThemes, "plain", "Saves all themes, or the ones you tick, with their ratings in one JSON file, to edit it in another program"),
                         B("Import themes", ImportThemes, "plain", "Takes in JSON files with themes. You see what changes first")),
                     Bar(B(extraNew ? "Update R and 18+" : "Get R and 18+", GetExtra, extraNew ? "main" : "plain", extraNew ? "There are newer files for the ratings R and 18+. Your own copies stay. Adults only" : "Downloads the optional files that add the ratings R and 18+ to the themes. Adults only")),
                     Col(2, rows.Select(x =>
                     {
-                        string n = x.name; var dot = T(x.@fixed ? "" : x.own ? "yours" : "", "soft", 12); dot.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(dot, Dock.Right);
+                        string n = x.name; var dot = T(x.@fixed || ruleList.publisher ? "" : x.own ? "yours" : "", "soft", 12); dot.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(dot, Dock.Right);
                         var b = B(new DockPanel { Children = { dot, T(n, n == rName ? "lemon" : "text", 14, n == rName) } }, () => { if (n == rName) return; rName = n; Render(); }, "plain", $"Shows {n}: {string.Join(", ", x.ratings.Select(r => Rated(r)))}" + (x.@fixed ? ". It came with the app and is read-only" : "")); b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.Margin = new Thickness(0); AutomationProperties.SetName(b, n); AutomationProperties.SetItemStatus(b, n == rName ? "on" : ""); return (object)b;
                     }).ToArray()));
             Put(Keep(Col(12, H2("Themes"), list), "rules"), 290, rules == null ? Soft("There are no themes yet. Import a file with themes.") : RulePage(), null, 0, true); if (shown == null && rules != null) Run(Shares);

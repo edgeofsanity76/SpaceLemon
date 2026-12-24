@@ -906,6 +906,9 @@ class Engine:
             if fresh and not rates:
                 rates = ratings_of()[:1]
             homes = {x: mix.person(x)["theme"] for x in names} if r.get("own_theme") and not fresh else {}
+            if gone := [x for x, t in homes.items() if t not in rules.themes()]:  # their own theme was removed: any other that has the rating
+                fits = [t for t, x in rules.themes().items() if any(g in x for g in rates)]
+                homes.update({x: random.choice(fits) if fits else "" for x in gone})
             for x, those in deal_themes(names, [store.slug(t).lower() for t in r.get("themes") or []], homes, r.get("theme_turns") is True).items():
                 want += [(x, t, g) for t in those for g in rates if g in rules.ratings(t)]  # a theme only has its own ratings
             if not want and rates:
