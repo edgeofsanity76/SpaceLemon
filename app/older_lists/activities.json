@@ -1,5 +1,4 @@
 {
- "_about": "What a character of each theme can be doing: real Danbooru tags, so the model knows them. A picture gets one of them at random when nothing is chosen under Actions. They are in the group Actions of the theme in the prompt editor, and can be changed there.",
  "contemporary": [
   "holding phone",
   "holding cup",

@@ -150,7 +150,7 @@ Changes are saved at once, and **Undo** takes them back. An update never touches
 
 ### Edit themes in a file
 
-**Export themes** saves one theme, several or all of them in a JSON file. Edit it in any program and press **Import themes**. The app shows what changes before it does anything. A theme in the file takes the place of the one with the same name, with all its ratings. A new name makes a new theme.
+**Export themes** saves one theme, several or all of them in a JSON file. Edit it in any program and press **Import themes**. The app shows what changes before it does anything. A theme in the file takes the place of the one with the same name, with all its ratings. A new name makes a new theme. What characters do in a theme, its activities, is in the group `actions`; a file may call it `activities` too.
 
 ```json
 {

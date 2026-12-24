@@ -152,6 +152,13 @@ def _path(kind, name, man):
 
 
 READY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "older_lists")  # what the last version with such lists brought
+
+
+@lru_cache(maxsize=1)
+def doing():
+    """{theme: what a character can be doing in it}. These went into the actions of the themes that had no such list yet."""
+    with open(os.path.join(READY, "activities.json"), encoding="utf-8") as f:
+        return json.load(f)
 OWN = [True]  # do the files of the person count? Not for what came with the app, on a computer where that could not be changed
 
 
@@ -368,10 +375,10 @@ def rules(kind, name, man=False, path=None):
                         "force": {**{x: v for x, v in out["world"]["force"].items() if x not in own}, **{x: v for x, v in own.items() if v != 1}}}
         out = _tidy_theme(name, out, man)
         if not (p and _does(p, os.path.getmtime(p))):
-            g, old = out["actions"], _phrases(name, man) if name in store.DOING else set()  # sentences from the first outfits: the model knows tags
+            g, old = out["actions"], _phrases(name, man) if name in doing() else set()  # sentences from the first outfits: the model knows tags
             left = {x: v for x, v in g["terms"].items() if v == ALWAYS or x not in old}
             had = {same(x) for x in left}
-            out["actions"] = {**g, "terms": {**left, **{x: NORMAL for x in store.DOING.get(name, []) if same(x) not in had and not (man and store.NOT_HIS.match(x))}}}
+            out["actions"] = {**g, "terms": {**left, **{x: NORMAL for x in doing().get(name, []) if same(x) not in had and not (man and store.NOT_HIS.match(x))}}}
         have, first = {same(x) for g in WORN for x in out[g]["terms"]}, _worn_above(name, man)[1]
         for g, more in late(name, man).items():
             new = {x: v for x, v in more.items() if same(x) not in have and first.get(same(x), ABOVE[0]) not in knows}

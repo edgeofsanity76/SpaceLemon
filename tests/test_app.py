@@ -2040,16 +2040,38 @@ class Pieces(unittest.TestCase):
         self.assertEqual(pick.sort("fair skin"), "look")
 
     def test_every_theme_has_activities(self):
-        known = {t for t, _, _ in store._tags()}
-        for theme, acts in store.DOING.items():
-            self.assertEqual([x for x in acts if x not in known], [], theme)
-            self.assertTrue(len(acts) >= 9 and len(set(acts)) == len(acts), theme)
-            for x in acts:
-                self.assertFalse(store.YOUNG.search(x) or store.PLACE.match(x) or wear.BARE.match(x) or re.search(r"[,\[\]:|{}]", x) or x != x.lower() or len(x.split()) > 6, x)
-                self.assertEqual((pick.sort(x), wear.parts(x)[0], mix.split("adult woman, red hair, " + x, "Ann")[0]), ("actions", [], "red hair"), x)
+        """They are in the theme itself, under actions, and nowhere else."""
         for t in store.themes():
             for man in (False, True):
-                self.assertGreater(len(rules.groups(t, "sfw", man)["actions"]["terms"]), 5, (t, man))
+                acts = rules.groups(t, "sfw", man)["actions"]["terms"]
+                self.assertGreater(len(acts), 5, (t, man))
+                own = pick._own(t, "sfw")
+                for x in acts:
+                    self.assertTrue(rules.is_doing(x), x)
+                    self.assertFalse(store.YOUNG.search(x) or store.PLACE.match(x) or wear.BARE.match(x), x)
+                self.assertTrue(any(pick.sort(x, own) == "actions" for x in acts), t)
+        self.assertFalse(rules.is_doing("red boots"))
+
+    def test_a_new_activity_is_known_everywhere(self):
+        self.assertEqual(pick.sort("stealth pose"), "special")
+        got = copy.deepcopy(rules.themes()["beach"])
+        got["sfw"]["women"]["groups"]["actions"]["terms"] = {"stealth pose": 2}
+        rules.write("zz_new", got)
+        try:
+            self.assertEqual(pick.sort("stealth pose"), "actions")
+            self.assertEqual(pick.bare(pick.doing("adult woman, red hair", "zz_new", "sfw", False)), "stealth pose")
+        finally:
+            rules._away(rules._path("zz_new"))
+
+    def test_activities_in_a_file_are_the_actions(self):
+        part = {"positive": "1girl, {prompt}", "negative": "bad", "actions": {"normal": ["reading", "waving"]}, "activities": {"regularly": ["reading", "holding map"], "rarely": ["dancing"], "rarely_percent": 2}}
+        read_ = lambda p: rules._from_text(json.dumps({"theme": "zz_file", "ratings": {"PG": {"women": p}}}))["zz_file"]["sfw"]["women"]["groups"]["actions"]
+        both = read_(part)
+        self.assertEqual((both["terms"], both["rare"]), ({"reading": 2, "waving": 2, "holding map": 3, "dancing": 1}, .02))
+        self.assertEqual(read_({k: v for k, v in part.items() if k != "actions"})["terms"], {"reading": 3, "holding map": 3, "dancing": 1})
+        self.assertEqual(rules._part(part)["groups"]["actions"]["terms"], both["terms"])
+        self.assertNotIn("activities", rules._raw({**part, "groups": rules._part(part)["groups"]}))
+        self.assertRaises(store.Problem, read_, {**part, "activities": {"normal": "reading"}})
 
     def test_random_prompts_are_simple(self):
         for theme in store.themes():

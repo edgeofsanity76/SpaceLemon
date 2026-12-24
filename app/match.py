@@ -5,6 +5,7 @@ import re
 
 import mix
 import read
+import rules
 import store
 
 HAIR = ("black", "blonde", "brown", "red", "white", "grey", "silver", "blue", "aqua", "pink", "purple", "green", "orange")
@@ -51,7 +52,7 @@ def wrong(got, prompt):
                 out[what] = said
     known = read.names()
     for x in words:
-        if x in store.IS_DOING and x.startswith("holding "):
+        if x.startswith("holding ") and rules.is_doing(x):
             ways = [y for y in (x.replace("\\", ""), re.sub(r"^holding ", "", x.replace("\\", ""))) if y in known]
             if ways and max(got.get(y, 0) for y in ways) < GONE:
                 out["held"] = ""

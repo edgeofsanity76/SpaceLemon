@@ -107,8 +107,6 @@ def sort(x, own=None):
     """Which piece a tag belongs to. own: {word: piece} from the prompt editor."""
     x = bare(x)
     low = x.lower()
-    if low in store.IS_DOING:
-        return "actions"
     if low in WHO or mix.LOOK.match(x) or mix.BODY.match(x):
         return "look"
     if (wear.is_wear(x) or wear.ALSO.match(x) or wear.BARE.match(x)) and not invent.BUSY_WITH.match(x):  # making a coral necklace is something to do
@@ -119,7 +117,7 @@ def sort(x, own=None):
         return KNOWN[low]
     if rules.VIEW.match(x) or invent.FACE.match(x) or invent.STANCE.match(x):
         return "pose"
-    return "actions" if invent.DOES.match(x) else "special"
+    return "actions" if invent.DOES.match(x) or rules.is_doing(x) else "special"
 
 
 # What fits two boxes, whichever one somebody types it in

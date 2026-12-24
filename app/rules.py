@@ -43,7 +43,7 @@ GROUPS = (("details", "What is shown", "How the body and the clothes show. The c
           ("shoes", "Shoes", "What they wear on their feet."),
           ("extras", "Accessories", "Hats, gloves, jewellery, belts, stockings."),
           ("colours", "Colours", "Given to clothes that have no colour of their own."),
-          ("actions", "Actions", "What the character is doing."),
+          ("actions", "Actions", "The activities of the theme: what the character is doing. When nothing is chosen under Actions, one is picked from here."),
           ("faces", "Expressions", "The mood on the face."),
           ("poses", "Poses", "How the body stands, sits or lies."),
           ("arms", "Hands and arms", "Used when the action leaves the hands free."),
@@ -170,6 +170,7 @@ def _group(g):
 
 
 def _part(x):
+    x = _activities(x)
     return {"positive": x.get("positive") or "{prompt}", "negative": x.get("negative") or "", "groups": {k: _group(x.get(k) or {}) for k in KEYS}}
 
 
@@ -306,6 +307,11 @@ def own_words(theme):
 def every(rating, keys=KEYS, sexes=SEXES):
     """All words that any theme has in this rating, in these groups."""
     return _once(("every", rating, tuple(keys), tuple(sexes)), lambda all_: frozenset(same(x) for t in all_.values() if rating in t for s in sexes for k in keys for x in t[rating][s]["groups"][k]["terms"]))
+
+
+def is_doing(x):
+    """Is this one of the activities of any theme?"""
+    return same(x) in _once("doing", lambda all_: frozenset(same(x) for t in all_.values() for both in t.values() for p in both.values() for x in p["groups"]["actions"]["terms"]))
 
 
 def _raw(part):
@@ -513,6 +519,23 @@ def as_text(names=None):
     return written({"format": 1, "help": HOW, "themes": [{k: v for k, v in raw(x, all_[x]).items() if k != "format"} for x in names]})
 
 
+def _activities(p):
+    """In a file the group actions can be called activities too. When both are there they become one, and a tag that is in both has the frequency it has in actions."""
+    more, now = p.get("activities"), p.get("actions", {})
+    if not isinstance(more, dict) or not isinstance(now, dict):
+        return p
+    here = {same(x) for k in LEVELS[1:] if isinstance(now.get(k), list) for x in now[k] if isinstance(x, str)}
+    both = dict(now)
+    for k, v in more.items():
+        if k in LEVELS[1:] and isinstance(v, list) and isinstance(both.get(k, []), list):
+            both[k] = [*both.get(k, []), *(x for x in v if not isinstance(x, str) or same(x) not in here)]
+        elif k in LEVELS[1:] or k not in ("in_use", "rarely_percent"):
+            both[k] = v  # not right, and whoever reads it says so
+        else:
+            both.setdefault(k, v)
+    return {**{k: v for k, v in p.items() if k != "activities"}, "actions": both}
+
+
 def _json(text):
     text = str(text or "").lstrip("\ufeff").strip()
     if "\ufffd" in text:
@@ -559,7 +582,7 @@ def _from_text(text):
                 at = f"{r}, {s}"
                 if not isinstance(p, dict) or not isinstance(p.get("positive"), str) or not p["positive"].strip() or not isinstance(p.get("negative", ""), str):
                     raise wrong(at, "it needs a \"positive\" and a \"negative\" prompt, both as text in quotes.")
-                given = {}
+                p, given = _activities(p), {}
                 for k, g in p.items():
                     if k in ("positive", "negative"):
                         continue
