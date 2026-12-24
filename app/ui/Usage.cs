@@ -57,7 +57,7 @@ class UsageBar : Border
     {
         Background = Brush("panel"); BorderBrush = Brush("line"); BorderThickness = new Thickness(0, 1, 0, 0); Padding = new Thickness(14, 4, 14, 4);
         cpu = Make("CPU", 42, "How busy the processor is"); ram = Make("RAM", 98, "Memory of the computer in use, by all programs together"); gpu = Make("GPU", 42, "How busy the graphics card is. It is at work while pictures are being drawn");
-        vram = Make("VRAM", 98, "Memory of the graphics card in use, by all programs together. The model stays in it between pictures, so it is normal that this is high");
+        vram = Make("VRAM", 98, "Memory of the graphics card in use, by all programs together. It is high while pictures are made. A minute after the last one, the app clears what it used");
         var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right }; foreach (var p in new[] { cpu, ram, gpu, vram }) row.Children.Add(p.view); Child = row;
         timer.Tick += (s, e) => Look(); Loaded += (s, e) => { Look(); timer.Start(); }; Unloaded += (s, e) => timer.Stop();
     }

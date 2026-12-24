@@ -46,7 +46,7 @@ def _part(p):
     for f in p["files"]:
         have = here(f)
         half = path(f) + ".part"
-        files.append({"name": f["to"].split("/")[-1], "folder": os.path.dirname(path(f)), "to": f["to"], "url": f["url"], "page": f["page"], "licence": f["licence"], "size": f["size"],
+        files.append({"name": f["to"].split("/")[-1], "folder": os.path.dirname(path(f)), "to": f["to"], "url": f["url"], "page": f["page"], "licence": f["licence"], "size": f["size"], "sign_in": bool(f.get("sign_in")),
                       "here": have, "half": os.path.getsize(half) if not have and os.path.isfile(half) else 0, "odd": have and os.path.getsize(path(f)) != f["size"]})
     return {**{k: p[k] for k in ("id", "name", "need", "about")}, "files": files, "here": all(x["here"] for x in files) or bool(usable), "own": usable if usable and usable != store.DEFAULT_MODEL and not all(x["here"] for x in files) else ""}
 
@@ -180,6 +180,7 @@ def download(ids, agreed):
         raise store.Problem("Nothing is downloaded before you agree.")
     rows = [p for p in LIST if p["id"] in set(ids or [])]
     todo = [f for p in rows for f in p["files"] if not here(f)]
+    todo.sort(key=lambda f: bool(f.get("sign_in")))  # these stop with a message, so everything else comes first
     if not todo:
         raise store.Problem("Tick what you want to download.")
     if not all(_allowed(f["url"]) for f in todo):

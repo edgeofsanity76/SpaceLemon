@@ -1,7 +1,7 @@
 // Getting the model files: what is needed, where it comes from, and a clear yes before anything is downloaded. And the splash screen.
 using System; using System.Collections.Generic; using System.Diagnostics; using System.IO; using System.Linq; using System.Threading.Tasks; using System.Windows; using System.Windows.Automation; using System.Windows.Controls; using System.Windows.Documents; using System.Windows.Media; using System.Windows.Media.Imaging; using static U;
 
-public class PartFile { public string name, folder, to, url, page, licence; public double size, half; public bool here, odd; }
+public class PartFile { public string name, folder, to, url, page, licence; public double size, half; public bool here, odd, sign_in; }
 public class Part { public string id, name, need, about, own; public bool here; public List<PartFile> files; public double Left => files.Where(f => !f.here).Sum(f => f.size - f.half); public double Size => files.Sum(f => f.size); }
 public class Card { public string name; public int gb; }
 public class Going { public bool busy; public string what, file, error, note; public double done, total, speed; public List<string> parts; }
@@ -164,7 +164,7 @@ partial class Studio
     async Task LoadFiles()
     {
         files = await Api.Get<PartList>("/api/parts");
-        if (!wantsSet) { wantsSet = true; foreach (var p in files.parts.Where(p => !p.here && p.need != "optional")) wants.Add(p.id); }
+        if (!wantsSet) { wantsSet = true; foreach (var p in files.parts.Where(p => !p.here && p.need != "optional" && !p.files.Any(x => !x.here && x.sign_in))) wants.Add(p.id); }
         wants.RemoveWhere(x => files.parts.Any(p => p.id == x && p.here));
     }
 

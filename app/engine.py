@@ -51,6 +51,7 @@ URL = f"http://127.0.0.1:{PORT}"
 DRAFTS = os.path.join(store.DATA, "drafts")
 INPUT = os.path.join(store.DATA, "input")
 USER = os.path.join(store.DATA, "engine_user")
+IDLE = 60  # seconds without anything to draw, until the graphics card is cleared
 NODES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "nodes").replace("'", "''")  # as text in quotes
 GRAPH = store.read_json(os.path.join(os.path.dirname(os.path.abspath(__file__)), "graph.json"), {})
 # The first drawing is 4:3 or 3:4. It was 832 x 1216 before: that kept a white page more often (20 of 20 against 6 of 12
@@ -188,6 +189,7 @@ class Engine:
         self.bodies = {}  # what was sent to the engine for each waiting picture: id -> request
         self.parked = {}  # the same for those that are held back while the queue is paused, in their order
         self.paused, self.until, self.line, self.moving = False, None, [], asyncio.Lock()  # until: goes on by itself at this time; line: the order in the engine
+        self.rest = None  # since when nothing is drawn. False: the graphics card was cleared
         self.arrived = 0  # counts the costumes that came onto a card
         self.kept = lambda j: None  # called for a finished picture that goes into the library by itself
         self.times = store.read_json(TIMES, {})
@@ -217,7 +219,7 @@ class Engine:
             f.write(f"studio:\n    custom_nodes: '{NODES}'\n")  # the app's own steps
         root = os.path.realpath(os.path.join(store.HOME, "engine"))
         cmd = [os.path.join(root, "python", "python.exe"), "-s", os.path.join(root, "ComfyUI", "main.py"), "--port", str(PORT),
-               "--offline", "--disable-auto-launch", "--disable-metadata", "--disable-dynamic-vram", "--use-sage-attention",
+               "--offline", "--disable-auto-launch", "--disable-metadata", "--disable-dynamic-vram", "--use-sage-attention", "--fast", "fp16_accumulation",  # the last one: 13% faster
                "--front-end-root", os.path.join(root, "ComfyUI", "web_none"), "--database-url", "sqlite:///:memory:",
                "--output-directory", DRAFTS, "--input-directory", INPUT, "--temp-directory", store.DATA, "--user-directory", USER]
         if os.environ.get("STUDIO_CPU"):  # only to see whether it starts, where there is no graphics card
@@ -294,6 +296,7 @@ class Engine:
                     if self.until and time.time() >= self.until:
                         await self.arrange(paused=False)
                     await self.collect()
+                    await self.clear()
             except (aiohttp.ClientError, asyncio.TimeoutError, OSError):
                 pass
             await asyncio.sleep(1)
@@ -332,6 +335,19 @@ class Engine:
     # ------------------------------------------------------------ jobs
     # A sticker is made in two steps: a draft (the first drawing), then the finish (enlarging, face, eyes, hands, cutting out).
     # phase: draft = stop after the first step and wait for a decision, finish = the second step, full = both at once
+    async def clear(self):
+        """A minute after the last picture the models leave the graphics card. They stay in the memory of the computer, so the next picture hardly has to wait."""
+        if any(j["id"] not in self.parked for j in self.live()):
+            self.rest = None
+        elif self.rest is None:
+            self.rest = time.time()
+        elif self.rest and time.time() - self.rest >= IDLE:
+            if (await self.get("/prompt")).get("exec_info", {}).get("queue_remaining"):  # something without a picture, such as reading a pose
+                self.rest = None
+                return
+            await self.post("/free", {"unload_models": True})
+            self.rest = False
+
     def live(self):
         return [j for j in self.jobs.values() if j["status"] in LIVE]
 

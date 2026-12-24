@@ -700,6 +700,44 @@ class Models(unittest.TestCase):
             self.assertTrue(x["on"], x["name"])
             self.assertIn("ultralytics/" + x["model"], needed)
 
+    def test_the_graphics_card_is_cleared_when_nothing_is_drawn(self):
+        import engine
+        E, sent, left = engine.Engine(), [], [0]
+        E.jobs.clear()
+
+        async def post(path, body):
+            sent.append((path, body))
+            return 200, None
+
+        async def get(path):
+            return {"exec_info": {"queue_remaining": left[0]}}
+        E.post, E.get = post, get
+
+        def after(s):
+            with mock.patch.object(engine.time, "time", lambda: 1000 + s):
+                asyncio.run(E.clear())
+            return len(sent)
+        self.assertEqual([after(0), after(engine.IDLE - 1), after(engine.IDLE), after(engine.IDLE * 9)], [0, 0, 1, 1])  # once is enough
+        self.assertEqual(sent, [("/free", {"unload_models": True})])
+        E.jobs["a"] = {"id": "a", "status": "waiting"}
+        self.assertEqual(after(1000), 1)
+        E.parked["a"] = {}  # the queue is paused
+        self.assertEqual([after(1001), after(1062)], [1, 2])
+        E.jobs.clear()
+        E.rest, left[0] = 1, 1  # something else is at work
+        self.assertEqual(after(2000), 2)
+
+    def test_the_standard_lora(self):
+        import loras
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(loras, "folder", lambda: d):
+            for mine, there, want in (([], False, []), ([], True, [.8]), ([{**loras.STANDARD, "on": False}], True, []), ([{**loras.STANDARD, "strength": .5}], True, [.5])):
+                if there:
+                    open(os.path.join(d, loras.STANDARD["file"]), "w").close()
+                with mock.patch.object(store, "settings", lambda: {"loras": mine}):
+                    self.assertEqual([x["strength"] for x in loras.chosen("")], want)
+        f = next(f for p in parts.LIST for f in p["files"] if f["to"] == "loras/" + loras.STANDARD["file"])
+        self.assertTrue(f["sign_in"])
+
     def test_other_sites_are_refused(self):
         for u in ("http://huggingface.co/x", "https://example.com/x", "https://huggingface.co.example.com/x", "file:///c:/x"):
             self.assertFalse(parts._allowed(u), u)

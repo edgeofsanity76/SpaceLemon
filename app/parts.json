@@ -48,6 +48,23 @@
   ]
  },
  {
+  "id": "style",
+  "name": "Drawing style",
+  "need": "recommended",
+  "about": "A small LoRA that gives the pictures their standard look. Civitai asks you to sign in for it, so download it yourself: press 'I will download them myself', and add the file with Add a file. It is then on at 0.8, and you can change that in Advanced. The app also works without it.",
+  "files": [
+   {
+    "to": "loras/TRT_style_v1.4_IL.safetensors",
+    "sign_in": true,
+    "url": "https://civitai.com/api/download/models/1921825",
+    "page": "https://civitai.com/models/1060551?modelVersionId=1921825",
+    "licence": "Free to use, no credit needed. The maker does not allow selling pictures or the file",
+    "size": 57459252,
+    "sha256": "7f28a7727aefa9c710653b1a43d64a5b2db75f7050df3155fb40e8a7b42dc995"
+   }
+  ]
+ },
+ {
   "id": "detailers",
   "name": "Detailers: face, eyes and hands",
   "need": "needed",

@@ -85,6 +85,18 @@ def pairs():
     return out
 
 
+# the look the app comes with. It is on as soon as the file is there, until the person changes it. Without the file the app draws as well
+STANDARD = {"file": "TRT_style_v1.4_IL.safetensors", "on": True, "strength": .8, "use": "all", "words": ""}
+
+
+def current():
+    """What the person set up, and the standard one as long as they never touched it."""
+    mine = store.settings().get("loras") or []
+    if any(x["file"] == STANDARD["file"] for x in mine) or not os.path.isfile(os.path.join(folder(), STANDARD["file"])):
+        return mine
+    return [*mine, dict(STANDARD)]
+
+
 def _known_words(path):
     """The trigger words, when the file was downloaded together with its description."""
     try:
@@ -96,7 +108,7 @@ def _known_words(path):
 
 def load():
     """Every LoRA that fits one of the models: [{file, name, on, strength, use, words, missing, note}]. The ones in use come first."""
-    have, mine, out, paths = files(), {x["file"]: x for x in store.settings().get("loras") or []}, [], files("wan")
+    have, mine, out, paths = files(), {x["file"]: x for x in current()}, [], files("wan")
     video = pairs()
     for f in video:
         x = mine.pop(f, None) or {"file": f, "on": False, "strength": .8, "words": _known_words(paths[f])}
@@ -127,7 +139,7 @@ def save(rows):
         if words:
             store.final_prompt(words, "", "")  # the same rules as for every prompt
         out.append({"file": was["file"], "on": bool(r.get("on")), "strength": round(k, 2), "use": ANIM if was["use"] == ANIM else r.get("use") if r.get("use") in USES else "all", "words": words})
-    keep = {x["file"]: x for x in store.settings().get("loras") or []}
+    keep = {x["file"]: x for x in current()}
     keep.update({x["file"]: x for x in out})
     if sum(x["on"] and x["use"] == ANIM for x in keep.values()) > 3:
         raise store.Problem("Use at most 3 LoRAs for animations at the same time. They take a lot of memory.")
@@ -140,8 +152,8 @@ def save(rows):
 def chosen(kind):
     """What a new picture uses: [{file, strength, words}]"""
     use = ANIM if kind == "anim" else "wallpapers" if kind == "wall" else "characters"
-    rows = [x for x in store.settings().get("loras") or [] if x["on"] and x["strength"] and x["use"] in ((use,) if use == ANIM else ("all", use))]
-    return [{k: x[k] for k in ("file", "strength", "words")} for x in rows]
+    mine = [x for x in current() if x["on"] and x["strength"] and x["use"] in ((use,) if use == ANIM else ("all", use))]
+    return [{k: x[k] for k in ("file", "strength", "words")} for x in mine]
 
 
 def words(j, text):
