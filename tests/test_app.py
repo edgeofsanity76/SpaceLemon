@@ -1477,6 +1477,30 @@ class PickFromFour(unittest.TestCase):
             for _ in range(20):  # another pose for one picture: not one that the others have
                 self.assertEqual(pose.Turns(rows, [f"P{n}" for n in range(1, 8)] + ["Same as P0"]).deal("", "P8")["name"], "P9")
 
+    def test_poses_are_off_until_the_person_wants_them(self):
+        import engine
+        import pick
+        import pose
+        rows = [{"name": "One", "pose": {"w": 832, "h": 1216, "strength": .8, "points": [[.5, .1 + n / 30] for n in range(18)], "tags": ["kneeling"]}}]
+        self.assertFalse(store.settings()["auto_pose"])
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "defaults", lambda: rows), mock.patch.object(pose, "here", lambda: True):
+            E, all_ = self.made(d, stand="saved", four=False, vary=False, count=6)
+            self.assertEqual(([j["pose"] for j in all_], {j["stand"] for j in all_}), ([None] * 6, {"words"}))
+            self.assertGreater(len({tuple(j["says"]) for j in all_}), 2)  # still another way to stand in every picture
+            for j in all_:
+                self.assertTrue(set(j["says"]) <= set(pick.words(j["prompt"])), j["prompt"])
+                was = j["says"]
+                j["prompt"] = E.other_pose(j, j["prompt"])
+                self.assertNotEqual(j["says"], was)
+                self.assertTrue(j["pose"] is None and set(j["says"]) <= set(pick.words(j["prompt"])) and E.stands_freely(j))
+            text = E.other_pose(j, j["prompt"] + ", crossed arms")  # the person says how they stand
+            self.assertEqual(("crossed arms" in text, E.stands_freely(j)), (True, False))
+            _, (j,) = self.made(d, stand="saved", four=False, vary=False, count=1, pose_own=["sitting"], posed=True)
+            self.assertEqual((j["pose"], j["stood"], "sitting" in pick.words(j["prompt"])), (None, True, True))
+            _, (j,) = self.made(d, stand="saved", four=False, vary=False, count=1, pose=rows[0]["pose"])  # one that was chosen is used
+            self.assertEqual(j["pose"]["tags"], ["kneeling"])
+        self.assertEqual(pick.suits(["standing, smile", "sitting, smile"], "sitting on edge"), ["sitting, smile"])
+
     def test_a_new_picture_follows_a_saved_pose(self):
         import asyncio
         import pick
@@ -1486,7 +1510,8 @@ class PickFromFour(unittest.TestCase):
         import engine
         p = {"w": 832, "h": 1216, "strength": .8, "points": [[.5, .1 + n / 30] for n in range(18)]}
         tags = {"One": "kneeling", "Two": "squatting", "Three": "arms up", "Four": "on one knee", "Five": "lying"}
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "DIR", os.path.join(d, "poses")), mock.patch.object(store, "DATA", d), mock.patch.object(pose, "here", lambda: True), mock.patch.object(published, "here", lambda: True):
+        on = {**store.settings(), "auto_pose": True}
+        with mock.patch.object(store, "settings", lambda: dict(on)), tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "DIR", os.path.join(d, "poses")), mock.patch.object(store, "DATA", d), mock.patch.object(pose, "here", lambda: True), mock.patch.object(published, "here", lambda: True):
             pose._dealt.clear()
             E, all_ = self.made(d, stand="saved")  # there is no saved pose yet: the prompt decides
             self.assertEqual([j["pose"] for j in all_], [None] * 4)

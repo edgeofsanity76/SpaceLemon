@@ -106,13 +106,13 @@ partial class Studio
 {
     /// The pose part of a form: the figure in small, and the buttons to change it
     /// The poses that came with the app: used when nobody chose one. Only where they are made (develop) they can be changed and chosen
-    internal static PoseDefaults DefaultPoses = new PoseDefaults();
+    internal static PoseDefaults DefaultPoses = new PoseDefaults(); internal static bool AutoPose; // whether the app chooses one of them for a new picture: an option in Advanced
     static async Task LoadPoses() => DefaultPoses = await Api.Get<PoseDefaults>("/api/poses/defaults");
     /// saved, save: whether one of the default poses is used when none is set; without them that is not a choice
     FrameworkElement PoseField(Func<Pose> get, Action<Pose> set, string sticker = null, Func<bool> saved = null, Action<bool> save = null)
     {
         var box = new ContentControl { Focusable = false }; bool any = false;
-        async Task look() { await LoadPoses(); any = DefaultPoses.count > 0; draw(); }
+        async Task look() { await LoadPoses(); any = AutoPose && DefaultPoses.count > 0; draw(); }
         void draw()
         {
             var p = get(); bool auto = any && saved != null && saved();
@@ -123,7 +123,7 @@ partial class Studio
                 : new DockPanel { Children = { new Border { Child = new PoseBoard(p, 108, true), CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 12, 0), HorizontalAlignment = HorizontalAlignment.Left }, Bar(B("Change", edit, "", "Change the pose"), B("My poses", mine, "", "Your saved poses, and importing many from pictures"), B("No pose", () => { set(null); draw(); }, "plain", any && saved != null ? "The app chooses again" : "The prompt decides again")) } };
         }
         draw(); if (saved != null) Run(look);
-        return Line("Pose", box, saved != null ? "Without a pose of your own, a new picture gets one of the default poses, with its tags. You decide instead when you choose tags under Pose, set a pose, choose one of My poses, or press From the prompt." : "Without a set pose, the words in the prompt decide. With one, new pictures follow the stick figure: then remove words that say something else, such as standing.");
+        return Line("Pose", box, saved != null && !AutoPose ? "Without a pose of your own, the prompt decides: every new picture gets another way to stand from the theme, in words. You decide instead when you choose tags under Pose, set a pose or choose one of My poses. In Advanced you can let the app choose a pose." : saved != null ? "Without a pose of your own, a new picture gets one of the default poses, with its tags. You decide instead when you choose tags under Pose, set a pose, choose one of My poses, or press From the prompt." : "Without a set pose, the words in the prompt decide. With one, new pictures follow the stick figure: then remove words that say something else, such as standing.");
     }
     /// The tags of the pose on this board. They are used in the prompt together with the stick figure
     /// Upright or wide, for a pose that comes from a picture. The tags decided it; this is to change that

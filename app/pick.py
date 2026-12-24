@@ -457,6 +457,12 @@ def stances(theme, rating, man, n=12):
     return sorted(rows, key=lambda x: any(y in _moods for y in map(bare, words(x))))  # first those with an expression that was not there just now
 
 
+def suits(rows, act):
+    """The ways to stand that go with what they do: somebody who sits on an edge does not stand"""
+    good = [x for x in rows if stands(act, words(x)) and not any(clash(a, words(x)) for a in words(act))] if act else rows
+    return good or rows
+
+
 _moods = deque(maxlen=5)
 
 

@@ -1082,9 +1082,11 @@ class Engine:
         stands = [None] if redraw or clothes_only else [pose.check(x) for x in r.get("poses") or [r.get("pose")]]  # a redrawn picture keeps the pose it has
         kept = ((store.prompt_of(old).get("pose") or {}).get("tags") if old else None) or []  # the prompt of the old picture has these already, or the person took them out
         # a new picture follows one of the default poses, unless the person chose something else
-        mine_ = await off(None, {"saved": pose.defaults, "mine": pose.saved}[r["stand"]]) if r.get("stand") in ("saved", "mine") and stands == [None] and not (old or both or look == "chibi") and pose.here() else []
+        wordy = r.get("stand") == "saved" and not store.settings()["auto_pose"]  # the app gives no poses: how they stand is only said in words, another way in every picture
+        mine_ = await off(None, {"saved": pose.defaults, "mine": pose.saved}[r["stand"]]) if r.get("stand") in ("saved", "mine") and stands == [None] and not wordy and not (old or both or look == "chibi") and pose.here() else []
+        wordy = wordy and stands == [None] and not (old or both)
         own_pose = ", ".join(str(x) for x in r.get("pose_own") or [])  # what the person chose under Pose. Only an expression says nothing about how the body stands
-        turns, figures, free, asked = pose.Turns(mine_), [], [], []
+        turns, figures, free, asked, said_ = pose.Turns(mine_), [], [], [], []
         idle = not (old or both or r.get("print") and (r.get("pose") or r.get("poses")))
         for (stem, p, c, n, suit), at in zip(todo, where or [(theme, rating)] * len(todo)):
             who = whose.get(stem) or stem.split(f"_{store.slug(at[1])}_")[0].replace("_", " ")
@@ -1101,7 +1103,7 @@ class Engine:
                     stand = stands[len(ready) % len(stands)]
                     chose = f"{extra}, {v}, {own_pose}, {r.get('extras') or ''}"  # by the person
                     free.append(bool(mine_) and not pick.placed(f"{extra}, {v}, {own_pose}", *at))
-                    loose = free[-1] or bool(idle and where) and str(r.get("outfit") or "auto") in ("auto", "random") and not pick.placed(f"{extra}, {v}, {own_pose}", *at)
+                    loose = free[-1] or (wordy or bool(idle and where) and str(r.get("outfit") or "auto") in ("auto", "random")) and not pick.placed(f"{extra}, {v}, {own_pose}", *at)
                     offers, says = [], ""
                     if loose and at[1] in rules.ratings(at[0]):  # how they stand was picked at random with the outfit: every picture gets a way of its own
                         one = await off(None, pick.bared, one, *at, ("pose",), pick.words(chose))
@@ -1116,7 +1118,8 @@ class Engine:
                     if free[-1]:  # the prompt is there: now the pose that goes with it best
                         stand, says = await off(None, turns.choose, f"{whole_}, {all_}".replace(store.MARK, ""), offers)
                     elif offers:
-                        says = offers[0]
+                        says = pick.suits(offers, act)[0]
+                    said_.append(pick.words(says) if wordy and says else None)
                     asked.append(pick.stance(whole_) if free[-1] else [])
                     if act:
                         one = pick.with_doing(one, act, bool(r.get("posed") or stand))
@@ -1160,6 +1163,8 @@ class Engine:
             j["asked"] = asked[k]  # what the prompt said about the pose, before it got one
             if free[k] and not both:
                 j["stand"] = r["stand"]
+            if said_[k]:
+                j.update(stand="words", says=said_[k], stood=False)
             if own_pose:
                 j["pose_own"] = [str(x) for x in r["pose_own"]]
             if r.get("print"):
@@ -1487,7 +1492,7 @@ class Engine:
                 text = await off(None, pick.another, x["prompt"], x["title"], x["theme"], x["rating"], bool(x.get("posed")))
                 if x.get("clothing"):
                     text = await off(None, pick.put_on, text, x["clothing"], x["theme"], x["rating"], store.man(text))
-            if self.stands_freely(x):  # the pose was up to the app too
+            if self.stands_freely(x) and not (x.get("stand") == "words" and x.get("vary")):  # the pose was up to the app too
                 text = await asyncio.get_running_loop().run_in_executor(None, self.other_pose, x, x["prompt"] if text is None else text, poses if x.get("stand") != "mine" else None)
             if x.get("face_new"):
                 x["face_new"] = {**x["face_new"], "seed": random.randrange(1, 2 ** 48)}
@@ -1506,11 +1511,24 @@ class Engine:
         """The prompt with another one of the default poses, for a draft whose pose was up to the app. When the person changed the tags of the pose in this
         prompt, those decide, and the stick figure goes."""
         was = j.get("pose") or {}
-        had = {rewrite.key(x) for x in was.get("tags") or []}
+        had = {rewrite.key(x) for x in was.get("tags") or j.get("says") or []}
         new = rewrite.difference(j["prompt"], text)
         if had & {k for k, x in new.items() if x is None} or pick.placed(", ".join(x for k, x in new.items() if x and k not in had), j["theme"], j["rating"]):
             j["pose"], j["stood"] = None, True
             j.pop("stand", None)
+            return text
+        if j.get("stand") != "mine" and not store.settings()["auto_pose"]:  # another way to stand, in words
+            for t in was.get("tags") or []:
+                text = pick.without(text, t)
+            if j["rating"] in rules.ratings(j["theme"]):
+                text = pick.bared(text, j["theme"], j["rating"], ("pose",), [*(j.get("asked") or []), *(j.get("pose_own") or [])])
+                rows = pick.stances(j["theme"], j["rating"], store.man(text))
+                says = pick.suits([x for x in rows if pick.words(x) != j.get("says")] or rows, j.get("activity") or "")[0]
+                j["says"] = pick.words(says)
+                pick.used(says)
+                text = ", ".join([text, *(x for x in j["says"] if x not in pick.words(text))])
+            j["edits"] = {k: x for k, x in (j.get("edits") or {}).items() if k not in had}
+            j["pose"], j["stand"], j["stood"] = None, "words", False
             return text
         others = [x["pose"].get("name") for x in list(self.jobs.values()) if x is not j and x.get("batch") == j.get("batch") and x.get("pose")]  # they were made together
         if rows is None:
@@ -1529,7 +1547,8 @@ class Engine:
                 text = pick.without(text, t)
             text = pick.with_pose(text, got["tags"], j["theme"], j["rating"])
             j["edits"] = {k: x for k, x in (j.get("edits") or {}).items() if k not in had}  # what was changed about the old pose
-            j["pose"], j["stand"], j["stood"] = got, j.get("stand") or "saved", False
+            j["pose"], j["stand"], j["stood"] = got, "mine" if j.get("stand") == "mine" else "saved", False
+            j.pop("says", None)
             if j.get("activity"):
                 j["activity"] = pick.still(j["activity"], text)
         return text
