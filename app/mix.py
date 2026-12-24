@@ -234,7 +234,7 @@ def outfit(name, theme, rating, want="", look=""):
     pool = outfits(theme, rating, man)
     got = ""
     if want.startswith("auto") and want not in pool or not want and name not in pool or not pool:
-        got = want if re.fullmatch(r"auto:\d{1,9}", want) else f"auto:{random.randrange(1, 10 ** 9)}"
+        got = want if re.fullmatch(r"auto:\d{1,9}", want) else f"auto:{rules.varied(theme, rating, man)}"
         who, scene = rules.make(theme, rating, got[5:], man)
     else:
         who = want if want in pool else name if not want else random.choice([n for n in pool if base(n) in store.people_of(store.current())] or list(pool))

@@ -1571,6 +1571,30 @@ class PickFromFour(unittest.TestCase):
             self.assertFalse(pose.Turns(rows[:5]).able()("running"))
         self.assertIn("running shoes", pick.with_pose("running shoes, running, red hat", ["sitting"]))
 
+    def test_a_batch_has_all_kinds_of_poses(self):
+        import pick
+        up = [[.5, .1], [.5, .2], [.4, .2], [.35, .35], [.35, .5], [.6, .2], [.65, .35], [.65, .5], [.45, .5], [.45, .7], [.45, .9], [.55, .5], [.55, .7], [.55, .9], None, None, None, None]
+        one = lambda n, tag: {"name": f"P{n}", "pose": {"w": 832, "h": 1216, "points": [x and [x[0] + n * .02 * (i % 3), x[1]] for i, x in enumerate(up)], "tags": [tag]}}
+        rows = [one(0, "jumping"), *(one(n, "standing") for n in range(1, 9))]
+        with mock.patch.object(pose, "_alike", lambda a, b: False):
+            pose._dealt.clear()
+            t = pose.Turns(rows)
+            got = [t.choose("red hair", ["jumping", "standing"]) for _ in range(9)]
+            self.assertEqual((got[0][0]["name"], got[0][1], len({x["name"] for x, _ in got})), ("P0", "jumping", 9))  # the only jumping pose comes once, not nine times
+            self.assertEqual({t.choose("red hair, jumping", ["standing"])[0]["name"] for _ in range(3)}, {"P0"})  # what the person says counts
+        bare = pick.bared("adult woman, red hair, blue dress, standing, smile, hand on own hip", "fantasy", "sfw", ("pose",), ["smile"])
+        self.assertEqual(bare, "adult woman, red hair, blue dress, smile")
+
+    def test_random_outfits_differ(self):
+        for i in range(60):
+            got = rules.Draw("fantasy", "sfw", i, False).make()
+            dyed = [d for x in got["clothes"] for d in got["colours"] if x.startswith(d + " ")]
+            self.assertTrue(len(dyed) < 2 or len(set(dyed)) > 1, got["clothes"])
+        rules._lately.clear()
+        worn = [tuple(rules.Draw("fantasy", "sfw", str(rules.varied("fantasy", "sfw", False)), False).make()["clothes"]) for _ in range(20)]
+        self.assertGreater(len(set(worn)), 16)
+        self.assertFalse([a for a, b in zip(worn, worn[1:]) if a == b])
+
     def test_only_the_prompt_decides_about_the_pose(self):
         import pick
         import rules

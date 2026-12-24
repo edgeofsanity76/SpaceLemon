@@ -1,6 +1,7 @@
 """Prompts in pieces: how somebody looks, what they wear, their pose, what they do, and everything else.
 The window shows lists of booru tags for each piece instead of a box to type in. Every tag can have an influence: (red hair:1.2)."""
 import functools
+from collections import deque
 import random
 import re
 from functools import lru_cache
@@ -401,6 +402,9 @@ def at_once(a, b):
     return any(FREE.match(x) and not WHOLE.match(y) and not REST.match(y) for x, y in ((a, b), (b, a)))
 
 
+LATELY = {}  # {theme: what they did in the last pictures}
+
+
 def doing(text, theme, rating, man, seen=(), able=None):
     """able: says whether there is a pose for it, when the app chooses the pose after this. Then the pose in the prompt is no reason to do nothing. Now and then it is
     two things that go together, with a comma. Something to do in this theme, at random, for a prompt that says nothing about it: 'mending a sail'. It fits the
@@ -420,6 +424,8 @@ def doing(text, theme, rating, man, seen=(), able=None):
         g = {**g, "terms": {**{x: v for x, v in hers.items() if not store.NOT_HIS.match(x)}, **g["terms"]}}
     low, own = not able and any(LOW.search(x) for x in had["pose"]), _own(theme, rating)
     good = lambda x: not store.YOUNG.search(x) and not re.match(r"racing (?:driver|champion)", x, re.I) and not (low and WHOLE.match(x)) and sort(x, own) == "actions" and (not able or able(x))
+    some = sum(map(good, g["terms"]))
+    seen = {bare(x) for x in list(seen)[-max(1, round(some * .6)):]} if some > 1 else ()  # the ones of the last pictures wait for their turn
     for want in (lambda x: good(x) and x not in seen, good):
         if got := d.pick(g, need=True, want=want):
             more = d.pick(g, need=True, want=lambda x: good(x) and at_once(x, got[0])) if random.random() < SECOND else []
@@ -436,6 +442,27 @@ def still(act, text):
     """What of the things to do is in the prompt"""
     has = {bare(x) for x in words(text)}
     return ", ".join(x for x in words(act) if bare(x) in has)
+
+
+def bared(text, theme, rating, parts, keep=()):
+    """A prompt that was made at random without some of its pieces, such as the pose. keep: tags that the person chose"""
+    c, keep = cut(text, theme, rating), {rules.same(bare(x)) for x in keep}
+    away = {x for k in parts for x in c[k] if rules.same(bare(x)) not in keep}
+    return ", ".join(x for x in words(text) if x not in away)
+
+
+def stances(theme, rating, man, n=12):
+    """Some ways to stand and look in this theme, to find one that there is a new pose for"""
+    rows = [rules.Draw(theme, rating, random.random(), bool(man)).stance() for _ in range(n)]
+    return sorted(rows, key=lambda x: any(y in _moods for y in map(bare, words(x))))  # first those with an expression that was not there just now
+
+
+_moods = deque(maxlen=5)
+
+
+def used(says):
+    """This way to stand and look is in a picture now"""
+    _moods.extend(y for y in map(bare, words(says)) if invent.FACE.match(y))
 
 
 def idle(text, theme, man, rating=""):
@@ -572,7 +599,7 @@ def fits(text, tags):
     if turned and not any(alike(x) == ("view", "back") for x in asked):
         much -= 1  # nobody asked to see the back
     if not odd and any(ODD.match(bare(x)) for x in tags):
-        much -= 1.5
+        much -= 4
     if not bold and _bold(tags):
         much -= 9  # the prompt has nothing like that
     kinds = {alike(x)[0] for x in asked}
@@ -716,10 +743,24 @@ def hairdo(theme, man, look):
     return ", ".join([*left[:at], *new, *left[at:]])
 
 
+_looks = {False: deque(maxlen=8), True: deque(maxlen=8)}
+
+
+def new_look(theme, man):
+    """A look at random with the hair of the theme: of a few, the one that is least like the last ones"""
+    rows = [hairdo(theme, man, store.choose(store.LOOK_MAN if man else store.LOOK)) for _ in range(5)]
+    worth = lambda x: {"hair": 2, "eyes": 1.5, "style": 1}.get(rules.hair_part(x) or _group(x), .5)
+    tags_ = lambda look: {bare(x): worth(x) for x in words(look) if bare(x).lower() not in WHO}
+    before = list(_looks[bool(man)])[::-1]
+    best = min(rows, key=lambda look: sum(.75 ** i * sum(v for x, v in tags_(look).items() if x in old) for i, old in enumerate(before)))
+    _looks[bool(man)].append(set(tags_(best)))
+    return best
+
+
 def complete(chosen, man, theme=""):
     """One of several new characters: what was chosen for all of them, and the rest at random. theme: whose hair styles are used"""
     _group = lambda x: rules.hair_part(x) or globals()["_group"](x)
-    mine, rest = [x for x in words(chosen) if bare(x).lower() not in WHO], words(hairdo(theme, man, store.choose(store.LOOK_MAN if man else store.LOOK)))
+    mine, rest = [x for x in words(chosen) if bare(x).lower() not in WHO], words(new_look(theme, man))
     if any(_group(x) == "length" and not re.match(r"(?:very )?short", bare(x), re.I) for x in mine):  # no pixie cut for the long hair that was chosen
         rest = [x for x in rest if not rules.CROPPED.search(bare(x))]
     last = {_group(x): x for x in mine if _group(x) in ONE}  # two hair colours for all of them: the last one counts

@@ -1069,12 +1069,12 @@ class Engine:
         mine_ = await off(None, {"saved": pose.defaults, "mine": pose.saved}[r["stand"]]) if r.get("stand") in ("saved", "mine") and stands == [None] and not (old or both or look == "chibi") and pose.here() else []
         own_pose = ", ".join(str(x) for x in r.get("pose_own") or [])  # what the person chose under Pose. Only an expression says nothing about how the body stands
         turns, figures, free, asked = pose.Turns(mine_), [], [], []
-        idle, done = not (old or both or r.get("print") and (r.get("pose") or r.get("poses"))), {}  # what each theme had already
+        idle = not (old or both or r.get("print") and (r.get("pose") or r.get("poses")))
         for (stem, p, c, n, suit), at in zip(todo, where or [(theme, rating)] * len(todo)):
             who = whose.get(stem) or stem.split(f"_{store.slug(at[1])}_")[0].replace("_", " ")
             p = await off(None, mix.with_intimate, p, who, at[1], close.get(whose.get(stem, ""), ""))  # above PG the character's intimate details are in it, as far as the rating allows
             if idle and where and str(r.get("outfit") or "auto") in ("auto", "random"):
-                p = await off(None, pick.idle, p, at[0], store.man(p), at[1])
+                p = await off(None, pick.bared, await off(None, pick.idle, p, at[0], store.man(p), at[1]), *at, ("actions", "special"))  # as in Create: a theme gives the clothes, and the rest is up to the person
             for v in vary:
                 whole = ", ".join(x for x in (y.strip().strip(",").strip() for y in (p, extra, v)) if x)
                 if r.get("extras"):  # the other details from Create
@@ -1083,19 +1083,30 @@ class Engine:
                 for i in range(count):  # checks every prompt before anything starts
                     one, all_ = store.choose(whole), store.choose(c)
                     stand = stands[len(ready) % len(stands)]
+                    chose = f"{extra}, {v}, {own_pose}, {r.get('extras') or ''}"  # by the person
                     free.append(bool(mine_) and not pick.placed(f"{extra}, {v}, {own_pose}", *at))
+                    loose = free[-1] or bool(idle and where) and str(r.get("outfit") or "auto") in ("auto", "random") and not pick.placed(f"{extra}, {v}, {own_pose}", *at)
+                    offers, says = [], ""
+                    if loose and at[1] in rules.ratings(at[0]):  # how they stand was picked at random with the outfit: every picture gets a way of its own
+                        one = await off(None, pick.bared, one, *at, ("pose",), pick.words(chose))
+                        offers = await off(None, pick.stances, *at, store.man(one))
                     able = turns.able() if free[-1] else None
                     if stand and stand.get("tags"):  # the person chose a pose: something that is possible in it
                         able = lambda x, tags=stand["tags"]: not pick.clash(x, tags)
-                    act = await off(None, pick.doing, one, *at, store.man(one), done.setdefault(at[0], []), able) if idle and random.random() >= pick.NOTHING else ""
+                    act = await off(None, pick.doing, one, *at, store.man(one), pick.LATELY.setdefault(at[0], []), able) if idle and random.random() >= pick.NOTHING else ""
                     if act:  # nothing was chosen: most drafts get something to do from the theme, each something else
-                        done[at[0]] += map(pick.bare, pick.words(act))
+                        pick.LATELY[at[0]] = [*pick.LATELY[at[0]], *map(pick.bare, pick.words(act))][-60:]
                     whole_ = pick.with_doing(one, act, True) if act else one
                     if free[-1]:  # the prompt is there: now the pose that goes with it best
-                        stand = turns.deal(f"{whole_}, {all_}".replace(store.MARK, ""))
+                        stand, says = await off(None, turns.choose, f"{whole_}, {all_}".replace(store.MARK, ""), offers)
+                    elif offers:
+                        says = offers[0]
                     asked.append(pick.stance(whole_) if free[-1] else [])
                     if act:
                         one = pick.with_doing(one, act, bool(r.get("posed") or stand))
+                    pick.used(says)
+                    if says and not (stand and not stand["tags"]):  # the figure of a pose without tags says enough
+                        one = f"{one}, {', '.join(x for x in pick.words(says) if x not in pick.words(one))}".strip(", ")
                     figures.append(stand)
                     if stand and stand["tags"] and stand["tags"] != kept and not both:
                         one = await off(None, pick.with_pose, one, stand["tags"], at[0], at[1], bool(r.get("posed")) and not free[-1])
@@ -1493,7 +1504,10 @@ class Engine:
             rest = pick.without(rest, t)
         rest = ", ".join([rest, *(x for x in j.get("asked") or [] if x not in pick.words(rest))])
         tried = [x for x in j.get("tried") or [] if x != was.get("name")][-4:] + ([was["name"]] if was.get("name") else [])
-        if got := pose.Turns(rows, [*others, *tried]).deal(f"{rest}, {j.get('common') or ''}".replace(store.MARK, ""), was.get("name")):
+        rest, offers = pick.bared(rest, j["theme"], j["rating"], ("pose",), [*(j.get("asked") or []), *(j.get("pose_own") or [])]), []
+        if not j.get("asked") and j["rating"] in rules.ratings(j["theme"]):
+            offers = pick.stances(j["theme"], j["rating"], store.man(text))
+        if got := pose.Turns(rows, [*others, *tried]).choose(f"{rest}, {j.get('common') or ''}".replace(store.MARK, ""), offers, was.get("name"))[0]:
             j["tried"] = tried
             for t in was.get("tags") or (pick.words(j["activity"]) if j.get("activity") and not was else []):  # something to do was chosen for a picture without a pose, and may not go with this one
                 text = pick.without(text, t)

@@ -593,8 +593,8 @@ async def random_look(request):
     """A random look for a new character: hair, eyes, skin and build. No clothes. share: tags for several characters instead."""
     if share := request.query.get("share"):
         return web.json_response({"names": pick.together(share, request.query.get("man") == "1", request.query.get("now", ""))})
-    q, look = request.query, store.choose(store.LOOK_MAN if request.query.get("man") == "1" else store.LOOK)
-    look = await work(pick.hairdo, q.get("theme", ""), q.get("man") == "1", look)
+    q = request.query
+    look = await work(pick.new_look, q.get("theme", ""), q.get("man") == "1")
     tone = await work(partial(bio.tone, q.get("name", ""), q.get("theme", ""), q.get("home", ""), pick.skin(look)))
     return web.json_response({"look": pick.in_tone(look, tone), "tone": tone})
 

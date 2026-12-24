@@ -18,7 +18,7 @@ import re
 import shutil
 import threading
 import time
-from collections import Counter
+from collections import Counter, deque
 from functools import lru_cache
 
 import invent
@@ -793,6 +793,14 @@ class Draw:
         for k in STANCE:
             out[k] = [x for x in out[k] if k == "faces" or (k, x) in keep]
 
+    def stance(self):
+        """One way to stand and look: the pose, then the expression, the hands and the view"""
+        out = {k: self.pick(self.g[k]) for k in ("poses", "views")}
+        out["faces"] = self.face()
+        out["arms"] = [] if any(invent.BUSY.match(x) for x in out["poses"]) else self.pick(self.g["arms"])
+        self.few(out)
+        return ", ".join(self.heavy(x) for k in STANCE for x in out[k])
+
     def make(self):
         r, g = self.r, self.g
         out = {"roles": self.pick(g["roles"])}
@@ -818,9 +826,12 @@ class Draw:
         if self.pg and any(OPEN.search(x) for x in worn) and not any(UNDER.search(x) and not OPEN.search(x) for x in worn):  # nobody wears only a jacket in PG
             worn.insert(0, "shirt")
         # ---- colours: a few that go through the whole outfit
-        dyes = self.pick(g["colours"], FEW["colours"], need=True, keep=False)
-        out["colours"] = dyes
-        out["clothes"] = [f"{r.choice(dyes)} {x}" if dyes and not x.lower().startswith("no ") and wear.PLAIN.match(x) and not wear.TONE.search(x) else x for x in worn]
+        dyes = self.pick(g["colours"], 3 if r.random() < .3 else FEW["colours"], need=2, keep=False)
+        out["colours"], out["clothes"], n = dyes, [], 0
+        for x in worn:
+            if dyes and not x.lower().startswith("no ") and wear.PLAIN.match(x) and not wear.TONE.search(x):
+                x, n = f"{dyes[n % len(dyes)] if n < 2 else r.choice(dyes)} {x}", n + 1  # the first two pieces never have the same one
+            out["clothes"].append(x)
         on = " ".join(out["clothes"])
         shod = any(invent._slot(x) == "feet" for x in out["clothes"])
         out["details"] = [x for x in out["details"] if worn_with(x, on) and not (shod and same(x) == "barefoot")]  # no bikini pull without a bikini
@@ -848,6 +859,24 @@ def make(theme, rating, seed, man=False):
     people = mix.data().people
     who = next((r.who for r in table("sfw", man).rows if role and r.theme == theme and [_heavy(x)[0] for x in r.role] == role and r.who in people), "")
     return who, ", ".join(dict.fromkeys(d.heavy(x) for k in ORDER for x in got[k]))
+
+
+_lately, KEPT = {}, 8  # what the last outfits of a theme had, so that the next one is something else
+
+
+def varied(theme, rating, man, n=6):
+    """The seed of a new outfit at random: of a few, the one that is least like the last ones. How often a tag comes up still follows its level."""
+    last, best = _lately.setdefault((theme, bool(man)), deque(maxlen=KEPT)), None
+    before = list(last)[::-1]
+    for _ in range(n):
+        seed = random.randrange(1, 10 ** 9)
+        got = Draw(theme, rating, str(seed), man).make()
+        has = {**{same(x): 1 for k in ("clothes", "roles") for x in got[k]}, **{x.lower(): .5 for x in got["colours"]}}
+        like = sum(.75 ** i * sum(v for x, v in has.items() if x in old) for i, old in enumerate(before)) / max(1, sum(has.values()))
+        if best is None or like < best[0]:
+            best = like, seed, has
+    last.append(best[2])
+    return best[1]
 
 
 def shares(theme, rating, man, n=100):

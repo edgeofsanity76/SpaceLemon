@@ -421,14 +421,22 @@ class Turns:
         tags = [x["pose"].get("tags") or [] for x in self.rows]
         return lambda x: not tags or any(not pick.clash(x, t) for t in tags)
 
-    def deal(self, prompt="", but=None):
-        """The pose that goes best with the prompt: how they stand, what their hands do, where we look from, what they are doing. Among those that go
-        with it about equally well, one that was not used yet, at random. but: the name of the one it has now"""
+    def choose(self, prompt, offers=(), but=None):
+        """(pose, what it was chosen for). offers: ways to stand that the theme suggests. The first one counts that has a pose nobody had lately; with none of them, any pose that goes
+        with the prompt. So a theme that says jumping does not bring the only jumping pose back all the time"""
+        for x in offers:
+            both = f"{prompt}, {x}"
+            if any(not self.times[y["name"]] and y["name"] not in self.near and y["name"] not in _dealt for y in self._fitting(both, but)[0]):
+                return self.deal(both, but), x
+        return self.deal(prompt, but), ""
+
+    def _fitting(self, prompt, but=None):
+        """(the poses that go with this prompt well enough, {name: how well})"""
         import pick
         import rules
         rows = [x for x in self.rows if x["name"] != but]
         if not rows:
-            return None
+            return [], {}
         tags = lambda x: x["pose"].get("tags") or []
         never = rules.never()
         rows = [x for x in rows if not any(rules.same(pick.bare(t)) in never for t in tags(x))] or rows
@@ -437,7 +445,14 @@ class Turns:
         much = {x["name"]: pick.fits(prompt, tags(x)) for x in rows}
         rows = [x for x in rows if much[x["name"]] > 0 and pick.stands(prompt, tags(x))] or rows  # somebody who should sit does, also when few poses have that
         best = max(much[x["name"]] for x in rows)
-        rows = [x for x in rows if much[x["name"]] >= best - GOOD]
+        return [x for x in rows if much[x["name"]] >= best - GOOD], much
+
+    def deal(self, prompt="", but=None):
+        """The pose that goes best with the prompt: how they stand, what their hands do, where we look from, what they are doing. Among those that go
+        with it about equally well, one that was not used yet, at random. but: the name of the one it has now"""
+        rows, much = self._fitting(prompt, but)
+        if not rows:
+            return None
         least = min(self.times[x["name"]] for x in rows)
         rows = [x for x in rows if self.times[x["name"]] == least]
         rows = [x for x in rows if x["name"] not in self.near] or rows
