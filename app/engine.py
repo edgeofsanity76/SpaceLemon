@@ -53,10 +53,11 @@ INPUT = os.path.join(store.DATA, "input")
 USER = os.path.join(store.DATA, "engine_user")
 NODES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "nodes").replace("'", "''")  # as text in quotes
 GRAPH = store.read_json(os.path.join(os.path.dirname(os.path.abspath(__file__)), "graph.json"), {})
-# The first drawing is 4:3 or 3:4, with about as many pixels as SDXL was trained on. It was 832 x 1216 before: that kept a white page more often (20 of 20 against 6 of 12
+# The first drawing is 4:3 or 3:4. It was 832 x 1216 before: that kept a white page more often (20 of 20 against 6 of 12
 # in 960 x 1280 and 896 x 1152, with the prompts of then), but left little room beside the figure. What is left of a background is removed later, see closer.py
-SIZES = {"portrait": (864, 1152), "landscape": (1152, 864), "square": (1024, 1024)}
-ROOM = (*SIZES.values(), (832, 1216), (1344, 896), (768, 1344), (1344, 768), (1152, 1280), (1280, 1152))  # what a figure that was cut off can be tried on
+# This is what is painted; on white there is a border around it, see wall.BORDER. The long edge is at least 1280. Fully square would be so many pixels that people are drawn twice
+SIZES = {"portrait": (960, 1280), "landscape": (1280, 960), "square": (1152, 1280)}
+ROOM = (*SIZES.values(), (896, 1344), (1344, 896), (768, 1344), (1344, 768), (1280, 1152))  # what a figure that was cut off can be tried on
 PAGE = {"portrait": SIZES["portrait"], "landscape": SIZES["landscape"]}  # the shapes that can be chosen; anything else follows the pose
 SCENE = {"portrait": (960, 1280), "landscape": (1280, 960)}  # with a background there is no white page to keep, and more room for the place
 FLAT = re.compile(r"lying|on back|on stomach|on side|reclining")

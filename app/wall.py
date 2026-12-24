@@ -310,7 +310,7 @@ def behind(prompt, common, negative, scene, light="", shot="full", rating=""):
 
 # Characters are painted into a white page. Drawn with the same seeds and 16 themes: the page is white up to its edges, no jungle and no grey, and far fewer have to be drawn again.
 # White all over made small characters in white clothes, and with an empty middle something was drawn behind them, so the middle is half of each
-AMOUNT = .95  # how much of the page may change. At 1 only the words would decide about the background
+AMOUNT = 1.0  # the noise of the first drawing: how much of what is painted may change. The border stays white whatever this is
 MIDDLE = .5  # 0: the middle is as white as the rest, 1: it is empty
 ROOM = (.3, .15)  # from the narrow and from the wide ends the page takes this much of its size to get from white to the middle
 

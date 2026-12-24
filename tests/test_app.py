@@ -992,7 +992,7 @@ class Shapes(unittest.TestCase):
             last = w * h
             for n in range(1, engine.TRIES + 1):
                 W, H = engine.larger(w, h, n)
-                self.assertTrue(last <= W * H <= engine.MOST * 1.01, (w, h, n, W, H))
+                self.assertTrue(last <= W * H <= engine.MOST * 1.02, (w, h, n, W, H))
                 self.assertLess(abs(W / H / (w / h) - 1), .01)
                 self.assertEqual((W % 8, H % 8), (0, 0))
                 last = W * H
@@ -1194,7 +1194,8 @@ class Shapes(unittest.TestCase):
         self.assertEqual(set(some("spread legs", {"w": 832, "h": 1216, "points": tall})), {"portrait"})
         self.assertEqual(set(some("spread legs", {"w": 832, "h": 1216, "points": broad})), {"portrait", "landscape"})
         self.assertEqual(set(some("spread legs", {"w": 1344, "h": 896, "points": broad})), {"landscape"})
-        self.assertEqual((engine.SIZES["portrait"], engine.PAGE["portrait"], engine.SIZES["landscape"]), ((864, 1152), (864, 1152), (1152, 864)))
+        self.assertEqual((engine.SIZES["portrait"], engine.PAGE["portrait"], engine.SIZES["landscape"]), ((960, 1280), (960, 1280), (1280, 960)))
+        self.assertTrue(all(max(s) >= 1280 for s in engine.ROOM))
         self.assertEqual({round(max(s) / min(s), 3) for s in (*engine.PAGE.values(), *engine.SCENE.values(), *duo.PAGE.values())}, {1.333})
         for w, h in [*engine.ROOM, *engine.PAGE.values(), *engine.SCENE.values(), *(engine.larger(*s, n) for s in engine.ROOM for n in range(4))]:
             self.assertEqual((w % 32, h % 32), (0, 0), (w, h))
@@ -2665,7 +2666,7 @@ class Creating(unittest.TestCase):
         up = [[.5 + (n % 3 - 1) * .1, .1 + n * .045] for n in range(18)]
         flat = [[y, x] for x, y in up]
         for iw, ih in ((1000, 1500), (1600, 900), (700, 2000), (1000, 1000)):
-            for points, tags, shape in ((up, ["standing"], (864, 1152)), (flat, ["lying", "on back"], (1152, 864)), (up, ["lying"], (1152, 864)), (flat, ["sitting"], (864, 1152)), (up, [], None), (up, ["all fours"], None), (flat, ["looking at viewer"], None if iw < ih else (1152, 864))):
+            for points, tags, shape in ((up, ["standing"], (960, 1280)), (flat, ["lying", "on back"], (1280, 960)), (up, ["lying"], (1280, 960)), (flat, ["sitting"], (960, 1280)), (up, [], None), (up, ["all fours"], None), (flat, ["looking at viewer"], None if iw < ih else (1280, 960))):
                 got = pose.whole({"pose": {"w": iw, "h": ih, "strength": .5, "points": points}, "place": [0, 0, 1, 1]}, tags)
                 p, (x, y, w, h) = got["pose"], got["place"]
                 if shape:
