@@ -928,7 +928,8 @@ class Engine:
             if len(want) > 100:
                 raise store.Problem(f"That is {len(want)} pictures at once. The most is 100, so choose fewer.")
             tinted = fresh and bool(mix.TONE.search(mix.NOT_TONE.sub("", texts[0])))  # the person chose a skin tone for them
-            if fresh and not texts[0].strip():  # nobody described them: a random look for each, and an outfit, since the look has no clothes
+            lands = {x: t for x, t, _ in reversed(want)}
+            if plain := fresh and not texts[0].strip():  # nobody described them: a random look for each, and an outfit, since the look has no clothes
                 texts[0], keep = store.LOOK_MAN if r.get("man") else store.LOOK, keep or "auto"
             if fresh:
                 if r.get("man") and not store.man(texts[0]):
@@ -938,7 +939,8 @@ class Engine:
             body = ", ".join(pick.only_bodily(r.get("intimate")))  # intimate details that were chosen for all of them
             if not fresh and body and any(g in pick.INTIMATE for _, _, g in want):  # only for those who have none yet
                 close.update({x: body for x in names if not mix.intimate(x)})
-            looks, todo, where = (pick.spread(store.choose(texts[0].replace("{name}", "")), names, bool(r.get("man"))) if r.get("spread") else {x: pick.complete(store.choose(texts[0].replace("{name}", "")), bool(r.get("man"))) for x in names}) if fresh else {}, [], []
+            chosen_ = "" if plain else store.choose(texts[0].replace("{name}", ""))
+            looks, todo, where = (pick.spread(chosen_, names, bool(r.get("man")), at=lands) if r.get("spread") else {x: pick.complete("" if plain else store.choose(texts[0].replace("{name}", "")), bool(r.get("man")), lands.get(x, "")) for x in names}) if fresh else {}, [], []
             for x in names if fresh else ():
                 at_ = next((t for y, t, _ in want if y == x), "")
                 if not tinted and (tone := pick.skin(looks[x])) in bio.names.SKINS:

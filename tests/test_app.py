@@ -3443,9 +3443,29 @@ class Rules(unittest.TestCase):
                     for many in (None, 1, 2, 6):
                         self.assertLessEqual(len(pick.draw("pose", theme, rating, man, seed=i, many=many)), min(2, many or 2))
 
+    def test_hair_styles_of_a_theme(self):
+        import pick
+        for x, want in (("long hair", "length"), ("very short hair", "length"), ("blunt bangs", "fringe"), ("twin tails", "style"), ("(messy hair:1.2)", "style"), ("bob cut", "style"), ("ponytail", "style"),
+                        ("wet hair", None), ("blonde hair", None), ("dark hair", None), ("pubic hair", None), ("hand in own hair", None), ("flower in hair", None), ("fox tail", None), ("low-cut dress", None)):
+            self.assertEqual(rules.hair_part(x), want, x)
+        raw = lambda hair: json.dumps({"theme": "zz hair", "ratings": {"PG": {"women": {"positive": "1girl, {prompt}", **hair}}}})
+        got = rules._from_text(raw({"details": {"regularly": ["midriff", "(ponytail:1.2)"], "rarely": ["twin tails", "wet hair"], "rarely_percent": 2}}))["zz_hair"]["sfw"]["women"]["groups"]
+        self.assertEqual((list(got["details"]["terms"]), got["hair"]["terms"], got["hair"]["force"], got["hair"]["rare"]), (["midriff", "wet hair"], {"ponytail": 3, "twin tails": 1}, {"ponytail": 1.2}, .02))  # they were in what is shown
+        part = rules._from_text(raw({"hair": {"normal": ["very long hair", "twin tails"]}}))["zz_hair"]["sfw"]
+        with mock.patch.object(rules, "of", lambda *a: part["women"]), mock.patch.object(rules, "ratings", lambda *a: ["sfw"]):
+            self.assertEqual(pick.hairdo("zz hair", False, "adult woman, red hair, short hair, bob cut, green eyes"), "adult woman, red hair, very long hair, twintails, green eyes")
+            for _ in range(20):
+                look = pick.words(pick.complete("blue eyes", False, "zz hair"))
+                self.assertTrue({"very long hair", "twintails", "blue eyes"} <= set(look), look)
+                self.assertEqual(len([x for x in look if rules.hair_part(x) == "style"]), 1, look)
+                look = pick.words(pick.complete("short hair, hime cut", False, "zz hair"))  # what the person chose stays
+                self.assertEqual([x for x in look if rules.hair_part(x)], ["short hair", "hime cut"])
+        with mock.patch.object(rules, "of", lambda *a: rules._from_text(raw({}))["zz_hair"]["sfw"]["women"]), mock.patch.object(rules, "ratings", lambda *a: ["sfw"]):
+            self.assertEqual(pick.hairdo("zz hair", False, "red hair, short hair"), "red hair, short hair")  # the theme says nothing about it
+
     def test_what_is_shown_comes_first(self):
         got = rules.look("fantasy", "sfw", False)
-        self.assertEqual([g["key"] for g in got["groups"]][:2], ["details", "roles"])
+        self.assertEqual([g["key"] for g in got["groups"]][:3], ["details", "hair", "roles"])
         self.assertTrue(got["positive"] and "negative" not in got)
 
     def test_names_of_ratings(self):

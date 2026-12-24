@@ -38,6 +38,7 @@ RARELY, NORMAL, REGULARLY = 1, 2, 3
 WORN = ("outfits", "tops", "bottoms", "shoes", "extras")
 ABOVE = ("nsfw+", "nsfw++")  # R and 18+
 GROUPS = (("details", "What is shown", "How the body and the clothes show. The character's own build stays with the character."),
+          ("hair", "Hair styles", "How new characters wear their hair in this theme: a length, a style and sometimes a fringe. They are made in PG, so the list of PG is used. Somebody who is there already keeps their own hair."),
           ("roles", "Roles", "Who the character is in this theme, such as knight or pirate."),
           ("outfits", "Whole outfits", "One piece that covers the body, such as a dress or a uniform. Takes the place of a top and a bottom."),
           ("tops", "Tops", "Shirts, jackets, armor for the upper body."),
@@ -65,6 +66,40 @@ def same(x):
     m = invent.DYED.match(x)
     rest = x[len(m[1]) + 1:] if m else x
     return rest if m and wear.PLAIN.match(rest) else x
+
+
+# ---------------------------------------------------------------- hair
+LENGTH = re.compile(r"^(?:(?:very|absurdly|extra) )?(?:short|medium|long|(?:shoulder|chin|waist|hip|knee)[ -]length)(?:[ -]length)? hair$", re.I)
+FRINGE = re.compile(r"^(?:(?:[\w-]+ )*(?:bangs|fringe)|hair (?:between eyes|over (?:one eye|eyes|both eyes)))$", re.I)
+HAIRDO = re.compile(rf"^(?!.*\b(?:pubic|anal|armpit|body|own|hands?|wet|floating|flowers?|scarf|ribbon|bow|ornament|band|clip|pin|colou?rful|{mix.COLOUR})\b)(?:(?:[\w-]+ )*(?:hair|ponytail|pigtails|twintails|twin tails|braids?|cornrows|"
+                    r"dreadlocks|locs|updo|curls|drills|ringlets|chignon|topknot|mohawk|afro|mullet|undercut|sidecut|pompadour|quiff|ahoge|sidelocks|buns?)|(?:[\w-]+ )*(?:bob|pixie|hime|wolf|bowl|buzz|crew) cut|inverted bob|hair (?:slicked back|pulled back|down|up|rings|bun))$", re.I)
+CROPPED = re.compile(r"\b(?:pixie|bowl|buzz|crew|bob) cut$|\bbob$|^mohawk$", re.I)  # these are short, whatever the length says
+AS_KNOWN = {"twin tails": "twintails", "bun": "hair bun", "buns": "double bun", "braided hair": "braid"}  # what the model knows them as
+
+
+def hair_part(x):
+    """"length", "fringe", "style" or None"""
+    x = _heavy(x)[0]
+    return "length" if LENGTH.match(x) else "fringe" if FRINGE.match(x) else "style" if HAIRDO.match(x) else None
+
+
+def _hair_apart(p):
+    """A part of a file. Before hair had its own group, it was in what is shown: it goes to the group for hair, with the frequency it has."""
+    was = p.get("details")
+    if not isinstance(was, dict) or not isinstance(p.get("hair", {}), dict):
+        return p
+    hers = lambda x: isinstance(x, str) and "," not in x and hair_part(x)
+    moved = {k: some for k in LEVELS[1:] if isinstance(was.get(k), list) and (some := [x for x in was[k] if hers(x)])}
+    if not moved:
+        return p
+    hair = dict(p.get("hair") or {})
+    here = {same(x) for k in LEVELS[1:] if isinstance(hair.get(k), list) for x in hair[k] if isinstance(x, str)}
+    for k, some in moved.items():
+        if isinstance(hair.get(k, []), list):
+            hair[k] = [*hair.get(k, []), *(x for x in some if same(x) not in here)]
+    if "rarely_percent" in was:
+        hair.setdefault("rarely_percent", was["rarely_percent"])
+    return {**p, "details": {k: [x for x in v if not hers(x)] if k in moved else v for k, v in was.items()}, "hair": hair}
 
 
 # ---------------------------------------------------------------- which words go together, from the lists of outfits
@@ -171,7 +206,7 @@ def _group(g):
 
 
 def _part(x):
-    x = _activities(x)
+    x = _hair_apart(_activities(x))
     return {"positive": x.get("positive") or "{prompt}", "groups": {k: _group(x.get(k) or {}) for k in KEYS}}
 
 
@@ -586,7 +621,7 @@ def _from_text(text, twice=None):
                 at = f"{r}, {s}"
                 if not isinstance(p, dict) or not isinstance(p.get("positive"), str) or not p["positive"].strip():
                     raise wrong(at, "it needs a \"positive\" prompt, as text in quotes.")
-                p, given = _activities(p), {}
+                p, given = _hair_apart(_activities(p)), {}
                 for k, g in p.items():
                     if k in ("positive", "negative"):  # files from before had a negative prompt: it is not used
                         continue
@@ -738,6 +773,16 @@ class Draw:
         """Every picture has an expression, unless the list is empty or not in use."""
         return self.pick(self.g["faces"], need=True)
 
+    def hair(self):
+        """How somebody new wears their hair: {length, style, fringe: a tag}. What the list has none of is not in it."""
+        out = {}
+        for part in ("style", "length", "fringe"):
+            if got := self.pick(self.g["hair"], need=part != "fringe", want=lambda x: hair_part(x) == part, keep=False):
+                out[part] = got[0]
+        if CROPPED.search(_heavy(out.get("style", ""))[0]) and "length" in out:
+            out["length"] = "short hair"
+        return out
+
     def few(self, out):
         """Not more than two tags for how somebody stands and looks: the pose itself first, then one of the others. The expression always stays."""
         rest = [(k, x) for k in STANCE for x in out[k]]
@@ -809,7 +854,8 @@ def shares(theme, rating, man, n=100):
     """How often every word really comes up, out of 100 pictures: {word: percent}"""
     seen = Counter()
     for i in range(n):
-        seen.update({same(w) for ws in Draw(theme, rating, f"share{i}", man).make().values() for w in ws})
+        d = Draw(theme, rating, f"share{i}", man)
+        seen.update({same(w) for ws in (*d.make().values(), d.hair().values()) for w in ws})
     return {x: round(100 * seen[same(x)] / n) for g in groups(theme, rating, man).values() for x in g["terms"]}
 
 

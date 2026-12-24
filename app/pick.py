@@ -98,7 +98,7 @@ CLOTHES = (("", "Tops", "shirt|t-shirt|blouse|tank top|crop top|sweater|turtlene
            ("", "Bottoms", "jeans|pants|leggings|shorts|denim shorts|skirt|pleated skirt|long skirt|miniskirt"), ("", "Whole outfits", "dress|sundress|evening gown|kimono|jumpsuit|overalls|suit|armor|swimsuit"),
            ("", "Shoes and socks", "boots|thigh boots|sneakers|high heels|sandals|socks|kneehighs|thighhighs|pantyhose"), ("", "Hats and hair", "hat|witch hat|straw hat|baseball cap|beret|beanie|hood|crown|hairband|hair ribbon|hair flower"),
            ("", "Extras", "gloves|fingerless gloves|scarf|necktie|choker|necklace|earrings|bracelet|belt|sunglasses|backpack"))
-FROM = {"poses": "pose", "arms": "pose", "views": "pose", "faces": "pose", "actions": "actions", "roles": "special", "props": "special", "details": "special",
+FROM = {"hair": "look", "poses": "pose", "arms": "pose", "views": "pose", "faces": "pose", "actions": "actions", "roles": "special", "props": "special", "details": "special",
         "outfits": "clothes", "tops": "clothes", "bottoms": "clothes", "shoes": "clothes", "extras": "clothes", "clothes": "clothes"}
 
 
@@ -274,6 +274,8 @@ def groups(theme, rating, man):
     def some(key):
         rows = [(v, x) for s in sets for x, v in s[key]["terms"].items()]
         return list(dict.fromkeys(x for _, x in sorted(rows, key=lambda r: -r[0])))
+    if hers := [x for r in rules.ratings(theme)[:1] for x, v in sorted(rules.groups(theme, r, man)["hair"]["terms"].items(), key=lambda y: -y[1])]:
+        got["look"].insert(3, {"key": "hairdo", "name": "Hair styles of this theme", "one": False, "tags": hers})
     got["pose"] = [{"key": k, "name": n, "one": k != "poses", "tags": list(dict.fromkeys([*some(k), *t.split("|")]))} for k, n, t in POSES]
     plain = lambda rows: [{"key": "", "name": n, "one": False, "tags": t.split("|")} for _, n, t in rows]
     def fits(key, name, keep=lambda x: True):
@@ -702,19 +704,34 @@ def in_tone(look, tone):
     return ", ".join(tone if _group(x) == "skin" and bare(x).lower() in names.SKINS else x for x in words(look))
 
 
-def complete(chosen, man):
-    """One of several new characters: what was chosen for all of them, and the rest at random."""
-    mine, rest = [x for x in words(chosen) if bare(x).lower() not in WHO], words(store.choose(store.LOOK_MAN if man else store.LOOK))
+def hairdo(theme, man, look):
+    """This random look with the hair as they wear it in the theme, when the theme says something about that. The colour stays."""
+    r = next(iter(rules.ratings(theme)), None)  # the mildest one: new characters are made in PG
+    d = r and rules.Draw(theme, r, random.random(), bool(man))
+    if not d or not d.g["hair"]["on"] or not (got := d.hair()):
+        return look
+    new = [d.heavy(x) if (y := rules.AS_KNOWN.get(x.lower(), x)) == x else rules.weigh(y, d.force.get(rules.same(x), 1)) for k in ("length", "style", "fringe") if (x := got.get(k))]
+    left = [x for x in words(look) if rules.hair_part(x) not in got]
+    at = next((i + 1 for i, x in enumerate(left) if _group(x) == "hair"), len(left))
+    return ", ".join([*left[:at], *new, *left[at:]])
+
+
+def complete(chosen, man, theme=""):
+    """One of several new characters: what was chosen for all of them, and the rest at random. theme: whose hair styles are used"""
+    _group = lambda x: rules.hair_part(x) or globals()["_group"](x)
+    mine, rest = [x for x in words(chosen) if bare(x).lower() not in WHO], words(hairdo(theme, man, store.choose(store.LOOK_MAN if man else store.LOOK)))
+    if any(_group(x) == "length" and not re.match(r"(?:very )?short", bare(x), re.I) for x in mine):  # no pixie cut for the long hair that was chosen
+        rest = [x for x in rest if not rules.CROPPED.search(bare(x))]
     last = {_group(x): x for x in mine if _group(x) in ONE}  # two hair colours for all of them: the last one counts
     mine = [x for x in mine if _group(x) not in ONE or last[_group(x)] is x]
     have = {_group(x) for x in mine}
     return toned(", ".join([*(x for x in rest if bare(x).lower() in WHO), *mine, *(x for x in rest if bare(x).lower() not in WHO and _group(x) not in have)]))
 
 
-def spread(chosen, names, man, r=random):
+def spread(chosen, names, man, r=random, at=None):
     """Several new characters, with the chosen tags shared out among them. Tags of one group take turns,
     such as red, blonde and black hair; each character gets one tag of every group that was chosen.
-    A group with a single tag goes to everybody. Everything else is random."""
+    A group with a single tag goes to everybody. Everything else is random. at: {name: theme}"""
     by = {}
     for x in words(chosen):
         if bare(x).lower() not in WHO:
@@ -727,7 +744,7 @@ def spread(chosen, names, man, r=random):
             r.shuffle(s)
             order += s
         deal[g] = order
-    return {n: complete(", ".join(deal[g][i] for g in deal), man) for i, n in enumerate(names)}
+    return {n: complete(", ".join(deal[g][i] for g in deal), man, (at or {}).get(n, "")) for i, n in enumerate(names)}
 
 
 SHARED = (("hair", 3), ("eyes", 3), ("build", 2))  # how many tags of each group are shared out
