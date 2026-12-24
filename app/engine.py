@@ -607,7 +607,7 @@ class Engine:
             im.save(os.path.join(folder, name))
         else:  # the missing strip does not bring anybody else
             got = match.seen(im)
-            j["pair"], j["wrong"] = wall.one(j.get("rating")) and people.several(im, got), match.wrong(got, j.get("prompt"))
+            j["pair"], j["wrong"] = wall.one(j.get("rating"), j.get("common") or "", j.get("prompt") or "") and people.several(im, got), match.wrong(got, j.get("prompt"))
         sides = cut_sides(im) if fits else {}
         cut = sum(sides.values())
         j.setdefault("page", list(im.size))

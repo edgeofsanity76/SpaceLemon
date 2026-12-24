@@ -800,9 +800,10 @@ def _without(text, gone):
 
 # tags for a place, or for something big that stands around somebody. A picture from Create has none of it. Only whole tags: 'city walker' and 'snow boots' are about the character
 PLACE = re.compile(
-    r"^(?:(?:in|on|at|against|behind) (?:an? |the )?)?(?:"
+    r"^(?!pocket square$)(?:(?:in|on|at|against|behind) (?:an? |the )?)?(?:"
     r"(?:[\w'-]+ )?(?:background|backdrop|scenery|landscape|cityscape|seascape|skyline|horizon|castle|palace|cathedral|church|temple|shrine|ruins|tavern|dungeon|village|street|alley|rooftop|bedroom|bathroom|kitchen|classroom|room|"
     r"forest|jungle|garden|meadow|mountains?|waterfall|beach|ocean|river|lake|graveyard|stadium|building|buildings|skyscrapers?|architecture|house|trees?|sky|curtains|spacecraft|spaceship|airship|planet)|"
+    r"(?:[\w'-]+ ){0,3}(?:resort|rink|garage|studio|shop|library|laboratory|clinic|station|ranch|park|square|wilderness|backdrop)|(?:bar|stage|diner|restaurant|hospital|office|kitchen) setting|surrounded by (?:blooms|flowers|plants|trees|books)|underwater|under water|"
     r"scenery focus|indoors|outdoors|city|cities|town|park|field|flower field|desert|sea|waves|poolside|pool|bar|cafe|office|gym|library|stage|arena|space|"
     r"bed|bed sheets?|couch|sofa|carpet|rug|furniture|chair|table|desk|floor|wooden floor|ground|wall|brick wall|window|windows|door|doorway|fence|stairs|columns?|pillars?|fireplace|bookshelf|venetian blinds|stained glass|"
     r"plant|potted plant|vines|jungle vines|bush|grass|cherry blossoms|torii|striped tent|tent|sand|snow|snowing|rain|fog|clouds?|stars|sunset|sunrise|night|day|vehicle|car|racing car|motor vehicle|ship|boat|"

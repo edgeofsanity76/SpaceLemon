@@ -241,9 +241,13 @@ def words(p, scene, light, shot):
     return person, common, f"(no humans:1.3), {back}, masterpiece, best quality, amazing quality", p["negative"]
 
 
-def one(rating):
-    """Must there be one person in a picture of this rating? Only in PG, PG13 and R. In the others the lists and the shared prompt say who is there."""
-    return rating in ("", None, "sfw", "nsfw", "nsfw+")
+def one(rating, common="", prompt=""):
+    """Must there be one person in a picture of this rating? Always in PG, PG13 and R. In the others the positive prompt of the theme says who is there: with solo in it
+    there is one, unless the prompt of the character asks for somebody else as well."""
+    import rules
+    if rating in ("", None, "sfw", "nsfw", "nsfw+"):
+        return True
+    return "solo" in rules.said(common) and not any(COMPANY.match(x) or x == ("1girl" if store.man(prompt or "") else "1boy") for x in rules.said(prompt or ""))
 
 
 def open_(prompt, common):
@@ -282,23 +286,24 @@ def single(full, him, weight=1.5):
     return f"({'1boy' if him else '1girl'}, solo:{weight}), {drop(full, COUNTS)}"
 
 
-# the very first words of every picture from Create. Measured with the same seeds: 1.2 gives a white page, strong colours and clean outlines; 1.5 in this place
-# washes the colours out and covers everything with fussy shading. A list of places in the negative prompt was not needed
-WHITE = "(white background, simple background:1.2)"
+# the very first words of every picture from Create. The themes give their own words 1.4 and more, so 1.2 was little next to them. Drawn with the same seeds: 1.3 is still
+# a white page with strong colours and clean outlines; 1.4 makes some pages cream, and 1.5 washes the colours out. A list of places in the negative prompt was not needed
+STRESS = 1.3
+WHITE = f"(white background, simple background:{STRESS})"
 
 
 def behind(prompt, common, negative, scene, light="", shot="full", rating=""):
     """(prompt, negative) for the engine: from Create on a white page, from Scene with a background."""
     import pick
     common = pick.give_way(common, prompt)
-    if not one(rating):
+    if not one(rating, common, prompt):
         if not scene:
             full, negative = store.final_prompt(*open_(prompt, common), negative)
             return f"{WHITE}, {full}", negative
         prompt, common = (drop(x, re.compile(r"^solo$", re.I)) for x in (prompt, common))
     if not scene:
         full, negative = store.final_prompt(*alone(prompt, common), negative)
-        return f"{WHITE}, {single(full, store.man(prompt), 1.2)}", negative
+        return f"{WHITE}, {single(full, store.man(prompt), STRESS)}", negative
     person, common, _, negative = words({"prompt": prompt, "common": common, "negative": negative}, scene, light if light in LIGHTS else "", shot if shot in SHOTS else "full")
     return store.final_prompt(person, common, negative)
 
@@ -307,7 +312,7 @@ def mend(j):
     """Drafts of 22 December 2026 remember a prompt that washed the colours out. Regenerate and Finish use the good one."""
     was = "(white background, plain background, simple background:1.5), ("
     if str(j.get("full") or "").startswith(was):
-        j["full"] = f"{WHITE}, (" + j["full"][len(was):].replace("solo:1.5)", "solo:1.2)", 1)
+        j["full"] = f"{WHITE}, (" + j["full"][len(was):].replace("solo:1.5)", f"solo:{STRESS})", 1)
         j["full_negative"] = str(j.get("full_negative") or "").replace("(scenery, detailed background, architecture, building, landscape, indoors, outdoors:1.2), ", "")
 
 
