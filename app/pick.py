@@ -457,6 +457,29 @@ def stances(theme, rating, man, n=12):
     return sorted(rows, key=lambda x: any(y in _moods for y in map(bare, words(x))))  # first those with an expression that was not there just now
 
 
+_BUSY = re.compile(r"^(?:reading|typing|writing|steering|driving|playing|dancing|sleeping)", re.I)  # things to do. They suggest a pose and don't name one
+
+
+def with_body(text, theme="", rating="", man=False, figure=""):
+    """The prompt, with a tag for what the body does if there is none: standing, sitting, kneeling. Every picture has one. It comes from the theme and goes with the rest of the
+    prompt. figure: what the stick figure does that this picture follows"""
+    says = [(alike(x)[1], bool(_BUSY.match(bare(x)))) for x in stance(text) if alike(x)[0] == "body"]
+    if any(not busy for _, busy in says):
+        return text
+    tag = figure
+    if not tag and rating in rules.ratings(theme):
+        d, looks = rules.Draw(theme, rating, random.random(), bool(man)), [*({b for k, b in x if k == "body"} for x in hints(text)), *({b} for b, _ in says if b != "leap")]
+        d.have += [rules.same(bare(x)) for x in words(text)]
+        good = lambda x: (a := alike(x)) and a[0] == "body" and not _BUSY.match(bare(x)) and not ODD.match(bare(x)) and not any(clash(y, [bare(x)]) for y in words(text))
+        for want in (lambda x: good(x) and all(alike(x)[1] in y for y in looks if y), good):
+            if got := d.pick(d.g["poses"], need=True, want=want):
+                tag = d.heavy(got[0])
+                break
+    if not tag:
+        tag = {"sit": "sitting", "lie": "lying"}.get(says[0][0] if says else "", "standing")
+    return ", ".join([*words(text), tag])
+
+
 def suits(rows, act):
     """The ways to stand that go with what they do: somebody who sits on an edge does not stand"""
     good = [x for x in rows if stands(act, words(x)) and not any(clash(a, words(x)) for a in words(act))] if act else rows

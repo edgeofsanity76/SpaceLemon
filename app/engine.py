@@ -1129,6 +1129,8 @@ class Engine:
                     figures.append(stand)
                     if stand and stand["tags"] and stand["tags"] != kept and not both:
                         one = await off(None, pick.with_pose, one, stand["tags"], at[0], at[1], bool(r.get("posed")) and not free[-1])
+                    if not redraw and not clothes_only:  # every picture says what the body does
+                        one = await off(None, pick.with_body, one, *at, store.man(one), pose.body(stand) if stand else "")
                     act = pick.still(act, one)
                     if not old:  # a picture that is there keeps the one it has
                         one = await off(None, pick.with_face, one, *at, store.man(one), all_)
@@ -1508,6 +1510,11 @@ class Engine:
             and j.get("style") != "chibi" and pose.here()  # from before the app kept who chose the pose
 
     def other_pose(self, j, text, rows=None):
+        """The prompt with another pose. It always says what the body does."""
+        text = self.turned(j, text, rows)
+        return pick.with_body(text, j["theme"], j["rating"], store.man(text), pose.body(j["pose"]) if j.get("pose") else "")
+
+    def turned(self, j, text, rows=None):
         """The prompt with another one of the default poses, for a draft whose pose was up to the app. When the person changed the tags of the pose in this
         prompt, those decide, and the stick figure goes."""
         was = j.get("pose") or {}

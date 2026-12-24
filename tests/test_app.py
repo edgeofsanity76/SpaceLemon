@@ -1477,6 +1477,30 @@ class PickFromFour(unittest.TestCase):
             for _ in range(20):  # another pose for one picture: not one that the others have
                 self.assertEqual(pose.Turns(rows, [f"P{n}" for n in range(1, 8)] + ["Same as P0"]).deal("", "P8")["name"], "P9")
 
+    def test_every_picture_says_what_the_body_does(self):
+        import pick
+        import pose
+        body = lambda text: [x for x in pick.words(text) if (pick.alike(x) or ("",))[0] == "body" and not pick._BUSY.match(pick.bare(x))]
+        up = [[.5, .1], [.5, .2], [.4, .2], [.35, .35], [.35, .5], [.6, .2], [.65, .35], [.65, .5], [.45, .5], [.45, .7], [.45, .9], [.55, .5], [.55, .7], [.55, .9], None, None, None, None]
+        sat = [*up[:9], [.3, .52], [.3, .75], [.55, .5], [.7, .52], [.7, .75], None, None, None, None]
+        flat = [x and [x[1], x[0]] for x in up]
+        self.assertEqual([pose.body({"w": 1000, "h": 1000, "points": x}) for x in (up, sat, flat, [None, *up[1:8], *[None] * 10])], ["standing", "sitting", "lying", "standing"])
+        for text, want in (("red hair, sitting on edge", "red hair, sitting on edge"), ("red hair, (kneeling:1.2)", "red hair, (kneeling:1.2)")):
+            self.assertEqual(pick.with_body(text, "fantasy", "sfw"), want)  # it is there
+        self.assertEqual(pick.with_body("red hair, reading", "no such theme", "sfw"), "red hair, reading, sitting")
+        for theme in ("fantasy", "pirate", "no such theme"):
+            for text in ("red hair", "red hair, looking back, from below", "red hair, arms up", "red hair, running shoes"):
+                self.assertEqual(len(body(pick.with_body(text, theme, "sfw"))), 1, (theme, text))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "here", lambda: True):
+            figure = {"w": 832, "h": 1216, "strength": .5, "points": sat, "tags": []}
+            for more in ({}, {"stand": "saved"}, {"pose_own": ["arms up"], "posed": True, "prompt": "arms up, blue dress"}, {"scene": "a forest"}, {"pose": figure}, {"extra": "looking at viewer"}):
+                E, all_ = self.made(d, **{"four": False, "vary": False, "count": 5, "prompt": "blue dress", **more})
+                for j in all_:
+                    self.assertTrue(body(j["prompt"]) and body(j["full"]), (more, j["prompt"]))
+                    self.assertTrue("pose" not in more or body(j["prompt"]) == ["sitting"], j["prompt"])
+                    if "scene" not in more:
+                        self.assertTrue(body(E.other_pose(j, pick.without(j["prompt"], body(j["prompt"])[0]))))
+
     def test_poses_are_off_until_the_person_wants_them(self):
         import engine
         import pick
@@ -1508,7 +1532,7 @@ class PickFromFour(unittest.TestCase):
         import rewrite
         import store
         import engine
-        p = {"w": 832, "h": 1216, "strength": .8, "points": [[.5, .1 + n / 30] for n in range(18)]}
+        p = {"w": 832, "h": 1216, "strength": .8, "points": [[.5, .1], [.5, .2], [.4, .2], [.35, .35], [.35, .5], [.6, .2], [.65, .35], [.65, .5], [.45, .5], [.45, .7], [.45, .9], [.55, .5], [.55, .7], [.55, .9], None, None, None, None]}
         tags = {"One": "kneeling", "Two": "squatting", "Three": "arms up", "Four": "on one knee", "Five": "lying"}
         on = {**store.settings(), "auto_pose": True}
         with mock.patch.object(store, "settings", lambda: dict(on)), tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "DIR", os.path.join(d, "poses")), mock.patch.object(store, "DATA", d), mock.patch.object(pose, "here", lambda: True), mock.patch.object(published, "here", lambda: True):
@@ -1606,6 +1630,7 @@ class PickFromFour(unittest.TestCase):
     def test_an_empty_actions_box_gets_one_from_the_theme(self):
         import pick
         import rules
+        rules._looked = -9.0  # another test may have left its own themes behind for a second
         theirs = {rules.same(x) for m in (False, True) for x in rules.groups("pirate", "sfw", m)["actions"]["terms"]}
         for i in range(40):
             text = pick.idle(rules.make("pirate", "sfw", i)[1], "pirate", False, "sfw")

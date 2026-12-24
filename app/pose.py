@@ -216,6 +216,20 @@ EDGE = .97  # the picture keeps this little off the edge of the page
 SMALL = .4  # somebody who would be smaller than this on the page is too small to draw: then the page shows the part around them
 
 
+def body(p):
+    """What the body of a stick figure does, in one tag: for a pose whose own tags don't say it"""
+    pts = [x and (x[0] * p["w"], x[1] * p["h"]) for x in p["points"]]
+    legs = [(pts[a], pts[b]) for a, b in ((8, 9), (11, 12)) if pts[a] and pts[b]]
+    if not pts[1] or not legs:
+        return "standing"
+    hip = [sum(x[0][i] for x in legs) / len(legs) for i in (0, 1)]
+    aside, long, down = abs(hip[0] - pts[1][0]), hip[1] - pts[1][1], max(knee[1] - hip_[1] for hip_, knee in legs)
+    if aside > 1.2 * abs(long):  # the back is level
+        return "lying" if down < .5 * aside else "kneeling"
+    long = max(1, abs(long))
+    return "sitting" if down < .4 * long else "standing"
+
+
 def whole(got, tags=()):
     """The figure and its picture (see read) on an upright or a wide page, by the tags, with all of the picture on it."""
     from engine import PAGE
