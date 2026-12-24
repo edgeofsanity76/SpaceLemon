@@ -2,8 +2,7 @@
 
     python tools/take_prompts.py "E:\\SpaceLemonStudio"
 
-- the themes go to app/defaults/themes, with their ratings PG and PG13
-- R and 18+ of every theme go to optional-prompts-18plus/themes (then run tools/pack_prompts.py, and see app/packs.py)
+- the theme file goes to app/defaults/themes.json, with the ratings PG and PG13. It says which others were left out
 - the poses go to app/defaults/poses. In that app they first get plain names, such as Standing 1. 
 - the negative prompt goes to app/defaults/negative.txt
 
@@ -63,27 +62,15 @@ def main(home, to, only=False, keep=False):
         write(os.path.join(to, "defaults", "negative.txt"), " ".join(store.settings()["negative"].split()) + "\n")
     if only:
         return poses(os.path.join(to, "defaults"))
-    out, above, n = os.path.join(to, "defaults"), os.path.join(TOP, "optional-prompts-18plus") if to == APP else os.path.join(to, "optional"), 0
-    if os.path.isdir(os.path.join(store.settings()["prompts"], "rules")) and any(x.endswith(".txt") for x in os.listdir(os.path.join(store.settings()["prompts"], "rules"))):
-        sys.exit("That app still has the lists of an older version. Start it once, so it makes themes of them.")
-    all_ = rules.themes()
-    for t, got in all_.items():
-        text = json.dumps([[x[k] for k in ("positive", "groups")] for r in got.values() for x in r.values()], ensure_ascii=False)
-        if store.YOUNG.search(store.booru(text)):
-            sys.exit(f"The theme {t} has a word for a child or teenager.")
-        if not {"sfw", "nsfw"} & set(got):
-            sys.exit(f"The theme {t} has no PG and no PG13.")
-    for d, which in ((os.path.join(out, "themes"), ("sfw", "nsfw")), (os.path.join(above, "themes"), rules.ABOVE)):
-        shutil.rmtree(d, ignore_errors=True)
-        for t, got in all_.items():
-            if some := {r: x for r, x in got.items() if r in which}:
-                write(os.path.join(d, t + ".json"), rules.written(rules.raw(t, some)))
-                n += 1
-    for r in rules.ABOVE:  # from before there were JSON files
-        for f in store.FIXED:
-            if os.path.isfile(p := os.path.join(above, r, f)):
-                os.remove(p)
-    print(len(all_), "themes in", n, "files")
+    out = os.path.join(to, "defaults")
+    got, _ = rules.check(rules.as_text())
+    mild = {t: kept for t, x in got["themes"].items() if (kept := {store.shown(r): both for r, both in x.items() if r in ("sfw", "nsfw")})}
+    if not mild:
+        sys.exit("No theme of that app has a prompt for PG or PG13.")
+    write(os.path.join(out, "themes.json"), rules.written({"format": 2, "positive": got["positive"], "themes": mild}))
+    print(len(mild), "themes")
+    if above := sorted({store.shown(r) for x in got["themes"].values() for r in x if r not in ("sfw", "nsfw")}):
+        print("left out:", ", ".join(above))
     for a, b in {} if keep else plan(pose.saved()).items():
         pose.rename(a, b)
     poses(out)

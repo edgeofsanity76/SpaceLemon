@@ -23,7 +23,7 @@ def tag(x):
 
 
 def clean(prompt, theme="", name=""):
-    """The same tags in the new way of writing. Without the name of the theme: its own words come from the Prompts tab."""
+    """The same tags in the new way of writing. Without the name of the theme: its own words come from the theme file."""
     same, out = lambda x: re.sub(r"[\W_]", "", x).lower(), []
     for x in pick.words(prompt):
         if same(x) in (same(theme), same(name)) and same(x) or x.lower() == "{name}":

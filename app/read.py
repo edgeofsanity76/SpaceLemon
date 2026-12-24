@@ -100,14 +100,9 @@ SPICY = re.compile(r"\b(?:nude|naked|topless|bottomless|nipples?|breasts?|pussy|
 MOST = 12  # as many as a pose keeps
 
 
-def _poses():
-    """What the person's own lists call a pose, in any theme and rating."""
-    return set().union(*(rules.every(r, ("poses", "arms", "views")) for r in store.ratings()))
-
-
 def of_pose(x, own=()):
     """Does this tag say how the body, the arms, the legs or the head are placed, or where we look from? Not what is held or done, not the expression,
-    and not what is worn. own: see _poses"""
+    and not what is worn."""
     if store.YOUNG.search(x) or invent.FACE.match(x):
         return False
     if x.lower() in POSE or x.lower() in GESTURES:
@@ -119,7 +114,7 @@ def of_pose(x, own=()):
 
 def only_pose(tags, own=None):
     """What is left of these tags for a pose, and what is not: ([], [])."""
-    own, keep, left = _poses() if own is None else own, [], []
+    own, keep, left = own or (), [], []
     for x in tags:
         m = ON.match(x)
         y = m[1] if m else x
@@ -143,23 +138,11 @@ def pose_tags(im=None, prompt=""):
     return keep[:MOST]
 
 
-def _too_much(rating):
-    """What only a higher rating shows."""
-    order = [x for x in store.RATINGS if x in store.ratings()]
-    if rating not in order:
-        return set()
-    def shows(names):
-        return set().union(*(rules.every(r, ("details",)) for r in names))
-    at = order.index(rating)
-    return shows(order[at + 1:]) - shows(order[:at + 1])
-
-
 def sorted_out(got, rating=""):
     """The tags in the pieces of a prompt, the surest first. got: {tag: how sure}"""
     if any(CHILD.match(x) for x in got):
         raise store.Problem("This picture seems to show a child. The app only makes adults, so choose another picture.")
-    high = _too_much(rating)
-    keep = [x for x in sorted(got, key=lambda x: -got[x]) if not (JUNK.match(x) or wall.BACKDROP.match(x) or wall.COMPANY.match(x) or store.YOUNG.search(x) or rules.same(x) in high or rating == "sfw" and wear.BARE.match(x))]
+    keep = [x for x in sorted(got, key=lambda x: -got[x]) if not (JUNK.match(x) or wall.BACKDROP.match(x) or wall.COMPANY.match(x) or store.YOUNG.search(x) or rating == "sfw" and wear.BARE.match(x))]
     keep = [x for x in keep if not any(y != x and (y.endswith(" " + x) or y.startswith(x + " ")) for y in keep)]  # "red dress" says more than "dress", "denim shorts" more than "denim"
     single = [set(t.split("|")) for _, _, one, *both in pick.LOOKS if one for t in both if t]
     out, sizes = {k: [] for k in pick.PARTS}, 0
@@ -185,8 +168,7 @@ def tags(path, rel="", rating=""):
         p = store.prompt_of(rel)
         if p["prompt"] and p["source"] == "picture":
             got = pick.cut(p["prompt"], name=os.path.basename(rel).split("_")[0])
-            high = _too_much(rating)
-            return {**{k: [x for x in v if rules.same(mix.bare(x)) not in high and not (rating == "sfw" and wear.BARE.match(mix.bare(x)))] for k, v in got.items()}, "man": store.man(p["prompt"])}
+            return {**{k: [x for x in v if not (rating == "sfw" and wear.BARE.match(mix.bare(x)))] for k, v in got.items()}, "man": store.man(p["prompt"])}
     if not here():
         return None
     with Image.open(path) as im:

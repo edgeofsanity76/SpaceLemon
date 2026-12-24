@@ -93,7 +93,7 @@ Want to look around first? Open **Characters** and choose **Example** at the top
 
 ## Putting a character in a place
 
-Create draws one character on white and cuts it out, ready for sheets and stickers. For a picture with a background, open **Scene**: choose a character and a place, or describe your own. You can also set the light, the weather and how close we are. Then check the draft and press **Finish**, just as in Create.
+Create draws one character on white and cuts it out, ready for sheets and stickers. For a picture with a background, open **Scene**: choose a character, a theme and one of its scenes, or describe your own. You can also set the light, the weather and how close we are. Then check the draft and press **Finish**, just as in Create.
 
 ![The Scene screen](docs/scene.png)
 
@@ -117,7 +117,7 @@ Do you have a Cricut? Press **Export for Cricut**. You get pages for Print Then 
 
 ## Choosing a pose
 
-You don't have to: when you leave the pose empty, every picture gets another way to stand from the theme. With *Let the app choose a pose* in Advanced, it follows the default pose that fits the prompt best. To decide yourself, open **More options** in Create:
+You don't have to: when you leave the pose empty, the prompt says how they stand. With *Let the app choose a pose* in Advanced, it follows the default pose that fits the prompt best. To decide yourself, open **More options** in Create:
 
 - **Pose** takes tags, such as *sitting* or *arms up*.
 - **Set a pose** shows a stick figure that you can bend. Start from a ready-made pose, or copy one from a picture.
@@ -127,48 +127,37 @@ You can also manage your poses in **Advanced**, under **Poses**.
 
 ## Deciding what the app draws
 
-The **Prompts** tab is where you tell the app which words to use, how often, and how strongly.
+Every prompt is made of three parts, and the app puts them together:
 
-![The prompt editor](docs/prompts.png)
+1. **Quality words**, the same for every picture.
+2. **The character**: hair, eyes, build. You choose this once, in Create, and it stays the same.
+3. **One prompt of the theme**: what they wear and do. Every theme has its own ratings, and every rating has two lists. *Character* is for somebody alone on a white page; the app adds the white background itself. *Scene* also has the place and the light.
 
-Every picture is a mix of three things:
+In Create and Scene, **At random** takes another prompt of the theme every time. You can also choose one, or write your own. What must not be in a picture is the same for all themes: the **negative prompt** in Advanced.
 
-- **The character**: how somebody looks, such as hair, eyes and build. You choose this in Create.
-- **The theme**: what they wear and do, such as boots, a cape and casting a spell.
-- **The rating**: how much is shown. Every theme has its own ratings. When you choose a theme in Create, you see the ratings it has.
+### Your own themes
 
-Every rating of a theme has a **positive prompt**, for what is in every picture. What must not be there is the same for all themes: the **negative prompt** in Advanced. The other words are in groups, such as tops and poses, and in one of three columns: **Regularly**, **Normal** or **Rarely**. The small number shows in how many of 100 pictures a word comes up. Women and men have their own.
-
-The themes that come with the app are read-only, and every new version brings the newest ones. Press **Make a copy** to get one of your own. In a copy you can:
-
-- drag a word to another column to change how often it is used
-- click a word for more influence, or right-click it for less
-- add and remove words, and write the positive prompt
-- add and remove ratings
-
-Changes are saved at once, and **Undo** takes them back. An update never touches your copies.
-
-### Edit themes in a file
-
-**Export themes** saves one theme, several or all of them in a JSON file. Edit it in any program and press **Import themes**. The app shows what changes before it does anything. A theme in the file takes the place of the one with the same name, with all its ratings. A new name makes a new theme. Themes that are not in the file stay, unless you tick that they should go. A tag that is listed under two frequencies gets the higher one. What characters do in a theme, its activities, is in the group `actions`; a file may call it `activities` too.
+The themes are one JSON file. In **Advanced**, under **Themes**, press **Open theme file** to change it, or use **Export themes** and **Import themes**. An update never touches your own file.
 
 ```json
 {
-  "format": 1,
-  "theme": "moon base",
-  "ratings": {
-    "PG": {
-      "women": {
-        "positive": "1girl, solo, adult woman, {prompt}, moon base, science fiction",
-        "outfits": { "regularly": ["spacesuit"], "normal": ["(jumpsuit:1.2)"], "rarely": ["dress"] },
-        "poses": { "regularly": ["standing"], "normal": ["sitting"] }
+  "format": 2,
+  "positive": {
+    "character": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2)",
+    "scene": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), scenery, detailed background"
+  },
+  "themes": {
+    "moon base": {
+      "PG": {
+        "character": ["white spacesuit, holding helmet, standing, smile"],
+        "scene": ["white spacesuit, walking, looking up, moon surface, craters, earth in the sky"]
       }
     }
   }
 }
 ```
 
-`{prompt}` marks the place of the character and the words that are picked. A theme needs at least one rating. Leave out `men` or `women`, and the app makes that part from the other one. An exported file explains all the groups.
+The ratings are *PG*, *PG13*, *R* and *18+*. A theme needs at least one. The themes of the app only have PG for now. Don't write hair, eyes or skin in a theme, because that belongs to the character: the app leaves it out.
 
 ## Making outfits
 
@@ -179,23 +168,6 @@ Open **Outfits**, describe an outfit such as `blue sailor coat, gold buttons, wh
 ## Following a reference picture
 
 In **Create**, under **Reference picture**, choose a picture file or a saved picture. The app reads it and fills in the tags for you: outfit, pose and actions, and for a new character also the looks. New pictures then follow its outfit, its style and colours, or both. The face is never copied.
-
-## More ratings
-
-A rating decides how revealing a picture is. The themes of the app come with *PG* and *PG13*. You can add more:
-
-- to a theme of your own, with **Add rating** in the **Prompts** tab, or in a file with **Import themes**
-- to the themes of the app, with the optional files below
-
-### Optional: R and 18+ (nsfw+ and nsfw++)
-
-> **⚠️ 18+ only.** These prompt files contain sexually explicit text. Do not download them if you are under 18, or if this is not allowed where you live. All characters are adults.
-
-**[Download the optional prompt files (18+)](https://github.com/edgeofsanity76/SpaceLemon/raw/main/optional-prompts-18plus/SpaceLemon-optional-prompts-18plus.zip)**, then add them with **Import prompts**. Or let the app do it: **Prompts**, **Get R and 18+**. You do not need to unpack the zip. They are not part of the app's download, and the app works without them. You can also [look at the folder](https://github.com/edgeofsanity76/SpaceLemon/tree/main/optional-prompts-18plus).
-
-### Make your own pack
-
-A pack is a zip that you add with **Import prompts** in Create. Put themes in a folder *themes*, one JSON file each, as **Export themes** makes them. Outfits for characters go in a folder for each rating (*sfw* is PG, *nsfw* PG13, *nsfw+* R and *nsfw++* 18+), with a text file for each theme inside. Every line is `Name | outfit, expression, pose`. Your own lines stay as they are, unless you tick **Replace files that are already here**.
 
 ## From character to sticker
 
@@ -272,9 +244,9 @@ The **?** button in the app explains every screen. Point at an icon to see what 
 
 ## For developers
 
-- `app` is the Python side, `app/ui` the Windows window (C#), `prompts` the word lists, and `engine_parts` what the drawing engine is made of.
+- `app` is the Python side, `app/ui` the Windows window (C#), `prompts` the characters and backgrounds, and `engine_parts` what the drawing engine is made of.
 - Run the tests with `python -m unittest discover tests -v`, and build the window with `tools/build_window.ps1` (needs the .NET SDK).
-- Before a release, run `python tools/take_prompts.py <folder of the app>`. It puts the words, shared prompts, negative prompt and poses of that app into `app/defaults`, over the older ones. Add `--keep-names` when that app is open. That app needs `"publisher": true` in `data/settings.json`; there the prompts stay editable, and the prompts of generated pictures are shown. When the words of R and 18+ changed, also run `tools/pack_prompts.py`, and put the new commit, size and fingerprint in `app/packs.py`.
+- Before a release, run `python tools/take_prompts.py <folder of the app>`. It puts the theme file, negative prompt and poses of that app into `app/defaults`, over the older ones. Add `--keep-names` when that app is open. That app needs `"publisher": true` in `data/settings.json`. There the default poses can be changed, and the prompts of generated pictures are shown.
 - Work goes to `develop`, where every push is tested. To release, change the number in `VERSION` and merge to `main`. GitHub then tests, builds and publishes the app. It also deletes the older releases, so only the newest version can be downloaded.
 
 ## Questions and credits

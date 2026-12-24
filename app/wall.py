@@ -167,10 +167,16 @@ def scenes():
     return [{"name": k, **v} for k, v in out.items()]
 
 
+# What the themes of the app have in common with the ones in the list
+LIKE = {"carnival": "circus", "casino": "roaring twenties", "city_night": "superhero cyberpunk", "cocktail_bar": "nightclub roaring twenties", "desert_oasis": "desert nights", "dragon_rider": "fantasy", "enchanted_forest": "beastkin fantasy",
+        "forest_exploration": "beastkin adventure", "haunted_mansion": "halloween", "magic_academy": "fantasy", "mom": "culinary", "mythical_realm": "mythic", "spa_day": "beach", "space_station": "scifi", "tropical_island": "beach", "uniform": "professions work",
+        "underwater_adventure": "beach", "vacation": "beach"}
+
+
 def fitting(theme, rows):
     """The backgrounds that belong to a theme. A theme of the person that no line names gets those of a theme with the same word in it: pirate_queens those of pirate. Only then the ones for every theme."""
     key = re.sub(r"^\d+_", "", theme.lower())
-    said = set(re.findall(r"[a-z0-9]+", f"{key} {' '.join(rules.own_words(theme))}".lower()))
+    said = rules.words_of(key) | rules.words_of(LIKE.get(key, ""))
     return [x for x in rows if key in x["themes"]] or [x for x in rows if any(set(t.split("_")) <= said for t in x["themes"])] or [x for x in rows if not x["themes"]] or rows
 
 
@@ -235,9 +241,12 @@ def words(p, scene, light, shot):
         raise store.Problem("It is not known what this character looks like: the picture has no prompt. Make a new version of it first.")
     common = drop(p["common"].replace("{prompt}", store.MARK).replace("{sticker}", store.MARK), PLAIN, store.FRAMING)
     common = common or f"1girl, solo, adult woman, (mature female:1.2), {store.MARK}, masterpiece, best quality, amazing quality"
-    back = ", ".join(x for x in (scene, LIGHTS.get(light, ""), "scenery, detailed background, beautiful lighting") if x)
+    more = "" if "scenery" in common else "scenery, detailed background, beautiful lighting"  # scenes of a theme have these in front
+    back = ", ".join(x for x in (scene, LIGHTS.get(light, ""), more) if x)
+    if any(store.FRAMING.match(x) for x in rules.said(scene)):  # it says itself how much of the character is in the picture
+        shot = ""
     a, mark, b = common.partition(store.MARK)
-    common = ", ".join(x for x in (a.strip(" ,"), SHOTS[shot], store.MARK if mark else "", back, b.strip(" ,")) if x)
+    common = ", ".join(x for x in (a.strip(" ,"), SHOTS.get(shot, ""), store.MARK if mark else "", back, b.strip(" ,")) if x)
     return person, common, f"(no humans:1.3), {back}, masterpiece, best quality, amazing quality", p["negative"]
 
 

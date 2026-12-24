@@ -241,9 +241,9 @@ partial class Studio
         {
             if (hidden && !pic) { says.Text = "Wears the clothes they have already" + (mine.Count == 0 ? "." : ", with: " + string.Join(", ", mine.Select(TagText))); return; }
             int me = ++turn; var (theme, rating, man) = of(); var all = pic ? mine.ToList() : mine.Count == 0 ? c.clothes.ToList() : (await Api.Post<Named>("/api/pieces/worn", new { text = string.Join(", ", c.clothes), mine = string.Join(", ", mine), theme, rating, man })).names;
-            if (me == turn) says.Text = pic ? "Wears the outfit of the reference picture" + (all.Count == 0 ? "." : ", with: " + string.Join(", ", all.Select(TagText))) : all.Count == 0 ? "Wears: nothing chosen" : "Wears: " + string.Join(", ", all.Select(TagText));
+            if (me == turn) says.Text = pic ? "Wears the outfit of the reference picture" + (all.Count == 0 ? "." : ", with: " + string.Join(", ", all.Select(TagText))) : mOutfit != "picture" ? "Wears what the prompt says" + (mine.Count == 0 ? "." : ", with: " + string.Join(", ", mine.Select(TagText))) : all.Count == 0 ? "Wears: nothing chosen" : "Wears: " + string.Join(", ", all.Select(TagText));
         }
-        Run(show); return Col(6, TagField("clothes", "Clothing", mine, () => { changed(); Run(show); }, of, "The theme decides"), says);
+        Run(show); return Col(6, TagField("clothes", "Clothing", mine, () => { changed(); Run(show); }, of, "As in the prompt"), says);
     }
     /// What the body of the character is like, for R and 18+ only. It is saved with them. For a new character in PG or PG13 ("+") it is kept for later
     FrameworkElement IntimateField(List<string> have, Action changed, Func<(string theme, string rating, bool man)> of, bool fresh)
@@ -272,9 +272,9 @@ partial class Studio
                 have.Clear(); have.AddRange(got); own = false; lastDraw[part] = string.Join(", ", have); changed(part); f.Content = field();
             }
             FrameworkElement given() => Col(6, T("As in the picture", "text", 14), Bar(B("Choose others", () => { c.own.Add(part); have.Clear(); own = true; changed(part); f.Content = field(); }, "", "Leaves out what the character does or how they stand in the picture, so that you can choose something else"))); // the tags of a generated character are not shown
-            FrameworkElement field() => !Develop && have.Count > 0 && !c.own.Contains(part) && (isPic || mOutfit == "picture" && !mMine.ContainsKey(part)) ? given() : TagField(part, name, have, () => { own = true; changed(part); }, of, empty, false, new object[] { B(random, roll, "", about + " that fit the theme and rating. Press it again for others") });
+            FrameworkElement field() => !Develop && have.Count > 0 && !c.own.Contains(part) && (isPic || mOutfit == "picture" && !mMine.ContainsKey(part)) ? given() : TagField(part, name, have, () => { own = true; changed(part); }, of, empty, false, new object[] { B(random, roll, "", about + ". Press it again for others") });
             f.Content = field(); return isPic ? Field(name, f, tip) : Col(6, H3(name), Soft(tip), f);
         }
-        return Col(10, two ? null : one("pose", "Pose", "How the body and arms are placed, where we look from, and the expression.", "The app decides", "Random pose", "Picks tags for the pose"), two ? null : one("actions", "Actions", isPic ? "What the character is doing. One or two work best." : "What the character is doing. Leave it empty, and most pictures get something from the theme to do, some only a pose.", isPic ? "Nothing in particular" : "Picked at random from the theme", "Random action", "Picks actions"));
+        return Col(10, two ? null : one("pose", "Pose", "How the body and arms are placed, where we look from, and the expression.", "As in the prompt", "Random pose", "Picks tags for the pose"), two ? null : one("actions", "Actions", isPic ? "What the character is doing. One or two work best." : "What the character is doing. Leave it empty to follow the prompt.", isPic ? "Nothing in particular" : "As in the prompt", "Random action", "Picks actions"));
     }
 }

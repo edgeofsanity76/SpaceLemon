@@ -1,8 +1,8 @@
 """Makes a clean copy of the app for another computer, or for somebody else. It starts with the setup screen.
 It has no model files (the app gets those), and nothing of yours: no library, wallpapers, sheets, settings, drafts or logs.
 
-  engine\\python\\python.exe tools\\make_copy.py "D:\\SpaceLemon Studio"                 with your prompt lists (characters, themes, outfits)
-  engine\\python\\python.exe tools\\make_copy.py "D:\\SpaceLemon Studio" --no-prompts    without them: the copy starts with no themes
+  engine\\python\\python.exe tools\\make_copy.py "D:\\SpaceLemon Studio"                 with your characters, backgrounds and themes
+  engine\\python\\python.exe tools\\make_copy.py "D:\\SpaceLemon Studio" --no-prompts    without them: the copy has the themes of the app
 """
 import os
 import shutil

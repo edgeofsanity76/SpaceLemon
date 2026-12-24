@@ -1,16 +1,21 @@
-"""The themes: one JSON file each, with the ratings it can be drawn in. A rating says for women and for men
+"""The themes: one JSON file, themes.json. A theme has ratings, and a rating has two lists of prompts
 
-    positive    what every picture gets. {prompt} marks where the character and the picked tags go
-    and groups of tags (tops, shoes, poses ...) to pick from: regularly, normal or rarely.
+    {"format": 2,
+     "positive": {"character": "masterpiece, best quality ...", "scene": "masterpiece, best quality, scenery ..."},
+     "themes": {"adventure": {"PG": {"character": ["explorer outfit, holding map ..."], "scene": ["explorer outfit, standing on a cliff ..."]}}}}
 
-What must not be in a picture is the same for every theme: the negative prompt in Advanced (store.negative). Its tags are never picked either. Older files
-have a negative prompt for each rating: it is not used.
+    character   what somebody wears, does and how they stand, alone on a white page: for making characters, who keep their looks
+    scene       a whole scene: the clothes, what they do, the place and the light
 
-A tag can have an influence, as in (red boots:1.2): how strongly it works in the picture. How many tags of a group are used follows from the tags
-themselves: a group with only rare ones is seldom there. A character has one pair of shoes and one pose, so such tags take turns.
+How somebody looks is never in this file. It belongs to the character, and the app puts it in front when it makes a picture. So a picture gets
 
-What comes with the app is in app/defaults/themes and can't be changed there. Everything else is in prompts/themes, and so are more ratings for a theme
-that came with the app. Where the app is made, prompts/themes counts for everything. Lists of an older version: see older.py"""
+    positive + the tags of the character + one of the prompts of the theme
+
+and a character picture always has the words that keep somebody alone on a white page: white background, simple background, solo, full body.
+
+What must not be in a picture is the same for every theme: the negative prompt in Advanced (store.negative).
+
+The file that comes with the app is app/defaults/themes.json. One in the prompts folder takes its place: somebody makes that by importing or opening the file."""
 import json
 import os
 import random
@@ -18,7 +23,7 @@ import re
 import shutil
 import threading
 import time
-from collections import Counter, deque
+from collections import deque
 from functools import lru_cache
 
 import invent
@@ -27,36 +32,15 @@ import published
 import store
 import wear
 
-LEVELS = ("", "rarely", "normal", "regularly")
-SHARE = (0, .03, .12, .45, 1)  # in which part of the pictures a word is meant to be. Rarely can be less in a group with many rare words
-FULL = .8  # when the words of a group for one word add up to this, there is always one
-CAPS = {"extras": 4, "colours": 3, "props": 2, "world": 3, "details": 12}  # the most words at a time; the other groups have one
-STANCE = ("poses", "views", "faces", "arms")  # together these say how somebody stands and looks:
-FEW = {"extras": 1, "colours": 2, "props": 1, "world": 1}  # what a random prompt gets of them: simple prompts give cleaner drawings
-POSES = 2  # so many of them in one picture. More work against each other
-RARELY, NORMAL, REGULARLY = 1, 2, 3
-WORN = ("outfits", "tops", "bottoms", "shoes", "extras")
-ABOVE = ("nsfw+", "nsfw++")  # R and 18+
-GROUPS = (("details", "What is shown", "How the body and the clothes show. The character's own build stays with the character."),
-          ("hair", "Hair styles", "How new characters wear their hair in this theme: a length, a style and sometimes a fringe. They are made in PG, so the list of PG is used. Somebody who is there already keeps their own hair."),
-          ("roles", "Roles", "Who the character is in this theme, such as knight or pirate."),
-          ("outfits", "Whole outfits", "One piece that covers the body, such as a dress or a uniform. Takes the place of a top and a bottom."),
-          ("tops", "Tops", "Shirts, jackets, armor for the upper body."),
-          ("bottoms", "Bottoms", "Skirts, trousers, shorts."),
-          ("shoes", "Shoes", "What they wear on their feet."),
-          ("extras", "Accessories", "Hats, gloves, jewellery, belts, stockings."),
-          ("colours", "Colours", "Given to clothes that have no colour of their own."),
-          ("actions", "Actions", "The activities of the theme: what the character is doing. When nothing is chosen under Actions, one is picked from here."),
-          ("faces", "Expressions", "The mood on the face."),
-          ("poses", "Poses", "How the body stands, sits or lies."),
-          ("arms", "Hands and arms", "Used when the action leaves the hands free."),
-          ("views", "View", "Where we look from, and where the character looks."),
-          ("props", "Other details", "Anything else that belongs to the theme."),
-          ("world", "World and style", "The feel of the theme."))
-KEYS = tuple(k for k, _, _ in GROUPS)
+KINDS = ("character", "scene")
 SEXES = ("women", "men")
+POSES = 2  # so many tags for the pose from one press of the random button. More work against each other
 VIEW = re.compile(r"^(?:from |looking |profile|three-quarter view)", re.I)
-HEAD = re.compile(r"\s*-{2,}\s*([A-Za-z ]+?)\s*-{2,}\s*")
+ALONE = "(full body, wide shot:1.2)"  # every character picture gets this, whatever the file says; wall.behind puts the white page and solo in front of it
+POSITIVE = {"character": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2)",
+            "scene": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), scenery, detailed background"}
+WHO = "1girl, solo, adult woman, (mature female:1.2)"  # for a man store._his makes 1boy of it, and so on
+LONGEST, MOST = 2000, 200  # characters in a prompt, prompts in a list
 
 
 @lru_cache(maxsize=60000)
@@ -68,95 +52,10 @@ def same(x):
     return rest if m and wear.PLAIN.match(rest) else x
 
 
-# ---------------------------------------------------------------- hair
-LENGTH = re.compile(r"^(?:(?:very|absurdly|extra) )?(?:short|medium|long|(?:shoulder|chin|waist|hip|knee)[ -]length)(?:[ -]length)? hair$", re.I)
-FRINGE = re.compile(r"^(?:(?:[\w-]+ )*(?:bangs|fringe)|hair (?:between eyes|over (?:one eye|eyes|both eyes)))$", re.I)
-HAIRDO = re.compile(rf"^(?!.*\b(?:pubic|anal|armpit|body|own|hands?|wet|floating|flowers?|scarf|ribbon|bow|ornament|band|clip|pin|colou?rful|{mix.COLOUR})\b)(?:(?:[\w-]+ )*(?:hair|ponytail|pigtails|twintails|twin tails|braids?|cornrows|"
-                    r"dreadlocks|locs|updo|curls|drills|ringlets|chignon|topknot|mohawk|afro|mullet|undercut|sidecut|pompadour|quiff|ahoge|sidelocks|buns?)|(?:[\w-]+ )*(?:bob|pixie|hime|wolf|bowl|buzz|crew) cut|inverted bob|hair (?:slicked back|pulled back|down|up|rings|bun))$", re.I)
-CROPPED = re.compile(r"\b(?:pixie|bowl|buzz|crew|bob) cut$|\bbob$|^mohawk$", re.I)  # these are short, whatever the length says
-AS_KNOWN = {"twin tails": "twintails", "bun": "hair bun", "buns": "double bun", "braided hair": "braid"}  # what the model knows them as
-
-
-def hair_part(x):
-    """"length", "fringe", "style" or None"""
-    x = _heavy(x)[0]
-    return "length" if LENGTH.match(x) else "fringe" if FRINGE.match(x) else "style" if HAIRDO.match(x) else None
-
-
-def _hair_apart(p):
-    """A part of a file. Before hair had its own group, it was in what is shown: it goes to the group for hair, with the frequency it has."""
-    was = p.get("details")
-    if not isinstance(was, dict) or not isinstance(p.get("hair", {}), dict):
-        return p
-    hers = lambda x: isinstance(x, str) and "," not in x and hair_part(x)
-    moved = {k: some for k in LEVELS[1:] if isinstance(was.get(k), list) and (some := [x for x in was[k] if hers(x)])}
-    if not moved:
-        return p
-    hair = dict(p.get("hair") or {})
-    here = {same(x) for k in LEVELS[1:] if isinstance(hair.get(k), list) for x in hair[k] if isinstance(x, str)}
-    for k, some in moved.items():
-        if isinstance(hair.get(k, []), list):
-            hair[k] = [*hair.get(k, []), *(x for x in some if same(x) not in here)]
-    if "rarely_percent" in was:
-        hair.setdefault("rarely_percent", was["rarely_percent"])
-    return {**p, "details": {k: [x for x in v if not hers(x)] if k in moved else v for k, v in was.items()}, "hair": hair}
-
-
-# ---------------------------------------------------------------- which words go together, from the lists of outfits
-class Table:
-    """All outfits of one rating, for women or men: what is in them, and which words go together."""
-    def __init__(self, rating, man):
-        d, self.rows, self.at = mix.data(), [], {}
-        for (theme, g), scenes in d.scenes.items():
-            for n, x in scenes.items() if g == rating else ():
-                if bool(d.people.get(mix.base(n), {}).get("man")) == man:
-                    row = invent.Row(n, mix.tags(x))
-                    row.theme = theme
-                    self.rows.append(row)
-                    for w in {same(y) for y in mix.tags(x)}:
-                        self.at.setdefault(w, set()).add(len(self.rows) - 1)
-        self.seen = {}
-
-    def fit(self, a, b):
-        """How well two words go together: below 1 when the lists keep them apart."""
-        k = (a, b) if a < b else (b, a)
-        if k not in self.seen:
-            x, y = self.at.get(a, ()), self.at.get(b, ())
-            hope = len(x) * len(y) / max(1, len(self.rows))
-            self.seen[k] = 1.0 if hope < 1 or a == b else (len(x & y) + .2) / (hope + .2)
-        return self.seen[k]
-
-
-_tables = {}
-
-
-def table(rating, man):
-    d = mix.data()
-    if _tables.get("of") is not d:
-        _tables.clear()
-        _tables["of"] = d
-    k = rating, bool(man)
-    if k not in _tables:
-        _tables[k] = Table(*k)
-    return _tables[k]
-
-
 def _heavy(x):
     """(red boots:1.2) -> ("red boots", 1.2)"""
     m = re.fullmatch(r"\(([^():]+):(\d*\.?\d+)\)", x.strip())
     return (m[1].strip(), float(m[2])) if m else (x.strip(), 1.0)
-
-
-def weigh(x, v):
-    return x if abs(v - 1) < .001 or not v else f"({x}:{v:g})"
-
-
-def cap(kind, key):
-    return 2 if (kind, key) == ("rating", "poses") else CAPS.get(key, 1)
-
-
-def _empty():
-    return {"on": True, "rare": SHARE[RARELY], "terms": {}, "force": {}}
 
 
 def bits(text):
@@ -173,674 +72,297 @@ def said(text):
     return out
 
 
-# ---------------------------------------------------------------- the files
-HOW = {"positive": "What every picture of this rating gets. {prompt} marks where the character and the tags that are picked go.",
-       "levels": "How often a tag is picked: regularly, normal or rarely. A level that is not there is empty.",
-       "rarely_percent": "In how many of 100 pictures a tag under rarely comes up.",
-       "influence": "(tag:1.2) counts more, (tag:0.8) less.",
-       "ratings": "Only the ratings that are here can be chosen for this theme. Take one out, and it is not offered.",
-       "groups": {k: f"{n}. {tip}" for k, n, tip in GROUPS}}
+# ---------------------------------------------------------------- hair
+LENGTH = re.compile(r"^(?:(?:very|absurdly|extra) )?(?:short|medium|long|(?:shoulder|chin|waist|hip|knee)[ -]length)(?:[ -]length)? hair$", re.I)
+FRINGE = re.compile(r"^(?:(?:[\w-]+ )*(?:bangs|fringe)|hair (?:between eyes|over (?:one eye|eyes|both eyes)))$", re.I)
+HAIRDO = re.compile(rf"^(?!.*\b(?:pubic|anal|armpit|body|own|hands?|wet|floating|flowers?|scarf|ribbon|bow|ornament|band|clip|pin|colou?rful|{mix.COLOUR})\b)(?:(?:[\w-]+ )*(?:hair|ponytail|pigtails|twintails|twin tails|braids?|cornrows|"
+                    r"dreadlocks|locs|updo|curls|drills|ringlets|chignon|topknot|mohawk|afro|mullet|undercut|sidecut|pompadour|quiff|ahoge|sidelocks|buns?)|(?:[\w-]+ )*(?:bob|pixie|hime|wolf|bowl|buzz|crew) cut|inverted bob|hair (?:slicked back|pulled back|down|up|rings|bun))$", re.I)
+CROPPED = re.compile(r"\b(?:pixie|bowl|buzz|crew|bob) cut$|\bbob$|^mohawk$", re.I)  # these are short, whatever the length says
 
 
-
-def folder():
-    return os.path.join(store.settings()["prompts"], "themes")
-
-
-def _path(theme):
-    return os.path.join(folder(), theme + ".json")
+def hair_part(x):
+    """"length", "fringe", "style" or None"""
+    x = _heavy(x)[0]
+    return "length" if LENGTH.match(x) else "fringe" if FRINGE.match(x) else "style" if HAIRDO.match(x) else None
 
 
-def _group(g):
-    """A group in a file -> {on, rare, terms: {word: 1, 2 or 3}, force: {word: influence}}"""
-    out = _empty()
-    out["on"] = g.get("in_use", True) is not False
-    out["rare"] = round(max(.001, min(SHARE[RARELY], float(g.get("rarely_percent") or 100 * SHARE[RARELY]) / 100)), 4)
-    for v in (3, 2, 1):
-        for x, much in map(_heavy, g.get(LEVELS[v]) or []):
-            if x and x not in out["terms"]:
-                out["terms"][x] = v
-                if much != 1:
-                    out["force"][x] = much
-    return out
+# ---------------------------------------------------------------- the file
+def path():
+    """The themes of the person. When it is not there, those of the app count."""
+    return os.path.join(store.settings()["prompts"], "themes.json")
 
 
-def _part(x):
-    x = _hair_apart(_activities(x))
-    return {"positive": x.get("positive") or "{prompt}", "groups": {k: _group(x.get(k) or {}) for k in KEYS}}
+COUNT = re.compile(r"^(?:[1-6]\+?(?:girls?|boys?)|solo|adult (?:woman|man|female|male)|(?:mature )?(?:fe)?male(?: focus)?|white background|simple background)$", re.I)
 
 
-def _turned(part, man):
-    """What a theme has only for women, for men, and the other way round"""
-    if man:
-        fits, words_ = (lambda x: not store.NOT_HIS.match(x)), store._his(part["positive"])
-    else:
-        fits, words_ = (lambda x: True), part["positive"]
-        for a, b in ((r"\b1boy\b", "1girl"), (r"\bmale focus\b,? ?", ""), (r"\bmale\b", "female"), (r"\bman\b", "woman")):
-            words_ = re.sub(a, b, words_, flags=re.I)
-    return {**part, "positive": words_, "groups": {k: {**g, "terms": {x: v for x, v in g["terms"].items() if fits(x)}} for k, g in part["groups"].items()}}
+def of_character(x):
+    """Is this about the character, and not about the theme? Hair, eyes, skin, build and who it is belong to them. A white page is what the app takes care of."""
+    import pick
+    x = _heavy(x)[0]
+    return bool(COUNT.match(x) or pick.HAIR.search(x) or pick.EYES.search(x) and not re.match(r"(?:closed|half-closed|open|narrowed|wide|one eye) ", x, re.I) or hair_part(x) or re.fullmatch(r"(?:[\w-]+ )?(?:skin|breasts)|tan", x, re.I))
 
 
-@lru_cache(maxsize=2000)
-def _file(path, stamp):
-    """{rating: {"women": part, "men": part}}. A file that can't be read counts for nothing: it stays as it is."""
-    try:
-        with open(path, encoding="utf-8-sig") as f:
-            got = json.load(f)["ratings"]
+def _prompts(rows):
+    """(the prompts of a list, what was left out because it belongs to the character)"""
+    out, gone = [], []
+    for text in rows:
+        text = " ".join(str(text).split())
+        rest = [x for x in bits(text) if x != store.MARK]
+        hers = [x for x in rest if of_character(x)]
+        gone += hers
+        text = ", ".join(x for x in rest if x not in hers)
+        if text and text not in out:
+            out.append(text)
+    return out, gone
+
+
+def check(text):
+    """The text of a theme file -> (what it says, [notes for the person]). Says in plain words what is wrong with it."""
+    def once(pairs):
         out = {}
-        for r, x in got.items():
-            both = {s: _part(x[s]) for s in SEXES if x.get(s)}
-            if both:
-                out[store.inner(r)] = {s: both.get(s) or _turned(both[SEXES[not i]], bool(i)) for i, s in enumerate(SEXES)}
+        for k, v in pairs:
+            if k in out:
+                raise store.Problem(f'"{k}" is in the file twice in the same place. Put the two together, or give one another name.')
+            out[k] = v
         return out
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
-        print("theme", os.path.basename(path), type(e).__name__, e)
-        return {}
+    try:
+        got = json.loads(str(text or "").lstrip("\ufeff"), object_pairs_hook=once)
+    except ValueError as e:
+        at = f" Look at line {e.lineno}." if isinstance(e, json.JSONDecodeError) else ""
+        raise store.Problem(f"This is not a JSON file that can be read.{at}") from None
+    if isinstance(got, dict) and "themes" not in got and "ratings" in got or isinstance(got, dict) and isinstance(got.get("themes"), (list, dict)) and any(
+            isinstance(x, dict) and "ratings" in x for x in (got["themes"].values() if isinstance(got["themes"], dict) else got["themes"])):
+        raise store.Problem("This is a theme file of an older version, with lists of tags. The themes now have whole prompts: theme, then rating, then character and scene. Export a theme in Advanced to see what a file looks like.")
+    if not isinstance(got, dict) or not isinstance(got.get("themes"), dict) or not got["themes"]:
+        raise store.Problem('There are no themes in this file. It needs "themes", with the name of each theme and its ratings below that.')
+    out, gone, empty = {"positive": dict(POSITIVE), "themes": {}}, [], []
+    head = got.get("positive")
+    if head is not None:
+        if not isinstance(head, dict) or any(k not in KINDS or not isinstance(v, str) for k, v in head.items()):
+            raise store.Problem('"positive" needs "character" and "scene", each with its words between quotes.')
+        out["positive"].update({k: " ".join(v.replace(store.MARK, "").split()).strip(" ,") for k, v in head.items()})
+    for t, rates in got["themes"].items():
+        name = store.slug(t.replace(" ", "_")).lower()
+        if not name:
+            raise store.Problem("A theme in this file has no name.")
+        if name in out["themes"]:
+            raise store.Problem(f"The theme {name} is in the file twice.")
+        if not isinstance(rates, dict):
+            raise store.Problem(f'The theme {t} needs its ratings, such as "PG", with "character" and "scene" in each.')
+        here = {}
+        for r, both in rates.items():
+            if store.inner(r) not in store.RATINGS:
+                raise store.Problem(f"The theme {t} has a rating that the app does not know: {r}. It can be {', '.join(map(store.shown, store.RATINGS))}.")
+            if not isinstance(both, dict) or any(k not in KINDS for k in both):
+                raise store.Problem(f'{t}, {r}: this needs "character" and "scene", and nothing else.')
+            mine = {}
+            for k in KINDS:
+                rows = both.get(k, [])
+                rows = [rows] if isinstance(rows, str) else rows
+                if not isinstance(rows, list) or any(not isinstance(x, str) for x in rows):
+                    raise store.Problem(f'{t}, {r}, {k}: this has to be a prompt between quotes, or a list of them.')
+                if len(rows) > MOST or any(len(x) > LONGEST for x in rows):
+                    raise store.Problem(f"{t}, {r}, {k}: the most is {MOST} prompts, each of {LONGEST} characters.")
+                mine[k], out_ = _prompts(rows)
+                gone += out_
+            if young := next((m[0] for x in (t, *mine["character"], *mine["scene"]) if (m := store.YOUNG.search(x.replace("_", " ")))), ""):
+                raise store.Problem(f'{t}, {r}: "{young}" is a word for a child or teenager. The characters of this app are adults only, so take it out.')
+            if any(mine.values()):
+                here[store.inner(r)] = mine
+        if here:
+            out["themes"][name] = {r: here[r] for r in _order(here)}
+        else:
+            empty.append(t)
+    if not out["themes"]:
+        raise store.Problem("There are no prompts in this file.")
+    if store.YOUNG.search(" ".join(out["positive"].values())):
+        raise store.Problem('"positive" has a word for a child or teenager. The characters of this app are adults only, so take it out.')
+    notes = []
+    if gone:
+        names = list(dict.fromkeys(gone))
+        notes.append(f"Left out, because it belongs to the character and not to a theme: {', '.join(names[:12])}{f' and {len(names) - 12} more' if len(names) > 12 else ''}.")
+    if empty:
+        notes.append(f"Without a prompt, so left out: {', '.join(empty)}.")
+    return out, notes
 
 
-_all, _key, _looked, _lock = {}, None, -9.0, threading.RLock()
+@lru_cache(maxsize=4)
+def _file(p, stamp):
+    with open(p, encoding="utf-8-sig") as f:
+        return check(f.read())[0]
 
 
-def _found(d):
-    if not os.path.isdir(d):
-        return {}
-    return {x.name[:-5]: (x.path, x.stat().st_mtime_ns) for x in os.scandir(d) if x.name.endswith(".json") and not store.YOUNG.search(x.name.replace("_", " "))}
+_all, _key, _looked, _lock, trouble = None, None, -9.0, threading.RLock(), ""
 
 
-def themes():
-    """{theme: {rating: {"women": part, "men": part}}}. A part: {positive, groups}. Looks for changed files at most once a second. Not to be changed by the one who asks."""
-    global _all, _key, _looked
-    if _key and time.monotonic() - _looked < 1:
+def _load():
+    """The file that counts now. Looks at most once a second whether it changed. One that can't be read leaves what was there before; trouble says what is wrong."""
+    global _all, _key, _looked, trouble
+    if _all and time.monotonic() - _looked < 1:
         return _all
     with _lock:
-        came, own, here = _found(published.THEMES), _found(folder()), published.here()
-        if here:
-            came = {t: x for t, x in came.items() if t not in _out()}
-        key = tuple(sorted(came.items())), tuple(sorted(own.items())), here
+        p = path() if os.path.isfile(path()) else published.THEMES
+        key = p, os.path.getmtime(p)
         if key != _key:
-            out = {}
-            for t in sorted({*came, *own}):
-                a, b = (_file(*x[t]) if t in x else {} for x in (came, own))
-                got = (b or a) if here else {**b, **a}
-                if got := {r: got[r] for r in _order(got)}:
-                    out[t] = got
-            _all, _key = out, key
-            _seen.clear()
+            try:
+                _all, trouble = _file(*key), ""
+            except (OSError, store.Problem) as e:
+                trouble = str(e)
+                print("themes", os.path.basename(p), type(e).__name__, e)
+                _all = _all or _file(published.THEMES, os.path.getmtime(published.THEMES))
+            _key = key
         _looked = time.monotonic()
         return _all
 
 
-def _out(change=None):
-    """Themes that came with the app and were removed where the prompts are made. The next version comes without them; until then this list keeps them away."""
-    p = os.path.join(store.DATA, "themes_removed.json")
-    out = set(store.read_json(p, []))
-    if change is not None and change != out:
-        store.write_json(p, sorted(change))
-        out = change
-    return out
-
-
-def _again():
+def again():
     global _looked
     _looked = -9.0
-    mix._looked = -9.0
+
+
+def themes():
+    """{theme: {rating: {"character": [prompt], "scene": [prompt]}}}. Not to be changed by the one who asks."""
+    return _load()["themes"]
 
 
 def _order(names):
-    return [r for r in store.RATINGS if r in names] + sorted((r for r in names if r not in store.RATINGS), key=str.lower)
-
-
-_seen = {}  # what was worked out from the themes as they are now
-
-
-def _once(key, make):
-    all_ = themes()
-    with _lock:
-        if _seen.get("of") is not all_:  # the themes changed, maybe while somebody else was still working something out
-            _seen.clear()
-            _seen["of"] = all_
-        if key in _seen:
-            return _seen[key]
-    got = make(all_)
-    with _lock:
-        if _seen.get("of") is all_:
-            _seen[key] = got
-    return got
+    return [r for r in store.RATINGS if r in names]
 
 
 def ratings(theme=None):
     """The ratings of one theme, or all there are."""
     if theme is not None:
         return list(themes().get(theme, ()))
-    return _once("ratings", lambda all_: _order({r for x in all_.values() for r in x}))
+    return _order({r for x in themes().values() for r in x})
 
 
-def of(theme, rating, man=False):
-    """{positive, groups} of a theme in a rating. For a theme that is gone, such as one of an old picture: what most themes have in this rating."""
-    got = themes().get(theme, {}).get(rating)
-    return got[SEXES[bool(man)]] if got else _once(("plain", rating, bool(man)), lambda all_: _plain(all_, rating, SEXES[bool(man)]))
+def prompts(theme, rating, kind="character", man=False):
+    """The prompts to choose from. For a man those that say nothing only a woman wears; when all of them do, without those words."""
+    rows = themes().get(theme, {}).get(rating, {}).get(kind, [])
+    if not man:
+        return list(rows)
+    good = [x for x in rows if not any(HERS.match(_heavy(y)[0]) for y in bits(x))]
+    return [_his(x) for x in good or (y for y in (", ".join(b for b in bits(x) if not HERS.match(_heavy(b)[0])) for x in rows) if y)]
 
 
-def groups(theme, rating, man=False):
-    """{group: {on, rare, terms: {word: 1 to 3}, force: {word: influence}}}"""
-    return of(theme, rating, man)["groups"]
+HERS = re.compile(store.NOT_HIS.pattern.replace("|gloves", "") + r"|^.*\b(?:swimsuit|sundress|blouse|hairband|tiara|bonnet|wrap skirt|high heels)$", re.I)  # anybody wears gloves with a uniform
 
 
-def _plain(all_, rating, sex):
-    rows = [x[rating][sex] for x in all_.values() if rating in x] or [next(iter(x.values()))[sex] for x in all_.values()]
-    out = {"positive": store.COMMON.replace("{sticker}", store.MARK), "groups": {k: _empty() for k in KEYS}}
-    for k in ("positive",) if rows else ():
-        count, first = Counter(x for p in rows for x in dict.fromkeys(bits(p[k]))), {}
-        for p in rows:
-            for x in bits(p[k]):
-                first.setdefault(x, len(first))
-        most = {x for x, n in count.items() if n > len(rows) / 2 or x == store.MARK}
-        lead = max(rows, key=lambda p: len(most & set(bits(p[k]))))  # in the order of the one that has most of them
-        out[k] = ", ".join(x for x in dict.fromkeys(bits(lead[k])) if x in most)
-    return out
+def _his(text):
+    for a, b in store.HIS:
+        text = re.sub(a, b, text, flags=re.I)
+    return text
 
 
-def own_words(theme):
-    """What the positive prompt of a theme says that those of most other themes do not."""
-    r = next(iter(themes().get(theme, ())), None)
-    return [x for x in bits(of(theme, r)["positive"]) if x not in bits(of("", r)["positive"])] if r else []
+_lately = {}
 
 
-def every(rating, keys=KEYS, sexes=SEXES):
-    """All words that any theme has in this rating, in these groups."""
-    return _once(("every", rating, tuple(keys), tuple(sexes)), lambda all_: frozenset(same(x) for t in all_.values() if rating in t for s in sexes for k in keys for x in t[rating][s]["groups"][k]["terms"]))
+def one(theme, rating, kind="character", man=False, but=""):
+    """One of the prompts at random: one that was not used in the last pictures, and not but, if there is another."""
+    rows = prompts(theme, rating, kind, man)
+    if not rows:
+        raise store.Problem(f"The theme {theme.replace('_', ' ')} has no {kind} prompt for {store.shown(rating)}. Add one to the theme file, or choose another theme.")
+    last = _lately.setdefault((theme, rating, kind, bool(man)), deque(maxlen=MOST))
+    old = [x for x in last if x in rows]
+    age = {x: len(old) - 1 - old[::-1].index(x) if x in old else -1 for x in rows}  # -1: not used lately
+    left = [x for x in rows if x != but] or rows
+    got = random.choice([x for x in left if age[x] == min(age[y] for y in left)])
+    last.append(got)
+    return got
+
+
+def positive(kind="character"):
+    """The words in front of every picture, with the place where the character goes."""
+    return ", ".join(x for x in (_load()["positive"][kind], ALONE if kind == "character" else "", WHO, store.MARK) if x)
+
+
+def make(theme, rating, seed, man=False):
+    """A character prompt of the theme for a seed: the same one, as long as the file stays the same. '' when there is none."""
+    rows = prompts(theme, rating, "character", man) or prompts(theme, "sfw", "character", man)
+    return random.Random(f"{theme}|{rating}|{seed}").choice(rows) if rows else ""
 
 
 def is_doing(x):
-    """Is this one of the activities of any theme?"""
-    return same(x) in _once("doing", lambda all_: frozenset(same(x) for t in all_.values() for both in t.values() for p in both.values() for x in p["groups"]["actions"]["terms"]))
+    """Is this something somebody holds in one of the prompts?"""
+    return same(x) in _held(id(_load()), _key)
 
 
-def _raw(part):
-    out = {"positive": part["positive"]}
-    for k in KEYS:
-        g = part["groups"][k]
-        if g["terms"]:
-            out[k] = {**({} if g["on"] else {"in_use": False}), **({"rarely_percent": round(g["rare"] * 100, 2)} if RARELY in g["terms"].values() else {}),
-                      **{LEVELS[v]: row for v in (3, 2, 1) if (row := [weigh(x, g["force"].get(x, 1)) for x, n in g["terms"].items() if n == v])}}
-    return out
+@lru_cache(maxsize=2)
+def _held(_, key):
+    return frozenset(same(b) for t in themes().values() for both in t.values() for rows in both.values() for x in rows for b in bits(x) if b.lower().startswith("holding "))
 
 
-def raw(theme, got, how=False):
-    """A theme as it is in a file. how: with the explanation, for somebody who is going to edit it"""
-    return {"format": 1, "theme": theme, **({"help": HOW} if how else {}), "ratings": {store.shown(r): {s: _raw(x[s]) for s in SEXES} for r, x in got.items()}}
+def words_of(theme):
+    """The name of a theme in words, to find what belongs to it"""
+    return set(re.findall(r"[a-z0-9]+", theme.lower()))
 
 
+# ---------------------------------------------------------------- the file for the person
 def written(value):
-    """JSON that people can read: a list of tags is one line."""
-    text = json.dumps(value, ensure_ascii=False, indent=2)
-    return re.sub(r"\[\n\s+((?:\"(?:[^\"\\]|\\.)*\",?\n\s+)+)\]", lambda m: "[" + " ".join(x.strip() for x in m[1].strip().split("\n")) + "]", text) + "\n"
+    return json.dumps(value, ensure_ascii=False, indent=2) + "\n"
 
 
-def write(theme, got, to=None):
-    p = os.path.join(to, theme + ".json") if to else _path(theme)
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    mix.write(p, written(raw(theme, got)))
-    if not to and theme in _out():
-        _out(_out() - {theme})
-    _again()
+def as_text(names=None):
+    """The themes as a file. names: only these"""
+    got = _load()
+    return written({"format": 2, "positive": got["positive"], "themes": {t: {store.shown(r): both for r, both in x.items()} for t, x in got["themes"].items() if not names or t in names}})
 
 
-def _away(*paths, name="themes_"):
-    """Into data/removed, not deleted."""
-    to = os.path.join(store.DATA, "removed", name + time.strftime("%Y%m%d_%H%M%S") + f"_{random.randrange(1000):03d}")
-    for p in paths:
-        if os.path.exists(p):
-            os.makedirs(to, exist_ok=True)
-            shutil.move(p, os.path.join(to, os.path.basename(p)))
-    _again()
+def own():
+    """The path of the person's own file. Made from what is there now when there is none yet."""
+    p = path()
+    if not os.path.isfile(p):
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        mix.write(p, as_text())
+        again()
+    return p
 
 
-# ---------------------------------------------------------------- changing them
-def _check(theme, rating=None):
-    if theme not in themes():
-        raise store.Problem(f"The theme {theme} was not found.")
-    if rating is not None and rating not in themes()[theme]:
-        raise store.Problem(f"The theme {theme} has no rating {store.shown(rating)}.")
-    published.guard(theme)
-
-
-def words(text):
-    """What somebody typed -> words that can go into the rules."""
-    out = [" ".join(re.sub(r"[|{}\[\]\r\n#]", " ", x).split())[:80] for x in re.split(r"[,\n]", store.booru(str(text or "")))]
-    out = list(dict.fromkeys(x for x in out if x))
-    if any(store.YOUNG.search(x) for x in out):
-        raise store.Problem("These characters are adults only. Take out the word for a child or teenager.")
-    return out
-
-
-def prompt(text):
-    """A positive prompt that somebody wrote, made ready to be kept."""
-    text = " ".join(str(text or "").split()).strip(" ,")[:6000]
-    if store.YOUNG.search(store.booru(text)):
-        raise store.Problem("These characters are adults only. Take out the word for a child or teenager.")
-    return text if store.MARK in text else f"{store.MARK}, {text}".strip(" ,")
-
-
-def clean(given):
-    """{group: {on, rare, terms, force}} from the window."""
-    out = {}
-    for k in KEYS:
-        g = (given or {}).get(k) or {}
-        terms, force, much_ = {}, {}, g.get("force") or {}
-        for x, v in (g.get("terms") or {}).items():
-            for w, much in map(_heavy, words(x)):
-                if w:
-                    terms[w] = max(1, min(3, int(v)))
-                    much = round(max(.1, min(2, float(much_.get(x) or much))), 2)
-                    force.pop(w, None)
-                    if much != 1:
-                        force[w] = much
-        out[k] = {"on": bool(g.get("on", True)), "rare": round(max(.001, min(SHARE[RARELY], float(g.get("rare") or SHARE[RARELY]))), 4), "terms": terms, "force": force}
-    return out
-
-
-def save(theme, rating, man, given=None, positive=None):
-    """Changes one part. What is None stays as it is."""
-    with mix.lock:
-        _check(theme, rating)
-        got, s = dict(themes()[theme]), SEXES[bool(man)]
-        now = got[rating][s]
-        got[rating] = {**got[rating], s: {"positive": now["positive"] if positive is None else prompt(positive),
-                                          "groups": now["groups"] if given is None else clean(given)}}
-        write(theme, got)
-
-
-def _theme_name(name):
-    name = store.slug(str(name or "")).lower()[:40]
-    if not re.search("[a-z]", name):
-        raise store.Problem("Give the theme a name with letters.")
-    if store.YOUNG.search(name.replace("_", " ")):
-        raise store.Problem("These characters are adults only. Take the word for a child or teenager out of the name.")
-    if name in {store.slug(x).lower() for x in (*store.known(), *store.SHOWN.values())} or name in ("con", "nul", "aux", "prn"):
-        raise store.Problem(f"A theme can't be called {name}.")
-    return name
-
-
-def _rating_name(name):
-    """The name of a rating as the app writes it: one that is here, or a new one."""
-    name = " ".join(str(name or "").split())
-    name = next((x for x in store.known() if name.lower() in (x.lower(), store.shown(x).lower())), store.inner(name))
-    if not re.fullmatch(r"[^\W_][\w+ -]{0,39}", name) or store.YOUNG.search(re.sub(r"[_-]", " ", name)) or name.lower() in (*mix.KEEP, "con", "nul", "aux", "prn"):
-        raise store.Problem("Give the rating a name with letters and numbers.")
-    if name not in store.known() and store.slug(name).lower() in {store.slug(x).lower() for x in (*store.known(), *themes())}:
-        raise store.Problem(f"There is already a rating or theme called {name}.")
-    return name
-
-
-def new(name, like):
-    """A new theme that starts as a copy of another one."""
-    with mix.lock:
-        if like not in themes():
-            raise store.Problem(f"The theme {like} was not found.")
-        name = _theme_name(name)
-        if name in themes():
-            raise store.Problem(f"There is already a theme called {name}.")
-        write(name, themes()[like])
-        return name
-
-
-def add_rating(theme, name, like_theme, like):
-    """Another rating for a theme, that starts as a copy of one from this or another theme."""
-    with mix.lock:
-        _check(theme)
-        name = _rating_name(name)
-        if name in themes()[theme]:
-            raise store.Problem(f"The theme {theme} has {store.shown(name)} already.")
-        if like not in themes().get(like_theme, {}):
-            raise store.Problem("Choose a rating to start with.")
-        got = {**themes()[theme], name: themes()[like_theme][like]}
-        write(theme, {r: got[r] for r in _order(got)})
-        return name
-
-
-def _keep_known(names):
-    """Pictures of a rating that no theme has any more stay in the library."""
-    more = [r for r in names if r not in store.RATINGS and r not in store.settings().get("ratings", [])]
-    if more:
-        store.save_settings(ratings=[*store.settings().get("ratings", []), *more])
-
-
-def _copy_away(theme):
-    """What a theme was like before a big change goes into data/removed."""
-    p = _path(theme)
-    if os.path.isfile(p):
+def _away():
+    """The person's own file into data/removed, not deleted."""
+    if os.path.isfile(path()):
         to = os.path.join(store.DATA, "removed", "themes_" + time.strftime("%Y%m%d_%H%M%S") + f"_{random.randrange(1000):03d}")
         os.makedirs(to, exist_ok=True)
-        shutil.copy2(p, to)
+        shutil.move(path(), os.path.join(to, "themes.json"))
 
 
-def remove_rating(theme, rating):
-    with mix.lock:
-        _check(theme, rating)
-        if len(themes()[theme]) < 2:
-            raise store.Problem("A theme needs at least one rating. Remove the theme instead.")
-        _copy_away(theme)
-        _keep_known([rating])
-        write(theme, {r: x for r, x in themes()[theme].items() if r != rating})
+def take(text, go=False, merge=False):
+    """Themes from a file. go: take them over, not only say what is in it. merge: the themes that are here and not in the file stay."""
+    got, notes = check(text)
+    now = _load()
+    new, stay = got["themes"], [t for t in now["themes"] if t not in got["themes"]]
+    if go:
+        if merge:
+            new = {**now["themes"], **new}
+        with _lock:
+            _away()
+            os.makedirs(os.path.dirname(path()), exist_ok=True)
+            mix.write(path(), written({"format": 2, "positive": got["positive"], "themes": {t: {store.shown(r): both for r, both in new[t].items()} for t in sorted(new)}}))
+            again()
+    return {"notes": notes, "others": stay, "themes": [{"name": t, "new": t not in now["themes"], "ratings": [store.shown(r) for r in x], "character": sum(len(b["character"]) for b in x.values()), "scene": sum(len(b["scene"]) for b in x.values())}
+                                                       for t, x in got["themes"].items()]}
 
 
-def may_remove(theme):
-    """What came with the app stays, and so does a theme with characters or outfits of its own. Where the prompts are made every theme can go, but not the last one."""
-    if published.here():
-        return len(themes()) > 1
-    d = mix.data()
-    return not published.fixed(theme) and os.path.isfile(_path(theme)) and not os.path.isfile(os.path.join(published.THEMES, theme + ".json")) and not any(t == theme for t, _ in d.scenes) and not any(p["theme"] == theme for p in d.people.values())
+def reset():
+    """Back to the themes of the app"""
+    with _lock:
+        _away()
+        again()
 
 
-def remove(theme):
-    with mix.lock:
-        _check(theme)
-        if not may_remove(theme):
-            if published.here():
-                raise store.Problem("This is the last theme. Make or import another one first.")
-            raise store.Problem(f"The theme {theme} came with the app or has characters, so it stays. Only a theme you made can be removed.")
-        _keep_known(themes()[theme])
-        if os.path.isfile(os.path.join(published.THEMES, theme + ".json")):
-            _out(_out() | {theme})
-        _away(_path(theme))
+def listing():
+    got = themes()
+    return {"file": path() if os.path.isfile(path()) else "", "trouble": trouble, "count": len(got), "ratings": ratings(), "character": sum(len(b["character"]) for x in got.values() for b in x.values()), "scene": sum(len(b["scene"]) for x in got.values() for b in x.values())}
 
 
-# ---------------------------------------------------------------- themes in one file, to edit somewhere else
-def as_text(names=None):
-    """One theme as it is in its file, or several in a list."""
-    all_ = themes()
-    names = list(all_) if names is None else [x for x in all_ if x in names]
-    if not names:
-        raise store.Problem("Choose at least one theme.")
-    if len(names) == 1:
-        return written(raw(names[0], all_[names[0]], True))
-    return written({"format": 1, "help": HOW, "themes": [{k: v for k, v in raw(x, all_[x]).items() if k != "format"} for x in names]})
-
-
-def _activities(p):
-    """In a file the group actions can be called activities too. When both are there they become one, and a tag that is in both has the frequency it has in actions."""
-    more, now = p.get("activities"), p.get("actions", {})
-    if not isinstance(more, dict) or not isinstance(now, dict):
-        return p
-    here = {same(x) for k in LEVELS[1:] if isinstance(now.get(k), list) for x in now[k] if isinstance(x, str)}
-    both = dict(now)
-    for k, v in more.items():
-        if k in LEVELS[1:] and isinstance(v, list) and isinstance(both.get(k, []), list):
-            both[k] = [*both.get(k, []), *(x for x in v if not isinstance(x, str) or same(x) not in here)]
-        elif k in LEVELS[1:] or k not in ("in_use", "rarely_percent"):
-            both[k] = v  # not right, and whoever reads it says so
-        else:
-            both.setdefault(k, v)
-    return {**{k: v for k, v in p.items() if k != "activities"}, "actions": both}
-
-
-def _json(text):
-    text = str(text or "").lstrip("\ufeff").strip()
-    if "\ufffd" in text:
-        raise store.Problem("Some letters in this file can't be read. Save it as UTF-8 in your editor, and try again.")
-    if m := re.fullmatch(r"```\w*\s*\n(.*?)\n\s*```", text, re.S):  # copied out of a chat
-        text = m[1]
-    def once(pairs):
-        out = {}
-        for k, v in pairs:
-            if k in out:
-                raise store.Problem(f"\"{k}\" is there twice in the same place, so one of them would be lost. Nothing was changed.")
-            out[k] = v
-        return out
-    try:
-        return json.loads(text, object_pairs_hook=once)
-    except json.JSONDecodeError as e:
-        line = (text.splitlines() or [""])[e.lineno - 1] if e.lineno <= len(text.splitlines()) else ""
-        raise store.Problem(f"This file is not right as JSON. Line {e.lineno}: {e.msg}. The line is: {line.strip()[:80]}. A comma or a bracket that is missing or too many is the usual reason. Nothing was changed.") from None
-
-
-def _from_text(text, twice=None):
-    """twice: a list that gets (theme, tag) of what was there more than once with another frequency; the higher one counts. {theme: {rating: {"women": part, "men": part}}}. Stops at everything it does not know, so that nothing is lost unseen."""
-    got = _json(text)
-    every_ = got if isinstance(got, list) else got.get("themes") if isinstance(got, dict) and "themes" in got else [got]
-    if isinstance(every_, dict):
-        every_ = [{"theme": k, **v} if isinstance(v, dict) else v for k, v in every_.items()]
-    out = {}
-    for x in every_ or []:
-        if not isinstance(x, dict) or not x.get("theme") or not isinstance(x.get("ratings"), dict):
-            raise store.Problem("This is not a file with themes. A theme needs \"theme\", its name, and \"ratings\". Export one to see what it looks like. Nothing was changed.")
-        name, rows = _theme_name(x["theme"]), {}
-        def wrong(where, why):
-            return store.Problem(f"Theme {name}, {where}: {why} Nothing was changed.")
-        if name in out:
-            raise wrong("all", "it is in the file twice.")
-        for r, both in x["ratings"].items():
-            rating = _rating_name(r)
-            if rating in rows:
-                raise wrong(r, "this rating is there twice.")
-            if not isinstance(both, dict) or not both or set(both) - set(SEXES):
-                raise wrong(r, "it should have \"women\" and \"men\", and nothing else.")
-            parts = {}
-            for s, p in both.items():
-                at = f"{r}, {s}"
-                if not isinstance(p, dict) or not isinstance(p.get("positive"), str) or not p["positive"].strip():
-                    raise wrong(at, "it needs a \"positive\" prompt, as text in quotes.")
-                p, given = _hair_apart(_activities(p)), {}
-                for k, g in p.items():
-                    if k in ("positive", "negative"):  # files from before had a negative prompt: it is not used
-                        continue
-                    if k not in KEYS:
-                        raise wrong(at, f"there is no group \"{k}\". The groups are {', '.join(KEYS)}.")
-                    if not isinstance(g, dict):
-                        raise wrong(f"{at}, {k}", "it should have regularly, normal and rarely.")
-                    terms, force = {}, {}
-                    for level, tags in g.items():
-                        if level in ("always", "never"):
-                            raise wrong(f"{at}, {k}", f"there is no \"{level}\". {'Put these tags in the positive prompt of the rating.' if level == 'always' else 'Leave these tags out, or put them in the negative prompt in Advanced.'}")
-                        if level == "rarely_percent" and isinstance(tags, (int, float)) or level == "in_use" and isinstance(tags, bool):
-                            continue
-                        if level not in LEVELS[1:] or not isinstance(tags, list) or not all(isinstance(y, str) for y in tags):
-                            raise wrong(f"{at}, {k}", f"\"{level}\" is not right. It can have regularly, normal and rarely, each with a list of tags in quotes.")
-                        for y, much in map(_heavy, words(", ".join(tags))):
-                            if terms.setdefault(y, LEVELS.index(level)) != LEVELS.index(level):
-                                if twice is not None:
-                                    twice.append((name, y))
-                                terms[y] = max(terms[y], LEVELS.index(level))
-                            if much != 1:
-                                force[y] = much
-                    given[k] = {"on": g.get("in_use", True), "rare": (g.get("rarely_percent") or 100 * SHARE[RARELY]) / 100, "terms": terms, "force": force}
-                parts[s] = {"positive": prompt(p["positive"]), "groups": clean(given)}
-            rows[rating] = {s: parts.get(s) or _turned(parts[SEXES[not i]], bool(i)) for i, s in enumerate(SEXES)}
-        if not rows:
-            raise wrong("all", "it has no ratings.")
-        out[name] = {r: rows[r] for r in _order(rows)}
-    if not out:
-        raise store.Problem("There are no themes in this file.")
-    return out
-
-
-def from_text(text, go=False, remove_=()):
-    """What a file with themes changes. go: do it. A theme in the file takes the place of the one that is here, with all its ratings; other themes stay, unless they are in remove_.
-    -> {"rows": [{name, rating, part: women or men, added, gone, moved: words, prompts: does the positive prompt change, other: is anything else different, what: "" , "new theme", "new rating" or "removed"}], "left": why something is left out, "names": the themes in the file, "others": those that are not in it and can be removed, "twice": tags that were there with two frequencies}"""
-    rows, left, todo, twice = [], [], {}, []
-    with mix.lock:
-        file = _from_text(text, twice)
-        for name, got in file.items():
-            if published.fixed(name):
-                left.append(f"{name} came with the app and is read-only. Give it another name in the file to have your own.")
-                continue
-            now, n = themes().get(name, {}), len(rows)
-            for r in _order({**now, **got}):
-                if r not in got:
-                    rows.append({"name": name, "rating": r, "part": "", "added": [], "gone": [], "moved": [], "prompts": [], "other": False, "what": "removed"})
-                    continue
-                for s in SEXES:
-                    b, a = got[r][s], now[r][s] if r in now else {"positive": "", "groups": {k: _empty() for k in KEYS}}
-                    terms = lambda p: {(k, x): (v, g["force"].get(x, 1)) for k, g in p["groups"].items() for x, v in g["terms"].items()}
-                    old, new_ = terms(a), terms(b)
-                    row = {"name": name, "rating": r, "part": s, "added": [x for k, x in new_ if (k, x) not in old], "gone": [x for k, x in old if (k, x) not in new_],
-                           "moved": [x for (k, x), v in new_.items() if (k, x) in old and old[k, x] != v], "prompts": ["positive"] if bits(a["positive"]) != bits(b["positive"]) else [],
-                           "other": any(g["terms"] and (g["on"] != a["groups"][k]["on"] or RARELY in g["terms"].values() and abs(g["rare"] - a["groups"][k]["rare"]) > 1e-4) for k, g in b["groups"].items()) and r in now,
-                           "what": "new theme" if not now else "new rating" if r not in now else ""}
-                    if row["added"] or row["gone"] or row["moved"] or row["prompts"] or row["other"] or row["what"]:
-                        rows.append(row)
-            if len(rows) > n:
-                todo[name] = got
-        for name, got in todo.items() if go else ():
-            _copy_away(name)
-            _keep_known([r for r in themes().get(name, {}) if r not in got])
-            write(name, got)
-        for name in remove_ if go else ():
-            if name not in file and name in themes() and may_remove(name):
-                remove(name)
-        others = [t for t in themes() if t not in file and may_remove(t)]
-    return {"rows": rows, "left": left, "names": list(file), "others": others, "twice": sorted({y for _, y in twice}, key=str.lower)}
-
-
-# ---------------------------------------------------------------- using them
-_never = lru_cache(maxsize=4)(lambda text: frozenset(said(text)))
+@lru_cache(maxsize=4)
+def _never(negative):
+    return said(negative)
 
 
 def never():
     """The tags of the negative prompt that every picture gets."""
     return _never(store.led(store.negative()))
-
-
-def dressed_for(theme, rating, man=False):
-    """Does this theme have clothes for this rating?"""
-    return rating in ratings(theme) and any(groups(theme, rating, man)[k]["terms"] for k in WORN)
-
-
-def fit(scene, theme, rating, man):
-    """An outfit from the lists, made to follow the theme: without what must not be there. What is always there is in the positive prompt."""
-    got = of(theme, rating, man)
-    no, much = never(), {same(x): v for g in got["groups"].values() for x, v in g["force"].items()}
-    out = [x for x in mix.tags(scene) if same(x) not in no]
-    return ", ".join(dict.fromkeys(weigh(x, much.get(same(x), 1)) if _heavy(x)[1] == 1 else x for x in out))
-
-
-OPEN = re.compile(r"\b(?:jacket|blazer|coat|vest|cardigan|haori|open [\w-]+)$", re.I)
-
-
-UNDER = re.compile(r"\b(?:shirt|top|blouse|sweater|hoodie|bra|dress|gown|corset|bodysuit|leotard|bodice|tunic|turtleneck|t-shirt|robe|kimono|swimsuit|bikini|jumpsuit|overalls|sarashi|breastplate|armor|suit|uniform|costume|sash)$", re.I)
-
-
-class Draw:
-    def __init__(self, theme, rating, seed, man):
-        self.pg = rating == "sfw"
-        got = of(theme, rating, man)
-        self.r, self.g = random.Random(f"{theme}|{rating}|{seed}"), got["groups"]
-        self.table, self.have = table(rating if table(rating, man).rows else "sfw", man), []
-        self.no = never() | said(got["positive"])  # what must not be there, and what is there already
-        self.force = {same(x): v for g in self.g.values() for x, v in g["force"].items()}
-
-    def heavy(self, x):
-        return weigh(x, self.force.get(same(x), 1))
-
-    @staticmethod
-    def part(g, ok):
-        """How many of these words belong in one picture, going by their frequencies."""
-        return sum((g["rare"] if v == RARELY else SHARE[v]) for v in ok.values())
-
-    def likely(self, g):
-        """How likely it is that this group is used."""
-        return min(1, self.part(g, g["terms"])) if g["on"] else 0
-
-    def pick(self, g, most=1, need=False, want=None, keep=True, own=False):
-        """Words of one group, as many as their frequencies say. own: each word by its own frequency, also when it is one at most. need: at least one, if there is any."""
-        if not g["on"]:
-            return []
-        r, ok = self.r, {x: v for x, v in g["terms"].items() if same(x) not in self.no and (not want or want(x))}
-        out, left, total = [], list(ok), self.part(g, ok)
-        odds_of = lambda x: g["rare"] if ok[x] == RARELY else SHARE[ok[x]]
-        if most == 1 and not own:
-            n = int(need or total >= FULL or r.random() < total)
-        else:
-            n = max(min(most, sum(r.random() < odds_of(x) * min(1, most / max(total, .001)) for x in left)), int(need))
-        while n > 0 and left:
-            odds = []
-            for x in left:
-                k, w = same(x), 1.0
-                for y in self.have:
-                    fit = self.table.fit(k, y)
-                    w *= fit * fit if fit < 1 else fit
-                odds.append(odds_of(x) * min(2.5, max(1e-4, w)))
-            x = r.choices(left, odds)[0]
-            left.remove(x)
-            out.append(x)
-            if keep:
-                self.have.append(same(x))
-            n -= 1
-        return out
-
-    def face(self):
-        """Every picture has an expression, unless the list is empty or not in use."""
-        return self.pick(self.g["faces"], need=True)
-
-    def hair(self):
-        """How somebody new wears their hair: {length, style, fringe: a tag}. What the list has none of is not in it."""
-        out = {}
-        for part in ("style", "length", "fringe"):
-            if got := self.pick(self.g["hair"], need=part != "fringe", want=lambda x: hair_part(x) == part, keep=False):
-                out[part] = got[0]
-        if CROPPED.search(_heavy(out.get("style", ""))[0]) and "length" in out:
-            out["length"] = "short hair"
-        return out
-
-    def few(self, out):
-        """Not more than two tags for how somebody stands and looks: the pose itself first, then one of the others. The expression always stays."""
-        rest = [(k, x) for k in STANCE for x in out[k]]
-        first, others = rest[:1] if rest and rest[0][0] == "poses" else [], rest
-        others = others[len(first):]
-        self.r.shuffle(others)
-        keep = (first + others)[:POSES]
-        for k in STANCE:
-            out[k] = [x for x in out[k] if k == "faces" or (k, x) in keep]
-
-    def stance(self):
-        """One way to stand and look: the pose, then the expression, the hands and the view"""
-        out = {k: self.pick(self.g[k]) for k in ("poses", "views")}
-        out["faces"] = self.face()
-        out["arms"] = [] if any(invent.BUSY.match(x) for x in out["poses"]) else self.pick(self.g["arms"])
-        self.few(out)
-        return ", ".join(self.heavy(x) for k in STANCE for x in out[k])
-
-    def make(self):
-        r, g = self.r, self.g
-        out = {"roles": self.pick(g["roles"])}
-        bare = lambda x: bool(wear.BARE.match(x))
-        out["poses"], out["views"], out["faces"] = self.pick(g["poses"]), self.pick(g["views"]), self.face()
-        busy = any(invent.BUSY.match(x) for x in out["poses"])
-        out["actions"] = [] if busy else self.pick(g["actions"])
-        out["arms"] = [] if out["actions"] else self.pick(g["arms"])
-        self.few(out)
-        details = self.pick(g["details"], 1 if self.pg else 4, own=True, want=lambda x: not (self.pg and bare(x)))
-        out["details"] = details
-        out["props"], out["world"] = self.pick(g["props"], FEW["props"], own=True, want=lambda x: not store.PLACE.match(x)), self.pick(g["world"], FEW["world"], own=True)
-        # ---- clothes
-        worn = []
-        if not any(map(bare, details)):
-            some = lambda k: g[k]["on"] and bool(g[k]["terms"])
-            if some("outfits") and (r.random() < self.likely(g["outfits"]) or not some("tops") and not some("bottoms")):
-                worn = self.pick(g["outfits"], need=True)
-            else:
-                worn = [x for k in ("tops", "bottoms") for x in self.pick(g[k], need=True)]
-            worn += self.pick(g["shoes"]) + self.pick(g["extras"], FEW["extras"], own=True)
-        worn = list(dict.fromkeys(worn))
-        if self.pg and any(OPEN.search(x) for x in worn) and not any(UNDER.search(x) and not OPEN.search(x) for x in worn):  # nobody wears only a jacket in PG
-            worn.insert(0, "shirt")
-        # ---- colours: a few that go through the whole outfit
-        dyes = self.pick(g["colours"], 3 if r.random() < .3 else FEW["colours"], need=2, keep=False)
-        out["colours"], out["clothes"], n = dyes, [], 0
-        for x in worn:
-            if dyes and not x.lower().startswith("no ") and wear.PLAIN.match(x) and not wear.TONE.search(x):
-                x, n = f"{dyes[n % len(dyes)] if n < 2 else r.choice(dyes)} {x}", n + 1  # the first two pieces never have the same one
-            out["clothes"].append(x)
-        on = " ".join(out["clothes"])
-        shod = any(invent._slot(x) == "feet" for x in out["clothes"])
-        out["details"] = [x for x in out["details"] if worn_with(x, on) and not (shod and same(x) == "barefoot")]  # no bikini pull without a bikini
-        return out
-
-
-# Who they are, what they wear, then the expression, what they do and how they stand, and last the view:
-# the order of Danbooru-trained models such as Illustrious (subject, appearance, clothes, pose, composition)
-ORDER = ("world", "roles", "clothes", "props", "details", "faces", "actions", "poses", "arms", "views")
 
 
 GARMENT = re.compile(r"\b(bikini|leotard|sweater|shirt|skirt|dress|pants|panties|bra|kimono|swimsuit|jacket|coat|shorts|apron|stockings|pantyhose|thighhighs|hoodie|robe|towel|uniform|leggings|jeans|blouse|corset|bodysuit|tank top|crop top)s?\b", re.I)
@@ -849,52 +371,3 @@ GARMENT = re.compile(r"\b(bikini|leotard|sweater|shirt|skirt|dress|pants|panties
 def worn_with(x, clothes):
     """A word about a garment only goes with an outfit that has it"""
     return all(re.search(rf"\b{m}", clothes, re.I) for m in {g.lower() for g in GARMENT.findall(x)})
-
-
-def make(theme, rating, seed, man=False):
-    """(whose role it is, the outfit). The same seed gives the same outfit, as long as the rules stay the same."""
-    d = Draw(theme, rating, seed, man)
-    got = d.make()
-    role = got["roles"][:1]
-    people = mix.data().people
-    who = next((r.who for r in table("sfw", man).rows if role and r.theme == theme and [_heavy(x)[0] for x in r.role] == role and r.who in people), "")
-    return who, ", ".join(dict.fromkeys(d.heavy(x) for k in ORDER for x in got[k]))
-
-
-_lately, KEPT = {}, 8  # what the last outfits of a theme had, so that the next one is something else
-
-
-def varied(theme, rating, man, n=6):
-    """The seed of a new outfit at random: of a few, the one that is least like the last ones. How often a tag comes up still follows its level."""
-    last, best = _lately.setdefault((theme, bool(man)), deque(maxlen=KEPT)), None
-    before = list(last)[::-1]
-    for _ in range(n):
-        seed = random.randrange(1, 10 ** 9)
-        got = Draw(theme, rating, str(seed), man).make()
-        has = {**{same(x): 1 for k in ("clothes", "roles") for x in got[k]}, **{x.lower(): .5 for x in got["colours"]}}
-        like = sum(.75 ** i * sum(v for x, v in has.items() if x in old) for i, old in enumerate(before)) / max(1, sum(has.values()))
-        if best is None or like < best[0]:
-            best = like, seed, has
-    last.append(best[2])
-    return best[1]
-
-
-def shares(theme, rating, man, n=100):
-    """How often every word really comes up, out of 100 pictures: {word: percent}"""
-    seen = Counter()
-    for i in range(n):
-        d = Draw(theme, rating, f"share{i}", man)
-        seen.update({same(w) for ws in (*d.make().values(), d.hair().values()) for w in ws})
-    return {x: round(100 * seen[same(x)] / n) for g in groups(theme, rating, man).values() for x in g["terms"]}
-
-
-def listing():
-    return {"themes": [{"name": t, "ratings": list(x), "own": may_remove(t), "fixed": published.fixed(t)} for t, x in themes().items()], "publisher": published.here()}
-
-
-def look(theme, rating, man):
-    if rating not in themes().get(theme, {}):
-        raise store.Problem(f"The theme {theme} has no rating {store.shown(rating)}.")
-    got = of(theme, rating, man)
-    return {"groups": [{"key": k, "name": n, "tip": tip, "on": got["groups"][k]["on"], "rare": got["groups"][k]["rare"], "terms": [{"text": x, "level": v, "force": got["groups"][k]["force"].get(x, 1)} for x, v in got["groups"][k]["terms"].items()]} for k, n, tip in GROUPS],
-            "positive": got["positive"], "own": may_remove(theme), "fixed": published.fixed(theme), "publisher": published.here()}

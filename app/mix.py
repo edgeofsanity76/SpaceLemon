@@ -211,41 +211,22 @@ def data():
 
 
 # ---------------------------------------------------------------- mixing
-def shared(theme, rating, man=False):
-    """(positive, negative) of a picture. The positive prompt is the one of the theme in this rating; the negative one is the same for all."""
-    return rules.of(theme, rating, man)["positive"], store.negative()
-
-
-def own_outfits(theme, rating, man=False):
-    """{name: outfit} that the lists have for this theme and rating: those of the men, or those of the women."""
-    d = data()
-    return {n: x for n, x in d.scenes.get((theme, rating), {}).items() if d.people.get(base(n), {}).get("man", False) == man}
-
-
-def outfits(theme, rating, man=False):
-    """{name: outfit} of a theme. A rating that has none for it uses the sfw ones."""
-    return own_outfits(theme, rating, man) or own_outfits(theme, "sfw", man)
+def shared(theme="", rating="", man=False, kind="character"):
+    """(positive, negative) of a picture. Both are the same for every theme; the negative one is in Advanced."""
+    return rules.positive(kind), store.negative()
 
 
 def outfit(name, theme, rating, want="", look=""):
-    """(whose, outfit). An outfit of somebody else brings what belongs to its role, such as the ears of an elf, unless the look has its own. want: '' is her own, if she has one in this theme, otherwise a new one; 'auto': a new one, made from the words of the theme ('auto:7' gives number 7 again);
-    'random': the one of somebody else; or the name of somebody."""
+    """(auto:number, a character prompt of the theme): what somebody wears and does. The same number brings the same one."""
     man = store.man(look or data().people.get(name, {}).get("look"))
-    pool = outfits(theme, rating, man)
-    got = ""
-    if want.startswith("auto") and want not in pool or not want and name not in pool or not pool:
-        got = want if re.fullmatch(r"auto:\d{1,9}", want) else f"auto:{rules.varied(theme, rating, man)}"
-        who, scene = rules.make(theme, rating, got[5:], man)
-    else:
-        who = want if want in pool else name if not want else random.choice([n for n in pool if base(n) in store.people_of(store.current())] or list(pool))
-        scene = rules.fit(pool[who], theme, rating, man)
-    if base(who) != name:
-        have, theirs = tags(look or data().people.get(name, {}).get("look")), tags(data().people.get(base(who), {}).get("look"))
-        extra = [x for kind in TRAITS.values() if not any(kind.search(y) for y in have) for x in theirs if kind.search(x)]
-        if extra:
-            first, *rest = tags(scene) or [""]
-            scene = ", ".join(x for x in (first, *extra, *rest) if x)
-    return got or who, scene
+    got = want if re.fullmatch(r"auto:.+", want) else f"auto:{random.randrange(1, 10 ** 9)}"
+    return got, rules.make(theme, rating, got[5:], man)
+
+
+def meet(look, says):
+    """The tags of a character, and then the prompt of a theme"""
+    had = {rules.same(bare(x)) for x in tags(look)}
+    return ", ".join([*tags(look), *(x for x in tags(says) if rules.same(bare(x)) not in had)])
 
 
 def join(look, scene):
@@ -270,21 +251,11 @@ def label(name, theme, rating, d=None):
     return ", ".join(x for x in (name, rating, theme, p.get("job", "") if p.get("theme") == theme else "") if x)
 
 
-def mix(name, theme, rating, want="", text="", whole=False):
-    """text: the prompt of a new character, instead of a name. whole: it still has clothes and a pose in it, that make way for the outfit."""
+def mix(name, theme, rating, text=""):
+    """The character's part of a prompt; the theme's part comes when a picture is made. text: the look of a new character, instead of a name"""
     man = store.man(data().people.get(name, {}).get("look") if name else text)
     common, negative = shared(theme, rating, man)
-    pool = outfits(theme, rating, man)
-    out = {"prompt": "", "common": common, "negative": negative, "outfit": "", "scene": "", "own": name in pool, "lent": not own_outfits(theme, rating, man) and not rules.dressed_for(theme, rating, man), "man": man, "label": "",
-           "outfits": [{"name": n, "job": data().people.get(base(n), {}).get("job", "")} for n in pool]}
-    if name:
-        p = person(name)
-        out["outfit"], out["scene"] = outfit(name, theme, rating, want)
-        out.update(prompt=join(p["look"], out["scene"]), label=label(name, theme, rating))
-    elif text:
-        out["outfit"], out["scene"] = outfit("", theme, rating, want, split(text)[0])
-        out["prompt"] = join(split(text)[0] if whole else text, out["scene"]) if out["scene"] else text
-    return out
+    return {"prompt": person(name)["look"] if name else text, "common": common, "negative": negative, "man": man, "label": label(name, theme, rating) if name else ""}
 
 
 # ---------------------------------------------------------------- intimate details
@@ -334,15 +305,11 @@ def rename_intimate(old, new):
 
 
 def intimate_for(name, rating, man=False, new=""):
-    """The saved intimate details of a character that fit this rating: never in PG and PG13. A tag no rating has in its lists goes into R and 18+."""
+    """The saved intimate details of a character: for R and 18+ only, never in PG and PG13."""
     mine = intimate(name) or tags(new)
     if not mine or rating in ("sfw", "nsfw") or rating not in store.ratings():
         return []
-    words_of = lambda r: rules.every(r, sexes=(rules.SEXES[bool(man)],))
-    here, known = words_of(rating), set().union(*(words_of(r) for r in store.ratings()))
-    top = rating in ("nsfw+", "nsfw++") or store.ratings()[-1] == rating
-    import pick
-    return [x for x in mine if rules.same(bare(x)) in here or top and (rules.same(bare(x)) not in known or rules.same(bare(x)) in pick._RANDOM)]
+    return mine  # R and 18+
 
 
 # ---------------------------------------------------------------- writing
@@ -379,13 +346,11 @@ def learn(name, theme, rating, prompt, job="", own="", close=""):
             if name and close and not intimate(name):  # the first intimate details of somebody who was there already. They don't change after that
                 keep_intimate(name, close)
             return False
-        look, scene = split(store.booru(prompt).replace("|", " "), name)
+        look = split(store.booru(prompt).replace("|", " "), name)[0]
         look = ", ".join(tags(store.booru(own).replace("|", " "))) or look
         if not look:
             return False
         _add("characters", theme, f"{name}{', ' + job if job else ''} | {look}", "--- CHARACTERS ---", man=store.man(look))
-        if scene:
-            _add(rating, theme, f"{name} | {scene}", "--- OUTFITS ---", rating, store.man(look))
     if close:
         keep_intimate(name, close)
     return True

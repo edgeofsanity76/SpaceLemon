@@ -12,6 +12,7 @@ from PIL import Image
 
 import heads
 import mix
+import rules
 import store
 import style
 import wan
@@ -282,7 +283,7 @@ def _words(f, other=False):
     if other and x["rating"] == "sfw":  # another movement that suits this picture, not the pose of somebody else
         return [], True
     if not words:
-        pool = [w for w in (_acts(s) for s in mix.outfits(x["theme"], x["rating"], store.man(p["prompt"])).values()) if w and set(w) != set(mine)]
+        pool = [w for w in (_acts(s) for s in rules.prompts(x["theme"], x["rating"], "scene", store.man(p["prompt"]))) if w and set(w) != set(mine)]
         words = random.choice(pool) if pool else mine
     return words, own
 

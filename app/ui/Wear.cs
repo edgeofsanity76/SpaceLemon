@@ -66,13 +66,13 @@ partial class Studio
     string Worn => gWear == "" ? "" : ":" + gWear;
     /// A prompt in the chosen outfit. was: the outfit it had
     async Task<string> Dressed(string text, string was = "") => (await Api.Post<Garment>("/api/wardrobe/wear", new { id = gWear, text, was })).words;
-    /// Automatic, or one of the saved outfits with its picture. extra: one more choice, for a picture or prompt that has an outfit already
-    FrameworkElement OutfitPick((string key, string text) extra, string mode, Action<string> go)
+    /// The clothes of the prompt, or one of the saved outfits with its picture
+    FrameworkElement OutfitPick(Action<string> go)
     {
         var box = new ContentControl { Focusable = false };
         void draw()
         {
-            var all = (extra.key == "" ? new (string, string)[0] : new[] { extra }).Concat(new[] { ("auto", "Automatic: fits the theme") }).Concat(garments.Select(x => ("g:" + x.id, x.name))).Concat(new[] { ("+new", "Make an outfit...") }).ToList(); string now = gWear != "" ? "g:" + gWear : mode;
+            var all = new[] { ("", "The clothes in the prompt") }.Concat(garments.Select(x => (x.id, x.name))).Concat(new[] { ("+new", "Make an outfit...") }).ToList(); string now = gWear;
             ComboBox pick = null; pick = Pick(all, now, v => { if (v == "+new") { pick.SelectedIndex = all.FindIndex(x => x.Item1 == now); Go("wear"); } else if (v != now) { go(v); draw(); } }, "Outfit");
             FrameworkElement pic = null; var on = garments.FirstOrDefault(y => y.id == gWear); if (on != null) { var b = B(Pics.Show(GarmentUrl(on.id), 120, 32, on.name), () => Whole(GarmentUrl(on.id), on.name), "card", on.words); b.Padding = new Thickness(2); pic = b; }
             box.Content = Beside(pick, pic);
@@ -85,8 +85,8 @@ partial class Studio
         var w = new WrapPanel(); FrameworkElement how = null; void show() { how.Visibility = mSuits.Count > 1 ? Visibility.Visible : Visibility.Collapsed; changed(); }
         void add(string id, string url, string name, string tip) { var t = url == null ? Tick(name, mSuits.Contains(id), on => { if (on) mSuits.Add(id); else mSuits.Remove(id); show(); }, tip) : HeadTick(url, name, mSuits.Contains(id), on => { if (on) mSuits.Add(id); else mSuits.Remove(id); show(); }); AutomationProperties.SetName(t, "Outfit " + name); if (url != null) t.ToolTip = tip; t.Width = url == null ? 328 : 158; t.Margin = new Thickness(0, 3, 4, 3); w.Children.Add(t); }
         how = Pick(new[] { ("each", "Everybody in every ticked outfit"), ("turns", "Take turns: one outfit for each character") }, mTurns ? "turns" : "each", v => { mTurns = v == "turns"; changed(); }, "Who wears what"); how.Visibility = mSuits.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
-        add("", null, "Automatic: fits the theme", "Makes an outfit that fits each theme and rating"); foreach (var x in garments) add(x.id, GarmentUrl(x.id), x.name, x.words);
-        return Field("Outfits", Col(8, Framed(w, 190), how, Bar(B("Make an outfit", () => Go("wear"), "", "Opens the Outfits tab"))), "Tick the outfits to use. With nothing ticked, outfits are automatic.");
+        add("", null, "The clothes in the prompt", "What the prompts of the themes say"); foreach (var x in garments) add(x.id, GarmentUrl(x.id), x.name, x.words);
+        return Field("Outfits", Col(8, Framed(w, 190), how, Bar(B("Make an outfit", () => Go("wear"), "", "Opens the Outfits tab"))), "Tick the outfits to use. With nothing ticked, everybody wears what the prompt says.");
     }
     /// A picture whose clothes or style the next pictures follow
     /// What the picture shows goes into the form. Without questions where nothing was chosen; what the person chose is only replaced on a yes

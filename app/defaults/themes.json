@@ -1,0 +1,384 @@
+{
+  "format": 2,
+  "positive": {
+    "character": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2)",
+    "scene": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), scenery, detailed background"
+  },
+  "themes": {
+    "adventure": {
+      "PG": {
+        "character": [
+          "explorer outfit, brown leather jacket, white shirt, khaki pants, hiking boots, belt, backpack, holding map, standing, looking down, smile",
+          "adventurer, green hooded cloak, linen shirt, brown pants, tall boots, fingerless gloves, holding lantern, walking, looking to the side, determined",
+          "safari shirt, khaki shorts, hiking boots, neckerchief, wide-brimmed hat, binoculars around neck, hand on own hip, contrapposto, looking at viewer, grin",
+          "beige field jacket, dark pants, knee boots, satchel, holding compass, on one knee, looking at object, focused"
+        ],
+        "scene": [
+          "explorer outfit, brown leather jacket, khaki pants, hiking boots, backpack, holding map, standing on a cliff edge, looking afar, smile, mountain range, valley, river far below, morning mist, sunlight",
+          "linen shirt, brown pants, tall boots, holding torch, walking, looking up, surprised, ancient ruins, overgrown stone temple, giant statues, vines, light rays",
+          "green cloak, travel clothes, boots, sitting on a log, holding cup, light smile, campsite, campfire, tent, pine forest, starry sky, night"
+        ]
+      }
+    },
+    "beach_day": {
+      "PG": {
+        "character": [
+          "yellow sundress, straw hat, sandals, woven bag, holding hat, standing, looking at viewer, smile",
+          "white rash guard, blue board shorts, barefoot, holding surfboard, standing, looking to the side, grin",
+          "open hawaiian shirt, white t-shirt, denim shorts, flip-flops, sunglasses on head, holding ice cream, walking, happy",
+          "striped t-shirt, rolled up pants, barefoot, sun hat, holding seashell, squatting, looking at object, gentle smile"
+        ],
+        "scene": [
+          "yellow sundress, straw hat, barefoot, walking, looking back, smile, beach, ocean waves, wet sand, footprints, blue sky, cumulonimbus clouds, summer",
+          "hawaiian shirt, white shorts, sunglasses, sitting on beach chair, holding drink, relaxed, light smile, parasol, palm trees, turquoise sea, sunlight",
+          "white rash guard, blue board shorts, barefoot, holding surfboard, standing, looking afar, grin, beach at sunset, orange sky, waves, reflections"
+        ]
+      }
+    },
+    "carnival": {
+      "PG": {
+        "character": [
+          "ringmaster costume, red tailcoat, gold trim, white shirt, black pants, tall boots, top hat, holding cane, standing, outstretched arm, confident smile",
+          "colorful patchwork jacket, striped pants, suspenders, bow tie, juggling balls, standing on one leg, open mouth, happy",
+          "feathered headdress, blue and gold carnival costume, long sleeves, cape, gold boots, arms up, dynamic pose, smile, looking at viewer",
+          "striped shirt, red vest, black pants, white gloves, boater hat, holding balloon, leaning forward, one eye closed, grin"
+        ],
+        "scene": [
+          "casual jacket, striped shirt, jeans, sneakers, holding cotton candy, walking, laughing, carnival, ferris wheel, string lights, food stalls, evening",
+          "red tailcoat, gold trim, top hat, tall boots, standing, arms up, open mouth, smile, circus tent interior, spotlight, striped curtains, confetti",
+          "blue and gold carnival costume, feathered headdress, cape, dancing, smile, street parade, confetti, colorful banners, lanterns, night"
+        ]
+      }
+    },
+    "casino": {
+      "PG": {
+        "character": [
+          "black tuxedo, white shirt, red bow tie, dress shoes, holding playing card, standing, looking at viewer, smirk",
+          "dealer uniform, white shirt, black vest, red tie, black pants, holding cards, leaning forward, light smile",
+          "dark red velvet jacket, black shirt, black pants, gold watch, hand in pocket, contrapposto, looking to the side, confident",
+          "navy suit, silver tie, polished shoes, tossing coin, leaning back, smug, looking at viewer"
+        ],
+        "scene": [
+          "black tuxedo, white shirt, red bow tie, sitting at a card table, holding cards, smirk, casino interior, poker chips, green felt table, chandelier, warm lighting",
+          "dealer uniform, white shirt, black vest, standing behind a roulette table, outstretched hand, light smile, casino, roulette wheel, slot machines, gold decorations",
+          "dark red velvet jacket, black pants, walking, looking at viewer, confident, grand staircase, casino hall, red carpet, marble columns, golden light"
+        ]
+      }
+    },
+    "city_night": {
+      "PG": {
+        "character": [
+          "black bomber jacket, grey hoodie, dark jeans, sneakers, headphones around neck, hands in pockets, standing, looking to the side, light smile",
+          "beige trench coat, turtleneck, black pants, ankle boots, holding umbrella, walking, looking at viewer, calm",
+          "denim jacket, white t-shirt, black jeans, high tops, beanie, holding phone, leaning back, looking down, smile",
+          "leather jacket, dark shirt, cargo pants, boots, crossed arms, contrapposto, looking at viewer, serious"
+        ],
+        "scene": [
+          "black bomber jacket, grey hoodie, dark jeans, sneakers, walking, looking back, light smile, city street at night, neon signs, wet pavement, reflections, traffic lights",
+          "beige trench coat, scarf, holding umbrella, standing, looking up, gentle smile, rain, city crossing, night, street lamps, glowing shop windows, bokeh",
+          "denim jacket, white t-shirt, black jeans, sitting on a ledge, looking afar, calm, rooftop, city skyline, night sky, city lights, full moon"
+        ]
+      }
+    },
+    "cocktail_bar": {
+      "PG": {
+        "character": [
+          "bartender, white shirt, rolled up sleeves, black vest, black apron, bow tie, holding cocktail shaker, standing, smile",
+          "green blazer, white shirt, black pants, loafers, holding cocktail glass, contrapposto, looking at viewer, smirk",
+          "burgundy turtleneck, grey checkered pants, ankle boots, long necklace, holding wine glass, leaning to the side, gentle smile",
+          "black shirt, suspenders, dark pants, leather shoes, holding tray, hand behind back, standing, looking to the side, light smile"
+        ],
+        "scene": [
+          "bartender, white shirt, black vest, black apron, pouring drink, standing behind bar counter, focused, cocktail bar, shelves of bottles, pendant lamps, warm lighting",
+          "green blazer, white shirt, sitting on bar stool, holding cocktail glass, looking at viewer, smirk, wooden bar counter, neon sign, dim lighting, bokeh",
+          "burgundy turtleneck, dark pants, sitting on armchair, crossed legs, holding glass, relaxed, lounge, piano, velvet curtains, candlelight"
+        ]
+      }
+    },
+    "desert_oasis": {
+      "PG": {
+        "character": [
+          "white desert robe, gold trim, blue sash, headscarf, sandals, holding water jug, standing, gentle smile",
+          "beige hooded cloak, loose pants, leather boots, wrapped scarf, holding staff, walking, looking afar, determined",
+          "red embroidered vest, white shirt, baggy pants, curved toe shoes, gold bracelets, hand on own hip, contrapposto, confident smile",
+          "teal robe, gold jewelry, turban, holding oil lamp, sitting, indian style, looking at object, curious"
+        ],
+        "scene": [
+          "white desert robe, headscarf, sandals, kneeling by the water, cupped hands, gentle smile, oasis, palm trees, clear pond, sand dunes, blue sky",
+          "beige hooded cloak, wrapped scarf, leather boots, walking, looking afar, serious, vast desert, sand dunes, wind, caravan of camels, sunset, orange sky",
+          "red embroidered vest, white shirt, baggy pants, sitting on cushions, holding cup, smile, desert tent, patterned carpets, hanging lanterns, night, starry sky"
+        ]
+      }
+    },
+    "dragon_rider": {
+      "PG": {
+        "character": [
+          "dragon rider armor, black breastplate, red cape, leather pants, armored boots, gauntlets, holding spear, standing, looking at viewer, determined",
+          "brown leather coat, fur collar, riding goggles on head, gloves, tall boots, belts, hand on own hip, contrapposto, grin",
+          "blue scale armor, white cloak, armored boots, holding helmet, on one knee, looking up, serious",
+          "leather tunic, bracers, dark pants, boots, small dragon on shoulder, standing, outstretched arm, looking to the side, happy"
+        ],
+        "scene": [
+          "dragon rider armor, red cape, riding dragon, holding reins, leaning forward, determined, huge red dragon, flying, above the clouds, blue sky, sunlight, wind",
+          "brown leather coat, riding goggles, tall boots, standing beside a dragon, touching dragon head, gentle smile, mountain cliff, dragon nest, sunrise, mist",
+          "blue scale armor, white cloak, holding spear, walking, serious, castle courtyard, dragon in background, banners, stone walls, stormy sky"
+        ]
+      }
+    },
+    "enchanted_forest": {
+      "PG": {
+        "character": [
+          "green tunic, leaf cloak, brown leggings, leather boots, flower crown, holding wooden staff, standing, gentle smile",
+          "white and green robe, gold embroidery, long sleeves, barefoot, glowing butterfly on hand, looking at object, sitting, calm",
+          "moss green hooded cape, linen shirt, dark pants, boots, holding basket, mushrooms, walking, looking down, smile",
+          "ranger outfit, brown vest, green shirt, quiver, holding bow, dynamic pose, looking to the side, focused"
+        ],
+        "scene": [
+          "leaf cloak, green tunic, leather boots, walking, looking up, surprised, enchanted forest, giant trees, glowing mushrooms, fireflies, mist, light rays",
+          "white and green robe, flower crown, sitting on a mossy rock, hand in water, calm, forest pond, water lilies, glowing butterflies, moonlight, night",
+          "moss green hooded cape, linen shirt, holding lantern, standing, light smile, forest path, ancient tree with a door, floating lights, twilight, fog"
+        ]
+      }
+    },
+    "fantasy_quest": {
+      "PG": {
+        "character": [
+          "silver knight armor, blue cape, gauntlets, armored boots, holding sword, standing, looking at viewer, determined",
+          "mage robe, purple and gold, wide-brimmed witch hat, long cloak, holding staff, casting spell, arm up, confident smile",
+          "rogue outfit, black hood, leather armor, dark pants, tall boots, holding dagger, crouching, looking to the side, smirk",
+          "white cleric robe, gold trim, blue sash, holding book, own hands together, standing, closed eyes, gentle smile"
+        ],
+        "scene": [
+          "silver knight armor, blue cape, holding sword, fighting stance, serious, dragon lair, huge cave, treasure, lava glow, sparks",
+          "mage robe, purple cloak, witch hat, casting spell, outstretched arm, magic circle, determined, ruined tower, stormy sky, lightning, floating stones",
+          "leather armor, green cloak, travel boots, walking, looking afar, smile, fantasy landscape, distant castle, winding road, flower meadow, blue sky, clouds"
+        ]
+      }
+    },
+    "forest_exploration": {
+      "PG": {
+        "character": [
+          "green rain jacket, grey hiking pants, hiking boots, backpack, holding trekking pole, walking, looking to the side, smile",
+          "plaid flannel shirt, jeans, brown boots, beanie, holding camera, standing, looking at object, focused",
+          "olive vest, white t-shirt, cargo shorts, hiking boots, cap, holding magnifying glass, squatting, looking down, curious",
+          "orange fleece jacket, dark leggings, trail shoes, holding water bottle, leaning to the side, looking at viewer, light smile"
+        ],
+        "scene": [
+          "green rain jacket, hiking pants, backpack, walking, looking up, happy, dense forest, tall trees, ferns, sun rays through leaves, forest trail",
+          "plaid flannel shirt, jeans, boots, holding camera, on one knee, focused, forest clearing, deer in the distance, morning mist, soft light",
+          "olive vest, cargo pants, hiking boots, crossing a wooden bridge, walking, smile, waterfall, mossy rocks, river, lush forest"
+        ]
+      }
+    },
+    "haunted_mansion": {
+      "PG": {
+        "character": [
+          "black victorian coat, white ruffled shirt, dark pants, lace-up boots, holding candelabra, standing, looking to the side, nervous",
+          "ghost hunter outfit, brown jacket, utility belt, dark pants, boots, holding flashlight, leaning forward, serious",
+          "dark purple cloak, high collar, black vest, silver brooch, gloves, holding old book, contrapposto, mysterious smile",
+          "grey waistcoat, white shirt, black tie, butler uniform, holding tray, standing, hand behind back, expressionless"
+        ],
+        "scene": [
+          "black victorian coat, white ruffled shirt, holding candelabra, walking, looking back, nervous, haunted mansion corridor, old portraits, cobwebs, moonlight through windows",
+          "brown jacket, utility belt, holding flashlight, standing, looking up, surprised, mansion entrance hall, grand staircase, broken chandelier, dust, eerie green light",
+          "dark purple cloak, high collar, sitting on an old throne chair, holding old book, mysterious smile, gothic library, candles, fog on the floor, full moon outside the window"
+        ]
+      }
+    },
+    "magic_academy": {
+      "PG": {
+        "character": [
+          "professor of magic, dark blue robe, gold trim, white shirt, vest, long cloak, holding wand, standing, confident smile",
+          "black wizard cloak, grey vest, white shirt, striped scarf, dark pants, holding stack of books, walking, light smile",
+          "starry robe, wide sleeves, pointed wizard hat, holding crystal ball, looking at object, sitting, curious",
+          "alchemist outfit, brown apron, rolled up sleeves, goggles on head, gloves, holding potion bottle, leaning forward, excited, grin"
+        ],
+        "scene": [
+          "professor of magic, dark blue robe, gold trim, holding wand, casting spell, standing, smile, grand lecture hall, floating candles, chalkboard with runes, stained glass",
+          "black wizard cloak, striped scarf, sitting at a desk, reading book, focused, ancient magic library, towering bookshelves, floating books, warm candlelight",
+          "alchemist outfit, brown apron, goggles, holding potion bottle, standing, surprised, potion laboratory, bubbling cauldron, colorful smoke, shelves of jars"
+        ]
+      }
+    },
+    "medieval_tavern": {
+      "PG": {
+        "character": [
+          "tavern keeper, white shirt, rolled up sleeves, brown vest, long apron, leather boots, holding wooden mugs, standing, smile",
+          "bard, green doublet, feathered hat, brown pants, tall boots, playing lute, standing, singing, happy",
+          "traveler, grey hooded cloak, tunic, belt with pouches, boots, holding mug, leaning back, light smile",
+          "blacksmith, leather apron, linen shirt, dark pants, heavy boots, holding hammer, hand on own hip, contrapposto, grin"
+        ],
+        "scene": [
+          "tavern keeper, white shirt, brown vest, long apron, carrying wooden mugs, walking, smile, medieval tavern interior, wooden beams, fireplace, barrels, warm light",
+          "bard, green doublet, feathered hat, playing lute, sitting on a table, singing, medieval tavern, candles, stone walls, night, cozy",
+          "grey hooded cloak, tunic, sitting at a wooden table, holding mug, looking at viewer, calm, dark tavern corner, map on table, candlelight, window with rain"
+        ]
+      }
+    },
+    "mom": {
+      "PG": {
+        "character": [
+          "beige knit cardigan, white blouse, blue jeans, slippers, holding mug, standing, looking at viewer, gentle smile",
+          "light blue apron, striped sweater, dark pants, holding mixing bowl, leaning forward, happy",
+          "grey sweater, long skirt, flat shoes, holding laundry basket, walking, light smile",
+          "white shirt, rolled up sleeves, brown pants, gardening gloves, holding watering can, contrapposto, looking to the side, smile"
+        ],
+        "scene": [
+          "light blue apron, striped sweater, cooking, holding ladle, standing, happy, bright kitchen, stove, steam, vegetables on counter, morning light through window",
+          "beige knit cardigan, blue jeans, sitting on couch, holding mug, gentle smile, cozy living room, bookshelf, blanket, warm lamp light, evening",
+          "white shirt, brown pants, sun hat, holding watering can, standing, smile, garden, flower beds, wooden fence, house, sunny day"
+        ]
+      }
+    },
+    "mythical_realm": {
+      "PG": {
+        "character": [
+          "flowing white robe, gold sash, laurel crown, gold bracers, sandals, holding golden bow, standing, serene",
+          "silver and blue celestial robe, star ornaments, long sleeves, floating shawl, outstretched arms, levitating, closed eyes, gentle smile",
+          "bronze armor, red cloak, plumed helmet, greaves, holding shield, holding spear, standing, looking at viewer, serious",
+          "deep green robe, antler headdress, vine belt, glowing runes, holding staff, contrapposto, looking to the side, calm"
+        ],
+        "scene": [
+          "flowing white robe, gold sash, laurel crown, standing, looking afar, serene, temple above the clouds, marble columns, golden light, blue sky, floating islands",
+          "silver and blue celestial robe, floating shawl, levitating, outstretched arms, gentle smile, night sky, galaxy, crescent moon, glowing stars, sea of clouds",
+          "deep green robe, antler headdress, holding staff, sitting on a stone throne, calm, sacred grove, giant glowing tree, spirits of light, mist"
+        ]
+      }
+    },
+    "nightclub": {
+      "PG": {
+        "character": [
+          "silver bomber jacket, black t-shirt, black pants, high tops, dancing, arm up, dynamic pose, smile",
+          "dj, black hoodie, graphic print, ripped jeans, headphones, sneakers, hand on headphones, standing, looking down, grin",
+          "sequined blazer, white shirt, dark pants, ankle boots, holding glass, contrapposto, looking at viewer, confident",
+          "purple satin shirt, black pants, chain necklace, boots, pointing up, leaning back, laughing"
+        ],
+        "scene": [
+          "silver bomber jacket, black t-shirt, black pants, dancing, arms up, happy, nightclub, dance floor, laser lights, disco ball, colorful smoke",
+          "dj, black hoodie, headphones, standing behind dj turntables, hand on headphones, grin, stage, neon lights, big screens, spotlights",
+          "sequined blazer, white shirt, sitting on a round sofa, holding glass, confident, club lounge, neon sign, purple lighting, bokeh"
+        ]
+      }
+    },
+    "party_time": {
+      "PG": {
+        "character": [
+          "glittery jacket, white t-shirt, black pants, sneakers, party hat, holding party popper, arms up, open mouth, happy",
+          "red party shirt, bow tie, dark pants, dress shoes, holding birthday cake, standing, smile, looking at viewer",
+          "blue sweater, colorful scarf, jeans, holding balloons, standing on one leg, laughing",
+          "emerald suit, white shirt, polished shoes, holding champagne glass, contrapposto, one eye closed, grin"
+        ],
+        "scene": [
+          "glittery jacket, party hat, dancing, laughing, house party, balloons, confetti, string lights, colorful banners, evening",
+          "red party shirt, bow tie, standing, holding birthday cake, smile, decorated table, lit candles, presents, garlands, warm light",
+          "emerald suit, holding champagne glass, standing, looking up, happy, rooftop terrace, fireworks, city skyline, night, sparklers"
+        ]
+      }
+    },
+    "pool_party": {
+      "PG": {
+        "character": [
+          "blue swim shirt, swim shorts, sandals, sunglasses on head, holding inflatable ring, standing, smile",
+          "open tropical shirt, tank top, shorts, flip-flops, sunglasses, holding tropical drink, contrapposto, relaxed, light smile",
+          "white oversized t-shirt, denim shorts, barefoot, wet hair, holding water gun, dynamic pose, laughing",
+          "striped towel around neck, yellow t-shirt, board shorts, sandals, holding beach ball, leaning forward, grin"
+        ],
+        "scene": [
+          "open tropical shirt, tank top, shorts, sunglasses, sitting at the poolside, feet in water, holding tropical drink, relaxed, swimming pool, palm trees, sunny day",
+          "blue swim shirt, swim shorts, jumping, arms up, open mouth, happy, swimming pool, water splash, inflatable toys, blue sky, sunlight",
+          "white t-shirt, denim shorts, barefoot, lying on a sun lounger, light smile, pool terrace, string lights, lanterns, sunset, pink sky"
+        ]
+      }
+    },
+    "spa_day": {
+      "PG": {
+        "character": [
+          "white bathrobe, slippers, towel on head, holding tea cup, standing, relaxed, gentle smile",
+          "light grey yoga outfit, long sleeves, loose pants, barefoot, sitting, indian style, own hands together, closed eyes, calm",
+          "beige kimono robe, wide sash, sandals, holding folded towels, standing, light smile, looking at viewer",
+          "soft green robe, slippers, hair ornament, holding candle, kneeling, looking down, serene"
+        ],
+        "scene": [
+          "white bathrobe, towel on head, sitting on a wooden bench, holding tea cup, relaxed, spa interior, candles, orchids, stones, warm lighting, steam",
+          "light grey yoga outfit, sitting, indian style, closed eyes, calm, bamboo garden terrace, wooden floor, small fountain, morning light",
+          "beige kimono robe, sandals, walking, looking to the side, gentle smile, hot spring inn, wooden walkway, paper lanterns, steam, evening, autumn leaves"
+        ]
+      }
+    },
+    "space_station": {
+      "PG": {
+        "character": [
+          "white and orange spacesuit, holding helmet, standing, looking at viewer, confident smile",
+          "grey flight jumpsuit, mission patches, utility belt, boots, holding tablet computer, contrapposto, focused",
+          "futuristic officer uniform, dark blue jacket, silver trim, gloves, tall boots, salute, standing, serious",
+          "engineer, orange overalls, white t-shirt, tool belt, goggles on head, holding wrench, crouching, grin"
+        ],
+        "scene": [
+          "white and orange spacesuit, floating, outstretched arm, amazed, outside a space station, earth below, stars, solar panels, sunlight",
+          "grey flight jumpsuit, standing, hand on window, looking afar, calm, space station interior, large window, planet, stars, blue light, control panels",
+          "engineer, orange overalls, tool belt, holding wrench, kneeling, focused, spaceship engine room, pipes, glowing reactor, sparks, warning lights"
+        ]
+      }
+    },
+    "tropical_island": {
+      "PG": {
+        "character": [
+          "floral shirt, beige shorts, sandals, flower necklace, holding coconut drink, standing, looking at viewer, smile",
+          "white linen shirt, rolled up pants, barefoot, straw hat, holding fishing rod, walking, looking to the side, relaxed",
+          "green tank top, patterned wrap skirt, sandals, flower in hair, holding hibiscus flower, contrapposto, gentle smile",
+          "teal t-shirt, cargo shorts, snorkel mask on head, holding swim fins, standing, grin"
+        ],
+        "scene": [
+          "floral shirt, beige shorts, flower necklace, sitting in a hammock, holding coconut drink, smile, tropical beach, palm trees, turquoise lagoon, sunny",
+          "white linen shirt, rolled up pants, straw hat, standing on a wooden pier, looking afar, relaxed, island, sailboat, sunset, calm sea",
+          "green tank top, shorts, sandals, walking, looking up, amazed, jungle path, exotic flowers, parrots, waterfall, light rays"
+        ]
+      }
+    },
+    "underwater_adventure": {
+      "PG": {
+        "character": [
+          "blue wetsuit, diving mask on head, swim fins, oxygen tank, holding underwater flashlight, standing, thumbs up, smile",
+          "retro diving suit, brass diving helmet under arm, heavy boots, gloves, standing, hand on own hip, confident",
+          "black and teal wetsuit, utility belt, snorkel, holding underwater camera, floating, looking to the side, focused",
+          "pearl white robe, seashell ornaments, coral crown, flowing sleeves, holding trident, floating, looking at viewer, serene"
+        ],
+        "scene": [
+          "blue wetsuit, diving mask, oxygen tank, swim fins, swimming, looking to the side, amazed, underwater, coral reef, tropical fish, light rays, air bubbles",
+          "black and teal wetsuit, holding underwater flashlight, floating, focused, underwater, sunken ship, treasure chest, deep blue sea, school of fish",
+          "pearl white robe, coral crown, holding trident, floating, serene, underwater palace, giant shells, glowing jellyfish, blue light, bubbles"
+        ]
+      }
+    },
+    "uniform": {
+      "PG": {
+        "character": [
+          "pilot uniform, navy jacket, gold stripes, white shirt, black tie, pilot cap, holding cap, standing, confident smile",
+          "firefighter uniform, yellow stripes, heavy boots, gloves, holding helmet, hand on own hip, contrapposto, grin",
+          "doctor, white coat, blue scrubs, stethoscope, white shoes, holding clipboard, standing, gentle smile",
+          "police uniform, blue shirt, black tie, belt, dark pants, boots, salute, standing, serious"
+        ],
+        "scene": [
+          "pilot uniform, navy jacket, gold stripes, black tie, sitting, holding control yoke, focused, airplane cockpit, instruments, sky through window, clouds",
+          "firefighter uniform, yellow stripes, helmet, standing, looking at viewer, determined, fire station, fire truck, hoses, open garage door, daylight",
+          "doctor, white coat, blue scrubs, stethoscope, walking, holding clipboard, gentle smile, hospital corridor, large windows, clean, bright light"
+        ]
+      }
+    },
+    "vacation": {
+      "PG": {
+        "character": [
+          "light blue shirt, white pants, loafers, sunglasses on head, suitcase, holding ticket, standing, smile",
+          "striped t-shirt, denim overalls, sneakers, camera around neck, holding map, looking down, contrapposto, curious",
+          "beige jacket, white t-shirt, jeans, backpack, taking picture, holding camera, leaning forward, one eye closed, happy",
+          "yellow raincoat, dark pants, rubber boots, holding umbrella, walking, looking up, light smile"
+        ],
+        "scene": [
+          "light blue shirt, white pants, sunglasses on head, pulling suitcase, walking, smile, airport terminal, large windows, airplanes, morning light",
+          "striped t-shirt, denim overalls, camera around neck, standing, looking up, amazed, old european town, cobblestone street, cathedral, flower balconies, blue sky",
+          "beige jacket, jeans, sitting at a cafe table, holding coffee cup, gentle smile, street cafe, canal, boats, golden hour"
+        ]
+      }
+    }
+  }
+}
