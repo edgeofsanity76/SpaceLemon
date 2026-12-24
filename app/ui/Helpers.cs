@@ -53,7 +53,7 @@ public class TagRow { public string tag; public long n; }
 public class FolderRow { public string name, path, about; public int files; }
 public class ExportFile { public string file; public double w, h; }
 public class Exported { public int tags; public List<ExportFile> files; public List<string> notes; public string folder, size_note; public Page page; }
-public class Det { public string id = "", name = "", model = "", prompt = "", avoid = "lowres, worst quality, bad anatomy"; public bool built_in, on = true, own = true; public double amount = .4, confidence = .4, room = 3, size = 512; public Det Copy() => (Det)MemberwiseClone(); }
+public class Det { public string id = "", name = "", model = "", prompt = ""; public bool built_in, on = true; public double amount = .35, confidence = .25, room = 3, size = 512; public Det Copy() => (Det)MemberwiseClone(); }
 public class DetList { public List<Det> items, defaults; public List<string> files; }
 public class Detector { public string model; public List<string> files; }
 

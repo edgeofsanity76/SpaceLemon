@@ -134,32 +134,63 @@ class Content(unittest.TestCase):
         with read("VERSION") as v, read("RELEASE_NOTES.md") as n:
             self.assertIn(f"SpaceLemon-Studio-{v.read().strip()}.zip", n.read())
 
-    def test_a_man_gets_the_face_of_a_man(self):
+    def test_detailers_have_the_negative_of_all(self):
+        """Built in or not, for her, for him and in every style, and for a scene with two: the one in Advanced and nothing else."""
+        import duo
+        import style
+        with open(os.path.join(HOME, "app", "graph.json"), encoding="utf8") as f:
+            graph = json.load(f)
+        rows = [*detail.load(graph), dict(detail.load(graph)[0], id="0123456789ab", name="Shoes", built_in=False, prompt="shoes", avoid="zz old")]
+        self.assertFalse([r for r in detail.built_in(graph) if "avoid" in r])
+        store.save_negative("zz fog")
+        self.addCleanup(store.save_negative, "")
+        want = f"{store.FIRST}, zz fog, {store.AGE_NEGATIVE}"
+        for prompt in ("adult woman, red hair, green eyes", "adult man, male focus, red hair, green eyes"):
+            for look in ("", "chibi", "ink"):
+                g = copy.deepcopy(graph)
+                for n in ("49", "50", "55"):
+                    g[n]["inputs"]["prompt"] = prompt
+                with mock.patch.object(detail, "files", lambda: [r["model"] for r in rows]):
+                    steps = detail.apply(g, {"prompt": prompt, "seed": 1}, style.details(look, rows))
+                self.assertEqual(len(steps), 4)
+                for n in steps:
+                    self.assertEqual(g[g[n]["inputs"]["negative"][0]]["inputs"]["text"], want, (prompt, look, n))
+            for r in rows:
+                self.assertEqual(duo._parts({}, r, prompt, store.man(prompt))[1], want)
+
+    def test_detailers_use_the_prompt_of_the_picture(self):
+        """An empty prompt is the one of the picture. Another one takes its place, or adds to it with {prompt}."""
         with open(os.path.join(HOME, "app", "graph.json"), encoding="utf8") as f:
             graph = json.load(f)
         rows = detail.load(graph)
-        own = dict(rows[0], id="0123456789ab", name="Breasts", built_in=False, own=True, prompt="detailed breasts")
+        self.assertEqual([(r["prompt"], r["amount"], r["confidence"]) for r in rows], [("", .35, .25)] * 3)
+        own = dict(rows[0], id="0123456789ab", name="Breasts", built_in=False)
 
-        def work(prompt):
+        def work(prompt, *say):
             g = copy.deepcopy(graph)
             for n in ("49", "50", "55"):
                 g[n]["inputs"]["prompt"] = prompt
             with mock.patch.object(detail, "files", lambda: [r["model"] for r in rows]):
-                return g, detail.apply(g, {"prompt": prompt, "seed": 1}, rows + [own])
-        g, steps = work("adult man, male focus, grey hair, (blue eyes:1.2), stubble, thick_eyebrows, red jacket, holding cane")
-        face, avoid = (g[g["25"]["inputs"][k][0]]["inputs"]["text"] for k in ("positive", "negative"))
-        for word in ("1boy", "adult man", "masculine face", "grey hair", "blue eyes", "stubble", "thick eyebrows"):
-            self.assertIn(word, face)
-        for word in ("girl", "woman", "female", "beautiful", "jacket", "cane"):
-            self.assertNotIn(word, face)
-        self.assertIn("feminine face", avoid)
-        self.assertIn("childlike", avoid)
-        self.assertIn("holding cane", g["55"]["inputs"]["text"])
-        self.assertEqual([x[0] for x in steps.values()], ["Face", "Eyes", "Hands"])
-        self.assertEqual(work("adult man, from behind")[0]["25"]["inputs"]["bbox_threshold"], 1.0)
-        g, steps = work("adult woman, red hair")
-        self.assertEqual(g["49"]["class_type"], graph["49"]["class_type"])
-        self.assertIn("Breasts", [x[0] for x in steps.values()])
+                steps = detail.apply(g, {"prompt": prompt, "seed": 1}, [{**r, "prompt": x} for r, x in zip(rows, say or ("", "", ""))] + [own])
+            return g, steps, [g[g[n]["inputs"]["positive"][0]]["inputs"]["text"] for n in steps]
+        him, her = "1boy, solo, adult man, male focus, grey hair, stubble, red jacket", "1girl, solo, adult woman, red hair, red dress"
+        g, steps, said = work(him)
+        self.assertEqual(([x[0] for x in steps.values()], said), (["Face", "Eyes", "Hands"], [him] * 3))  # nothing for her on him
+        g, steps, said = work(her, "", "zz eyes", "{prompt}, zz nails")
+        self.assertEqual((said[0], said[2], said[3]), (her, her + ", zz nails", her))
+        self.assertTrue("zz eyes" in said[1] and "adult woman" in said[1] and "red dress" not in said[1])
+        self.assertIn("adult man", work(him, "zz face", "", "")[2][0])
+        for prompt, face_, eyes in (("adult man, from behind", 1.0, 1.0), ("adult woman, from behind, looking back", .4, .4), ("adult woman, closed eyes", .4, 1.0)):
+            g = work(prompt)[0]
+            self.assertEqual((g["25"]["inputs"]["bbox_threshold"] == 1, g["27"]["inputs"]["bbox_threshold"] == 1), (face_ == 1, eyes == 1), prompt)
+        # saved by an older version: the standard words go, and what somebody wrote is still added
+        add = graph["49"]["inputs"]["always_add"]
+        old = [{**rows[0], "prompt": add, "avoid": "x", "own": True}, {**rows[2], "prompt": "zz nails", "avoid": "x", "own": True}, {**own, "prompt": "zz a", "own": False}, {**own, "prompt": "", "own": True}]
+        self.assertEqual([detail._now(r, graph)["prompt"] for r in old], ["", "{prompt}, zz nails", "zz a", ""])
+        for amount, sure, want in ((graph["25"]["inputs"]["denoise"], graph["49"]["inputs"]["confidence"], (.35, .25)), (.2, .6, (.2, .6))):  # what somebody chose stays
+            r = detail._now({**old[0], "amount": amount, "confidence": sure}, graph)
+            self.assertEqual((r["amount"], r["confidence"]), want)
+        self.assertFalse([r for r in old if {"own", "avoid"} & set(detail._now(r, graph))])
 
     def test_white_between_the_hair_goes_and_shine_stays(self):
         im = Image.new("RGBA", (900, 2000))
@@ -3372,7 +3403,7 @@ class Rules(unittest.TestCase):
         self.assertTrue(first.startswith("ai-generated, (worst quality:1.2)"))
         self.assertEqual(store.led("Blurry, (cropped, zz a:1.2), zz b, (worst quality:1.2)"), f"{first}, (cropped, zz a:1.2), zz b")
         self.assertEqual((store.led(first), store.led(store.led("zz b")), store.led("")), (first, f"{first}, zz b", first))
-        got = [wall.words_around("beach")[1], wall.words_around("beach", True)[1], wardrobe.prompt("red dress")[1], face.first("red hair, green eyes", 1)["negative"], detail.for_him("face", "adult man, short hair", "", "zz")[1],
+        got = [wall.words_around("beach")[1], wall.words_around("beach", True)[1], wardrobe.prompt("red dress")[1], face.first("red hair, green eyes", 1)["negative"], detail.negative(),
                duo.words("adult woman, red hair", "fantasy", "sfw", {"act": "hug", "man": True, "text": "black hair"}, "beach", "", "full", "zz")[2], store.avoided(store.negative("replace", "hat"))]
         for t in rules.themes():
             for r in rules.ratings(t):

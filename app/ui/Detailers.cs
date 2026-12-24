@@ -40,13 +40,13 @@ class Detailers
     {
         var v = form; var basis = D.defaults.FirstOrDefault(b => b.id == v.id); var checks = new List<Action>();
         TextBox text(string was, Action<string> set, string hint = "", int limit = 0) => Box(was, x => { set(x); Dirty = true; }, hint, limit);
-        FrameworkElement area(string was, Action<string> set) => Studio.TagArea(was, 3, x => { set(x); Dirty = true; });
+        FrameworkElement area(string was, Action<string> set) => Studio.TagArea(was, 3, x => { set(x); Dirty = true; }, "Empty: the prompt of the picture");
         FrameworkElement num(string label, string what, double was, double min, double max, Action<double> set) { string t = N(was); checks.Add(() => set(Read(t, what, min, max))); return Field(label, text(t, x => t = x)); }
         var file = v.built_in ? null : Pick(new[] { ("", "Choose a file") }.Concat(D.files.Select(m => (m, Short(m)))), v.model, m => { v.model = m; Dirty = true; });
         return Col(10, H2(v.id != "" ? v.name : "New detailer"), v.built_in ? (object)Soft($"Built in. Finds it with {Short(v.model)}") : new object[] { Field("Name", text(v.name, x => v.name = x, "For example: Shoes", 40)), Field("Detector file (what to look for)", file), Bar(B("Add a file", AddFile), B("Open folder", () => Api.Do("/api/open-detectors"), "plain")),
                 Soft("A detector is a YOLO model ending in .pt that was trained to find one thing. Only add files from a source you trust.") },
-            Field(v.built_in ? "Extra prompt, added to what the character needs" : "Prompt for the close-up", area(v.prompt, x => v.prompt = x)), v.built_in ? null : Tick("Add the character's own prompt", v.own, x => { v.own = x; Dirty = true; }), Field("Avoid", area(v.avoid, x => v.avoid = x)),
-            num("How much to change: 0.2 light, 0.4 normal, 0.6 strong", "How much to change", v.amount, .05, 1, x => v.amount = x), num("How sure the detector must be: lower it when the part is missed", "How sure", v.confidence, .05, .95, x => v.confidence = x),
+            Field("Prompt", area(v.prompt, x => v.prompt = x)), Soft("Leave it empty to use the positive prompt of the picture. What you write takes its place; put {prompt} in it to add to the one of the picture instead. What it must not draw is the same as for all pictures: see Negative prompt in Advanced."),
+            num("How much to change: 0.2 light, 0.35 normal, 0.6 strong", "How much to change", v.amount, .05, 1, x => v.amount = x), num("How sure the detector must be: lower it when the part is missed", "How sure", v.confidence, .05, .95, x => v.confidence = x),
             Row(num("Surroundings (1 to 8)", "Surroundings", v.room, 1, 8, x => v.room = x), num("Close-up size", "Close-up size", v.size, 256, 1280, x => v.size = x)),
             Bar(B(v.id != "" ? "Save" : "Add detailer", async () =>
             {

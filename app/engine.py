@@ -738,7 +738,7 @@ class Engine:
             return g
         g["37"]["inputs"].update(folder=j["id"], name=j["stem"])
         for n in ("49", "50", "55"):
-            g[n]["inputs"].update(prompt=j["full"], name=j["stem"], prompt_folder=store.settings()["prompts"])
+            g[n]["inputs"].update(prompt=rewrite.put(j["full"], j["edits"]) if j.get("edits") else j["full"], name=j["stem"], prompt_folder=store.settings()["prompts"])
         if j["phase"] != "draft":
             rows = style.details(j.get("style"), detail.load(GRAPH))
             if j["mode"] == "dress":  # the head comes from the old picture

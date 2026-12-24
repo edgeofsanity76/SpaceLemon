@@ -19,7 +19,6 @@ DO = (("Side by side", "standing side by side, smile, looking at viewer"), ("Bes
       ("Back to back", "back-to-back, crossed arms, confident, looking at viewer"), ("Rivals", "rivalry, facing another, glaring, clenched hands, looking at another"), ("Holding hands", "holding hands, smile, looking at another"),
       ("Hug", "hug, happy, smile"), ("Couple", "couple, standing close together, holding hands, blush, smile, looking at another"), ("Dancing", "dancing, holding hands, smile, looking at another"),
       ("Having a drink", "sitting, table, holding cup, smile, looking at another"), ("Walking together", "walking, side by side, talking, smile"), ("Taking a selfie", "selfie, v, smile, looking at viewer"))
-HERS = "(beard, stubble, facial hair, mustache, masculine face, muscular:1.3)"  # for the close-up of her face, next to a man
 
 
 def person(prompt, theme, rating, mild, name):
@@ -77,17 +76,11 @@ def prepare(j, folder):
 
 
 def _parts(j, r, prompt, him):
-    """(prompt, negative) of one detailer for one of the two."""
-    if r["built_in"] and him:
-        return detail.for_him(r["id"], prompt, r["prompt"], r["avoid"])
-    tags = [mix.bare(x) for x in mix.tags(store.booru(prompt))]
-    if r["built_in"]:
-        mine = ", ".join(x for x in tags if re.search(detail.HIS_PART[r["id"]], x, re.I))
-        text = f"{r['prompt']}, {mine}" if mine else r["prompt"]
-    else:
-        text = ", ".join(x for x in ("adult man" if him else "", r["prompt"], ", ".join(tags) if r["own"] else "") if x)
-    return store.final_prompt(text, "{sticker}, masterpiece, best quality, amazing quality" if him else "1girl, solo, adult woman, (mature female:1.1), {sticker}, masterpiece, best quality, amazing quality",
-                              r["avoid"] + ", text, watermark, blurry, worst quality, low quality")
+    """(prompt, negative) of one detailer for one of the two: like for one, with only what is said about this one."""
+    if r["built_in"] and detail.hidden(r["id"], prompt):
+        return None
+    now = store.final_prompt(prompt, "{sticker}, masterpiece, best quality, amazing quality" if him else "1girl, solo, adult woman, (mature female:1.1), {sticker}, masterpiece, best quality, amazing quality", "")[0]
+    return detail.positive(r, style.put(j.get("style"), now, "")[0], him), detail.negative()
 
 
 def graph(g, j, folder, extra, detailers):
@@ -156,8 +149,6 @@ def graph(g, j, folder, extra, detailers):
             got = _parts(j, r, prompt, him)
             if not got:
                 continue
-            if not him and d["man"] != store.man(j["prompt"]):
-                got = got[0], HERS + ", " + got[1]
             n = f"{q}{5 + k}"
             out[n + "1"], out[n + "2"] = text(got[0]), text(got[1])
             out[n] = {"class_type": "DetailerForEach", "inputs": {**keep, "image": image, "segs": [q + "2", k], "model": models[k] if r["id"] in ("face", "eyes") else ["3", 0], "clip": ["4", 0], "vae": ["3", 2], "guide_size": float(r["size"]),
