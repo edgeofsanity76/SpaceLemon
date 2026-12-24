@@ -1521,10 +1521,10 @@ class PickFromFour(unittest.TestCase):
         common = "(1girl:1.1), (solo:1.3), adult woman, {prompt}, masterpiece"
         for rating in ("", "sfw", "nsfw", "nsfw+"):
             full = wall.behind("red hair, coat, 1boy, couple", common, "", "", rating=rating)[0]
-            self.assertTrue(full.startswith("(white background, simple background:1.3), (1girl, solo:1.3)"), full)
+            self.assertTrue(full.startswith("(white background, simple background:1.1), (1girl, solo:1.1)"), full)
             self.assertNotIn("couple", full)
         for rating in ("nsfw++", "ZZ mine"):
-            self.assertIn("(1girl, solo:1.3)", wall.behind("red hair, coat", common, "", "", rating=rating)[0])  # the theme says solo
+            self.assertIn("(1girl, solo:1.1)", wall.behind("red hair, coat", common, "", "", rating=rating)[0])  # the theme says solo
             self.assertNotIn("solo", wall.behind("red hair, coat", common.replace("(solo:1.3), ", ""), "", "", rating=rating)[0])  # it does not
             for scene in ("", "forest"):
                 full, neg = wall.behind("red hair, coat, solo, adult woman, 1boy, couple, adult man", common, "blurry", scene, rating=rating)
@@ -1746,7 +1746,7 @@ class Backgrounds(unittest.TestCase):
         self.assertEqual(neg, f"{store.led(self.N)}, {store.AGE_NEGATIVE}")
         plain, no = store.final_prompt(self.P, self.C, self.N)
         alone, never = wall.behind(self.P, self.C, self.N, "")
-        self.assertEqual(alone, "(white background, simple background:1.3), (1girl, solo:1.3), " + plain.replace("1girl, solo, ", "", 1).replace("(white background, simple background:1.2), ", ""))
+        self.assertEqual(alone, "(white background, simple background:1.1), (1girl, solo:1.1), " + plain.replace("1girl, solo, ", "", 1).replace("(white background, simple background:1.2), ", ""))
         self.assertEqual(never, no)
         near, _ = wall.behind(self.P, self.C, self.N, "beach", "night", "upper")
         self.assertIn("upper body", near)
@@ -1759,7 +1759,7 @@ class Backgrounds(unittest.TestCase):
         """Whatever the words say: no other people, no place, always solo on a white page."""
         import wall
         full, _ = wall.behind("red hair, 1boy, (2girls, coat:1.2), outdoors, city background, (blue sky:1.1), boots", "1girl, adult woman, {prompt}, masterpiece, detailed background", self.N, "")
-        self.assertTrue(full.startswith("(white background, simple background:1.3), (1girl, solo:1."), full)
+        self.assertTrue(full.startswith("(white background, simple background:1.1), (1girl, solo:1."), full)
         self.assertEqual(full.count("white background"), 1)
         self.assertIn("(coat:1.2)", full)
         for x in ("1boy", "2girls", "outdoors", "city background", "blue sky", "detailed background"):
@@ -1774,7 +1774,7 @@ class Backgrounds(unittest.TestCase):
         import wall
         j = {"full": "(white background, plain background, simple background:1.5), (1girl, solo:1.5), red hair", "full_negative": "(scenery, detailed background, architecture, building, landscape, indoors, outdoors:1.2), blurry"}
         wall.mend(j)
-        self.assertEqual(j, {"full": "(white background, simple background:1.3), (1girl, solo:1.3), red hair", "full_negative": "blurry"})
+        self.assertEqual(j, {"full": "(white background, simple background:1.1), (1girl, solo:1.1), red hair", "full_negative": "blurry"})
         wall.mend(k := {"full": "forest, red hair"})
         self.assertEqual(k, {"full": "forest, red hair"})
 

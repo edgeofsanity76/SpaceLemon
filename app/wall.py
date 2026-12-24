@@ -286,9 +286,8 @@ def single(full, him, weight=1.5):
     return f"({'1boy' if him else '1girl'}, solo:{weight}), {drop(full, COUNTS)}"
 
 
-# the very first words of every picture from Create. The themes give their own words 1.4 and more, so 1.2 was little next to them. Drawn with the same seeds: 1.3 is still
-# a white page with strong colours and clean outlines; 1.4 makes some pages cream, and 1.5 washes the colours out. A list of places in the negative prompt was not needed
-STRESS = 1.3
+# the very first words of every picture from Create. The page is white to begin with, so they need little weight: the person chose 1.1. More than 1.3 washes the colours out
+STRESS = 1.1
 WHITE = f"(white background, simple background:{STRESS})"
 
 
