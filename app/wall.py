@@ -308,6 +308,29 @@ def behind(prompt, common, negative, scene, light="", shot="full", rating=""):
     return store.final_prompt(person, common, negative)
 
 
+# Characters are painted into a white page. Drawn with the same seeds and 16 themes: the page is white up to its edges, no jungle and no grey, and far fewer have to be drawn again.
+# White all over made small characters in white clothes, and with an empty middle something was drawn behind them, so the middle is half of each
+AMOUNT = .95  # how much of the page may change. At 1 only the words would decide about the background
+MIDDLE = .5  # 0: the middle is as white as the rest, 1: it is empty
+ROOM = (.3, .15)  # from the narrow and from the wide ends the page takes this much of its size to get from white to the middle
+
+
+def white(g):
+    """Takes the place of an empty start: a white page of the same size, with room for the character in the middle."""
+    if g.get("12", {}).get("class_type") != "EmptyLatentImage" or "13" not in g:
+        return
+    size = {k: g["12"]["inputs"][k] for k in ("width", "height")}
+    w, h = size.values()
+    x, y = (round(a * b) for a, b in zip((w, h), ROOM if w <= h else ROOM[::-1]))
+    g["62"] = {"class_type": "EmptyImage", "inputs": {**size, "batch_size": 1, "color": 0xffffff}}
+    g["63"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["62", 0], "vae": ["3", 2]}}
+    g["64"] = {"class_type": "SolidMask", "inputs": {"value": MIDDLE, **size}}
+    g["65"] = {"class_type": "FeatherMask", "inputs": {"mask": ["64", 0], "left": x, "right": x, "top": y, "bottom": y}}
+    g["66"] = g["12"]
+    g["12"] = {"class_type": "LatentCompositeMasked", "inputs": {"destination": ["63", 0], "source": ["66", 0], "x": 0, "y": 0, "resize_source": False, "mask": ["65", 0]}}
+    g["13"]["inputs"].update(denoise=AMOUNT, extra_tries=0)
+
+
 def mend(j):
     """Drafts of 22 December 2026 remember a prompt that washed the colours out. Regenerate and Finish use the good one."""
     was = "(white background, plain background, simple background:1.5), ("

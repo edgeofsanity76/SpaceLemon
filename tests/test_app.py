@@ -1692,6 +1692,21 @@ class Backgrounds(unittest.TestCase):
             self.assertFalse([x for i in range(9) for x in rules.Draw(t, "sfw", i, False).make()["props"] if store.PLACE.match(x)], t)
         self.assertEqual([x for x in pick.KNOWN if store.PLACE.match(x)], [])
 
+    def test_a_character_is_painted_into_a_white_page(self):
+        import wall
+        for w, h, x, y in ((864, 1152, 259, 173), (1152, 864, 173, 259)):  # the wide ends of a lying figure get as much room as head and feet
+            empty = {"class_type": "EmptyLatentImage", "inputs": {"width": w, "height": h, "batch_size": 1}}
+            g = {"3": {}, "12": dict(empty), "13": {"inputs": {"latent_image": ["12", 0], "seed": 5, "extra_tries": 4}}}
+            wall.white(g)
+            self.assertEqual((g["66"], g["62"]["inputs"]["color"], g["62"]["inputs"]["width"], g["62"]["inputs"]["height"]), (empty, 0xffffff, w, h))
+            self.assertEqual((g["65"]["inputs"]["left"], g["65"]["inputs"]["top"]), (x, y))
+            self.assertEqual(g["13"]["inputs"], {"latent_image": ["12", 0], "seed": 5, "extra_tries": 0, "denoise": wall.AMOUNT})
+            used = {v[0] for n in g.values() for v in n.get("inputs", {}).values() if isinstance(v, list)}
+            self.assertLessEqual(used, set(g))
+        g = {"13": {"inputs": {"latent_image": ["61", 0]}}, "61": {}}  # a picture that is redrawn starts from itself
+        wall.white(g)
+        self.assertEqual(set(g), {"13", "61"})
+
     def test_places_of_a_theme_do_not_get_to_create(self):
         """The positive prompt of a theme may name its place. What is worn, held or done stays."""
         import wall

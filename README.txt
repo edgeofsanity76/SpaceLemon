@@ -117,7 +117,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
          you did not save. Your saved characters are not touched by either.
          Reference: choose a picture, and the app reads its tags and fills them in: outfit, pose, actions, and the looks of a
          new character. It needs the part "Read tags from pictures" (467 MB, Advanced, Set up models).
-         Create always draws one character on a white page and cuts it out. For a background, use Scene.
+         Create always paints one character into a white page and cuts it out. For a background, use Scene.
          Allow cropping: keeps a character that runs off the picture, with a straight edge on that side. The draft says so.
          Switched off, the app adds "full body, wide shot, very wide shot" to every prompt, leaves out words that ask for less
          (upper body, close-up, portrait), and completes or redraws a character that is still cut off.

@@ -786,8 +786,10 @@ class Engine:
             if j["phase"] != "draft":
                 wear.put(g, j, INPUT)
                 wardrobe.follow(g, j, INPUT)
+        if not j.get("scene"):
+            wall.white(g)
         if j["phase"] == "draft":
-            g = {k: g[k] for k in ("3", "4", "10", "11", "12", "13", "60", "61", "100", "101", "102") if k in g}
+            g = {k: g[k] for k in ("3", "4", "10", "11", "12", "13", "60", "61", "62", "63", "64", "65", "66", "100", "101", "102") if k in g}
             face.put(g, j, INPUT)
             wear.put(g, j, INPUT)
             wardrobe.follow(g, j, INPUT)
