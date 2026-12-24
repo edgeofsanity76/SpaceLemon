@@ -128,7 +128,7 @@ def graph(g, j, folder, drafts, detailers, extra):
     G = group.load(j, drafts)
     N = lambda c, **i: {"class_type": c, "inputs": i}
     text = lambda t: N("CLIPTextEncode", text=t, clip=["4", 0])
-    how = {k: v for k, v in g["13"]["inputs"].items() if k in ("steps", "cfg", "sampler_name", "scheduler")}
+    how = {k: v for k, v in g["13"]["inputs"].items() if k in ("steps", "cfg", "sampler_name", "scheduler")} | {"cfg": wall.CFG}
     out, steps, template = {k: g[k] for k in ("3", "4", "17")}, {}, g["29"]["inputs"]
     whole, each, negative = words(j)
     put = lambda image, name: N("SaveImage", images=image, filename_prefix=f"{j['id']}/{name}")

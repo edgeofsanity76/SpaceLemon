@@ -509,6 +509,9 @@ def told(rel):
         return im.info.get("background") or ""
 
 
+CFG = 5.5  # the guidance of whole scenes and groups. A character on white has less, see graph.json
+
+
 def calm(g, node):
     """Keeps the colours of a whole scene natural. Without this, snow and sky turn neon. Measured: guidance 4.5 with a correction of 0.4."""
     n = "6" + node
@@ -550,7 +553,7 @@ def graph(g, j, folder, clothes):
                 calm(out, n)
         return out, {}
     g["10"]["inputs"]["text"], g["11"]["inputs"]["text"] = j["full"], j["full_negative"]
-    how = {k: v for k, v in g["13"]["inputs"].items() if k in ("steps", "cfg", "sampler_name", "scheduler")}
+    how = {k: v for k, v in g["13"]["inputs"].items() if k in ("steps", "cfg", "sampler_name", "scheduler")} | {"cfg": CFG}
 
     def sample(latent, denoise, steps):
         return {"class_type": "KSampler", "inputs": {"model": ["3", 0], "positive": ["10", 0], "negative": ["11", 0], "latent_image": latent, **how, "steps": steps, "seed": j["seed"], "denoise": denoise}}

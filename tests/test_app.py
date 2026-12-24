@@ -158,6 +158,11 @@ class Content(unittest.TestCase):
             for r in rows:
                 self.assertEqual(duo._parts({}, r, prompt, store.man(prompt))[1], want)
 
+    def test_guidance(self):
+        with open(os.path.join(HOME, "app", "graph.json"), encoding="utf8") as f:
+            g = json.load(f)
+        self.assertEqual([g[n]["inputs"]["cfg"] for n in ("13", "25", "27", "29")], [4.0, 3.0, 3.0, 3.0])
+
     def test_detailers_use_the_prompt_of_the_picture(self):
         """An empty prompt is the one of the picture. Another one takes its place, or adds to it with {prompt}."""
         with open(os.path.join(HOME, "app", "graph.json"), encoding="utf8") as f:
