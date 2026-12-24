@@ -80,9 +80,9 @@ def settings():
     return s
 
 
-def negative(how="", own="", base=""):
-    """The negative prompt: the one of the theme and rating (base, see mix.shared), or without a theme the one in Advanced. With words added ('add'), or other words in its place ('replace')."""
-    all_, own = base or settings()["negative"] or NEGATIVE, " ".join(str(own or "").split()).strip(" ,")[:6000]
+def negative(how="", own=""):
+    """The negative prompt: the one in Advanced, for every theme and rating. With words added ('add'), or other words in its place ('replace')."""
+    all_, own = settings()["negative"] or NEGATIVE, " ".join(str(own or "").split()).strip(" ,")[:6000]
     if how == "replace":
         if not own:
             raise Problem("Write the negative prompt for this picture, or choose the standard one.")
@@ -678,8 +678,7 @@ def filled(text):
 def prompt_of(rel):
     p = _prompt_of(rel)
     how, own = p.get("negative_how") or "", p.get("negative_own") or ""
-    import mix
-    return {**p, "negative": mix.avoid(rel.split("/")[0], rating_of(rel), man(p.get("prompt") or ""), how, own), "negative_how": how, "negative_own": own, "common": str(p.get("common") or "").replace("{sticker}", MARK)}
+    return {**p, "negative": negative(how, own), "negative_how": how, "negative_own": own, "common": str(p.get("common") or "").replace("{sticker}", MARK)}
 
 
 def _prompt_of(rel):

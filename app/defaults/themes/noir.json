@@ -5,7 +5,6 @@
     "PG": {
       "women": {
         "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, film noir, 1940s fashion, revealing clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
-        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2), nipples, covered nipples",
         "details": {
           "rarely_percent": 3.0,
           "regularly": ["cleavage", "cleavage cutout"],
@@ -81,7 +80,6 @@
       },
       "men": {
         "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, trousers, film noir, 1940s fashion, thick outlines, sensitive, masterpiece, best quality, amazing quality",
-        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2)",
         "roles": {
           "regularly": ["noir detective"],
           "normal": ["jazz pianist", "nightclub owner", "noir bartender", "detective", "femme fatale", "lounge singer", "reporter"]
@@ -133,7 +131,6 @@
     "PG13": {
       "women": {
         "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, film noir, 1940s fashion, revealing clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
-        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2)",
         "details": {
           "rarely_percent": 2.99,
           "regularly": ["sideboob", "breasts out", "one breast out", "underboob", "clothes lift"],
@@ -213,7 +210,6 @@
       },
       "men": {
         "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, trousers, film noir, 1940s fashion, thick outlines, nsfw, masterpiece, best quality, amazing quality",
-        "negative": "ai-generated, (worst quality:1.2), (worst aesthetic:1.2), (bad quality:1.2), (normal quality:1.2), (average quality:1.2), oldest, old, early, very displeasing, displeasing, adversarial noise, what, off-topic, text, artist name, signature, username, logo, watermark, copyright name, copyright symbol, low quality, lowres, jpeg artifacts, compression artifacts, blurry, artistic error, bad anatomy, bad hands, bad feet, disfigured, deformed, extra digits, fewer digits, missing fingers, censored, unfinished, bad proportions, bad perspective, monochrome, sketch, concept art, unclear, 2koma, 4koma, letterboxed, speech bubble, cropped, [doesnotexist], wet, sweat, futa, long legs, out of proportion, child like, loli, (inset:1.2), (inset border:1.2)",
         "roles": {
           "regularly": ["noir detective"],
           "normal": ["jazz pianist", "nightclub owner", "noir bartender", "detective", "femme fatale", "lounge singer", "reporter"]

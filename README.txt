@@ -40,7 +40,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
          A picture is a mix of three things:
            Character  who it is and how they look: body, hair, eyes, marks
            Theme      the outfits, expressions and poses, and tags that everybody in the theme gets
-           Rating     how much is shown. A theme has its own ratings, each with a positive and a negative prompt
+           Rating     how much is shown. A theme has its own ratings, each with a positive prompt
          Start with who you want to draw, at the top:
            Existing   click the card to see all characters with their faces. Search by name, theme, or only those with a picture
            New        invent a character
@@ -69,7 +69,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
          The Prompts tab decides which tags are used, how often (rarely, normal or regularly) and with how much
          impact: click a tag for more, right-click for less. What a character does in a theme is there too, under Actions.
          There you also make your own themes and ratings. Changes are saved at once, and Undo takes them back.
-         Every rating of a theme has its own negative prompt. The one in Advanced is for what has no theme. Negative, in
+         There is one negative prompt for all themes and ratings. Edit it in Advanced. Negative, in
          Create, adds words or takes its place, for that picture. The app puts the same basic negative prompt in front of all
          of them (app/defaults/negative_first.txt), and a few words after it that keep everybody an adult.
          You can always change the text before you generate. A rating without outfits for a theme uses the PG ones. A theme

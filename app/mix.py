@@ -212,18 +212,8 @@ def data():
 
 # ---------------------------------------------------------------- mixing
 def shared(theme, rating, man=False):
-    """(positive, negative) of a theme in a rating. Words that the person added to the negative prompt in Advanced come on top."""
-    got = rules.of(theme, rating, man)
-    mine, common, no = store.settings()["negative"], got["positive"], got["negative"]
-    if mine and mine != store.NEGATIVE:
-        not_ = rules.said(store.NEGATIVE) | rules.said(no) | rules.said(common)
-        no = ", ".join(x for x in (no, *(y for y in rules.bits(mine) if not rules.said(y) <= not_)) if x)
-    return common, no
-
-
-def avoid(theme, rating, man=False, how="", own=""):
-    """The negative prompt of a picture: the one of its theme and rating, with words added ('add'), or other words in its place ('replace')."""
-    return store.negative(how, own, shared(theme, rating, man)[1])
+    """(positive, negative) of a picture. The positive prompt is the one of the theme in this rating; the negative one is the same for all."""
+    return rules.of(theme, rating, man)["positive"], store.negative()
 
 
 def own_outfits(theme, rating, man=False):

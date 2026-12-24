@@ -74,9 +74,9 @@ import wear  # noqa: E402
 store.save_settings(publisher=True)  # most tests change prompts, as on the computer where they are made
 
 
-def part(positive="{prompt}", negative="", **groups):
+def part(positive="{prompt}", **groups):
     """One rating of a theme, for women or men, with only these tags: {group: {tag: how often}}"""
-    return {"positive": positive, "negative": negative, "groups": {k: {**rules._empty(), "terms": groups.get(k, {})} for k in rules.KEYS}}
+    return {"positive": positive, "groups": {k: {**rules._empty(), "terms": groups.get(k, {})} for k in rules.KEYS}}
 
 
 def themes(**names):
@@ -3009,7 +3009,7 @@ class Published(unittest.TestCase):
         self.assertEqual((older.waiting(), older.convert()), ([], []))
         got = rules.of("my_beach", "sfw")
         self.assertIn("purple cape", got["positive"])
-        self.assertIn("bikini", rules.said(got["negative"]))
+        self.assertNotIn("bikini", {x for g in got["groups"].values() for x in g["terms"]})  # never: it is left out
         self.assertEqual(list(got["groups"]["outfits"]["terms"]), ["sundress"])
         self.assertNotIn("purple cape", rules.of("beach", "sfw")["positive"])
         self.assertIn("moon base", rules.said(rules.of("zz_own", "nsfw")["positive"]))
@@ -3098,11 +3098,11 @@ class Rules(unittest.TestCase):
     def words(self, n=60, theme="fantasy", rating="sfw", man=False):
         return [[rules.same(x) for x in mix.tags(rules.make(theme, rating, i, man)[1])] for i in range(n)]
 
-    def change(self, theme, rating="sfw", man=False, positive=None, negative=None, **groups):
+    def change(self, theme, rating="sfw", man=False, positive=None, **groups):
         got = copy.deepcopy(rules.groups(theme, rating, man))
         for k, terms in groups.items():
             got[k] = {**got[k], **terms} if "terms" in terms or "on" in terms else {**got[k], "terms": terms, "force": {}}
-        rules.save(theme, rating, man, got, positive, negative)
+        rules.save(theme, rating, man, got, positive)
 
     def test_what_comes_with_the_app(self):
         """The files in app/defaults/themes can be read, are for adults, and have only PG and PG13: the rest is an optional download."""
@@ -3114,22 +3114,26 @@ class Rules(unittest.TestCase):
                     p = both[s]
                     self.assertEqual(p["positive"].count("{prompt}"), 1)
                     self.assertTrue({"adult man" if man else "adult woman", "solo"} <= rules.said(p["positive"]), (t, r, s))
-                    self.assertFalse(rules.said(p["positive"]) & rules.said(p["negative"]), (t, r, s))
+                    self.assertNotIn("negative", p)  # there is one for all pictures
                     self.assertFalse(store.YOUNG.search(p["positive"]))
                     self.assertTrue(rules.dressed_for(t, r, bool(man)), (t, r, s))
                     self.assertFalse([w for g in p["groups"].values() for w in g["terms"] if store.YOUNG.search(w)])
             with open(os.path.join(published.THEMES, t + ".json"), encoding="utf8") as f:
                 self.assertEqual(rules.written(rules.raw(t, x)), f.read(), t)  # written the way the app writes it
 
-    def test_positive_and_negative_of_every_rating(self):
-        self.change("fantasy", "nsfw", positive="1girl, zz mist", negative="boots, (zz a, zz b:1.2)")
-        self.assertEqual(mix.shared("fantasy", "nsfw"), ("{prompt}, 1girl, zz mist", "boots, (zz a, zz b:1.2)"))
+    def test_positive_of_every_rating_and_one_negative(self):
+        self.change("fantasy", "nsfw", positive="1girl, zz mist")
+        self.assertEqual(mix.shared("fantasy", "nsfw")[0], "{prompt}, 1girl, zz mist")
         self.assertNotIn("zz mist", mix.shared("fantasy", "nsfw", True)[0] + mix.shared("fantasy", "sfw")[0])
-        self.assertFalse([x for x in self.words(60, rating="nsfw") if "boots" in x])  # what is in the negative prompt is never picked
         name = next(n for n, x in mix.own_outfits("fantasy", "sfw").items() if "boots" in mix.tags(x))
         self.assertIn("boots", mix.mix(name, "fantasy", "sfw", name)["prompt"])
-        self.change("fantasy", "sfw", negative="boots")
-        self.assertNotIn("boots", mix.tags(mix.mix(name, "fantasy", "sfw", name)["prompt"]))  # not from an outfit of the lists either
+        self.assertTrue([x for x in self.words(60, rating="nsfw") if "boots" in x])
+        store.save_negative("(boots, zz a:1.2)")
+        try:
+            self.assertFalse([x for x in self.words(60, rating="nsfw") if "boots" in x])  # what is in the negative prompt is never picked
+            self.assertNotIn("boots", mix.tags(mix.mix(name, "fantasy", "sfw", name)["prompt"]))  # not from an outfit of the lists either
+        finally:
+            store.save_negative("")
         for bad in (dict(positive="{prompt}, child"), dict(roles={"schoolgirl teen": 2})):
             self.assertRaises(store.Problem, lambda: self.change("fantasy", **bad))
 
@@ -3142,7 +3146,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(store.ratings(), ["sfw", "nsfw", "nsfw+", "cosy"])
         self.assertGreater(len(rules.make("cherry_blossom", "cosy", 1)[1]), 20)
         p = mix.mix("", "cherry_blossom", "cosy", "auto", "red hair, green eyes")
-        self.assertTrue(p["prompt"] and p["common"] and p["negative"])
+        self.assertTrue(p["prompt"] and p["common"])
         for do in (lambda: rules.add_rating("cherry_blossom", "PG", "beach", "sfw"), lambda: rules.add_rating("cherry_blossom", "teen", "beach", "sfw"), lambda: rules.add_rating("cherry_blossom", "x", "beach", "cosy"),
                    lambda: rules.new("cherry blossom", "beach"), lambda: rules.new("teen", "beach"), lambda: rules.look("fantasy", "cosy", False)):
             self.assertRaises(store.Problem, do)
@@ -3195,11 +3199,11 @@ class Rules(unittest.TestCase):
         self.assertRaises(store.Problem, rules.as_text, ["zz none"])
         w = one["ratings"]["PG"]["women"]
         w["poses"] = {"rarely_percent": 2, "regularly": ["standing", "(sitting:1.2)"], "rarely": ["zz new pose"]}
-        w["negative"] += ", zz fog"
+        w["positive"] += ", zz fog"
         del one["ratings"]["PG13"]
         was = copy.deepcopy(rules.groups("fantasy", "sfw"))
         a, b, = rules.from_text(json.dumps(one))["rows"]
-        self.assertEqual((a["name"], a["rating"], a["part"], a["added"], a["prompts"], a["what"]), ("fantasy", "sfw", "women", ["zz new pose"], ["negative"], ""))
+        self.assertEqual((a["name"], a["rating"], a["part"], a["added"], a["prompts"], a["what"]), ("fantasy", "sfw", "women", ["zz new pose"], ["positive"], ""))
         self.assertEqual((b["rating"], b["what"]), ("nsfw", "removed"))
         self.assertEqual(rules.groups("fantasy", "sfw"), was)  # only looked at
         rules.from_text(json.dumps(one), True)
@@ -3208,14 +3212,14 @@ class Rules(unittest.TestCase):
         self.assertEqual((got["faces"], rules.ratings("fantasy")), (was["faces"], ["sfw"]))
         self.assertEqual(rules.from_text(json.dumps(one))["rows"], [])
         # a new one, only for women: men get the same without what is only for women
-        new = {"theme": "ZZ Moon base", "ratings": {"Snug": {"women": {"positive": "1girl, adult woman, {prompt}, moon base", "negative": "hat", "shoes": {"in_use": False, "normal": ["zz moon boots"]}}}}}
+        new = {"theme": "ZZ Moon base", "ratings": {"Snug": {"women": {"positive": "1girl, adult woman, {prompt}, moon base", "shoes": {"in_use": False, "normal": ["zz moon boots"]}}}}}
         self.assertEqual({(x["name"], x["rating"], x["what"]) for x in rules.from_text("```json\n" + json.dumps(new) + "\n```", True)["rows"]}, {("zz_moon_base", "Snug", "new theme")})
         self.assertEqual((rules.ratings("zz_moon_base"), rules.groups("zz_moon_base", "Snug", True)["shoes"]["on"]), (["Snug"], False))
         self.assertTrue({"1boy", "adult man", "moon base"} <= rules.said(rules.of("zz_moon_base", "Snug", True)["positive"]))
 
     def test_a_file_overwrites_what_is_here(self):
         """A tag with two frequencies has the higher one. The themes that are not in the file can go, but only when the person says so."""
-        part = {"positive": "1girl, {prompt}, x", "negative": "", "tops": {"rarely": ["shirt", "vest"], "regularly": ["shirt"], "normal": ["shirt", "coat"]}}
+        part = {"positive": "1girl, {prompt}, x", "tops": {"rarely": ["shirt", "vest"], "regularly": ["shirt"], "normal": ["shirt", "coat"]}}
         text = json.dumps({"theme": "zz_only", "ratings": {"PG": {"women": part}}})
         got = rules.from_text(text, True)
         self.assertEqual((got["names"], got["twice"]), (["zz_only"], ["shirt"]))
@@ -3241,9 +3245,17 @@ class Rules(unittest.TestCase):
             rules._away(rules._path("zz_only"))
         self.assertEqual(set(rules.themes()), all_ - {"zz_only"})
 
+    def test_a_file_with_a_negative_prompt(self):
+        """Files from before have one for each rating. They can still be read, and it is not used; one without it is the same."""
+        with_, without = ({"theme": "zz neg", "ratings": {"PG": {"women": {"positive": "{prompt}, x", **more, "tops": {"normal": ["shirt"]}}}}} for more in ({"negative": "zz fog"}, {}))
+        rules.from_text(json.dumps(with_), True)
+        self.assertEqual(rules.from_text(json.dumps(without))["rows"], [])
+        self.assertNotIn("negative", rules.as_text(["zz_neg"]))
+        self.assertNotIn("zz fog", store.avoided(mix.shared("zz_neg", "sfw")[1]))
+
     def test_a_file_that_is_not_right(self):
         """Nothing is changed, and the message says where it is."""
-        good = {"positive": "{prompt}, x", "negative": "", "tops": {"normal": ["shirt"]}}
+        good = {"positive": "{prompt}, x", "tops": {"normal": ["shirt"]}}
         theme = lambda w, name="zz two", **more: json.dumps({"theme": name, "ratings": {"PG": {"women": w}, **more}})
         for bad, said in (("", "not right as JSON"), ("{\n\"theme\": \"a\"\n\"ratings\": 1}", "Line 3"), ("[]", "no themes"), ("=== PG - women ===", "not right as JSON"), ("{\"theme\": \"zz two\"}", "not a file with themes"),
                           (theme({**good, "hats": {}}), "no group \"hats\""), (theme({**good, "tops": {"always": ["shirt"]}}), "positive prompt"), (theme({**good, "tops": {"never": ["shirt"]}}), "negative prompt"),
@@ -3299,7 +3311,7 @@ class Rules(unittest.TestCase):
 
     def test_adults_only(self):
         for man in (False, True):
-            self.change("fantasy", man=man, positive="{prompt}", negative="")  # whatever a theme says
+            self.change("fantasy", man=man, positive="{prompt}")  # whatever a theme says
             full, neg = store.final_prompt(("adult man, male focus, " if man else "") + "red hair", *mix.shared("fantasy", "sfw", man))
             self.assertIn("adult man" if man else "adult woman", full)
             self.assertIn(store.AGE_NEGATIVE, neg)
@@ -3364,7 +3376,7 @@ class Rules(unittest.TestCase):
                duo.words("adult woman, red hair", "fantasy", "sfw", {"act": "hug", "man": True, "text": "black hair"}, "beach", "", "full", "zz")[2], store.avoided(store.negative("replace", "hat"))]
         for t in rules.themes():
             for r in rules.ratings(t):
-                got += [store.avoided(mix.avoid(t, r, man)) for man in (False, True)]
+                got += [store.avoided(mix.shared(t, r, man)[1]) for man in (False, True)]
         for x in got:
             self.assertTrue(x.startswith(first), x[:80])
             self.assertEqual(x.count("ai-generated"), 1)
@@ -3375,7 +3387,8 @@ class Rules(unittest.TestCase):
 
     def test_redrawn_with_the_negative_of_today(self):
         import engine
-        self.change("fantasy", negative="zz fog, blurry")
+        store.save_negative("zz fog, blurry")
+        self.addCleanup(store.save_negative, "")
         E, got = engine.Engine(), []
         E.ready = True
 
@@ -3390,16 +3403,14 @@ class Rules(unittest.TestCase):
             self.assertEqual(got.pop(), f"{store.FIRST}, {want}, {store.AGE_NEGATIVE}")
 
     def test_negative_prompts(self):
-        """Every theme and rating has its own. The one in Advanced is for what has no theme, and words that were added to it go everywhere."""
-        self.change("fantasy", "sfw", negative="zz fog")
-        self.assertEqual(mix.shared("fantasy", "sfw")[1], "zz fog")
-        self.assertEqual((mix.avoid("fantasy", "sfw", False, "add", "hat, glasses"), mix.avoid("fantasy", "sfw", False, "replace", "hat")), ("zz fog, hat, glasses", "hat"))
+        """There is one for every theme and rating: the one in Advanced."""
+        self.assertEqual({mix.shared(t, r)[1] for t in rules.themes() for r in rules.ratings(t)}, {store.NEGATIVE})
         self.assertEqual(store.negative("add", "hat, glasses"), store.NEGATIVE + ", hat, glasses")
         with self.assertRaises(store.Problem):
             store.negative("replace", " ")
         store.save_negative(store.NEGATIVE + ", zz rain")
         try:
-            self.assertEqual(mix.mix("", "fantasy", "sfw", "auto", "red hair")["negative"], "zz fog, zz rain")
+            self.assertEqual(mix.mix("", "fantasy", "sfw", "auto", "red hair")["negative"], store.NEGATIVE + ", zz rain")
             self.assertIn("childlike", store.final_prompt("red hair", "", store.negative("replace", "hat"))[1])  # adults, whatever was written
         finally:
             store.save_negative("")
@@ -3421,7 +3432,7 @@ class Rules(unittest.TestCase):
     def test_what_is_shown_comes_first(self):
         got = rules.look("fantasy", "sfw", False)
         self.assertEqual([g["key"] for g in got["groups"]][:2], ["details", "roles"])
-        self.assertTrue(got["positive"] and got["negative"])
+        self.assertTrue(got["positive"] and "negative" not in got)
 
     def test_names_of_ratings(self):
         self.assertEqual([store.shown(x) for x in (*store.RATINGS, "cosy")], ["PG", "PG13", "R", "18+", "cosy"])

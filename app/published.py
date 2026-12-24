@@ -4,7 +4,7 @@ They are in app/defaults, made by tools/take_prompts.py from the computer where 
 brings its own, and they can't be changed in the app: whoever wants something else makes a copy, and copies are never touched.
 
 defaults/themes/*.json     the themes (rules.py). R and 18+ are not in the app: they come with the optional files (packs.py)
-defaults/negative.txt      the negative prompt of what has no theme (store.py)
+defaults/negative.txt      the negative prompt of every picture (store.py)
 defaults/negative_first.txt  what every negative prompt starts with (store.py)
 defaults/poses/*.json      the poses of pictures where nobody chose one (pose.py)"""
 import os

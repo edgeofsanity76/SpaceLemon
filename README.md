@@ -137,13 +137,13 @@ Every picture is a mix of three things:
 - **The theme**: what they wear and do, such as boots, a cape and casting a spell.
 - **The rating**: how much is shown. Every theme has its own ratings. When you choose a theme in Create, you see the ratings it has.
 
-Every rating of a theme has a **positive prompt**, for what is in every picture, and a **negative prompt**, for what must not be there. The other words are in groups, such as tops and poses, and in one of three columns: **Regularly**, **Normal** or **Rarely**. The small number shows in how many of 100 pictures a word comes up. Women and men have their own.
+Every rating of a theme has a **positive prompt**, for what is in every picture. What must not be there is the same for all themes: the **negative prompt** in Advanced. The other words are in groups, such as tops and poses, and in one of three columns: **Regularly**, **Normal** or **Rarely**. The small number shows in how many of 100 pictures a word comes up. Women and men have their own.
 
 The themes that come with the app are read-only, and every new version brings the newest ones. Press **Make a copy** to get one of your own. In a copy you can:
 
 - drag a word to another column to change how often it is used
 - click a word for more influence, or right-click it for less
-- add and remove words, and write the positive and negative prompt
+- add and remove words, and write the positive prompt
 - add and remove ratings
 
 Changes are saved at once, and **Undo** takes them back. An update never touches your copies.
@@ -160,7 +160,6 @@ Changes are saved at once, and **Undo** takes them back. An update never touches
     "PG": {
       "women": {
         "positive": "1girl, solo, adult woman, {prompt}, moon base, science fiction",
-        "negative": "lowres, text, hat",
         "outfits": { "regularly": ["spacesuit"], "normal": ["(jumpsuit:1.2)"], "rarely": ["dress"] },
         "poses": { "regularly": ["standing"], "normal": ["sitting"] }
       }

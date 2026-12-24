@@ -1,4 +1,4 @@
-// The Prompts tab: the themes, each with its ratings. A rating has a positive and a negative prompt, and tags to pick from.
+// The Prompts tab: the themes, each with its ratings. A rating has a positive prompt, and tags to pick from. The negative prompt is the same for all, see Advanced.
 using System; using System.Collections.Generic; using System.Linq; using System.Threading.Tasks; using System.Windows; using System.Windows.Automation; using System.Windows.Controls; using System.Windows.Controls.Primitives; using System.Windows.Input; using System.Windows.Media;
 using static U;
 
@@ -6,7 +6,7 @@ public class RuleRow { public string name; public List<string> ratings; public b
 public class RuleList { public List<RuleRow> themes; public bool publisher; }
 public class RuleTerm { public string text; public int level; public double force = 1; }
 public class RuleGroup { public string key, name, tip; public bool on = true; public double rare; public List<RuleTerm> terms; }
-public class RuleSet { public List<RuleGroup> groups; public string positive, negative; public bool own, @fixed, publisher; }
+public class RuleSet { public List<RuleGroup> groups; public string positive; public bool own, @fixed, publisher; }
 public class ThemeChange { public string name, rating, part, what; public List<string> added, gone, moved, prompts; public bool other; }
 public class ThemeFile { public string text; public List<ThemeChange> rows; public List<string> left, names, others, twice; }
 public class RuleShares { public Dictionary<string, int> shares; }
@@ -51,7 +51,7 @@ partial class Studio
         };
     }
     RuleRow Row_ => ruleList?.themes.FirstOrDefault(x => x.name == rName);
-    static bool Written(string group) => group == "positive" || group == "negative";
+    static bool Written(string group) => group == "positive";
 
     public class ExtraInfo { public string page, host; public long size; public bool here, some, newer; }
     /// The optional prompt files for R and 18+: they are not part of the app, so they are only downloaded on a yes
@@ -136,7 +136,7 @@ partial class Studio
         var title = Col(6, H2(rName), Bar(rates, B("Add rating", AddRating, "plain", "Gives this theme another rating, that starts as a copy of one that is here", !Locked), B("Remove rating", DropRating, "plain", has.Count < 2 ? "A theme needs at least one rating" : $"Takes {Rated(rRating)} out of this theme. It can't be chosen for it any more", !Locked && has.Count > 1)),
             Soft(Locked ? "This theme came with the app and is read-only. Make a copy to change it." : "Changes are saved at once."));
         var groups = new WrapPanel { Margin = new Thickness(0, 8, 0, 4) };
-        foreach (var (k, n, tip, count) in new[] { ("positive", "Positive prompt", "What every picture of this theme and rating gets", -1), ("negative", "Negative prompt", "What must not be in the picture", -1) }.Concat(rules.groups.Select(g => (g.key, g.name, g.tip, g.terms.Count))))
+        foreach (var (k, n, tip, count) in new[] { ("positive", "Positive prompt", "What every picture of this theme and rating gets", -1) }.Concat(rules.groups.Select(g => (g.key, g.name, g.tip, g.terms.Count))))
         {
             bool on = k == rGroup && rFind == ""; var text = new StackPanel { Orientation = Orientation.Horizontal, Children = { T(n, on ? "dark" : "text", 13) } }; if (count >= 0) { var c = T(count.ToString(), on ? "dark" : "soft", 11); c.Margin = new Thickness(6, 2, 0, 0); c.MinWidth = 13; text.Children.Add(c); }
             var b = B(text, () => { rGroup = k; rFind = ""; DrawRuleHead(); DrawBoard(); }, "", tip); b.Padding = new Thickness(10, 5, 10, 5); b.Margin = new Thickness(0, 0, 5, 5); if (on) b.Background = Brush("lemon"); AutomationProperties.SetName(b, n); AutomationProperties.SetItemStatus(b, on ? "on" : ""); groups.Children.Add(b);
@@ -145,7 +145,7 @@ partial class Studio
     }
     void DrawBoard()
     {
-        if (Written(rGroup) && rFind == "") { ruleBoard.Content = WordsPage(rGroup == "positive"); return; }
+        if (Written(rGroup) && rFind == "") { ruleBoard.Content = WordsPage(); return; }
         var g = Group; var board = new ContentControl { Focusable = false };
         var find = Box(rFind, v => { rFind = v.Trim(); board.Content = Columns(); }, "Find in all groups"); find.Width = 170; AutomationProperties.SetName(find, "Find a word"); find.LostKeyboardFocus += (s, e) => DrawRuleHead();
         var off = Tick("Don't use this group", !g.on, v => { if (g.on == v) Change(() => g.on = !v, true); }, "Leaves the whole group out. The words stay here, for when you want them back"); off.VerticalAlignment = VerticalAlignment.Center; if (Locked) off.Visibility = Visibility.Collapsed;
@@ -271,15 +271,15 @@ partial class Studio
         if (!Dialog.Sure($"Take {Rated(rRating)} out of the theme {rName}? A copy of the theme as it is now goes to the folder data\\removed. Your pictures stay.", "Remove")) return;
         await ruleSaving; await Api.Do("/api/rules/unrate", new { theme = rName, rating = rRating }); await LoadFolders(); rKey = ""; Render(); Toast("Removed.");
     }
-    /// The positive or negative prompt
-    FrameworkElement WordsPage(bool good)
+    /// The positive prompt
+    FrameworkElement WordsPage()
     {
-        string text = good ? rules.positive : rules.negative, name = good ? "Positive prompt" : "Negative prompt";
-        var about = Soft(good ? "Every picture of this theme and rating gets this. {prompt} marks the place of the character, the clothes and the pose." : "What must not be in the picture. The app never picks these tags either. In Create you can add words to it for one picture. The words that keep everybody an adult are always added by the app.");
+        string text = rules.positive, name = "Positive prompt";
+        var about = Soft("Every picture of this theme and rating gets this. {prompt} marks the place of the character, the clothes and the pose. What must not be in a picture is the same for all themes: see Negative prompt in Advanced.");
         if (Locked) { var fixed_ = new TextBox { Text = text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MinLines = 4 }; AutomationProperties.SetName(fixed_, name); var look = Col(12, Field(name, fixed_), about); look.MaxWidth = 900; look.HorizontalAlignment = HorizontalAlignment.Left; return look; }
         var area = TagArea(text, 7, v => text = v); AutomationProperties.SetName(area, name);
         var page = Col(12, Field(name, area), about,
-            Bar(B($"Save {name.ToLower()}", async () => { await ruleSaving; await Api.Do("/api/rules/save", new { theme = rName, rating = rRating, man = rMan, positive = good ? text : null, negative = good ? null : text }); Forget(); rKey = ""; Render(); Toast($"Saved for {(rMan ? "men" : "women")}. New pictures use it."); }, "main", $"New pictures of {(rMan ? "men" : "women")} in {rName} with {Rated(rRating)} use it")));
+            Bar(B($"Save {name.ToLower()}", async () => { await ruleSaving; await Api.Do("/api/rules/save", new { theme = rName, rating = rRating, man = rMan, positive = text }); Forget(); rKey = ""; Render(); Toast($"Saved for {(rMan ? "men" : "women")}. New pictures use it."); }, "main", $"New pictures of {(rMan ? "men" : "women")} in {rName} with {Rated(rRating)} use it")));
         page.MaxWidth = 900; page.HorizontalAlignment = HorizontalAlignment.Left; return new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = page };
     }
 

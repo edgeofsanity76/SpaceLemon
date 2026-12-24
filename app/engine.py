@@ -903,7 +903,6 @@ class Engine:
             was = pick.look(store.prompt_of(old)["prompt"] or "")
             if was and texts[0].strip() and not r.get("auto"):
                 texts[0] = pick.hold(texts[0], was)
-            texts[2] = mix.avoid(theme, rating, store.man(texts[0]), how, own)
             todo = [(f"{m[1]}_{store.slug(rating)}_{m[3]}", *texts)]
             whose[todo[0][0]] = next((x for x in mix.data().people if store.slug(x) == m[1]), "")
         elif r.get("people") or r.get("names"):
@@ -947,7 +946,7 @@ class Engine:
                 looks[x] = bio.refine(looks[x], bios[x], bool(r.get("man")))
             for x, t, g in want:
                 his = bool(r.get("man")) or store.man(looks[x]) if fresh else mix.person(x)["man"]
-                c, n = mix.shared(t, g, his)[0], mix.avoid(t, g, his, how, own)
+                c, n = mix.shared(t, g, his)[0], store.negative(how, own)
                 if fresh:
                     scene = mix.outfit("", t, g, keep, mix.split(looks[x], x)[0])[1] if keep in ("random", "auto") else ""
                     todo.append((f"{store.slug(x)}_{store.slug(g)}_{t}", mix.join(mix.split(looks[x], x)[0], scene) if scene else looks[x], c, n))
@@ -988,7 +987,6 @@ class Engine:
             texts[0] = texts[0].replace("{name}", parts[0])
             if r.get("man") and not store.man(texts[0]) and texts[0].strip():  # the form is set to a man
                 texts[0] = "adult man, male focus, " + texts[0]
-            texts[2] = mix.avoid(theme, rating, store.man(texts[0]), how, own)
             todo = [("_".join(x for x in (name, store.slug(rating), theme, title) if x), *texts)]
             whose[todo[0][0]] = " ".join(parts[0].split())
             if r.get("four") and r.get("look") not in (None, "-"):  # a new character: some drafts to choose from, each with a face of its own
@@ -1562,7 +1560,7 @@ class Engine:
             edits = j["edits"]
         own = j.get("kind") not in ("wear", "card") and not j.get("whole")
         if own:  # the negative prompt as it is now, in Advanced or for this picture
-            j["negative"] = mix.avoid(j.get("theme") or "", j.get("rating") or "", store.man(prompt or j["prompt"]), j.get("negative_how") or "", j.get("negative_own") or "")
+            j["negative"] = store.negative(j.get("negative_how") or "", j.get("negative_own") or "")
             j["full_negative"] = store.avoided(j["negative"])
         if prompt is not None and prompt.strip() != j["prompt"].strip():
             if not j.get("whole") and j.get("kind") != "wear":

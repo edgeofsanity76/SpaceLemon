@@ -1,8 +1,10 @@
 """The themes: one JSON file each, with the ratings it can be drawn in. A rating says for women and for men
 
     positive    what every picture gets. {prompt} marks where the character and the picked tags go
-    negative    what must not be in the picture. These tags are never picked either
     and groups of tags (tops, shoes, poses ...) to pick from: regularly, normal or rarely.
+
+What must not be in a picture is the same for every theme: the negative prompt in Advanced (store.negative). Its tags are never picked either. Older files
+have a negative prompt for each rating: it is not used.
 
 A tag can have an influence, as in (red boots:1.2): how strongly it works in the picture. How many tags of a group are used follows from the tags
 themselves: a group with only rare ones is seldom there. A character has one pair of shoes and one pose, so such tags take turns.
@@ -138,7 +140,6 @@ def said(text):
 
 # ---------------------------------------------------------------- the files
 HOW = {"positive": "What every picture of this rating gets. {prompt} marks where the character and the tags that are picked go.",
-       "negative": "What must not be in the picture. The app never picks these tags, and always adds its own words that keep everybody an adult.",
        "levels": "How often a tag is picked: regularly, normal or rarely. A level that is not there is empty.",
        "rarely_percent": "In how many of 100 pictures a tag under rarely comes up.",
        "influence": "(tag:1.2) counts more, (tag:0.8) less.",
@@ -171,7 +172,7 @@ def _group(g):
 
 def _part(x):
     x = _activities(x)
-    return {"positive": x.get("positive") or "{prompt}", "negative": x.get("negative") or "", "groups": {k: _group(x.get(k) or {}) for k in KEYS}}
+    return {"positive": x.get("positive") or "{prompt}", "groups": {k: _group(x.get(k) or {}) for k in KEYS}}
 
 
 def _turned(part, man):
@@ -212,7 +213,7 @@ def _found(d):
 
 
 def themes():
-    """{theme: {rating: {"women": part, "men": part}}}. A part: {positive, negative, groups}. Looks for changed files at most once a second. Not to be changed by the one who asks."""
+    """{theme: {rating: {"women": part, "men": part}}}. A part: {positive, groups}. Looks for changed files at most once a second. Not to be changed by the one who asks."""
     global _all, _key, _looked
     if _key and time.monotonic() - _looked < 1:
         return _all
@@ -280,7 +281,7 @@ def ratings(theme=None):
 
 
 def of(theme, rating, man=False):
-    """{positive, negative, groups} of a theme in a rating. For a theme that is gone, such as one of an old picture: what most themes have in this rating."""
+    """{positive, groups} of a theme in a rating. For a theme that is gone, such as one of an old picture: what most themes have in this rating."""
     got = themes().get(theme, {}).get(rating)
     return got[SEXES[bool(man)]] if got else _once(("plain", rating, bool(man)), lambda all_: _plain(all_, rating, SEXES[bool(man)]))
 
@@ -292,8 +293,8 @@ def groups(theme, rating, man=False):
 
 def _plain(all_, rating, sex):
     rows = [x[rating][sex] for x in all_.values() if rating in x] or [next(iter(x.values()))[sex] for x in all_.values()]
-    out = {"positive": store.COMMON.replace("{sticker}", store.MARK), "negative": store.NEGATIVE, "groups": {k: _empty() for k in KEYS}}
-    for k in ("positive", "negative") if rows else ():
+    out = {"positive": store.COMMON.replace("{sticker}", store.MARK), "groups": {k: _empty() for k in KEYS}}
+    for k in ("positive",) if rows else ():
         count, first = Counter(x for p in rows for x in dict.fromkeys(bits(p[k]))), {}
         for p in rows:
             for x in bits(p[k]):
@@ -321,7 +322,7 @@ def is_doing(x):
 
 
 def _raw(part):
-    out = {"positive": part["positive"], "negative": part["negative"]}
+    out = {"positive": part["positive"]}
     for k in KEYS:
         g = part["groups"][k]
         if g["terms"]:
@@ -378,15 +379,12 @@ def words(text):
     return out
 
 
-def prompt(text, positive):
-    """A positive or negative prompt that somebody wrote, made ready to be kept."""
+def prompt(text):
+    """A positive prompt that somebody wrote, made ready to be kept."""
     text = " ".join(str(text or "").split()).strip(" ,")[:6000]
-    if positive:
-        if store.YOUNG.search(store.booru(text)):
-            raise store.Problem("These characters are adults only. Take out the word for a child or teenager.")
-        if store.MARK not in text:
-            text = f"{store.MARK}, {text}".strip(" ,")
-    return text
+    if store.YOUNG.search(store.booru(text)):
+        raise store.Problem("These characters are adults only. Take out the word for a child or teenager.")
+    return text if store.MARK in text else f"{store.MARK}, {text}".strip(" ,")
 
 
 def clean(given):
@@ -407,13 +405,13 @@ def clean(given):
     return out
 
 
-def save(theme, rating, man, given=None, positive=None, negative=None):
+def save(theme, rating, man, given=None, positive=None):
     """Changes one part. What is None stays as it is."""
     with mix.lock:
         _check(theme, rating)
         got, s = dict(themes()[theme]), SEXES[bool(man)]
         now = got[rating][s]
-        got[rating] = {**got[rating], s: {"positive": now["positive"] if positive is None else prompt(positive, True), "negative": now["negative"] if negative is None else prompt(negative, False),
+        got[rating] = {**got[rating], s: {"positive": now["positive"] if positive is None else prompt(positive),
                                           "groups": now["groups"] if given is None else clean(given)}}
         write(theme, got)
 
@@ -586,11 +584,11 @@ def _from_text(text, twice=None):
             parts = {}
             for s, p in both.items():
                 at = f"{r}, {s}"
-                if not isinstance(p, dict) or not isinstance(p.get("positive"), str) or not p["positive"].strip() or not isinstance(p.get("negative", ""), str):
-                    raise wrong(at, "it needs a \"positive\" and a \"negative\" prompt, both as text in quotes.")
+                if not isinstance(p, dict) or not isinstance(p.get("positive"), str) or not p["positive"].strip():
+                    raise wrong(at, "it needs a \"positive\" prompt, as text in quotes.")
                 p, given = _activities(p), {}
                 for k, g in p.items():
-                    if k in ("positive", "negative"):
+                    if k in ("positive", "negative"):  # files from before had a negative prompt: it is not used
                         continue
                     if k not in KEYS:
                         raise wrong(at, f"there is no group \"{k}\". The groups are {', '.join(KEYS)}.")
@@ -599,7 +597,7 @@ def _from_text(text, twice=None):
                     terms, force = {}, {}
                     for level, tags in g.items():
                         if level in ("always", "never"):
-                            raise wrong(f"{at}, {k}", f"there is no \"{level}\". Put these tags in the {'positive' if level == 'always' else 'negative'} prompt of the rating.")
+                            raise wrong(f"{at}, {k}", f"there is no \"{level}\". {'Put these tags in the positive prompt of the rating.' if level == 'always' else 'Leave these tags out, or put them in the negative prompt in Advanced.'}")
                         if level == "rarely_percent" and isinstance(tags, (int, float)) or level == "in_use" and isinstance(tags, bool):
                             continue
                         if level not in LEVELS[1:] or not isinstance(tags, list) or not all(isinstance(y, str) for y in tags):
@@ -612,7 +610,7 @@ def _from_text(text, twice=None):
                             if much != 1:
                                 force[y] = much
                     given[k] = {"on": g.get("in_use", True), "rare": (g.get("rarely_percent") or 100 * SHARE[RARELY]) / 100, "terms": terms, "force": force}
-                parts[s] = {"positive": prompt(p["positive"], True), "negative": prompt(p.get("negative"), False), "groups": clean(given)}
+                parts[s] = {"positive": prompt(p["positive"]), "groups": clean(given)}
             rows[rating] = {s: parts.get(s) or _turned(parts[SEXES[not i]], bool(i)) for i, s in enumerate(SEXES)}
         if not rows:
             raise wrong("all", "it has no ratings.")
@@ -624,7 +622,7 @@ def _from_text(text, twice=None):
 
 def from_text(text, go=False, remove_=()):
     """What a file with themes changes. go: do it. A theme in the file takes the place of the one that is here, with all its ratings; other themes stay, unless they are in remove_.
-    -> {"rows": [{name, rating, part: women or men, added, gone, moved: words, prompts: which of the two prompts change, other: is anything else different, what: "" , "new theme", "new rating" or "removed"}], "left": why something is left out, "names": the themes in the file, "others": those that are not in it and can be removed, "twice": tags that were there with two frequencies}"""
+    -> {"rows": [{name, rating, part: women or men, added, gone, moved: words, prompts: does the positive prompt change, other: is anything else different, what: "" , "new theme", "new rating" or "removed"}], "left": why something is left out, "names": the themes in the file, "others": those that are not in it and can be removed, "twice": tags that were there with two frequencies}"""
     rows, left, todo, twice = [], [], {}, []
     with mix.lock:
         file = _from_text(text, twice)
@@ -638,11 +636,11 @@ def from_text(text, go=False, remove_=()):
                     rows.append({"name": name, "rating": r, "part": "", "added": [], "gone": [], "moved": [], "prompts": [], "other": False, "what": "removed"})
                     continue
                 for s in SEXES:
-                    b, a = got[r][s], now[r][s] if r in now else {"positive": "", "negative": "", "groups": {k: _empty() for k in KEYS}}
+                    b, a = got[r][s], now[r][s] if r in now else {"positive": "", "groups": {k: _empty() for k in KEYS}}
                     terms = lambda p: {(k, x): (v, g["force"].get(x, 1)) for k, g in p["groups"].items() for x, v in g["terms"].items()}
                     old, new_ = terms(a), terms(b)
                     row = {"name": name, "rating": r, "part": s, "added": [x for k, x in new_ if (k, x) not in old], "gone": [x for k, x in old if (k, x) not in new_],
-                           "moved": [x for (k, x), v in new_.items() if (k, x) in old and old[k, x] != v], "prompts": [k for k in ("positive", "negative") if bits(a[k]) != bits(b[k])],
+                           "moved": [x for (k, x), v in new_.items() if (k, x) in old and old[k, x] != v], "prompts": ["positive"] if bits(a["positive"]) != bits(b["positive"]) else [],
                            "other": any(g["terms"] and (g["on"] != a["groups"][k]["on"] or RARELY in g["terms"].values() and abs(g["rare"] - a["groups"][k]["rare"]) > 1e-4) for k, g in b["groups"].items()) and r in now,
                            "what": "new theme" if not now else "new rating" if r not in now else ""}
                     if row["added"] or row["gone"] or row["moved"] or row["prompts"] or row["other"] or row["what"]:
@@ -661,6 +659,14 @@ def from_text(text, go=False, remove_=()):
 
 
 # ---------------------------------------------------------------- using them
+_never = lru_cache(maxsize=4)(lambda text: frozenset(said(text)))
+
+
+def never():
+    """The tags of the negative prompt that every picture gets."""
+    return _never(store.led(store.negative()))
+
+
 def dressed_for(theme, rating, man=False):
     """Does this theme have clothes for this rating?"""
     return rating in ratings(theme) and any(groups(theme, rating, man)[k]["terms"] for k in WORN)
@@ -669,7 +675,7 @@ def dressed_for(theme, rating, man=False):
 def fit(scene, theme, rating, man):
     """An outfit from the lists, made to follow the theme: without what must not be there. What is always there is in the positive prompt."""
     got = of(theme, rating, man)
-    no, much = said(got["negative"]), {same(x): v for g in got["groups"].values() for x, v in g["force"].items()}
+    no, much = never(), {same(x): v for g in got["groups"].values() for x, v in g["force"].items()}
     out = [x for x in mix.tags(scene) if same(x) not in no]
     return ", ".join(dict.fromkeys(weigh(x, much.get(same(x), 1)) if _heavy(x)[1] == 1 else x for x in out))
 
@@ -686,7 +692,7 @@ class Draw:
         got = of(theme, rating, man)
         self.r, self.g = random.Random(f"{theme}|{rating}|{seed}"), got["groups"]
         self.table, self.have = table(rating if table(rating, man).rows else "sfw", man), []
-        self.no = said(got["negative"]) | said(got["positive"])  # what must not be there, and what is there already
+        self.no = never() | said(got["positive"])  # what must not be there, and what is there already
         self.force = {same(x): v for g in self.g.values() for x, v in g["force"].items()}
 
     def heavy(self, x):
@@ -816,4 +822,4 @@ def look(theme, rating, man):
         raise store.Problem(f"The theme {theme} has no rating {store.shown(rating)}.")
     got = of(theme, rating, man)
     return {"groups": [{"key": k, "name": n, "tip": tip, "on": got["groups"][k]["on"], "rare": got["groups"][k]["rare"], "terms": [{"text": x, "level": v, "force": got["groups"][k]["force"].get(x, 1)} for x, v in got["groups"][k]["terms"].items()]} for k, n, tip in GROUPS],
-            "positive": got["positive"], "negative": got["negative"], "own": may_remove(theme), "fixed": published.fixed(theme), "publisher": published.here()}
+            "positive": got["positive"], "own": may_remove(theme), "fixed": published.fixed(theme), "publisher": published.here()}

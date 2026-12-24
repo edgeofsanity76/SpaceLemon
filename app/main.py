@@ -530,7 +530,7 @@ async def change_rules(request):
     r, what = await request.json(), request.match_info["what"]
     theme, rating, name = (str(r.get(k) or "") for k in ("theme", "rating", "name"))
     if what == "save":
-        await work(partial(rules.save, theme, rating, bool(r.get("man")), r.get("groups"), r.get("positive"), r.get("negative")))
+        await work(partial(rules.save, theme, rating, bool(r.get("man")), r.get("groups"), r.get("positive")))
     elif what == "new":
         name = await work(rules.new, name, theme)
     elif what == "remove":

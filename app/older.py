@@ -5,7 +5,7 @@ Before, a theme had text files with its tags, and a rating had its own, with a s
     prompts/rules/<theme or rating> <name>.txt   how often each tag was used, from never to always. (men) for the men
     prompts/<rating>/rating.txt      the shared prompt, and rules.txt the tags, of ratings that came as a file
 What was not in a file was worked out from the lists of outfits. Now every theme is one JSON file with its ratings in it, see rules.py.
-What was always there is in the positive prompt of a rating, and what was never there in the negative one."""
+What was always there is in the positive prompt of a rating, and what was never there is left out."""
 import hashlib
 import json
 import os
@@ -432,8 +432,7 @@ def part(theme, rating, man, common=None):
     keys = now.KEYS
     get = lambda level: [weigh(x, s[k]["force"].get(x, 1)) for s in (g, t) for k in keys if k in s and s[k]["on"] for x, v in s[k]["terms"].items() if v == level]
     key = lambda x: same(pick.bare(x))
-    no = [x for x in get(NEVER)]
-    nos = {key(x) for x in no}
+    nos = {key(x) for x in get(NEVER)}
     # ---- positive: the shared prompt, with what was always there
     common = common or shared(rating)
     row = list(dict.fromkeys(bits(store._his(common) if man else common)))
@@ -469,12 +468,7 @@ def part(theme, rating, man, common=None):
                     if x in s["force"]:
                         force[x] = s["force"][x]
         out[k] = {**_empty(), "on": any(s["on"] for s in both) or not terms, "rare": max([s["rare"] for s in used if RARELY in s["terms"].values()] or [SHARE[RARELY]]), "terms": terms, "force": force}
-    # ---- negative: the one for everything, with what was never there
-    neg = {}
-    for x in (*bits(store.negative()), *no):
-        if key(x) not in have:
-            neg.setdefault(key(x), x)
-    return {"positive": ", ".join(row), "negative": ", ".join(neg.values()), "groups": out}
+    return {"positive": ", ".join(row), "groups": out}
 
 
 def waiting():

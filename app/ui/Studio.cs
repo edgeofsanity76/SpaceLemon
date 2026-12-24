@@ -588,7 +588,7 @@ partial class Studio : Window
     {
         var words = TagArea(own, 3, v => { own = v; changed(how, own); }, "For example: hat, glasses"); AutomationProperties.SetName(words, "Negative prompt for this picture"); words.Visibility = how == "" ? Visibility.Collapsed : Visibility.Visible;
         var pick = Pick(new[] { ("", "Standard"), ("add", "Standard, and these words"), ("replace", "These words instead") }, how, v => { how = v; changed(how, own); words.Visibility = v == "" ? Visibility.Collapsed : Visibility.Visible; if (v != "") words.Focus(); }, "Negative prompt");
-        return Col(6, Line("Negative", pick, "What should not be in the picture. Standard is the negative prompt of the theme for this rating; you edit it in Prompts. Add words to it, or write your own in its place. The basic negative prompt of the app always comes first. Your choice is saved with the picture."), words);
+        return Col(6, Line("Negative", pick, "What should not be in the picture. Standard is the negative prompt from Advanced. Add words to it, or write your own in its place. The basic negative prompt of the app always comes first. Your choice is saved with the picture."), words);
     }
     /// The list of ratings
     public ComboBox RatingPick(string value, Action<string> changed, string theme = null)

@@ -436,7 +436,7 @@ def _wanted(rating, man, theme):
     if rating not in rules.ratings(theme):
         return {}
     got = rules.of(theme, rating, man)
-    return {**{rules.same(x): g["rare"] if v == rules.RARELY else rules.SHARE[v] for k in ("arms", "poses") if (g := got["groups"][k])["on"] for x, v in g["terms"].items()}, **dict.fromkeys(rules.said(got["negative"]), 0)}
+    return {**{rules.same(x): g["rare"] if v == rules.RARELY else rules.SHARE[v] for k in ("arms", "poses") if (g := got["groups"][k])["on"] for x, v in g["terms"].items()}, **dict.fromkeys(rules.never(), 0)}
 
 
 LIKED = 1.2  # what it is worth that a pose goes with the rating, next to pick.WORTH
