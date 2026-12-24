@@ -163,7 +163,7 @@ def extended(g, j):
     """Draws only the strip that extend() marked."""
     n = j["id"]
     g["10"]["inputs"]["text"] += ", simple background, white background"
-    g["11"]["inputs"]["text"] = "(shadow, drop shadow, floor, ground, horizon:1.3), extra shoes, extra legs, multiple views, " + g["11"]["inputs"]["text"]
+    g["11"]["inputs"]["text"] = store.led("(shadow, drop shadow, floor, ground, horizon:1.3), extra shoes, extra legs, multiple views, " + g["11"]["inputs"]["text"])
     g.update({
         "80": {"class_type": "LoadImage", "inputs": {"image": n + "_wide.png"}}, "81": {"class_type": "LoadImageMask", "inputs": {"image": n + "_strip.png", "channel": "red"}},
         "82": {"class_type": "VAEEncode", "inputs": {"pixels": ["80", 0], "vae": ["3", 2]}},

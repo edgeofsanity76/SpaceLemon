@@ -315,11 +315,53 @@ MIDDLE = .5  # 0: the middle is as white as the rest, 1: it is empty
 ROOM = (.3, .15)  # from the narrow and from the wide ends the page takes this much of its size to get from white to the middle
 
 
-def white(g):
-    """Takes the place of an empty start: a white page of the same size, with room for the character in the middle."""
+BORDER = 48  # points around what is painted that stay white, so the character has to fit inside. A multiple of 8
+
+
+def framed(w, h):
+    """The size of the whole page for a painted area of this size."""
+    return w + 2 * BORDER, h + 2 * BORDER
+
+
+FADE = 32  # over so much of the border painting fades out. With a hard edge there was a faint box around the figure, and what reached it was sliced off
+
+
+def inside(im, by=None):
+    """The painted area of a page. by=BORDER - FADE: with the part where it fades out, up to where nothing can be drawn"""
+    by = BORDER if by is None else by
+    return im.crop((by, by, im.width - by, im.height - by))
+
+
+def reach(im):
+    """Everything something can be drawn on: a figure that touches the edge of this is cut off."""
+    return inside(im, BORDER - FADE)
+
+
+def frame(im, w, h, has=False):
+    """A picture on a page whose painted area has this size, with a border. has: it came with one"""
+    if has:
+        im = inside(im)
+    page, k = Image.new("RGB", framed(w, h), "white"), min(w / im.width, h / im.height)
+    size = round(im.width * k), round(im.height * k)
+    page.paste(im.convert("RGB").resize(size, Image.LANCZOS), ((page.width - size[0]) // 2, (page.height - size[1]) // 2))
+    return page
+
+
+def white(g, border=False, figure=""):
+    """Takes the place of an empty start: a white page, with room for the character in the middle. border: the page is larger than what is painted, and nothing is drawn on the rest.
+    figure: the file with the stick figure of the pose, which moves inside as well. Returns whether there is a border"""
     if g.get("12", {}).get("class_type") != "EmptyLatentImage" or "13" not in g:
-        return
+        return False
     size = {k: g["12"]["inputs"][k] for k in ("width", "height")}
+    if border:
+        w, h = size.values()
+        size = dict(zip(size, framed(w, h)))
+        g["12"] = {**g["12"], "inputs": {**g["12"]["inputs"], **size}}
+        if figure and "101" in g:
+            with Image.open(figure) as im:
+                page = Image.new("RGB", tuple(size.values()), "black")
+                page.paste(im.convert("RGB").resize((w, h), Image.LANCZOS), (BORDER, BORDER))
+            page.save(figure)
     w, h = size.values()
     x, y = (round(a * b) for a, b in zip((w, h), ROOM if w <= h else ROOM[::-1]))
     g["62"] = {"class_type": "EmptyImage", "inputs": {**size, "batch_size": 1, "color": 0xffffff}}
@@ -329,6 +371,23 @@ def white(g):
     g["66"] = g["12"]
     g["12"] = {"class_type": "LatentCompositeMasked", "inputs": {"destination": ["63", 0], "source": ["66", 0], "x": 0, "y": 0, "resize_source": False, "mask": ["65", 0]}}
     g["13"]["inputs"].update(denoise=AMOUNT, extra_tries=0)
+    if border:
+        off = BORDER - FADE
+        w, h = w - 2 * off, h - 2 * off
+        g["67"] = {"class_type": "SolidMask", "inputs": {"value": 0.0, **size}}
+        g["68"] = {"class_type": "SolidMask", "inputs": {"value": 1.0, "width": w, "height": h}}
+        g["76"] = {"class_type": "FeatherMask", "inputs": {"mask": ["68", 0], "left": FADE, "right": FADE, "top": FADE, "bottom": FADE}}
+        g["69"] = {"class_type": "MaskComposite", "inputs": {"destination": ["67", 0], "source": ["76", 0], "x": off, "y": off, "operation": "add"}}
+        g["72"] = {"class_type": "SetLatentNoiseMask", "inputs": {"samples": ["12", 0], "mask": ["69", 0]}}
+        g["13"]["inputs"]["latent_image"] = ["72", 0]
+    return bool(border)
+
+
+def fade(g):
+    """Makes the model follow the soft edge of the border. After everything else that changes the model."""
+    if "72" in g:
+        g["77"] = {"class_type": "DifferentialDiffusion", "inputs": {"model": g["13"]["inputs"]["model"], "strength": 1.0}}
+        g["13"]["inputs"]["model"] = ["77", 0]
 
 
 def mend(j):
@@ -437,7 +496,7 @@ def words_around(back, ground=False):
     if back:
         store.final_prompt(back, "", "")  # the same check as for every prompt
     return (f"(no humans:1.2), {back + ', ' if back else ''}{'(ground, floor in foreground:1.2), ' if ground else ''}scenery, detailed background, beautiful lighting, masterpiece, best quality, amazing quality",
-            f"{around.OTHERS}, {AVOID}, lowres, worst quality, bad quality, blurry")
+            store.led(f"{around.OTHERS}, {AVOID}, lowres, worst quality, bad quality, blurry"))
 
 
 def source(f):

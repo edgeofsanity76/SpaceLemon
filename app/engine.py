@@ -148,10 +148,10 @@ def cut_sides(im):
     return {k: n / size for k, (n, size) in off.items() if n >= max(8, size * .012)}
 
 
-def look_over(path, draft=False):
-    """A remark about a sticker that is worth a second look, or ''."""
+def look_over(path, draft=False, border=False):
+    """A remark about a sticker that is worth a second look, or ''. border: around what was painted the page is white"""
     with Image.open(path) as im:
-        sides = cut_off(im) if draft else []
+        sides = cut_off(wall.reach(im) if border else im) if draft else []
         a = im.convert("RGBA").getchannel("A")
         if a.getextrema()[0] == 255:  # a draft still has its white background
             a = im.convert("L").point(lambda v: 255 if v < 235 else 0)
@@ -535,7 +535,7 @@ class Engine:
                         self.fail(j, f"The card could not be put together: {e}")
                         continue
                 j["draft" if done == "review" else "file"] = name
-                warn = said if j.get("kind") == "card" else "" if j.get("kind") in ("wall", "wear") or j.get("scene") else await asyncio.get_running_loop().run_in_executor(None, look_over, os.path.join(DRAFTS, j["id"], name), done == "review")
+                warn = said if j.get("kind") == "card" else "" if j.get("kind") in ("wall", "wear") or j.get("scene") else await asyncio.get_running_loop().run_in_executor(None, look_over, os.path.join(DRAFTS, j["id"], name), done == "review", bool(j.get("border")))
                 if j.get("pair") and not j.get("kind"):
                     warn = " ".join(x for x in ("There seems to be more than one person.", re.sub(r"There are \d+ separate parts in this picture\.", "", warn).strip()) if x)
                 if not j.get("kind"):
@@ -608,18 +608,22 @@ class Engine:
         else:  # the missing strip does not bring anybody else
             got = match.seen(im)
             j["pair"], j["wrong"] = wall.one(j.get("rating"), j.get("common") or "", j.get("prompt") or "") and people.several(im, got), match.wrong(got, j.get("prompt"))
-        sides = cut_sides(im) if fits else {}
+        edge = bool(j.get("border"))
+        whole = wall.reach(im) if edge and not grown else im  # the rest of the border is always white
+        sides = cut_sides(whole) if fits else {}
+        if edge and not grown:
+            im = wall.inside(im)
         cut = sum(sides.values())
-        j.setdefault("page", list(im.size))
+        j.setdefault("page", list(im.size))  # without the border
         best, score = j.get("best"), round(cut, 4) + 10 * j["pair"] + .001 * len(j.get("wrong") or {})  # one person who is cut off is better than two who are not. Between two that fit, the one that is as it was asked
         if not best or score < best[0]:
-            best = j["best"] = [score, name, j["page"], j.get("wrong") or {}]
+            best = j["best"] = [score, name, j["page"], j.get("wrong") or {}, edge and not grown]
         if j["pair"] and j.get("pairs", 0) < ALONE:
             j["pairs"] = j.get("pairs", 0) + 1
             return True, name
         touched = sum(v * (im.width if k in ("top", "bottom") else im.height) for k, v in sides.items()) / min(im.size)
         if cut and not grown and not j["pair"] and touched < LITTLE:
-            j["grow"] = edit.extend(im, sides, INPUT, j["id"])
+            j["grow"] = edit.extend(whole, sides, INPUT, j["id"])
             return True, name
         if cut and not j["pair"] and j.get("try", 0) < Engine.tries(j):
             j["try"] = j.get("try", 0) + 1
@@ -633,7 +637,10 @@ class Engine:
         j["pair"], j["wrong"] = best[0] >= 10, best[3]
         path = os.path.join(folder, best[1])
         with Image.open(path) as im:
-            small = im.convert("RGB").resize(best[2], Image.LANCZOS) if list(im.size) != best[2] else None
+            if edge:
+                small = wall.frame(im, *best[2], best[4]) if im.size != wall.framed(*best[2]) else None
+            else:
+                small = im.convert("RGB").resize(best[2], Image.LANCZOS) if list(im.size) != best[2] else None
         if small:
             small.save(path)
         return False, best[1]
@@ -787,12 +794,14 @@ class Engine:
                 wear.put(g, j, INPUT)
                 wardrobe.follow(g, j, INPUT)
         if not j.get("scene"):
-            wall.white(g)
+            # no border when running off the picture is allowed, or when the pose itself does
+            j["border"] = wall.white(g, self.may_retry(j), os.path.join(INPUT, j["id"] + "_pose.png"))
         if j["phase"] == "draft":
-            g = {k: g[k] for k in ("3", "4", "10", "11", "12", "13", "60", "61", "62", "63", "64", "65", "66", "100", "101", "102") if k in g}
+            g = {k: g[k] for k in ("3", "4", "10", "11", "12", "13", "60", "61", "62", "63", "64", "65", "66", "67", "68", "69", "76", "72", "100", "101", "102") if k in g}
             face.put(g, j, INPUT)
             wear.put(g, j, INPUT)
             wardrobe.follow(g, j, INPUT)
+            wall.fade(g)
             g["70"] = {"class_type": "SaveImage", "inputs": {"images": ["13", 0], "filename_prefix": j["id"] + "/draft"}}
         return self.behind(g, j)
 

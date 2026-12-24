@@ -69,9 +69,9 @@ Create   Make new characters, one or several at once. They go into Characters wh
          The Prompts tab decides which tags are used, how often (rarely, normal or regularly) and with how much
          impact: click a tag for more, right-click for less. What a character does in a theme is there too, under Actions.
          There you also make your own themes and ratings. Changes are saved at once, and Undo takes them back.
-         There is one negative prompt for everything. Edit it in Advanced. Negative, in Create, adds words to it or
-         uses only yours, for that picture. Characters are drawn with exactly that text, and a few words after it that keep
-         everybody an adult.
+         Every rating of a theme has its own negative prompt. The one in Advanced is for what has no theme. Negative, in
+         Create, adds words or takes its place, for that picture. The app puts the same basic negative prompt in front of all
+         of them (app/defaults/negative_first.txt), and a few words after it that keep everybody an adult.
          You can always change the text before you generate. A rating without outfits for a theme uses the PG ones. A theme
          without any outfits gets everyday clothes.
          The look you type stays when the outfit changes.

@@ -987,6 +987,38 @@ class Shapes(unittest.TestCase):
             finally:
                 engine.DRAFTS = old
 
+    def test_white_border(self):
+        """The page is larger than what is painted. A figure counts as cut off at the edge of what is painted, and the picture that is kept has one border."""
+        import engine
+        import wall
+        from PIL import Image, ImageDraw
+        b, page = wall.BORDER, (864, 1152)
+        g = {"12": {"class_type": "EmptyLatentImage", "inputs": {"width": 864, "height": 1152, "batch_size": 1}}, "13": {"inputs": {}}, "101": {}}
+        with tempfile.TemporaryDirectory() as d:
+            fig = os.path.join(d, "p.png")
+            Image.new("RGB", page, "red").save(fig)
+            self.assertTrue(wall.white(g, True, fig))
+            with Image.open(fig) as im:
+                self.assertEqual((im.size, im.getpixel((b - 1, 300)), im.getpixel((b + 1, 300))), (wall.framed(*page), (0, 0, 0), (255, 0, 0)))
+        self.assertEqual((g["67"]["inputs"]["width"], g["67"]["inputs"]["height"], g["68"]["inputs"]["width"], g["68"]["inputs"]["height"]), (*wall.framed(*page), *(v + 2 * wall.FADE for v in page)))
+        self.assertEqual(g["13"]["inputs"]["latent_image"], ["72", 0])
+        g["13"]["inputs"]["model"] = ["201", 0]
+        wall.fade(g)
+        self.assertEqual((g["77"]["inputs"]["model"], g["13"]["inputs"]["model"]), (["201", 0], ["77", 0]))
+        self.assertFalse(wall.white({"13": {"inputs": {}}}, True))  # nothing is painted into a white page: no border
+        for foot, more in ((700, False), (1152 + 10, False), (1152 + wall.FADE, True)):  # a little into the border is not cut off
+            with tempfile.TemporaryDirectory() as d, mock.patch.object(engine, "DRAFTS", d):
+                os.makedirs(os.path.join(d, "a"))
+                im = Image.new("RGB", wall.framed(*page), "white")
+                ImageDraw.Draw(im).rectangle((b + 100, b + 200, b + 700, b + foot - 1), fill="navy")
+                im.save(os.path.join(d, "a", "0.png"))
+                self.assertEqual(engine.Engine.settle({"id": "a", "border": True}, "0.png")[0], more)
+        big = engine.larger(*page, 2)
+        im = Image.new("RGB", wall.framed(*big), "white")
+        ImageDraw.Draw(im).rectangle((b, b, b + big[0] - 1, b + big[1] - 1), fill="navy")
+        out = wall.frame(im, *page, True)
+        self.assertEqual((out.size, out.getpixel((b - 2, 500)), out.getpixel((b + 2, 500))), (wall.framed(*page), (255, 255, 255), (0, 0, 128)))
+
     def test_one_person_only(self):
         """Two people: drawn again up to three times, with another seed. One person who is cut off is still better than two."""
         import engine
@@ -1172,7 +1204,7 @@ class Men(unittest.TestCase):
         for x in ("1boy", "solo", "adult man", "(mature male:1.2)", "beard"):
             self.assertIn(x, full.split(", "))
         self.assertNotRegex(full, r"1girl|woman|female|long gloves|victory rolls|revealing")
-        self.assertEqual(neg, f"{n}, {store.AGE_NEGATIVE}")
+        self.assertEqual(neg, f"{store.led(n)}, {store.AGE_NEGATIVE}")
         woman = store.final_prompt("red hair", *mix.shared("noir", "sfw"))[0].split(", ")
         self.assertTrue({"1girl", "(solo:1.3)", "adult female", "adult woman"} <= set(woman))
         with self.assertRaises(store.Problem):
@@ -1646,7 +1678,7 @@ class Backgrounds(unittest.TestCase):
         self.assertIn("beach, palm tree", full)
         self.assertIn("red hair", full)
         self.assertNotIn("white background", full)
-        self.assertEqual(neg, f"{self.N}, {store.AGE_NEGATIVE}")
+        self.assertEqual(neg, f"{store.led(self.N)}, {store.AGE_NEGATIVE}")
         plain, no = store.final_prompt(self.P, self.C, self.N)
         alone, never = wall.behind(self.P, self.C, self.N, "")
         self.assertEqual(alone, "(white background, simple background:1.3), (1girl, solo:1.3), " + plain.replace("1girl, solo, ", "", 1).replace("(white background, simple background:1.2), ", ""))
@@ -1669,7 +1701,7 @@ class Backgrounds(unittest.TestCase):
             self.assertNotIn(x, full)
         his, neg = wall.behind("adult man, male focus, black hair, coat, multiple boys", self.C, self.N, "")
         self.assertTrue("1boy" in his and "solo" in his and "white background" in his)
-        self.assertEqual(neg, f"{self.N}, {store.AGE_NEGATIVE}")
+        self.assertEqual(neg, f"{store.led(self.N)}, {store.AGE_NEGATIVE}")
         self.assertNotIn("multiple boys", his)
         self.assertIn("white background", wall.behind("red hair, coat", "", "", "")[0])
 
@@ -1733,7 +1765,7 @@ class Backgrounds(unittest.TestCase):
             full, neg = wall.behind(words, self.C, "blurry, 2girls, (multiple girls, text:1.2), multiple views", "")
             self.assertTrue(full.startswith(f"{wall.WHITE}, ({who}, solo:1."), full)
             self.assertEqual((full.count(who), full.count("solo")), (1, 1))
-            self.assertEqual(neg, f"blurry, 2girls, (multiple girls, text:1.2), multiple views, {store.AGE_NEGATIVE}")
+            self.assertEqual(neg, f"{store.led('2girls, (multiple girls, text:1.2), multiple views')}, {store.AGE_NEGATIVE}")
             self.assertIn("adult man" if who == "1boy" else "adult woman", full)
             whole, never = store.whole(full, neg)  # and the words for the whole body leave it alone
             self.assertTrue(whole.startswith(f"{wall.WHITE}, ({who}, solo:1."), whole)
@@ -2402,12 +2434,12 @@ class Creating(unittest.TestCase):
             self.assertIn("2girls", x)
             self.assertIn("beach", x)
             self.assertIn("holding hands", x)
-        self.assertEqual(avoid, f"blurry, 2girls, {store.AGE_NEGATIVE}")
+        self.assertEqual(avoid, f"{store.FIRST}, 2girls, {store.AGE_NEGATIVE}")
 
     def test_two_counts(self):
         a, b, avoid = duo.words(self.ONE, "western", "sfw", self.other(True), "beach", "", "full", "blurry")
         self.assertTrue("1girl, 1boy" in a and "1girl, 1boy" in b)
-        self.assertEqual(avoid, f"blurry, {store.AGE_NEGATIVE}")
+        self.assertEqual(avoid, f"{store.FIRST}, {store.AGE_NEGATIVE}")
         self.assertTrue("beard" in b and "beard" not in a)
         self.assertIn("2boys", duo.words(self.MAN, "western", "sfw", self.other(True), "beach", "", "full", "blurry")[0])
 
@@ -3305,7 +3337,7 @@ class Rules(unittest.TestCase):
         import style
         import wall
         mine = "1boy, solo, (cropped, multiple girls:1.3), scenery, monochrome, old, full body, sex, 2girls"
-        want = f"{mine}, {store.AGE_NEGATIVE}"
+        want = f"{store.FIRST}, {mine.replace(' monochrome, old,', '')}, {store.AGE_NEGATIVE}"  # those two are in the first part already
         for text in ("red hair, coat", "adult man, male focus, red hair", "red hair, 1boy, coat"):
             for scene in ("", "beach"):
                 full, neg = wall.behind(text, "1girl, solo, adult woman, {prompt}", mine, scene)
@@ -3314,23 +3346,48 @@ class Rules(unittest.TestCase):
         other = {"act": "hug", "man": True, "text": "black hair"}
         self.assertEqual(duo.words("adult woman, red hair", "fantasy", "sfw", other, "beach", "", "full", mine)[2], want)
         self.assertEqual(blend.words({"group": [{"man": False, "text": "red hair"}], "empty": "beach"})[2], f"{store.negative()}, {store.AGE_NEGATIVE}")
-        self.assertEqual(store.avoided("blurry, childlike"), "blurry, childlike")
+        self.assertEqual(store.avoided("zz fog, childlike"), f"{store.FIRST}, zz fog, childlike")
+
+    def test_the_same_negative_in_front_of_all(self):
+        """Whatever is drawn: the words from ai-generated on come first, once. What is there already is not said again; a group with an influence of its own stays."""
+        import detail
+        import duo
+        import edit
+        import face
+        import wall
+        import wardrobe
+        first = store.FIRST
+        self.assertTrue(first.startswith("ai-generated, (worst quality:1.2)"))
+        self.assertEqual(store.led("Blurry, (cropped, zz a:1.2), zz b, (worst quality:1.2)"), f"{first}, (cropped, zz a:1.2), zz b")
+        self.assertEqual((store.led(first), store.led(store.led("zz b")), store.led("")), (first, f"{first}, zz b", first))
+        got = [wall.words_around("beach")[1], wall.words_around("beach", True)[1], wardrobe.prompt("red dress")[1], face.first("red hair, green eyes", 1)["negative"], detail.for_him("face", "adult man, short hair", "", "zz")[1],
+               duo.words("adult woman, red hair", "fantasy", "sfw", {"act": "hug", "man": True, "text": "black hair"}, "beach", "", "full", "zz")[2], store.avoided(store.negative("replace", "hat"))]
+        for t in rules.themes():
+            for r in rules.ratings(t):
+                got += [store.avoided(mix.avoid(t, r, man)) for man in (False, True)]
+        for x in got:
+            self.assertTrue(x.startswith(first), x[:80])
+            self.assertEqual(x.count("ai-generated"), 1)
+        g = {"10": {"inputs": {"text": "a"}}, "11": {"inputs": {"text": store.avoided("zz b")}}, "3": {}}
+        edit.extended(g, {"id": "a", "seed": 1})
+        self.assertTrue(g["11"]["inputs"]["text"].startswith(first + ", (shadow,"))
+        self.assertEqual(g["11"]["inputs"]["text"].count("ai-generated"), 1)
 
     def test_redrawn_with_the_negative_of_today(self):
         import engine
-        self.change("fantasy", negative="blurry, text")
+        self.change("fantasy", negative="zz fog, blurry")
         E, got = engine.Engine(), []
         E.ready = True
 
         async def send(j, phase, again=False):
             got.append(j["full_negative"])
         E.send = send
-        for how, own, want in (("", "", "blurry, text"), ("add", "hat", "blurry, text, hat"), ("replace", "hat", "hat")):
+        for how, own, want in (("", "", "zz fog"), ("add", "hat", "zz fog, hat"), ("replace", "hat", "hat")):
             j = {"id": "a", "status": "review", "phase": "draft", "prompt": "red hair", "negative": "old words", "full_negative": "(cropped:1.2), old words", "negative_how": how, "negative_own": own}
             with mock.patch.object(engine.parts, "need", lambda: None):
                 j.update(theme="fantasy", rating="sfw")
                 asyncio.run(E.again(j))
-            self.assertEqual(got.pop(), f"{want}, {store.AGE_NEGATIVE}")
+            self.assertEqual(got.pop(), f"{store.FIRST}, {want}, {store.AGE_NEGATIVE}")
 
     def test_negative_prompts(self):
         """Every theme and rating has its own. The one in Advanced is for what has no theme, and words that were added to it go everywhere."""

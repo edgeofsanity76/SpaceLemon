@@ -73,6 +73,6 @@ partial class Studio
         var copy = B("Copy the prompt", () => { Clipboard.SetText(may && fulls.TryGetValue(j.id, out var f) ? f : a.prompt); Toast("Prompt copied."); }, "", "Copies the full prompt as text");
         string say = (a.exact ? "Exactly what the model was told, in this order." : "This picture is from before the app kept the full prompt. This is worked out from what was saved with it.") + (may ? " Change anything, then press Regenerate. \"Adult\" always stays." : "");
         var bio = j?.bio == null ? null : Fold("askbio", "Bio", "Who this new character is. It is saved with them", true, BioOf(j));
-        inside.Content = Col(10, bio, T(say, "soft", 13), tags, Bar(again, reset, copy), string.IsNullOrEmpty(a.second) ? null : Col(8, H3("The second person"), fixedTags(a.second)), string.IsNullOrEmpty(a.negative) ? null : Col(8, H3("Negative prompt"), a.exact && a.yours ? T("The one from Advanced, or the one you gave this picture. The app only adds the last group, which keeps everybody an adult.", "soft", 13) : null, fixedTags(a.negative)));
+        inside.Content = Col(10, bio, T(say, "soft", 13), tags, Bar(again, reset, copy), string.IsNullOrEmpty(a.second) ? null : Col(8, H3("The second person"), fixedTags(a.second)), string.IsNullOrEmpty(a.negative) ? null : Col(8, H3("Negative prompt"), a.exact && a.yours ? T("First the basic negative prompt of the app, then the one of the theme, of Advanced or of this picture. The last group keeps everybody an adult.", "soft", 13) : null, fixedTags(a.negative)));
     }
 }

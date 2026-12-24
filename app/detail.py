@@ -122,7 +122,7 @@ def apply(g, j, rows):
             raise store.Problem(f"The detector file {r['model'].split('/')[-1]} of the detailer {r['name']} is missing. Put it back, or switch the detailer off.")
         if r["built_in"]:
             _, p, n = NODES[r["id"]]
-            g[p]["inputs"].update(always_add=r["prompt"], negative=r["avoid"], confidence=r["confidence"])
+            g[p]["inputs"].update(always_add=r["prompt"], negative=store.led(r["avoid"]), confidence=r["confidence"])
             if his:
                 full, neg = for_him(r["id"], g[p]["inputs"]["prompt"], r["prompt"], r["avoid"]) or ("", "")
                 g[p] = {"class_type": "CLIPTextEncode", "inputs": {"text": full, "clip": ["4", 0]}}

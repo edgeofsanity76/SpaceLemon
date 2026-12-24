@@ -93,7 +93,7 @@ def job(r):
     if store.YOUNG.search(store.booru(full)):
         raise store.Problem("The prompt has a word for a child or teenager. These characters are adults only, so take it out.")
     return {"kind": "card", "library": store.current()["id"], "old": f, "sheet": "", "theme": x["theme"], "rating": rating, "title": x["name"], "stem": "card", "mode": "card", "said": said, "hero": x["rating"] == rating,
-            "style": style.known(p.get("style")), "prompt": p["prompt"], "common": "", "negative": "", "full": full, "full_negative": "(close-up, portrait, inset, color palette, chart, weapon, holding:1.2), " + negative,
+            "style": style.known(p.get("style")), "prompt": p["prompt"], "common": "", "negative": "", "full": full, "full_negative": store.led("(close-up, portrait, inset, color palette, chart, weapon, holding:1.2), " + negative),
             "faces": faces, "faces_negative": "(close-up, cropped head, full body, hands, multiple views:1.2), " + ("" if hats else "(helmet, hat, headwear:1.2), ") + negative, "worn": worn}
 
 

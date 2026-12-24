@@ -83,7 +83,7 @@ def invent(theme, man, seed):
 
 def prompt(words):
     """(prompt, negative) for the engine: an outfit with nobody in it."""
-    return f"no humans, (invisible, headless:1.1), full outfit, {', '.join(tags(words))}, clothes, solo, standing, full body, front view, centered, {QUALITY}", f"{NOBODY}, {store.negative()}"
+    return f"no humans, (invisible, headless:1.1), full outfit, {', '.join(tags(words))}, clothes, solo, standing, full body, front view, centered, {QUALITY}", store.led(f"{NOBODY}, {store.negative()}")
 
 
 def jobs(r):

@@ -5,6 +5,7 @@ brings its own, and they can't be changed in the app: whoever wants something el
 
 defaults/themes/*.json     the themes (rules.py). R and 18+ are not in the app: they come with the optional files (packs.py)
 defaults/negative.txt      the negative prompt of what has no theme (store.py)
+defaults/negative_first.txt  what every negative prompt starts with (store.py)
 defaults/poses/*.json      the poses of pictures where nobody chose one (pose.py)"""
 import os
 

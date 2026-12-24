@@ -23,6 +23,8 @@ DEFAULT_MODEL = "waiIllustriousSDXL_v160.safetensors"
 # the one negative prompt of everything that is drawn. Another text can be written in Advanced; tools/take_prompts.py makes that the one here
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "defaults", "negative.txt"), encoding="utf-8") as _f:
     NEGATIVE = " ".join(_f.read().split())
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "defaults", "negative_first.txt"), encoding="utf8") as _f:
+    FIRST = " ".join(_f.read().split())  # in front of every negative prompt. A file of its own: a release puts what is in Advanced into negative.txt
 AGE_NEGATIVE = "(child, loli, shota, teen, aged down, childlike:1.4)"
 YOUNG = re.compile(r"\b(child|children|childlike|kid|kids|loli|lolicon|shota|teen|teenage|teenager|toddler|baby|"
                    r"schoolgirl|school uniform|aged[ -]down|underage|young girl|little girl|preteen|tween|toddlercon|lolidom|shotacon|"
@@ -862,9 +864,18 @@ def whole(prompt, negative):
     return ", ".join([*tags[:at], WHOLE, *tags[at:]]), negative
 
 
+def led(negative):
+    """Every negative prompt starts with the same words (FIRST). What it says itself follows, without what would be there twice."""
+    if not FIRST or negative.startswith(FIRST):
+        return negative
+    bits = lambda text: [x.strip() for x in re.split(r",(?![^()]*\))", text) if x.strip()]  # a group with an influence stays together
+    first = {x.lower() for x in bits(FIRST)}
+    return ", ".join([FIRST, *(x for x in bits(negative) if x.lower() not in first)])
+
+
 def avoided(negative):
-    """The negative prompt for the engine: the one from Advanced or of this picture, word for word. Only the words that keep everybody an adult come after it."""
-    negative = booru(negative)
+    """The negative prompt for the engine: the one that is always in front, then the one from Advanced or of this picture. The words that keep everybody an adult come after it."""
+    negative = led(booru(negative))
     return negative if "childlike" in negative else ", ".join(x for x in (negative, AGE_NEGATIVE) if x)
 
 
