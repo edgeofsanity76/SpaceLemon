@@ -275,6 +275,6 @@ partial class Studio
             FrameworkElement field() => !Develop && have.Count > 0 && !c.own.Contains(part) && (isPic || mOutfit == "picture" && !mMine.ContainsKey(part)) ? given() : TagField(part, name, have, () => { own = true; changed(part); }, of, empty, false, new object[] { B(random, roll, "", about + " that fit the theme and rating. Press it again for others") });
             f.Content = field(); return isPic ? Field(name, f, tip) : Col(6, H3(name), Soft(tip), f);
         }
-        return Col(10, two ? null : one("pose", "Pose", "How the body and arms are placed, where we look from, and the expression.", "The app decides", "Random pose", "Picks tags for the pose"), two ? null : one("actions", "Actions", isPic ? "What the character is doing. One or two work best." : "What the character is doing. Leave it empty, and every picture gets something from the theme to do.", isPic ? "Nothing in particular" : "Picked at random from the theme", "Random action", "Picks actions"));
+        return Col(10, two ? null : one("pose", "Pose", "How the body and arms are placed, where we look from, and the expression.", "The app decides", "Random pose", "Picks tags for the pose"), two ? null : one("actions", "Actions", isPic ? "What the character is doing. One or two work best." : "What the character is doing. Leave it empty, and most pictures get something from the theme to do, some only a pose.", isPic ? "Nothing in particular" : "Picked at random from the theme", "Random action", "Picks actions"));
     }
 }

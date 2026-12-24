@@ -259,11 +259,17 @@ _seen = {}  # what was worked out from the themes as they are now
 
 def _once(key, make):
     all_ = themes()
-    if key not in _seen:
-        got = make(all_)
-        _seen[key] = got
-        return got
-    return _seen[key]
+    with _lock:
+        if _seen.get("of") is not all_:  # the themes changed, maybe while somebody else was still working something out
+            _seen.clear()
+            _seen["of"] = all_
+        if key in _seen:
+            return _seen[key]
+    got = make(all_)
+    with _lock:
+        if _seen.get("of") is all_:
+            _seen[key] = got
+    return got
 
 
 def ratings(theme=None):
@@ -556,8 +562,8 @@ def _json(text):
         raise store.Problem(f"This file is not right as JSON. Line {e.lineno}: {e.msg}. The line is: {line.strip()[:80]}. A comma or a bracket that is missing or too many is the usual reason. Nothing was changed.") from None
 
 
-def _from_text(text):
-    """{theme: {rating: {"women": part, "men": part}}}. Stops at everything it does not know, so that nothing is lost unseen."""
+def _from_text(text, twice=None):
+    """twice: a list that gets (theme, tag) of what was there more than once with another frequency; the higher one counts. {theme: {rating: {"women": part, "men": part}}}. Stops at everything it does not know, so that nothing is lost unseen."""
     got = _json(text)
     every_ = got if isinstance(got, list) else got.get("themes") if isinstance(got, dict) and "themes" in got else [got]
     if isinstance(every_, dict):
@@ -600,7 +606,9 @@ def _from_text(text):
                             raise wrong(f"{at}, {k}", f"\"{level}\" is not right. It can have regularly, normal and rarely, each with a list of tags in quotes.")
                         for y, much in map(_heavy, words(", ".join(tags))):
                             if terms.setdefault(y, LEVELS.index(level)) != LEVELS.index(level):
-                                raise wrong(f"{at}, {k}", f"{y} is there with two frequencies.")
+                                if twice is not None:
+                                    twice.append((name, y))
+                                terms[y] = max(terms[y], LEVELS.index(level))
                             if much != 1:
                                 force[y] = much
                     given[k] = {"on": g.get("in_use", True), "rare": (g.get("rarely_percent") or 100 * SHARE[RARELY]) / 100, "terms": terms, "force": force}
@@ -614,12 +622,13 @@ def _from_text(text):
     return out
 
 
-def from_text(text, go=False):
-    """What a file with themes changes. go: do it. A theme in the file takes the place of the one that is here, with all its ratings; other themes stay.
-    -> {"rows": [{name, rating, part: women or men, added, gone, moved: words, prompts: which of the two prompts change, other: is anything else different, what: "" , "new theme", "new rating" or "removed"}], "left": why something is left out}"""
-    rows, left, todo = [], [], {}
+def from_text(text, go=False, remove_=()):
+    """What a file with themes changes. go: do it. A theme in the file takes the place of the one that is here, with all its ratings; other themes stay, unless they are in remove_.
+    -> {"rows": [{name, rating, part: women or men, added, gone, moved: words, prompts: which of the two prompts change, other: is anything else different, what: "" , "new theme", "new rating" or "removed"}], "left": why something is left out, "names": the themes in the file, "others": those that are not in it and can be removed, "twice": tags that were there with two frequencies}"""
+    rows, left, todo, twice = [], [], {}, []
     with mix.lock:
-        for name, got in _from_text(text).items():
+        file = _from_text(text, twice)
+        for name, got in file.items():
             if published.fixed(name):
                 left.append(f"{name} came with the app and is read-only. Give it another name in the file to have your own.")
                 continue
@@ -644,7 +653,11 @@ def from_text(text, go=False):
             _copy_away(name)
             _keep_known([r for r in themes().get(name, {}) if r not in got])
             write(name, got)
-    return {"rows": rows, "left": left}
+        for name in remove_ if go else ():
+            if name not in file and name in themes() and may_remove(name):
+                remove(name)
+        others = [t for t in themes() if t not in file and may_remove(t)]
+    return {"rows": rows, "left": left, "names": list(file), "others": others, "twice": sorted({y for _, y in twice}, key=str.lower)}
 
 
 # ---------------------------------------------------------------- using them

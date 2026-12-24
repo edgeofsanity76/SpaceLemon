@@ -8,7 +8,7 @@ public class RuleTerm { public string text; public int level; public double forc
 public class RuleGroup { public string key, name, tip; public bool on = true; public double rare; public List<RuleTerm> terms; }
 public class RuleSet { public List<RuleGroup> groups; public string positive, negative; public bool own, @fixed, publisher; }
 public class ThemeChange { public string name, rating, part, what; public List<string> added, gone, moved, prompts; public bool other; }
-public class ThemeFile { public string text; public List<ThemeChange> rows; public List<string> left; }
+public class ThemeFile { public string text; public List<ThemeChange> rows; public List<string> left, names, others, twice; }
 public class RuleShares { public Dictionary<string, int> shares; }
 
 partial class Studio
@@ -97,10 +97,10 @@ partial class Studio
     }
     async Task TakeThemes(List<string> texts, List<string> names)
     {
-        var rows = new List<ThemeChange>(); var left = new List<string>(); bool go = false;
+        var rows = new List<ThemeChange>(); var left = new List<string>(); var twice = new List<string>(); var here = new HashSet<string>(); List<string> others = null; bool go = false, only = false;
         for (int i = 0; i < texts.Count; i++)
-            try { var got = await Api.Post<ThemeFile>("/api/rules/file", new { text = texts[i] }); rows.AddRange(got.rows); left.AddRange(got.left); } catch (Problem e) when (texts.Count > 1) { throw new Problem($"{names[i]}: {e.Message}"); }
-        if (rows.Count == 0 && left.Count == 0) { Toast("Nothing in this file is different from what is here."); return; }
+            try { var got = await Api.Post<ThemeFile>("/api/rules/file", new { text = texts[i] }); rows.AddRange(got.rows); left.AddRange(got.left); twice.AddRange(got.twice); here.UnionWith(got.names); others = others == null ? got.others : others.Intersect(got.others).ToList(); } catch (Problem e) when (texts.Count > 1) { throw new Problem($"{names[i]}: {e.Message}"); }
+        if (rows.Count == 0 && left.Count == 0 && (others.Count == 0 || here.Count < 2)) { Toast("Nothing in this file is different from what is here."); return; }
         FrameworkElement words(string name, List<string> l) { if (l.Count == 0) return null; var t = Soft($"{name}: {string.Join(", ", l.Take(12))}{(l.Count > 12 ? $" and {l.Count - 12} more" : "")}"); t.ToolTip = l.Count > 12 ? string.Join(", ", l) : null; return t; }
         string sum(ThemeChange x) => string.Join(", ", new[] { x.added.Count > 0 ? $"{x.added.Count} added" : "", x.gone.Count > 0 ? $"{x.gone.Count} removed" : "", x.moved.Count > 0 ? $"{x.moved.Count} changed" : "", x.prompts.Count > 0 ? string.Join(" and ", x.prompts) + " prompt" : "", x.other ? "group settings" : "" }.Where(s => s != ""));
         FrameworkElement one(IGrouping<string, ThemeChange> g)
@@ -110,11 +110,13 @@ partial class Studio
                 : Col(2, T($"{Rated(x.rating)}{(x.what == "new rating" ? " (new)" : "")}, {x.part}: {sum(x)}", "text", 13), x.what == "new rating" ? null : words("Added", x.added), words("Removed", x.gone), words("Another frequency or influence", x.moved)))).ToArray()));
         }
         var list = Scroll(Col(12, rows.GroupBy(x => x.name).Select(g => (object)one(g)).ToArray())); list.MaxHeight = 420;
-        new Dialog("Import themes", d => Col(14, rows.Count == 0 ? T("Nothing in this file can be changed here.") : T("This is what changes. A theme from the file takes the place of the one that is here; the old one goes to the folder data\\removed. Other themes stay as they are."), rows.Count == 0 ? null : list, left.Count == 0 ? null : Note("Left out: " + string.Join(" ", left.Distinct())),
-            Bar(rows.Count == 0 ? null : B("Import", () => { go = true; d.Close(); }, "main", "Changes the themes as shown here"), B(rows.Count == 0 ? "Close" : "Cancel", () => d.Close()))), 560).ShowDialog();
+        bool some = rows.Count > 0 || others.Count > 0 && left.Count == 0; var goes = Soft("These go: " + string.Join(", ", others)); goes.Visibility = Visibility.Collapsed;
+        new Dialog("Import themes", d => Col(14, rows.Count == 0 ? T(left.Count == 0 ? "The themes in this file are the same as the ones that are here." : "Nothing in this file can be changed here.") : T("This is what changes. A theme from the file overwrites the one with the same name. The old one goes to the folder data\\removed."), rows.Count == 0 ? null : list, twice.Count == 0 ? null : Note($"Listed under two frequencies, so the higher one counts: {string.Join(", ", twice.Distinct().Take(12))}{(twice.Distinct().Count() > 12 ? $" and {twice.Distinct().Count() - 12} more" : "")}"),
+            others.Count == 0 ? null : Col(4, Tick(others.Count == 1 ? "Remove the other theme, which is not in the file" : $"Remove the {others.Count} other themes, which are not in the file", false, v => { only = v; goes.Visibility = v ? Visibility.Visible : Visibility.Collapsed; }, "Then you have only the themes from the file. The others go to the folder data\\removed"), goes), left.Count == 0 ? null : Note("Left out: " + string.Join(" ", left.Distinct())),
+            Bar(!some ? null : B("Import", () => { go = true; d.Close(); }, "main", "Changes the themes as shown here"), B(!some ? "Close" : "Cancel", () => d.Close()))), 560).ShowDialog();
         if (!go) return;
-        foreach (var t in texts) await Api.Post<ThemeFile>("/api/rules/file", new { text = t, go = true });
-        ruleUndo.Clear(); rKey = ""; if (rows.Count > 0) rName = rows[0].name; Forget(); await LoadFolders(); Render(); Toast("The themes are imported.");
+        for (int i = 0; i < texts.Count; i++) await Api.Post<ThemeFile>("/api/rules/file", new { text = texts[i], go = true, remove = only && i == texts.Count - 1 ? others : new List<string>() });
+        ruleUndo.Clear(); rKey = ""; if (rows.Count > 0) rName = rows[0].name; else if (only) rName = here.OrderBy(x => x, StringComparer.Ordinal).First(); Forget(); await LoadFolders(); Render(); Toast("The themes are imported.");
     }
     /// What Create worked out with the words of before
     void Forget() { foreach (var k in forms.Keys.Where(k => k.StartsWith("make:")).ToList()) forms.Remove(k); cuts.Clear(); }

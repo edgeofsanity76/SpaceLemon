@@ -192,16 +192,6 @@ def refine(look, b, man):
     return ", ".join(x for x in (look, *tags(b, look, man)) if x)
 
 
-def acts(b):
-    """What they like, as something to do in a picture."""
-    said, out = (b or {}).get("likes") or "", []
-    for group in LIKES.values():
-        for word, tag in group.items():
-            if tag and tag not in out and re.search(rf"\b{re.escape(word)}\b", said, re.I):
-                out.append(tag)
-    return out
-
-
 def saved(name):
     b = next((v for k, v in store.read_json(_file(), {}).items() if store._plain(k) == store._plain(name)), None)
     if not isinstance(b, dict):

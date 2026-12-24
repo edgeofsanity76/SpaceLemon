@@ -1074,11 +1074,8 @@ class Engine:
                     able = turns.able(at[1]) if free[-1] else None
                     if stand and stand.get("tags"):  # the person chose a pose: something that is possible in it
                         able = lambda x, tags=stand["tags"]: not pick.clash(x, tags)
-                    act = await off(None, pick.doing, one, *at, store.man(one), done.setdefault(at[0], []), able) if idle else ""
-                    likes = [x for x in bio.acts(bios.get(whose.get(stem, "")) or bio.saved(whose.get(stem, ""))) if x not in done.get(at[0], []) and (not able or able(x))] if act else []
-                    if likes and random.random() < .5:  # something they like, instead of something from the theme
-                        act = random.choice(likes)
-                    if act:  # nothing was chosen: every draft gets something else to do
+                    act = await off(None, pick.doing, one, *at, store.man(one), done.setdefault(at[0], []), able) if idle and random.random() >= pick.NOTHING else ""
+                    if act:  # nothing was chosen: most drafts get something to do from the theme, each something else
                         done[at[0]] += map(pick.bare, pick.words(act))
                     whole_ = pick.with_doing(one, act, True) if act else one
                     if free[-1]:  # the prompt is there: now the pose that goes with it best

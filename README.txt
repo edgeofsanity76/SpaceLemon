@@ -60,7 +60,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
            Automatic          an outfit that fits the theme and rating, from the words of the Prompts tab.
                               "Another" makes a different one
            a saved outfit     one you made on the Outfits tab. "Wears" shows what they will wear
-           The app suggests a pose. If you leave Actions empty, every picture gets something to do that belongs to the
+           The app suggests a pose. If you leave Actions empty, most pictures get something to do that belongs to the
            theme, such as holding a spyglass, and that fits the pose.
            The random button beside Choose fills in tags that fit the theme and rating. When you change the
            rating, what is filled in changes to tags that fit it. What is empty stays empty.

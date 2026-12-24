@@ -2052,6 +2052,19 @@ class Pieces(unittest.TestCase):
                 self.assertTrue(any(pick.sort(x, own) == "actions" for x in acts), t)
         self.assertFalse(rules.is_doing("red boots"))
 
+    def test_what_is_remembered_belongs_to_the_themes_of_now(self):
+        """The themes change while somebody is still working something out from the ones before."""
+        rules._again()
+        def slow(all_):
+            with mock.patch.object(rules, "themes", lambda: {"other": {}}):
+                self.assertEqual(rules._once("zz_test", lambda x: list(x)), ["other"])
+            return "before"
+        self.assertEqual(rules._once("zz_test", slow), "before")
+        self.assertIn("beach", rules._once("zz_test", lambda x: list(x)))
+        with mock.patch.object(rules, "themes", lambda: {}):
+            self.assertFalse(rules.is_doing("holding whistle"))
+        self.assertTrue(rules.is_doing("holding whistle"))
+
     def test_a_new_activity_is_known_everywhere(self):
         self.assertEqual(pick.sort("stealth pose"), "special")
         got = copy.deepcopy(rules.themes()["beach"])
@@ -2414,7 +2427,6 @@ class Creating(unittest.TestCase):
         self.assertEqual(bio.refine("adult woman, red hair", {"age": "30", "height": "182", "figure": "88-64-90"}, False), "adult woman, red hair, tall female, medium breasts")
         self.assertEqual(bio.tags({"height": "165", "figure": "88-64-90"}, "medium breasts", False), [])
         self.assertEqual(bio.tags({"age": "50", "height": "195", "figure": "120-85-98"}, "", True), ["tall", "broad shoulders", "mature male"])
-        self.assertEqual(bio.acts({"likes": "Reading, long walks, chess"}), ["reading"])
         for x in (x for g in bio.QUIRKS.values() for x in g):
             self.assertEqual(bio.check({"extra": x})["extra"], x)  # it fits, and says nothing that is not allowed
         for group in bio.LIKES.values():
@@ -3108,7 +3120,7 @@ class Rules(unittest.TestCase):
     def test_themes_in_a_file(self):
         """All goes out and comes back the same. A theme in a file takes the place of the one that is here."""
         text = rules.as_text()
-        self.assertEqual(rules.from_text("\ufeff" + text.replace("\n", "\r\n")), {"rows": [], "left": []})
+        self.assertEqual(rules.from_text("\ufeff" + text.replace("\n", "\r\n")), {"rows": [], "left": [], "names": list(rules.themes()), "others": [], "twice": []})
         one = json.loads(rules.as_text(["fantasy"]))
         self.assertEqual((one["format"], one["theme"], list(one["ratings"]), list(one["ratings"]["PG"])), (1, "fantasy", ["PG", "PG13"], ["women", "men"]))
         self.assertEqual([x["theme"] for x in json.loads(rules.as_text(["fantasy", "beach"]))["themes"]], ["beach", "fantasy"])
@@ -3126,12 +3138,40 @@ class Rules(unittest.TestCase):
         got = rules.groups("fantasy", "sfw")
         self.assertEqual((got["poses"]["terms"], got["poses"]["force"], got["poses"]["rare"]), ({"standing": 3, "sitting": 3, "zz new pose": 1}, {"sitting": 1.2}, .02))
         self.assertEqual((got["faces"], rules.ratings("fantasy")), (was["faces"], ["sfw"]))
-        self.assertEqual(rules.from_text(json.dumps(one)), {"rows": [], "left": []})
+        self.assertEqual(rules.from_text(json.dumps(one))["rows"], [])
         # a new one, only for women: men get the same without what is only for women
         new = {"theme": "ZZ Moon base", "ratings": {"Snug": {"women": {"positive": "1girl, adult woman, {prompt}, moon base", "negative": "hat", "shoes": {"in_use": False, "normal": ["zz moon boots"]}}}}}
         self.assertEqual({(x["name"], x["rating"], x["what"]) for x in rules.from_text("```json\n" + json.dumps(new) + "\n```", True)["rows"]}, {("zz_moon_base", "Snug", "new theme")})
         self.assertEqual((rules.ratings("zz_moon_base"), rules.groups("zz_moon_base", "Snug", True)["shoes"]["on"]), (["Snug"], False))
         self.assertTrue({"1boy", "adult man", "moon base"} <= rules.said(rules.of("zz_moon_base", "Snug", True)["positive"]))
+
+    def test_a_file_overwrites_what_is_here(self):
+        """A tag with two frequencies has the higher one. The themes that are not in the file can go, but only when the person says so."""
+        part = {"positive": "1girl, {prompt}, x", "negative": "", "tops": {"rarely": ["shirt", "vest"], "regularly": ["shirt"], "normal": ["shirt", "coat"]}}
+        text = json.dumps({"theme": "zz_only", "ratings": {"PG": {"women": part}}})
+        got = rules.from_text(text, True)
+        self.assertEqual((got["names"], got["twice"]), (["zz_only"], ["shirt"]))
+        self.assertEqual(rules.groups("zz_only", "sfw")["tops"]["terms"], {"shirt": 3, "vest": 1, "coat": 2})
+        all_ = set(rules.themes())
+        self.assertTrue({"beach", "fantasy"} <= set(got["others"]) == all_ - {"zz_only"})
+        try:
+            rules.from_text(text, False, got["others"])
+            self.assertEqual(set(rules.themes()), all_)  # only looked at
+            rules.from_text(text, True, [*got["others"], "zz_only", "no such theme"])
+            self.assertEqual(list(rules.themes()), ["zz_only"])
+            store.save_settings(publisher=False)
+            rules._again()
+            self.assertNotIn("beach", rules.from_text(text)["others"])  # came with the app
+        finally:
+            store.save_settings(publisher=True)
+            for name in sorted(os.listdir(os.path.join(store.DATA, "removed"))):  # back to how it was
+                d = os.path.join(store.DATA, "removed", name)
+                for x in os.listdir(d) if name.startswith("themes_") else ():
+                    if x[:-5] in all_ and not os.path.exists(rules._path(x[:-5])) and x[:-5] not in published.shipped():
+                        shutil.copy(os.path.join(d, x), rules._path(x[:-5]))
+            rules._out(set())
+            rules._away(rules._path("zz_only"))
+        self.assertEqual(set(rules.themes()), all_ - {"zz_only"})
 
     def test_a_file_that_is_not_right(self):
         """Nothing is changed, and the message says where it is."""
@@ -3139,7 +3179,7 @@ class Rules(unittest.TestCase):
         theme = lambda w, name="zz two", **more: json.dumps({"theme": name, "ratings": {"PG": {"women": w}, **more}})
         for bad, said in (("", "not right as JSON"), ("{\n\"theme\": \"a\"\n\"ratings\": 1}", "Line 3"), ("[]", "no themes"), ("=== PG - women ===", "not right as JSON"), ("{\"theme\": \"zz two\"}", "not a file with themes"),
                           (theme({**good, "hats": {}}), "no group \"hats\""), (theme({**good, "tops": {"always": ["shirt"]}}), "positive prompt"), (theme({**good, "tops": {"never": ["shirt"]}}), "negative prompt"),
-                          (theme({**good, "tops": {"normal": "shirt"}}), "list of tags"), (theme({**good, "tops": {"normal": ["shirt"], "rarely": ["shirt"]}}), "two frequencies"), (theme({"negative": ""}), "\"positive\""),
+                          (theme({**good, "tops": {"normal": "shirt"}}), "list of tags"), (theme({"negative": ""}), "\"positive\""),
                           (theme({**good, "tops": {"normal": ["schoolgirl"]}}), "adults only"), (theme({**good, "positive": "schoolgirl"}), "adults only"), (theme(good, "zz teen"), "adults only"), (theme(good, teen={"women": good}), "name"),
                           (theme(good, sfw={"women": good}), "twice"), (theme(good).replace("\"women\"", "\"girls\""), "women")):
             with self.assertRaisesRegex(store.Problem, said, msg=bad):

@@ -520,9 +520,9 @@ async def rules_file(request):
 
 @routes.post("/api/rules/file")
 async def take_rules_file(request):
-    """Themes from a file. go: take them over, not only say what would change"""
+    """Themes from a file. go: take them over, not only say what would change. remove: other themes that go away then"""
     r = await request.json()
-    return web.json_response(await work(rules.from_text, r.get("text"), bool(r.get("go"))))
+    return web.json_response(await work(rules.from_text, r.get("text"), bool(r.get("go")), [str(x) for x in r.get("remove") or []]))
 
 
 @routes.post("/api/rules/{what}")

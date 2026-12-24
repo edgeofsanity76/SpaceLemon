@@ -281,6 +281,7 @@ def groups(theme, rating, man):
     return got
 
 
+NOTHING = .25  # so often nobody has anything to do: just a pose. With what does not go with the pose it is about a third
 SECOND = .35  # so often somebody does a second thing, when there is one that goes with the first
 MOST = {"pose": rules.POSES, "actions": 3, "special": 6, "intimate": 6}  # tags from one press of the random button. Nobody can do more than three things at once
 # which lists the tags of a piece come from, in this order, until there are enough
