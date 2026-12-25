@@ -4,7 +4,7 @@
  "crop": false,
  "four": true,
  "pose_weight": 0.3,
- "auto_pose": true,
+ "auto_pose": false,
  "face": "normal",
  "clothes": true,
  "play": true,

@@ -132,7 +132,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
          be holding is missing, once. If the colour is still wrong, the picture says so. Clothes are not compared.
          When you choose no pose, every new picture gets another way to stand from the theme, in words. Choose tags under
          Pose, set a pose or choose one of "My poses" to decide yourself. Advanced, under Poses, has "Let the app choose
-         a pose", which is on at first: then a new picture gets the default pose that fits its prompt best, with its tags. The default poses
+         a pose", which is off at first. When on, a new picture gets the default pose that fits its prompt best, with its tags. The default poses
          came with the app and can't be changed or chosen. The weight is there as well.
          Pose: "Set a pose" makes new drafts follow a stick figure. Start from a ready-made pose, a picture or one of your
          characters (only the pose is taken from it), then drag the points. Save a pose to use it again. Regenerate keeps a
