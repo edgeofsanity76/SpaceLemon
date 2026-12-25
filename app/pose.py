@@ -415,6 +415,11 @@ GOOD = 1  # poses that go with the prompt this much less than the best one are g
 CLOSE = .4  # and of those, these are as good as the best one
 
 
+def tall(rows):
+    """The poses for a portrait page: not lying and the like, which would be very small on it"""
+    return [x for x in rows if x["pose"]["w"] <= x["pose"]["h"] and not store.level(", ".join(x["pose"].get("tags") or []))] or rows
+
+
 class Turns:
     """Deals out poses (rows) for pictures that are made together: every pose once, and only then again. One that looks like a pose that was dealt
     already comes after the others. used: the names that are taken from the start"""

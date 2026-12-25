@@ -544,9 +544,10 @@ partial class Studio : Window
     public string Shape = "";
     /// Which way up the page is
     bool Mixed = true;
-    FrameworkElement ShapeField()
+    FrameworkElement ShapeField(bool fresh = false)
     {
-        var mix = Tick("Mix portrait and landscape", Mixed, on => { Mixed = on; Run(() => Api.Do("/api/option", new { key = "mixed", value = on })); }, "On: about half of the new characters are drawn on a wide page and the others on an upright one, at random. Lying and other wide poses are always on a wide page. Off: the pose decides. A pose you set yourself keeps its own page");
+        if (fresh) return Line("Orientation", Soft("Portrait"), "A new character is always drawn upright. Choose them under Existing afterwards for pictures in any orientation");
+        var mix = Tick("Mix portrait and landscape", Mixed, on => { Mixed = on; Run(() => Api.Do("/api/option", new { key = "mixed", value = on })); }, "On: about half of the new pictures of your characters are wide and the others upright, at random. Lying and other wide poses are always on a wide page. Off: the pose decides. A pose you set yourself keeps its own page");
         void show() => mix.Visibility = Shape == "" && !Scenic ? Visibility.Visible : Visibility.Collapsed; show();
         return Col(6, Line("Orientation", Pick(new[] { ("", "Automatic"), ("portrait", "Portrait (upright)"), ("landscape", "Landscape (wide)") }, Shape, v => { Shape = v; show(); }, "Orientation of the picture"), "Which way up the picture is. Automatic: the pose decides, or it is mixed at random. Landscape suits lying, sitting and wide poses. A standing character has to fit the height, so they are drawn smaller. If you set a pose, it is placed on a page of this orientation."), mix);
     }
@@ -708,7 +709,7 @@ partial class Studio : Window
         TextBox seed = Box(v.seed, x => v.seed = x);
         var amount = Field("How much to change: 0.3 a little, 0.5 clearly, 0.7 a lot", Box(v.amount, x => v.amount = x)); amount.Visibility = v.mode == "redraw" ? Visibility.Visible : Visibility.Collapsed;
         bool dealt = !isOld && !Scenic; var stand = dealt ? PoseField(() => v.pose, x => v.pose = x, old, () => !v.words, x => v.words = !x) : PoseField(() => v.pose, x => v.pose = x, old); stand.Visibility = v.mode == "redraw" ? Visibility.Collapsed : Visibility.Visible;
-        var shape = ShapeField(); shape.Visibility = stand.Visibility; int k = !isOld && Scenic ? 1 : 0; bool two = k == 1 && mDuo != null; if (two) stand.Visibility = Visibility.Collapsed; string had = isOld ? p.scene ?? "" : "";
+        var shape = ShapeField(fresh); shape.Visibility = stand.Visibility; int k = !isOld && Scenic ? 1 : 0; bool two = k == 1 && mDuo != null; if (two) stand.Visibility = Visibility.Collapsed; string had = isOld ? p.scene ?? "" : "";
         var many = Box(v.count, x => v.count = x); many.Width = isOld ? 60 : 46; many.HorizontalAlignment = HorizontalAlignment.Left; many.ToolTip = "How many to make in one go. Each one is different."; AutomationProperties.SetName(many, "How many pictures");
         var begin = !isOld ? null : Line("Start from", Pick(new[] { ("new", "Scratch: a new picture"), ("redraw", "This picture, with changes") }, v.mode, x => { v.mode = x; amount.Visibility = x == "redraw" ? Visibility.Visible : Visibility.Collapsed; shape.Visibility = stand.Visibility = x == "redraw" ? Visibility.Collapsed : Visibility.Visible; }, "Start from"));
         var number = Field("Seed (empty: random)", seed, "The number behind the randomness. The same seed and prompt give the same picture. Leave it empty for something new."); var same = p.seed != null ? Bar(B($"Use this picture's seed ({p.seed})", () => seed.Text = p.seed.ToString(), "plain")) : null;

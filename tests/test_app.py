@@ -1595,6 +1595,37 @@ class PickFromFour(unittest.TestCase):
                     asyncio.run(E.again(j, j["prompt"], None, True))
                 self.assertEqual((bool(body(j["prompt"])), bool(body(j["full"])) or not has), (has, True), (more, j["prompt"]))
 
+    def test_a_new_character_is_always_upright(self):
+        """Whatever the pose or the settings; and the app gives them no lying pose. A character who is there already can have any page."""
+        import asyncio
+        import engine
+        import pose
+        up, wide = engine.SIZES["portrait"], engine.SIZES["landscape"]
+        flat = {"w": 1216, "h": 832, "strength": .5, "points": [[.1 + n * .04, .5] for n in range(18)], "tags": ["lying", "on back"]}
+        tall = {"w": 832, "h": 1216, "strength": .5, "points": [[.5, .1 + n * .04] for n in range(18)], "tags": ["standing"]}
+        rows = [{"name": f"F{n}", "pose": {**flat, "name": f"F{n}"}} for n in range(6)] + [{"name": "T", "pose": {**tall, "name": "T"}}]
+        self.assertEqual([x["name"] for x in pose.tall(rows)], ["T"])
+        page = lambda j: engine.mixed_page(j, wide if j["pose"] and j["pose"]["w"] > j["pose"]["h"] else up)
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "here", lambda: True), mock.patch.object(pose, "defaults", lambda: rows), mock.patch.object(store, "prompt_of", lambda f: {"prompt": "red hair"}), mock.patch.object(store, "sticker_path", lambda f: f):
+            before = store.settings()["mixed"], store.settings()["auto_pose"]
+            store.save_settings(mixed=True, auto_pose=True)
+            try:
+                for ask in ({"stand": "saved"}, {"stand": "saved", "shape": "landscape"}, {"pose": flat}, {"prompt": "lying, blue dress", "posed": True, "pose_own": ["lying"]}, {"look": None, "label": "", "names": ["Zora Quillfeather"], "themes": ["fantasy"], "ratings": ["sfw"], "prompt": "", "face": "off", "four": False, "vary": False, "count": 4}):
+                    E, all_ = self.made(d, **ask)
+                    self.assertEqual({page(j) for j in all_}, {up}, ask)
+                    self.assertFalse(any(j.get("shape") or j.get("mixed") or E.free(j) for j in all_), ask)
+                E, all_ = self.made(d, stand="saved")
+                self.assertEqual({j["pose"]["name"] for j in all_}, {"T"})
+                with mock.patch.object(engine.parts, "need", lambda *a: None), mock.patch.object(engine, "INPUT", d), mock.patch.object(E, "send", mock.AsyncMock()):
+                    for _ in range(5):
+                        asyncio.run(E.again(all_[0], all_[0]["prompt"], None, True))
+                        self.assertEqual((all_[0]["pose"]["name"], page(all_[0])), ("T", up))
+                _, all_ = self.made(d, four=False, vary=False, count=40, old="fantasy/A/sfw/A_sfw_fantasy_00001_.png", look="-", face="off", negative_how="", prompt="red hair, blue dress", stand="saved")
+                self.assertEqual({page(j) for j in all_}, {up, wide})
+                self.assertFalse(any(j.get("upright") for j in all_))
+            finally:
+                store.save_settings(mixed=before[0], auto_pose=before[1])
+
     def test_a_character_keeps_no_pose(self):
         """Only the look and the body stay with somebody. A picture made from a saved one gets another way to stand, and the lists do not remember the first."""
         import pick

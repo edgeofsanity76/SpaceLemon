@@ -128,7 +128,9 @@ def shape_of(prompt, seed=None, figure=None):
 
 def mixed_page(j, shape):
     """The page of a picture in Create. Half of those that would be upright are wide when that is up to the app (mixed). The seed decides, so a draft and its finished picture are the same.
-    A pose that needs another page, such as lying, keeps the one it has."""
+    A pose that needs another page, such as lying, keeps the one it has. A new character is always upright."""
+    if j.get("upright"):
+        return SIZES["portrait"]
     return SIZES["landscape"] if j.get("mixed") and shape == SIZES["portrait"] and random.Random(f"page{j['seed']}").random() < .5 else shape
 
 
@@ -612,7 +614,7 @@ class Engine:
     @staticmethod
     def free(j):
         """May the app choose the shape of the page?"""
-        return not j.get("pose") and j.get("shape") not in PAGE
+        return not j.get("pose") and j.get("shape") not in PAGE and not j.get("upright")
 
     @staticmethod
     def tries(j):
@@ -1088,7 +1090,8 @@ class Engine:
         mine_ = await off(None, {"saved": pose.defaults, "mine": pose.saved}[r["stand"]]) if r.get("stand") in ("saved", "mine") and stands == [None] and not wordy and not (redraw or clothes_only or both or look == "chibi") and pose.here() else []
         wordy = wordy and stands == [None] and not (redraw or clothes_only or both)
         own_pose = ", ".join(str(x) for x in r.get("pose_own") or [])  # what the person chose under Pose. Only an expression says nothing about how the body stands
-        turns, figures, free, asked, said_ = pose.Turns(mine_), [], [], [], []
+        upright = not old and not want_scene and (bool(r.get("names")) and not r.get("people") or r.get("look") not in (None, "-"))  # a new character: always a portrait page, so no pose that needs a wide one
+        turns, figures, free, asked, said_ = pose.Turns(pose.tall(mine_) if upright else mine_), [], [], [], []
         idle = not (old or both or r.get("print") and (r.get("pose") or r.get("poses")))
         for (stem, p, c, n, suit), at in zip(todo, where or [(theme, rating)] * len(todo)):
             who = whose.get(stem) or stem.split(f"_{store.slug(at[1])}_")[0].replace("_", " ")
@@ -1109,11 +1112,13 @@ class Engine:
                     offers, says = [], ""
                     if loose and at[1] in rules.ratings(at[0]):  # how they stand was picked at random with the outfit: every picture gets a way of its own
                         one = await off(None, pick.bared, one, *at, ("pose",), pick.words(chose))
-                        offers = await off(None, pick.stances, *at, store.man(one))
+                        offers = await off(None, pick.stances, *at, store.man(one), 12, upright)
                     able = turns.able() if free[-1] else None
                     if stand and stand.get("tags"):  # the person chose a pose: something that is possible in it
                         able = lambda x, tags=stand["tags"]: not pick.clash(x, tags)
                     act = await off(None, pick.doing, one, *at, store.man(one), pick.LATELY.setdefault(at[0], []), able) if idle and random.random() >= pick.NOTHING else ""
+                    if upright and store.level(act):
+                        act = ""
                     if act:  # nothing was chosen: most drafts get something to do from the theme, each something else
                         pick.LATELY[at[0]] = [*pick.LATELY[at[0]], *map(pick.bare, pick.words(act))][-60:]
                     whole_ = pick.with_doing(one, act, True) if act else one
@@ -1132,7 +1137,7 @@ class Engine:
                     if stand and stand["tags"] and stand["tags"] != kept and not both:
                         one = await off(None, pick.with_pose, one, stand["tags"], at[0], at[1], bool(r.get("posed")) and not free[-1])
                     if not redraw and not clothes_only:  # every picture says what the body does
-                        one = await off(None, pick.with_body, one, *at, store.man(one), pose.body(stand) if stand else "")
+                        one = await off(None, pick.with_body, one, *at, store.man(one), pose.body(stand) if stand else "", upright)
                     act = pick.still(act, one)
                     if not old:  # a picture that is there keeps the one it has
                         one = await off(None, pick.with_face, one, *at, store.man(one), all_)
@@ -1153,7 +1158,7 @@ class Engine:
             j = {"id": uuid.uuid4().hex[:12], "batch": batch, "library": store.current()["id"], "old": old, "theme": theme, "rating": rating, "stem": stem,
                  "title": stem.split(f"_{store.slug(rating)}_")[0].replace("_", " "), "prompt": p, "common": c, "negative": n, "negative_how": how, "negative_own": own if how else "",
                  "full": full, "full_negative": neg, "seed": first + (k if four and seed is not None else i), "mode": "redraw" if redraw else "dress" if clothes_only else "new", "look": str(r.get("look") or "") if r.get("label") and r.get("look") not in (None, "-") else "",
-                 "bio": bios.get(whose.get(stem, "")), "bio_of": base.get(whose.get(stem, ""), ""), "intimate": close.get(whose.get(stem, ""), ""), "pose": figures[k], "shape": r["shape"] if r.get("shape") in PAGE and not redraw and not clothes_only else "",
+                 "bio": bios.get(whose.get(stem, "")), "bio_of": base.get(whose.get(stem, ""), ""), "intimate": close.get(whose.get(stem, ""), ""), "pose": figures[k], "shape": r["shape"] if r.get("shape") in PAGE and not redraw and not clothes_only and not upright else "",
                  "style": look, "scene": scene, "crop": bool(r.get("crop", store.settings()["crop"])) and not scene, **({"light": light, "shot": shot} if scene else {}), "clothing": mine, "activity": act, "extras": ", ".join(pick.there(extras, p)),
                  "amount": min(1.0, max(.1, float(r.get("amount") or .5))), "model": model, "sheet": r.get("sheet") or "", "made": time.time()}
             if both:
@@ -1164,7 +1169,9 @@ class Engine:
             if four:
                 j.update(four=batch, vary=bool(r.get("vary")), posed=bool(r.get("posed") or (j["pose"] or {}).get("tags")))
             j["stood"] = not free[k]  # the person chose the pose
-            if j["mode"] == "new" and store.settings()["mixed"] and not (j["shape"] or scene or both or r.get("print") or j["stood"] and j["pose"]):
+            if upright:
+                j["upright"] = True
+            elif j["mode"] == "new" and store.settings()["mixed"] and not (j["shape"] or scene or both or r.get("print") or j["stood"] and j["pose"]):
                 j["mixed"] = True
             j["asked"] = asked[k]  # what the prompt said about the pose, before it got one
             if free[k] and not both:
@@ -1516,7 +1523,7 @@ class Engine:
     def other_pose(self, j, text, rows=None):
         """The prompt with another pose. It always says what the body does."""
         text = self.turned(j, text, rows)
-        return pick.with_body(text, j["theme"], j["rating"], store.man(text), pose.body(j["pose"]) if j.get("pose") else "")
+        return pick.with_body(text, j["theme"], j["rating"], store.man(text), pose.body(j["pose"]) if j.get("pose") else "", bool(j.get("upright")))
 
     def turned(self, j, text, rows=None):
         """The prompt with another one of the default poses, for a draft whose pose was up to the app. When the person changed the tags of the pose in this
@@ -1533,7 +1540,7 @@ class Engine:
                 text = pick.without(text, t)
             if j["rating"] in rules.ratings(j["theme"]):
                 text = pick.bared(text, j["theme"], j["rating"], ("pose",), [*(j.get("asked") or []), *(j.get("pose_own") or []), *pick.words(j.get("activity") or "")])
-                rows = pick.stances(j["theme"], j["rating"], store.man(text))
+                rows = pick.stances(j["theme"], j["rating"], store.man(text), 12, bool(j.get("upright")))
                 says = pick.one_way(pick.suits([x for x in rows if pick.words(x) != j.get("says")] or rows, j.get("activity") or "")[0], j.get("activity") or "", j["theme"], j["rating"])
                 j["says"] = pick.words(says)
                 pick.used(says)
@@ -1544,6 +1551,7 @@ class Engine:
         others = [x["pose"].get("name") for x in list(self.jobs.values()) if x is not j and x.get("batch") == j.get("batch") and x.get("pose")]  # they were made together
         if rows is None:
             rows = pose.saved() if j.get("stand") == "mine" else pose.defaults()
+        rows = pose.tall(rows) if j.get("upright") else rows
         rest = text
         for t in was.get("tags") or []:
             rest = pick.without(rest, t)
@@ -1551,7 +1559,7 @@ class Engine:
         tried = [x for x in j.get("tried") or [] if x != was.get("name")][-4:] + ([was["name"]] if was.get("name") else [])
         rest, offers = pick.bared(rest, j["theme"], j["rating"], ("pose",), [*(j.get("asked") or []), *(j.get("pose_own") or [])]), []
         if not j.get("asked") and j["rating"] in rules.ratings(j["theme"]):
-            offers = pick.stances(j["theme"], j["rating"], store.man(text))
+            offers = pick.stances(j["theme"], j["rating"], store.man(text), 12, bool(j.get("upright")))
         if got := pose.Turns(rows, [*others, *tried]).choose(f"{rest}, {j.get('common') or ''}".replace(store.MARK, ""), offers, was.get("name"))[0]:
             j["tried"] = tried
             for t in was.get("tags") or (pick.words(j["activity"]) if j.get("activity") and not was else []):  # something to do was chosen for a picture without a pose, and may not go with this one
@@ -1612,6 +1620,9 @@ class Engine:
             j["seed"] = random.randrange(1, 2 ** 48)
             j.pop("follow", None)  # another movement
             return await self.send(j, "anim")
+        if j.get("mixed") and j.get("look"):  # a draft of a new character from before those were always upright
+            del j["mixed"]
+            j["upright"] = True
         edits = j.get("edits")
         if full is not None:
             prompt, edits = await asyncio.get_running_loop().run_in_executor(None, self.rewritten, j, full)
