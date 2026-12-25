@@ -1115,32 +1115,34 @@ class Engine:
                         offers = await off(None, pick.stances, *at, store.man(one), 12, upright)
                     able = turns.able() if free[-1] else None
                     if stand and stand.get("tags"):  # the person chose a pose: something that is possible in it
-                        able = lambda x, tags=stand["tags"]: not pick.clash(x, tags)
-                    act = await off(None, pick.doing, one, *at, store.man(one), pick.LATELY.setdefault(at[0], []), able) if idle and random.random() >= pick.NOTHING else ""
-                    if upright and store.level(act):
-                        act = ""
-                    if act:  # nothing was chosen: most drafts get something to do from the theme, each something else
-                        pick.LATELY[at[0]] = [*pick.LATELY[at[0]], *map(pick.bare, pick.words(act))][-60:]
+                        able = lambda x, tags=stand["tags"]: pick.doable(x, tags)
+                    act = await off(None, pick.doing, one, *at, store.man(one), able, upright) if idle and random.random() >= pick.NOTHING else ""
                     whole_ = pick.with_doing(one, act, True) if act else one
                     if free[-1]:  # the prompt is there: now the pose that goes with it best
-                        stand, says = await off(None, turns.choose, f"{whole_}, {all_}".replace(store.MARK, ""), offers)
+                        stand, says = await off(None, turns.choose, f"{whole_}, {all_}".replace(store.MARK, ""), offers, None, lambda one=one, at=at: pick.stances(*at, store.man(one), 12, upright), act)
                     elif offers:
                         says = pick.one_way(pick.suits(offers, act)[0], act, *at)
                     said_.append(pick.words(says) if wordy and says else None)
                     asked.append(pick.stance(whole_) if free[-1] else [])
                     if act:
                         one = pick.with_doing(one, act, bool(r.get("posed") or stand))
-                    pick.used(says)
+                    rules.use(pick.words(act))  # it had its turn, also when it does not go with the pose
+                    followed = False
+                    if free[-1] and stand and stand["tags"]:  # the pose has room for what the theme suggests
+                        one, stand["tags"] = await off(None, pick.follow, one, says, act, stand["tags"], *at)
+                        says, followed = "", True
                     if says and not (stand and not stand["tags"]):  # the figure of a pose without tags says enough
                         one = f"{one}, {', '.join(x for x in pick.words(says) if x not in pick.words(one))}".strip(", ")
                     figures.append(stand)
-                    if stand and stand["tags"] and stand["tags"] != kept and not both:
+                    if stand and stand["tags"] and stand["tags"] != kept and not both and not followed:
                         one = await off(None, pick.with_pose, one, stand["tags"], at[0], at[1], bool(r.get("posed")) and not free[-1])
                     if not redraw and not clothes_only:  # every picture says what the body does
                         one = await off(None, pick.with_body, one, *at, store.man(one), pose.body(stand) if stand else "", upright)
                     act = pick.still(act, one)
                     if not old:  # a picture that is there keeps the one it has
                         one = await off(None, pick.with_face, one, *at, store.man(one), all_)
+                    if not redraw and not clothes_only:
+                        rules.use(rules.stood(one, *at))
                     scene = wall.scene_for(at[0], rows) if rows is not None else want_scene
                     scene = store.choose(scene) if scene else ""
                     ready.append((act, suit, at, i, stem, one, all_, n, scene, *wall.behind(wardrobe.stress(one, r["stress"]) if r.get("stress") else wardrobe.stress(one, suit["words"]) if suit else one, all_, n, scene, light, shot, at[1])))
@@ -1523,7 +1525,9 @@ class Engine:
     def other_pose(self, j, text, rows=None):
         """The prompt with another pose. It always says what the body does."""
         text = self.turned(j, text, rows)
-        return pick.with_body(text, j["theme"], j["rating"], store.man(text), pose.body(j["pose"]) if j.get("pose") else "", bool(j.get("upright")))
+        text = pick.with_body(text, j["theme"], j["rating"], store.man(text), pose.body(j["pose"]) if j.get("pose") else "", bool(j.get("upright")))
+        rules.use(rules.stood(text, j["theme"], j["rating"]))
+        return text
 
     def turned(self, j, text, rows=None):
         """The prompt with another one of the default poses, for a draft whose pose was up to the app. When the person changed the tags of the pose in this
@@ -1543,7 +1547,6 @@ class Engine:
                 rows = pick.stances(j["theme"], j["rating"], store.man(text), 12, bool(j.get("upright")))
                 says = pick.one_way(pick.suits([x for x in rows if pick.words(x) != j.get("says")] or rows, j.get("activity") or "")[0], j.get("activity") or "", j["theme"], j["rating"])
                 j["says"] = pick.words(says)
-                pick.used(says)
                 text = ", ".join([text, *(x for x in j["says"] if x not in pick.words(text))])
             j["edits"] = {k: x for k, x in (j.get("edits") or {}).items() if k not in had}
             j["pose"], j["stand"], j["stood"] = None, "words", False
@@ -1560,11 +1563,13 @@ class Engine:
         rest, offers = pick.bared(rest, j["theme"], j["rating"], ("pose",), [*(j.get("asked") or []), *(j.get("pose_own") or [])]), []
         if not j.get("asked") and j["rating"] in rules.ratings(j["theme"]):
             offers = pick.stances(j["theme"], j["rating"], store.man(text), 12, bool(j.get("upright")))
-        if got := pose.Turns(rows, [*others, *tried]).choose(f"{rest}, {j.get('common') or ''}".replace(store.MARK, ""), offers, was.get("name"))[0]:
+        does = j.get("activity") or ""
+        got, says = pose.Turns(rows, [*others, *tried]).choose(f"{rest}, {j.get('common') or ''}".replace(store.MARK, ""), offers, was.get("name"), lambda: pick.stances(j["theme"], j["rating"], store.man(text), 12, bool(j.get("upright"))), does)
+        if got:
             j["tried"] = tried
-            for t in was.get("tags") or (pick.words(j["activity"]) if j.get("activity") and not was else []):  # something to do was chosen for a picture without a pose, and may not go with this one
+            for t in was.get("tags") or []:
                 text = pick.without(text, t)
-            text = pick.with_pose(text, got["tags"], j["theme"], j["rating"])
+            text, got["tags"] = pick.follow(text, says, ", ".join(x for x in pick.words(does) if x in pick.words(text)), got["tags"], j["theme"], j["rating"])
             j["edits"] = {k: x for k, x in (j.get("edits") or {}).items() if k not in had}  # what was changed about the old pose
             j["pose"], j["stand"], j["stood"] = got, "mine" if j.get("stand") == "mine" else "saved", False
             j.pop("says", None)

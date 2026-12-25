@@ -141,7 +141,7 @@ Every rating of a theme has a **positive prompt**, for what is in every picture.
 
 The themes that come with the app are read-only, and every new version brings the newest ones. Press **Make a copy** to get one of your own. In a copy you can:
 
-- drag a word to another column to change how often it is used
+- drag a word to another column to change how early it has its turn: a word that was used comes back when all the others of its group were used too
 - click a word for more influence, or right-click it for less
 - add and remove words, and write the positive prompt
 - add and remove ratings

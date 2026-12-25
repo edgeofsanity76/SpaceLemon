@@ -657,6 +657,8 @@ async def mixed(request):
     """The prompt of a character in a theme and a rating."""
     q = request.query
     out = await work(mix.mix, q.get("name", ""), q.get("theme", ""), q.get("rating", "sfw"), q.get("outfit", ""), q.get("text", ""), q.get("whole") == "1")
+    if q.get("outfit", "") in ("", "auto") and out["outfit"].startswith("auto:"):  # a new one, that the person sees now: Another gives other tags
+        rules.use(await work(rules.stood, out["scene"], q.get("theme", ""), q.get("rating", "sfw")))
     out["intimate"] = ", ".join(await work(mix.intimate, q["name"])) if q.get("name") else ""
     out["locked"] = bool(q.get("name")) and await work(pick.locked, q["name"])
     who = q.get("name") or q.get("called") or ""

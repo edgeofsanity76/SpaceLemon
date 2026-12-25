@@ -438,19 +438,26 @@ class Turns:
         """A function that says whether somebody can do this in one of the poses"""
         import pick
         tags = [x["pose"].get("tags") or [] for x in self.rows]
-        return lambda x: not tags or any(not pick.clash(x, t) for t in tags)
+        return lambda x: not tags or any(pick.doable(x, t) for t in tags)
 
-    def choose(self, prompt, offers=(), but=None):
+    def choose(self, prompt, offers=(), but=None, more=None, act=""):
         """(pose, what it was chosen for). offers: ways to stand that the theme suggests. The first one counts that has a pose nobody had lately; with none of them, any pose that goes
-        with the prompt. So a theme that says jumping does not bring the only jumping pose back all the time"""
-        for x in offers:
-            both = f"{prompt}, {x}"
-            if any(not self.times[y["name"]] and y["name"] not in self.near and y["name"] not in _dealt for y in self._fitting(both, but)[0]):
-                return self.deal(both, but), x
-        return self.deal(prompt, but), ""
+        with the prompt. So a theme that says jumping does not bring the only jumping pose back all the time. more: gives other offers. What there is no pose for misses its turn. act: what they do, which has to be possible in it"""
+        import pick
+        import rules
+        for left in range(2 if more else 0, -1, -1):
+            for x in pick.suits(offers, act):
+                both, all_ = f"{prompt}, {x}", f"{act}, {x}" if act else x
+                if any(not self.times[y["name"]] and y["name"] not in self.near and y["name"] not in _dealt and pick.agrees(all_, y["pose"].get("tags") or []) for y in self._fitting(both, but, all_)[0]):
+                    return self.deal(both, but, all_), x
+            if not left or not offers:
+                break
+            rules.use(y for x in offers for y in rules.bits(x))
+            offers = more()
+        return self.deal(prompt, but, act), ""
 
-    def _fitting(self, prompt, but=None):
-        """(the poses that go with this prompt well enough, {name: how well})"""
+    def _fitting(self, prompt, but=None, says=""):
+        """(the poses that go with this prompt well enough, {name: how well}). says: what the theme suggests; poses in which all of that is possible come first"""
         import pick
         import rules
         rows = [x for x in self.rows if x["name"] != but]
@@ -463,13 +470,14 @@ class Turns:
         rows = [x for x in rows if not any(pick.clash(a, tags(x)) for a in acts)] or rows
         much = {x["name"]: pick.fits(prompt, tags(x)) for x in rows}
         rows = [x for x in rows if much[x["name"]] > 0 and pick.stands(prompt, tags(x))] or rows  # somebody who should sit does, also when few poses have that
+        rows = [x for x in rows if pick.agrees(says, tags(x))] or rows if says else rows
         best = max(much[x["name"]] for x in rows)
         return [x for x in rows if much[x["name"]] >= best - GOOD], much
 
-    def deal(self, prompt="", but=None):
+    def deal(self, prompt="", but=None, says=""):
         """The pose that goes best with the prompt: how they stand, what their hands do, where we look from, what they are doing. Among those that go
         with it about equally well, one that was not used yet, at random. but: the name of the one it has now"""
-        rows, much = self._fitting(prompt, but)
+        rows, much = self._fitting(prompt, but, says)
         if not rows:
             return None
         least = min(self.times[x["name"]] for x in rows)

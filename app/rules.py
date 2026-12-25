@@ -18,7 +18,7 @@ import re
 import shutil
 import threading
 import time
-from collections import Counter, deque
+from collections import Counter, OrderedDict
 from functools import lru_cache
 
 import invent
@@ -766,16 +766,68 @@ OPEN = re.compile(r"\b(?:jacket|blazer|coat|vest|cardigan|haori|open [\w-]+)$", 
 UNDER = re.compile(r"\b(?:shirt|top|blouse|sweater|hoodie|bra|dress|gown|corset|bodysuit|leotard|bodice|tunic|turtleneck|t-shirt|robe|kimono|swimsuit|bikini|jumpsuit|overalls|sarashi|breastplate|armor|suit|uniform|costume|sash)$", re.I)
 
 
+# Every tag has its turn: one that was in a picture does not come back before the others that could be picked in its place were used too.
+# What was used is one list for all themes and ratings, and is kept when the app closes.
+_spent, _kept = None, 0.0
+
+
+def _used_file():
+    return os.path.join(store.DATA, "used_tags.json")
+
+
+def spent():
+    """The tags that had their turn"""
+    global _spent
+    if _spent is None:
+        got = store.read_json(_used_file(), [])
+        _spent = {x for x in got if isinstance(x, str)} if isinstance(got, list) else set()
+    return _spent
+
+
+def use(tags):
+    """These tags are in a picture now."""
+    global _kept
+    new = {same(_heavy(x)[0]) for x in tags} - spent()
+    if not new:
+        return
+    spent().update(new)
+    if time.monotonic() - _kept > 3:
+        _kept = time.monotonic()
+        try:
+            store.write_json(_used_file(), sorted(spent().copy()))
+        except OSError:
+            pass
+
+
+def turn(rows, key=lambda x: x):
+    """One of these at random that was not used yet. When all were, it starts again."""
+    left = [x for x in rows if same(key(x)) not in spent()]
+    if not left:
+        spent().difference_update(same(key(x)) for x in rows)
+        left = list(rows)
+    got = random.choice(left)
+    use([key(got)])
+    return got
+
+
+def stood(text, theme, rating):
+    """The tags of a prompt that say what somebody does, how they stand and how they look, as the theme has them"""
+    known = {same(x) for m in (False, True) for k in (*STANCE, "actions") for x in groups(theme, rating, m)[k]["terms"]} if rating in ratings(theme) else ()
+    return [x for x in bits(text) if same(_heavy(x)[0]) in known]
+
+
 class Draw:
-    def __init__(self, theme, rating, seed, man):
+    """spent: the tags that had their turn and are not picked now; None: every pick is on its own, so the same seed always gives the same"""
+    def __init__(self, theme, rating, seed, man, spent=None):
+        self.spent, self.mine, self.took = spent, set(), {"worn": [], "stood": []}
         self.pg = rating == "sfw"
         got = of(theme, rating, man)
         self.r, self.g = random.Random(f"{theme}|{rating}|{seed}"), got["groups"]
         self.table, self.have = table(rating if table(rating, man).rows else "sfw", man), []
         self.no = never() | said(got["positive"])  # what must not be there, and what is there already
+        self.no |= {same(x) for k in ("poses", "views") for x in self.g[k]["terms"] if store.FRAMING.match(x)}  # the page decides that; these are always taken out of a prompt
         if not self.pg:
             self.no |= {same(x) for g in self.g.values() for x in g["terms"] if PUPIL.search(x)}
-        self.hope = {}  # {word: in which part of the pictures it should be}
         self.force = {same(x): v for g in self.g.values() for x, v in g["force"].items()}
 
     def heavy(self, x):
@@ -800,27 +852,35 @@ class Draw:
         """How likely it is that this group is used."""
         return min(1, self.part(g, g["terms"])) if g["on"] else 0
 
-    def pick(self, g, most=1, need=False, want=None, keep=True, own=False):
-        """Words of one group, as many as their frequencies say. own: each word by its own frequency, also when it is one at most. need: at least one, if there is any."""
+    def pick(self, g, most=1, need=False, want=None, keep=True, own=False, again=True):
+        """Words of one group, as many as their frequencies say. Which ones: those that were not used yet, and of these first the ones with the highest frequency. own: each word by its own frequency, also when it is one at most. need: at least one, if there is any. again: False when nothing is better than one that was used already."""
         if not g["on"]:
             return []
         r, ok = self.r, {x: v for x, v in g["terms"].items() if same(x) not in self.no and (not want or want(x))}
         out, left, total, odds_of = [], list(ok), self.part(g, ok), self.chances(g, ok, most)
-        self.hope.update({same(x): v for x, v in odds_of.items()})
         if most == 1:
             n = int(need or total >= FULL and not own or r.random() < total)
         else:
             n = max(min(most, sum(r.random() < odds_of[x] for x in left)), int(need))
         while n > 0 and left:
+            rest = left
+            if self.spent is not None:
+                rest = [x for x in left if same(x) not in self.spent and same(x) not in self.mine]
+                if not rest and not again:
+                    break
+                if not rest:  # all were used: they start again
+                    self.spent.difference_update([same(x) for x in ok])
+                    rest = [x for x in left if same(x) not in self.mine] or left
             odds = []
-            for x in left:
+            for x in rest:
                 k, w = same(x), 1.0
                 for y in self.have:
                     fit = self.table.fit(k, y)
                     w *= fit * fit if fit < 1 else fit
                 odds.append(odds_of[x] * min(2, max(.1 if ok[x] == REGULARLY else 1e-4, w)))
-            x = r.choices(left, odds)[0]
+            x = r.choices(rest, odds)[0]
             left.remove(x)
+            self.mine.add(same(x))
             out.append(x)
             if keep:
                 self.have.append(same(x))
@@ -851,9 +911,9 @@ class Draw:
         for k in STANCE:
             out[k] = [x for x in out[k] if k == "faces" or (k, x) in keep]
 
-    def stance(self):
-        """One way to stand and look: the pose, then the expression, the hands and the view"""
-        out = {k: self.pick(self.g[k]) for k in ("poses", "views")}
+    def stance(self, upright=False):
+        """One way to stand and look: the pose, then the expression, the hands and the view. upright: nothing that needs a wide page, such as lying"""
+        out = {k: self.pick(self.g[k], want=(lambda x: not store.level(x)) if upright else None) for k in ("poses", "views")}
         out["faces"] = self.face()
         out["arms"] = [] if any(invent.BUSY.match(x) for x in out["poses"]) else self.pick(self.g["arms"])
         self.few(out)
@@ -876,7 +936,9 @@ class Draw:
         worn = []
         if not any(map(bare, details)):
             some = lambda k: g[k]["on"] and bool(g[k]["terms"])
-            if some("outfits") and (r.random() < self.likely(g["outfits"]) or not some("tops") and not some("bottoms")):
+            whole, two = (sum(self.part(g[k], g[k]["terms"]) for k in ks if g[k]["on"]) / len(ks) for ks in (("outfits",), ("tops", "bottoms")))
+            whole = min(self.likely(g["outfits"]), whole / (whole + two) if some("tops") and some("bottoms") else 1)  # a longer list of dresses does not mean that nobody wears a skirt
+            if some("outfits") and (r.random() < whole or not some("tops") and not some("bottoms")):
                 worn = self.pick(g["outfits"], need=True)
             else:
                 worn = [x for k in ("tops", "bottoms") for x in self.pick(g[k], need=True)]
@@ -885,11 +947,14 @@ class Draw:
         if self.pg and any(OPEN.search(x) for x in worn) and not any(UNDER.search(x) and not OPEN.search(x) for x in worn):  # nobody wears only a jacket in PG
             worn.insert(0, "shirt")
         # ---- colours: a few that go through the whole outfit
+        self.took["worn"], self.took["stood"] = [*out["roles"], *out["props"], *out["world"], *worn], [x for k in (*STANCE, "actions") for x in out[k]]
         dyes = self.pick(g["colours"], 3 if r.random() < .3 else FEW["colours"], need=2, keep=False)
         out["colours"], out["clothes"], n = dyes, [], 0
         for x in worn:
             if dyes and not x.lower().startswith("no ") and wear.PLAIN.match(x) and not wear.TONE.search(x):
-                x, n = f"{dyes[n % len(dyes)] if n < 2 else r.choice(dyes)} {x}", n + 1  # the first two pieces never have the same one
+                dye = dyes[n % len(dyes)] if n < 2 else r.choice(dyes)  # the first two pieces never have the same one
+                x, n = f"{dye} {x}", n + 1
+                self.took["worn"].append(dye)
             out["clothes"].append(x)
         on = " ".join(out["clothes"])
         shod = any(invent._slot(x) == "feet" for x in out["clothes"])
@@ -897,6 +962,7 @@ class Draw:
         out["details"] = [x for x in details if goes(x)]
         if lost := len(details) - len(out["details"]):  # another one in its place
             out["details"] += self.pick(g["details"], lost, need=True, want=lambda x: goes(x) and not bare(x) and x not in details)
+        self.took["worn"] += out["details"]
         return out
 
 
@@ -913,9 +979,13 @@ def worn_with(x, clothes):
     return all(re.search(rf"\b{m}", clothes, re.I) for m in {g.lower() for g in GARMENT.findall(x)})
 
 
+_before = OrderedDict()  # {(theme, rating, seed, man): what had its turn when this outfit was made}, so that it can be made again
+
+
 def make(theme, rating, seed, man=False):
     """(whose role it is, the outfit). The same seed gives the same outfit, as long as the rules stay the same."""
-    d = Draw(theme, rating, seed, man)
+    was = _before.get((theme, rating, str(seed), bool(man)))
+    d = Draw(theme, rating, seed, man, None if was is None else set(was))
     got = d.make()
     role = got["roles"][:1]
     people = mix.data().people
@@ -923,38 +993,30 @@ def make(theme, rating, seed, man=False):
     return who, ", ".join(dict.fromkeys(d.heavy(x) for k in ORDER for x in got[k]))
 
 
-_lately, KEPT = {}, 8  # what the last outfits of a theme had, so that the next one is something else
-
-
-def waits(hope):
-    """For how many pictures a tag that just came up makes room for the others. One that belongs in every second or third picture is back in the next but one, a rare one waits long."""
-    return int(.6 / max(.01, hope))
-
-
-def varied(theme, rating, man, n=6):
-    """The seed of a new outfit at random: of a few, the one with the fewest tags that came up too lately. How often a tag comes up still follows its level: see waits."""
-    last, best = _lately.setdefault((theme, bool(man)), deque(maxlen=KEPT)), None
-    before = list(last)[::-1]
-    for _ in range(n):
-        seed = random.randrange(1, 10 ** 9)
-        d = Draw(theme, rating, str(seed), man)
-        got = d.make()
-        has = {**{same(x): 1 for k in ("clothes", "roles", "details", "props") for x in got[k]}, **{x.lower(): .5 for x in got["colours"]}}
-        like = sum(.75 ** i * sum(v for x, v in has.items() if x in old and i < waits(d.hope.get(x, .12))) for i, old in enumerate(before)) / max(1, sum(has.values()))
-        if best is None or like < best[0]:
-            best = like, seed, has
-    last.append(best[2])
-    return best[1]
+def varied(theme, rating, man):
+    """The seed of a new outfit at random, of tags that were not used yet. How they stand and what they do is settled later, and counts as used when it is in the picture: see stood."""
+    with mix.lock:
+        seed, own = random.randrange(1, 10 ** 9), {same(x) for g in of(theme, rating, man)["groups"].values() for x in g["terms"]}
+        _before[theme, rating, str(seed), bool(man)] = frozenset(own & spent())
+        while len(_before) > 300:
+            _before.popitem(last=False)
+        d = Draw(theme, rating, str(seed), man, spent())
+        d.make()
+        use(d.took["worn"])
+    return seed
 
 
 def shares(theme, rating, man, n=100):
     """How often every word really comes up, out of 100 pictures: {word: percent}. 100: the positive prompt has it. -1: the negative prompt has it. -2: something that stands around somebody, which a
     character does not get"""
     no, sure = never(), said(of(theme, rating, man)["positive"])
-    seen = Counter()
-    for i in range(n):
-        d = Draw(theme, rating, f"share{i}", man)
-        seen.update({same(w) for ws in (*d.make().values(), d.hair().values()) for w in ws})
+    seen, had = Counter(), set()
+    for i in range(n):  # one picture after the other, as they are really made
+        d = Draw(theme, rating, f"share{i}", man, had)
+        d.make()
+        has = {same(w) for w in (*d.took["worn"], *d.took["stood"], *d.hair().values())}
+        seen.update(has)
+        had |= has
     known = lambda k, x: -1 if same(x) in no else 100 if same(x) in sure else -2 if k == "props" and (store.PLACE.match(x) or SETTING.search(x)) else round(100 * seen[same(x)] / n)
     return {x: known(k, x) for k, g in groups(theme, rating, man).items() for x in g["terms"]}
 

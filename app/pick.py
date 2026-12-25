@@ -1,7 +1,6 @@
 """Prompts in pieces: how somebody looks, what they wear, their pose, what they do, and everything else.
 The window shows lists of booru tags for each piece instead of a box to type in. Every tag can have an influence: (red hair:1.2)."""
 import functools
-from collections import deque
 import random
 import re
 from functools import lru_cache
@@ -336,12 +335,13 @@ def draw(part, theme, rating, man, now="", others="", seed=None, many=None):
         raise store.Problem("There is nothing to draw at random here.")
     if part == "intimate" and (rating == "+" or rating in INTIMATE):  # one of a fixed list, the same for every theme
         rows = at_random(man)
-        return [random.Random(seed).choice([x for x in rows if x not in map(bare, words(now))] or rows)]
+        rows = [x for x in rows if x not in map(bare, words(now))] or rows
+        return [rules.turn(rows, lambda x: f"body {x}") if seed is None else random.Random(seed).choice(rows)]
     if part == "intimate":
         raise store.Problem("Intimate details are only for R and 18+.")
     if rating not in rules.ratings(theme):
         raise store.Problem("Choose a theme and a rating first.")
-    d = rules.Draw(theme, rating, random.random() if seed is None else seed, bool(man))
+    d = rules.Draw(theme, rating, random.random() if seed is None else seed, bool(man), rules.spent() if seed is None else None)
     d.have += [rules.same(bare(x)) for x in words(others)]
     old = {rules.same(bare(x)) for x in words(now)}
     good = lambda x: rules.same(bare(x)) != rules.same(theme) and (part != "special" or rules.worn_with(x, others)) and not store.YOUNG.search(x) and not wear.BARE.match(x) and not BODY.search(x) and sort(x, own) == part
@@ -382,6 +382,8 @@ def draw(part, theme, rating, man, now="", others="", seed=None, many=None):
         got = one(d.g["details"], most=2) + one(*d.r.sample([d.g["props"], d.g["roles"]], 2))
     if not got:
         raise store.Problem("This theme and rating have no words for this. Add some in the Prompts tab.")
+    if seed is None:
+        rules.use(got)
     return list(dict.fromkeys(map(d.heavy, got)))
 
 
@@ -397,24 +399,21 @@ FREE = re.compile(r"^(?:looking|singing|laughing|talking|listening|whistling|win
 def at_once(a, b):
     """Can somebody do both? One of the two leaves the hands free, and neither takes the whole body in another way."""
     a, b = bare(a), bare(b)
-    if _within(a, b) or FREE.match(a) and FREE.match(b) and a.split()[0].lower() == b.split()[0].lower():
+    if _within(a, b) or _body(a) and _body(b) or FREE.match(a) and FREE.match(b) and a.split()[0].lower() == b.split()[0].lower():
         return False
     return any(FREE.match(x) and not WHOLE.match(y) and not REST.match(y) for x, y in ((a, b), (b, a)))
 
 
-LATELY = {}  # {theme: what they did in the last pictures}
-
-
-def doing(text, theme, rating, man, seen=(), able=None):
+def doing(text, theme, rating, man, able=None, upright=False):
     """able: says whether there is a pose for it, when the app chooses the pose after this. Then the pose in the prompt is no reason to do nothing. Now and then it is
     two things that go together, with a comma. Something to do in this theme, at random, for a prompt that says nothing about it: 'mending a sail'. It fits the
-    pose, and is not in seen if there is anything else. '' when the prompt has an action, or nothing fits."""
+    pose, and was not used yet if there is anything else. '' when the prompt has an action, or nothing fits."""
     if rating not in rules.ratings(theme):
         return ""
     had = cut(text, theme, rating)
     if had["actions"] or not able and any(BOTH_ARMS.search(x) or invent.BUSY.match(bare(x)) for x in had["pose"]):
         return ""
-    d = rules.Draw(theme, rating, random.random(), bool(man))
+    d = rules.Draw(theme, rating, random.random(), bool(man), rules.spent())
     d.have += [rules.same(bare(x)) for x in words(text)]
     g = d.g["actions"]
     if not g["on"]:  # switched off in the prompt editor
@@ -424,14 +423,10 @@ def doing(text, theme, rating, man, seen=(), able=None):
         g = {**g, "terms": {**{x: v for x, v in hers.items() if not store.NOT_HIS.match(x)}, **g["terms"]}}
     low, own = not able and any(LOW.search(x) for x in had["pose"]), _own(theme, rating)
     both = {rules.same(x) for x in g["terms"] if sort(x, own) in ("pose", "clothes")}  # what is under Actions is an action, also when it is a pose or says something about the clothes. Then it takes the place of the pose
-    good = lambda x: not store.YOUNG.search(x) and not re.match(r"racing (?:driver|champion)", x, re.I) and not (low and WHOLE.match(x)) and not (rating == "sfw" and wear.BARE.match(x)) and (sort(x, own) == "actions" or rules.same(x) in both and not any(map(_body, had["pose"]))) and (not able or able(x))
-    some = sum(map(good, g["terms"]))
-    lately = [bare(x) for x in seen][::-1]
-    seen = {x for x, v in d.chances(g, {x: v for x, v in g["terms"].items() if good(x)}).items() if x in lately[:max(1, rules.waits(v))]} if some > 1 else ()  # the ones of the last pictures wait for their turn: one that is used regularly not long
-    for want in (lambda x: good(x) and x not in seen, good):
-        if got := d.pick(g, need=True, want=want):
-            more = d.pick(g, need=True, want=lambda x: good(x) and at_once(x, got[0])) if random.random() < SECOND else []
-            return ", ".join(map(d.heavy, (got[0], *more[:1])))
+    good = lambda x: not store.YOUNG.search(x) and not (upright and store.level(x)) and not re.match(r"racing (?:driver|champion)", x, re.I) and not (low and WHOLE.match(x)) and not (rating == "sfw" and wear.BARE.match(x)) and (sort(x, own) == "actions" or rules.same(x) in both and not any(map(_body, had["pose"]))) and (not able or able(x))
+    if got := d.pick(g, need=True, want=good):
+        more = d.pick(g, need=True, want=lambda x: good(x) and at_once(x, got[0]), again=False) if random.random() < SECOND else []
+        return ", ".join(map(d.heavy, (got[0], *more[:1])))
     return ""
 
 
@@ -469,16 +464,8 @@ def bared(text, theme, rating, parts, keep=()):
 
 def stances(theme, rating, man, n=12, upright=False):
     """Some ways to stand and look in this theme, to find one that there is a new pose for. upright: nothing that needs a wide page, such as lying"""
-    d = rules.Draw(theme, rating, random.random(), bool(man))
-    rows = []
-    for _ in range(n):
-        d.have = []
-        rows.append(d.stance())
-    if upright:
-        rows = [x for x in rows if not store.level(x)] or ["standing"]
-    hope, lately = d.hope, list(_moods)[::-1]
-    early = lambda y: any(y in x for x in lately[:rules.waits(hope.get(y, .12))])
-    return sorted(rows, key=lambda x: sum(early(rules.same(bare(y))) for y in words(x)))  # first those with nothing that was there just now
+    rows = [rules.Draw(theme, rating, random.random(), bool(man), rules.spent()).stance(upright) for _ in range(n)]
+    return [x for x in rows if not store.level(x)] or ["standing"] if upright else rows
 
 
 _BUSY = re.compile(r"^(?:reading|typing|writing|steering|driving|playing|dancing|sleeping)", re.I)  # things to do. They suggest a pose and don't name one
@@ -492,7 +479,7 @@ def with_body(text, theme="", rating="", man=False, figure="", upright=False):
         return text
     tag = figure
     if not tag and rating in rules.ratings(theme):
-        d, looks = rules.Draw(theme, rating, random.random(), bool(man)), [*({b for k, b in x if k == "body"} for x in hints(text)), *({b} for b, _ in says if b != "leap")]
+        d, looks = rules.Draw(theme, rating, random.random(), bool(man), rules.spent()), [*({b for k, b in x if k == "body"} for x in hints(text)), *({b} for b, _ in says if b != "leap")]
         d.have += [rules.same(bare(x)) for x in words(text)]
         good = lambda x: (a := alike(x)) and a[0] == "body" and not _BUSY.match(bare(x)) and not ODD.match(bare(x)) and not any(clash(y, [bare(x)]) for y in words(text)) and not (upright and store.level(bare(x)))
         for want in (lambda x: good(x) and all(alike(x)[1] in y for y in looks if y), good):
@@ -508,14 +495,6 @@ def suits(rows, act):
     """The ways to stand that go with what they do: somebody who sits on an edge does not stand"""
     good = [x for x in rows if stands(act, words(x)) and not any(clash(a, words(x)) for a in words(act))] if act else rows
     return good or rows
-
-
-_moods = deque(maxlen=20)  # how they stood and looked in the last pictures
-
-
-def used(says):
-    """This way to stand and look is in a picture now"""
-    _moods.append({rules.same(bare(y)) for y in words(says)})
 
 
 def idle(text, theme, man, rating=""):
@@ -541,6 +520,17 @@ def clash(x, tags):
     return bool(WHOLE.match(x) or REST.match(x) and any(store._UP.match(t) for t in tags) or (HANDS.match(x) or x.lower().startswith("holding ")) and any(TWO.search(t) for t in tags))
 
 
+AT_THING = re.compile(r"^looking (?:at (?!viewer|another|camera)|through|around|out|for|into|over (?!own|shoulder))", re.I)  # something to do, not where the camera is
+
+
+def doable(x, tags):
+    """Can somebody do this in a pose with these tags? Walking and climbing go with a figure that is upright."""
+    if not WHOLE.match(bare(x)) or wear.is_wear(bare(x)):
+        return not clash(x, tags)
+    body = {a[1] for t in tags if (a := alike(t)) and a[0] == "body"} or {"stand"}
+    return body <= {"stand", "leap", "lean"} and not any(TWO.search(bare(t)) for t in tags)
+
+
 def _placing(theme="", rating=""):
     """A function that says what a tag places: "body", "arms", "view" or None"""
     sort_of, kinds = lambda x: rules.same(bare(x)), {k: {rules.same(x) for g in POSES if g[0] == k for x in g[-1].split("|")} for k in ("poses", "arms", "views")}
@@ -553,7 +543,7 @@ def _placing(theme="", rating=""):
         s, b = sort_of(x), bare(x)
         if wear.is_wear(b):  # running shoes
             return None
-        if s in kinds["views"] or rules.VIEW.match(b):
+        if s in kinds["views"] or rules.VIEW.match(b) and not AT_THING.match(b):
             return "view"
         if s in kinds["poses"] or not (s in kinds["arms"] or s in stances or invent.STANCE.match(b)):
             return "body" if s in kinds["poses"] else None
@@ -659,10 +649,10 @@ def fits(text, tags):
     return much - .3 * sum(k in kinds and k != "view" and not any(alike(x) == (k, n) for x in asked) for k, n in set(has))
 
 
-def with_pose(text, tags, theme="", rating="", posed=False):
+def with_pose(text, tags, theme="", rating="", posed=False, keep=()):
     """The prompt with the tags of the pose it follows. Where the two say something different, the pose counts: its tags take the place of how the body is placed there,
     and what can't be done in that pose goes. Where we look from only changes when the pose says something about it. posed: the person chose tags for the pose; those
-    that say something the pose does not say stay."""
+    that say something the pose does not say stay. keep: tags that stay in any case"""
     if rating in ("sfw", "nsfw"):
         import read
         tags = [x for x in tags if not read.SPICY.search(bare(x))]
@@ -671,8 +661,60 @@ def with_pose(text, tags, theme="", rating="", posed=False):
     places, names = _placing(theme, rating), {rules.same(bare(x)) for x in tags}
     has = {places(x) for x in tags} - {None}
     away = has if posed else has | {"body", "arms"}
-    left = [x for x in words(text) if rules.same(bare(x)) not in names and places(x) not in away and not clash(x, tags)]
+    left = [x for x in words(text) if rules.same(bare(x)) not in names and (x in keep or places(x) not in away and doable(x, tags))]
     return ", ".join([*left, *tags])
+
+
+PLAIN_POSE = re.compile(r"^(?:standing|sitting|lying|kneeling|squatting)$", re.I)
+
+
+@functools.lru_cache(20000)
+def _merged(says, tags):
+    """(the tags of the theme that go with this pose, the tags of the pose that stay beside them)"""
+    has = [a for x in tags if (a := alike(x))]
+    body, arms, turned = {n for k, n in has if k == "body"} or {"stand"}, {n for k, n in has if k == "arms"}, ("view", "back") in has
+    mine, away = [], set()
+    for x in says:
+        kind, name = alike(x) or ("", "")
+        if not doable(x, tags):
+            continue
+        if AT_THING.match(bare(x)):
+            away |= {t for t in tags if re.match(r"looking at viewer", bare(t), re.I)}
+        elif kind == "body":
+            if not any(n == name or NEAR.get(frozenset((n, name)), 0) >= .3 for n in body):
+                continue
+            away |= {t for t in tags if PLAIN_POSE.match(bare(t))}
+        elif kind == "arms":
+            if arms and name not in arms:
+                continue
+            away |= {t for t in tags if alike(t) == (kind, name)}
+        elif kind == "view" or rules.VIEW.match(bare(x)):
+            back = name == "back" or bool(re.match(r"back view", bare(x), re.I))
+            if back != turned:
+                continue
+            if back or re.match(r"(?:looking|facing|profile|side view|over|three-quarter)", bare(x), re.I):  # two ways to look don't go together
+                away |= {t for t in tags if alike(t) and alike(t)[0] == "view" and (back or alike(t)[1] == "front")}
+        mine.append(x)
+    names = {rules.same(bare(x)) for x in mine}
+    return tuple(mine), tuple(t for t in tags if t not in away and rules.same(bare(t)) not in names)
+
+
+def follow(text, says, act, tags, theme, rating, posed=False):
+    """The prompt of a picture that follows a pose with these tags. says: how the theme suggests they stand; act: what they do. Both stay as far as the pose allows it. -> (prompt, tags for the pose)"""
+    places, acts = _placing(theme, rating), words(act)
+    stance_ = [x for x in words(says) if places(x)]
+    mine, left = _merged((*acts, *stance_), tuple(tags))
+    both, mood = [*(x for x in mine if x not in acts), *left] or list(tags), [x for x in words(says) if x not in stance_ and x not in words(text)]
+    text = ", ".join([*words(text), *mood])
+    gone = [x for x in acts if x not in mine]
+    text = ", ".join(x for x in words(text) if x not in gone)
+    return with_pose(text, both, theme, rating, posed, [x for x in acts if x in mine]), both
+
+
+def agrees(says, tags):
+    """Can all of this be done in a pose with these tags?"""
+    said_ = [x for x in words(says) if alike(x) or WHOLE.match(bare(x))]
+    return len(_merged(tuple(said_), tuple(tags))[0]) == len(said_)
 
 
 class _Not:
@@ -701,7 +743,7 @@ def with_face(text, theme, rating, man, also=""):
     known |= {rules.same(x) for m in (False, True) for x in rules.groups(theme, rating, m)["faces"]["terms"]}
     if any(not rules.VIEW.match(x) and (rules.same(x) in known or invent.FACE.match(x)) for x in map(bare, (*words(text), *words(also)))):
         return text
-    d = rules.Draw(theme, rating, random.random(), bool(man))
+    d = rules.Draw(theme, rating, random.random(), bool(man), rules.spent())
     d.have += [rules.same(bare(x)) for x in words(text)]
     return ", ".join([*words(text), *map(d.heavy, d.face())])
 
@@ -787,27 +829,20 @@ def in_tone(look, tone):
 def hairdo(theme, man, look):
     """This random look with the hair as they wear it in the theme, when the theme says something about that. The colour stays."""
     r = next(iter(rules.ratings(theme)), None)  # always the mildest one, so that the hair does not depend on the rating
-    d = r and rules.Draw(theme, r, random.random(), bool(man))
+    d = r and rules.Draw(theme, r, random.random(), bool(man), rules.spent())
     if not d or not d.g["hair"]["on"] or not (got := d.hair()):
         return look
+    rules.use(got.values())
     new = [d.heavy(x) if (y := rules.AS_KNOWN.get(x.lower(), x)) == x else rules.weigh(y, d.force.get(rules.same(x), 1)) for k in ("length", "style", "fringe") if (x := got.get(k))]
     left = [x for x in words(look) if rules.hair_part(x) not in got]
     at = next((i + 1 for i, x in enumerate(left) if _group(x) == "hair"), len(left))
     return ", ".join([*left[:at], *new, *left[at:]])
 
 
-_looks = {False: deque(maxlen=8), True: deque(maxlen=8)}
-
-
 def new_look(theme, man):
-    """A look at random with the hair of the theme: of a few, the one that is least like the last ones"""
-    rows = [hairdo(theme, man, store.choose(store.LOOK_MAN if man else store.LOOK)) for _ in range(5)]
-    worth = lambda x: {"hair": 2, "eyes": 1.5, "style": 1}.get(rules.hair_part(x) or _group(x), .5)
-    tags_ = lambda look: {bare(x): worth(x) for x in words(look) if bare(x).lower() not in WHO}
-    before = list(_looks[bool(man)])[::-1]
-    best = min(rows, key=lambda look: sum(.75 ** i * sum(v for x, v in tags_(look).items() if x in old) for i, old in enumerate(before)))
-    _looks[bool(man)].append(set(tags_(best)))
-    return best
+    """A look at random with the hair of the theme. Every colour, build and so on has its turn before one comes back"""
+    text = store.LOOK_MAN if man else store.LOOK
+    return hairdo(theme, man, re.sub(r"\{([^{}]*\|[^{}]*)\}( \w+)?", lambda m: rules.turn(m[1].split("|"), lambda x: f"look {x}{m[2] or ''}") + (m[2] or ""), text))
 
 
 def complete(chosen, man, theme=""):

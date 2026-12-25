@@ -120,7 +120,8 @@ def scene_for(theme, rows=None):
     fit = fitting(theme, rows or scenes())
     if not fit:
         raise store.Problem("The list of backgrounds is empty. Write the background yourself, or add lines to backgrounds.txt in the prompts folder.")
-    return random.choice(fit)["prompt"]
+    import rules
+    return rules.turn(fit, lambda x: f"place {x['prompt']}")["prompt"]  # each one has its turn before one comes back
 
 
 def check(w, h):

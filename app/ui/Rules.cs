@@ -14,7 +14,7 @@ public class RuleShares { public Dictionary<string, int> shares; }
 partial class Studio
 {
     static readonly string[] Often = { "", "Rarely", "Normal", "Regularly" };
-    static readonly string[] OftenTip = { "", "Now and then: in 3 of 100 pictures, or fewer", "In up to 1 of 8 pictures", "In up to half of the pictures. In a group with many of these they take turns" };
+    static readonly string[] OftenTip = { "", "Mostly at the end of a round. A group with only a few of these is seldom used", "After most of the tags under Regularly had their turn", "First in every round. A tag comes back when all the others of the group were used" };
     string rName = "", rGroup = "", rRating = "sfw", rFind = "", rKey = ""; bool rMan; RuleSet rules; RuleShares shown; RuleList ruleList;
     readonly Dictionary<string, Stack<string>> ruleUndo = new Dictionary<string, Stack<string>>(); Task ruleSaving = Task.CompletedTask; int shareTurn;
     readonly ContentControl ruleBoard = new ContentControl { Focusable = false }, ruleHead = new ContentControl { Focusable = false };
@@ -137,7 +137,7 @@ partial class Studio
         var find = Box(rFind, v => { rFind = v.Trim(); board.Content = Columns(); }, "Find in all groups"); find.Width = 170; AutomationProperties.SetName(find, "Find a word"); find.LostKeyboardFocus += (s, e) => DrawRuleHead();
         var off = Tick("Don't use this group", !g.on, v => { if (g.on == v) Change(() => g.on = !v, true); }, "Leaves the whole group out. The words stay here, for when you want them back"); off.VerticalAlignment = VerticalAlignment.Center; if (Locked) off.Visibility = Visibility.Collapsed;
         board.Content = Columns();
-        var how = Soft(Locked ? "The column says how often a tag is used. The number next to a tag is its influence." : "The column says how often a tag is used. Click a tag for more influence, right-click for less. To add one, type it at the top of a column and press Enter." + (OneOnly.Contains(g.key) ? " A picture has one of these at a time, so many tags together take turns." : ""));
+        var how = Soft(Locked ? "Every tag has its turn before one comes back; the column says who goes first. The number next to a tag is its influence." : "Every tag has its turn before one comes back; the column says who goes first. Click a tag for more influence, right-click for less. To add one, type it at the top of a column and press Enter." + (OneOnly.Contains(g.key) ? " A picture has one of these at a time." : ""));
         var top = Col(8, Soft(g.tip), how, Bar(find, off));
         top.Margin = new Thickness(0, 0, 0, 8); DockPanel.SetDock(top, Dock.Top); board.Opacity = g.on || rFind != "" ? 1 : .4; ruleBoard.Content = new DockPanel { Children = { top, board } };
     }

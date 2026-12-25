@@ -1620,7 +1620,7 @@ class PickFromFour(unittest.TestCase):
                     for _ in range(5):
                         asyncio.run(E.again(all_[0], all_[0]["prompt"], None, True))
                         self.assertEqual((all_[0]["pose"]["name"], page(all_[0])), ("T", up))
-                _, all_ = self.made(d, four=False, vary=False, count=40, old="fantasy/A/sfw/A_sfw_fantasy_00001_.png", look="-", face="off", negative_how="", prompt="red hair, blue dress", stand="saved")
+                _, all_ = self.made(d, four=False, vary=False, count=100, old="fantasy/A/sfw/A_sfw_fantasy_00001_.png", look="-", face="off", negative_how="", prompt="red hair, blue dress", stand="saved")
                 self.assertEqual({page(j) for j in all_}, {up, wide})
                 self.assertFalse(any(j.get("upright") for j in all_))
             finally:
@@ -1687,8 +1687,9 @@ class PickFromFour(unittest.TestCase):
             E, all_ = self.made(d, stand="saved")
             self.assertGreater(len({j["pose"]["name"] for j in all_}), 1)  # one that fits can come back before one that does not
             for j in all_:
-                self.assertEqual((j["pose"]["tags"], j["pose"]["strength"]), ([tags[j["pose"]["name"]]], .5))
-                self.assertEqual([x for x in pick.words(j["prompt"]) if x in tags.values()], j["pose"]["tags"])
+                self.assertTrue(tags[j["pose"]["name"]] in j["pose"]["tags"] and j["pose"]["strength"] == .5, j["pose"]["tags"])  # beside it is what the theme suggests, such as a view
+                self.assertEqual([x for x in pick.words(j["prompt"]) if x in tags.values()], [x for x in j["pose"]["tags"] if x in tags.values()])
+                self.assertTrue(set(j["pose"]["tags"]) <= set(pick.words(j["prompt"])))
                 self.assertNotIn("sitting", pick.words(j["prompt"]))
                 j["status"] = "review"
             with mock.patch.object(engine.parts, "need", lambda: None), mock.patch.object(engine, "INPUT", d), mock.patch.object(E, "again", mock.AsyncMock()) as again:
@@ -1696,7 +1697,7 @@ class PickFromFour(unittest.TestCase):
             self.assertEqual(again.await_count, 4)
             for c in again.await_args_list:  # none is right: other poses too, and the old one leaves the prompt
                 j, text = c.args
-                self.assertEqual([x for x in pick.words(text) if x in tags.values()], j["pose"]["tags"])
+                self.assertEqual([x for x in pick.words(text) if x in tags.values()], [x for x in j["pose"]["tags"] if x in tags.values()])
             async def redraw(j, prompt, **more):
                 with mock.patch.object(engine.parts, "need", lambda: None), mock.patch.object(engine, "INPUT", d), mock.patch.object(E, "send", mock.AsyncMock()):
                     j["status"] = "review"
@@ -1707,7 +1708,7 @@ class PickFromFour(unittest.TestCase):
                 j["edits"] = {rewrite.key(j["pose"]["tags"][0]): f"({j['pose']['tags'][0]}:1.3)"}
                 asyncio.run(redraw(j, j["prompt"], stand=True))
                 self.assertNotIn(j["pose"]["name"], (was, "Off"))
-                self.assertEqual([x for x in pick.words(j["prompt"]) if x in tags.values()], j["pose"]["tags"])
+                self.assertTrue(set(j["pose"]["tags"]) <= set(pick.words(j["prompt"])))
                 self.assertIn(j["pose"]["tags"][0], j["full"])
                 self.assertEqual(j["edits"], {})
             was = j["pose"]
@@ -1727,9 +1728,10 @@ class PickFromFour(unittest.TestCase):
                 self.assertEqual([(j["pose"] or {}).get("tags") for j in all_], [want] * 4, ask)
             one = {"four": False, "vary": False, "count": 1, "stand": "saved"}
             stands = lambda j: [x for x in pick.words(j["prompt"]) if x in (*tags.values(), "sitting")]
+            has = lambda j: [x for x in j["pose"]["tags"] if x in (*tags.values(), "sitting")]
             _, (j,) = self.made(d, **one, pose_own=["smile"], posed=True, prompt="sitting, smile, blue dress")  # only an expression was chosen: the pose is still up to the app
             for _ in range(6):
-                self.assertEqual((stands(j), "smile" in pick.words(j["prompt"])), (j["pose"]["tags"], True))
+                self.assertEqual((stands(j), "smile" in pick.words(j["prompt"])), (has(j), True))
                 was = j["pose"]["name"]
                 asyncio.run(redraw(j, j["prompt"], stand=True))
                 self.assertNotEqual(j["pose"]["name"], was)
@@ -1740,8 +1742,9 @@ class PickFromFour(unittest.TestCase):
             j.pop("stood"), j.pop("pose_own")  # a draft from before the app kept that: another try gets a pose
             j.update(activity="holding lantern", prompt=j["prompt"] + ", holding lantern")
             asyncio.run(redraw(j, j["prompt"], stand=True))
-            self.assertEqual((stands(j), j["stand"], j["activity"]), (j["pose"]["tags"], "saved", ""))
-            self.assertNotIn("holding lantern", j["prompt"])
+            self.assertEqual((stands(j), j["stand"]), (has(j), "saved"))
+            self.assertEqual("holding lantern" in j["prompt"], j["activity"] == "holding lantern")  # it stays when the new pose allows it
+            self.assertEqual(j["activity"] == "", "arms up" in j["pose"]["tags"])
             for k, v in (("old", "a.png"), ("scene", "forest"), ("duo", {"name": "B"}), ("mode", "redraw")):
                 self.assertFalse(E.stands_freely({"mode": "new", k: v}), k)
         self.assertTrue(pick.placed("red hat, (sitting:1.1)"))
@@ -1778,13 +1781,13 @@ class PickFromFour(unittest.TestCase):
         theirs = {rules.same(x) for m in (False, True) for x in rules.groups("pirate", "sfw", m)["actions"]["terms"]}
         for i in range(40):
             text = pick.idle(rules.make("pirate", "sfw", i)[1], "pirate", False, "sfw")
-            act = pick.doing(text, "pirate", "sfw", False, (), lambda x: not pick.clash(x, ["standing"]))
+            act = pick.doing(text, "pirate", "sfw", False, lambda x: pick.doable(x, ["standing"]))
             self.assertTrue(act, text)
             self.assertTrue(all(rules.same(pick.bare(x)) in theirs for x in pick.words(act)), act)
             self.assertLessEqual(len(pick.words(act)), 2)
             self.assertLessEqual(len(pick.draw("actions", "pirate", "sfw", False, seed=i)), 2)
         self.assertTrue(pick.at_once("holding cup", "singing"))
-        self.assertFalse(pick.at_once("holding cup", "holding sword"))
+        self.assertFalse(pick.at_once("holding cup", "holding sword") or pick.at_once("sitting", "walking"))
         self.assertEqual(pick.still("(singing:1.1), holding cup", "red hat, singing"), "(singing:1.1)")
 
     def test_the_pose_fits_the_prompt(self):
@@ -1800,7 +1803,8 @@ class PickFromFour(unittest.TestCase):
             t = pose.Turns(rows)
             self.assertEqual([t.deal("sitting")["name"] for _ in range(4)], ["B", "C", "B", "C"])  # the best one, then the next best, and never one that does not sit
             self.assertTrue(pose.Turns(rows).able()("running"))
-            self.assertFalse(pose.Turns(rows[:5]).able()("running"))
+            self.assertTrue(pose.Turns(rows[:1]).able()("running"))  # a figure that stands will do
+            self.assertFalse(pose.Turns(rows[1:3]).able()("running"))
         self.assertIn("running shoes", pick.with_pose("running shoes, running, red hat", ["sitting"]))
 
     def test_a_batch_has_all_kinds_of_poses(self):
@@ -1822,8 +1826,7 @@ class PickFromFour(unittest.TestCase):
             got = rules.Draw("fantasy", "sfw", i, False).make()
             dyed = [d for x in got["clothes"] for d in got["colours"] if x.startswith(d + " ")]
             self.assertTrue(len(dyed) < 2 or len(set(dyed)) > 1, got["clothes"])
-        rules._lately.clear()
-        worn = [tuple(rules.Draw("fantasy", "sfw", str(rules.varied("fantasy", "sfw", False)), False).make()["clothes"]) for _ in range(20)]
+        worn = [rules.make("fantasy", "sfw", str(rules.varied("fantasy", "sfw", False)))[1] for _ in range(20)]
         self.assertGreater(len(set(worn)), 16)
         self.assertFalse([a for a, b in zip(worn, worn[1:]) if a == b])
 
@@ -2469,7 +2472,8 @@ class Pieces(unittest.TestCase):
     def test_nothing_chosen_under_actions_is_something_of_the_theme(self):
         seen, theirs = [], {rules.same(x) for x in rules.groups("pirate", "sfw")["actions"]["terms"]}
         for i in range(9):
-            x = pick.doing("adult woman, red hair, red coat, standing", "pirate", "sfw", False, seen)
+            x = pick.doing("adult woman, red hair, red coat, standing", "pirate", "sfw", False)
+            rules.use(pick.words(x))
             self.assertTrue(x and all(rules.same(pick.bare(y)) in theirs for y in pick.words(x)), x)
             self.assertNotIn(pick.bare(pick.words(x)[0]), seen[-1:], x)
             seen += map(pick.bare, pick.words(x))
@@ -3592,7 +3596,8 @@ class Rules(unittest.TestCase):
         self.assertGreater(n["star brooch"], 0)
         self.assertTrue(70 < n["moon brooch"] < 115, n)  # regularly: in about half of the pictures
         self.assertIn("(moon brooch:1.3)", ", ".join(rules.make("fantasy", "sfw", i)[1] for i in range(20)))
-        self.assertTrue(30 < rules.shares("fantasy", "sfw", False)["moon brooch"] < 60)
+        shares = rules.shares("fantasy", "sfw", False)  # as pictures are made: they take turns, so the last column only comes later in the round
+        self.assertTrue(abs(shares["moon brooch"] - shares["star brooch"]) < 2 and shares["star brooch"] > 10, shares)
 
     def test_regular_tags_come_up_most(self):
         import pick
@@ -3602,15 +3607,16 @@ class Rules(unittest.TestCase):
         want = d.chances(d.g["faces"], level)
         self.assertAlmostEqual(sum(want.values()), 1)
         self.assertAlmostEqual(want["zz mood 0"], .25)  # three quarters of the pictures for the three of them
-        pick._moods.clear()
         got = []
         for _ in range(150):  # as a batch does it
             says = pick.stances("fantasy", "sfw", False)[0]
-            pick.used(says)
+            rules.use(pick.words(says))
             got += pick.words(says)
-        n = [got.count(f"zz mood {i}") for i in range(3)]
-        self.assertTrue(min(n) > 18 and max(n) < 60 and sum(n) > 80, n)
-        self.assertGreater(got.count("hand on own hip"), 25)
+        moods = [x for x in got if x.startswith("zz")]
+        self.assertEqual(len(moods), 150)
+        for i in range(15, 150, 15):  # every round has each of them once
+            self.assertEqual(len(set(moods[i:i + 15])), 15)
+        self.assertGreater(got.count("hand on own hip"), 20)
         shares = rules.shares("fantasy", "sfw", False)
         self.assertEqual(shares["wooden table"], -2)  # characters are drawn on a white page
         self.assertGreater(shares["moon brooch"], 25)
@@ -3618,6 +3624,44 @@ class Rules(unittest.TestCase):
             self.assertEqual(rules.shares("fantasy", "sfw", False)["moon brooch"], -1)
         text = "adult woman, red coat, moon brooch, zz glow"
         self.assertEqual(pick.bared(pick.idle(text, "fantasy", False, "sfw"), "fantasy", "sfw", ("actions",)), text)  # what is shown and the other details stay in a picture
+
+    def test_every_tag_has_its_turn(self):
+        """A tag that was used does not come back before all the others of its list were used, whatever their frequency. The same seed still gives the same outfit."""
+        import pick
+        names_ = lambda k, n: {f"zz {k} {i}": 1 + i % 3 for i in range(n)}
+        self.change("fantasy", outfits={"terms": {}}, tops={"terms": names_("shirt", 7)}, bottoms={"terms": names_("skirt", 5)}, shoes={"terms": {f"zz boots {i}": 3 for i in range(4)}}, actions={"terms": names_("waving", 9)}, details={"terms": {}}, colours={"terms": {}})
+        rows, seeds = [], []
+        for _ in range(70):
+            seeds.append(rules.varied("fantasy", "sfw", False))
+            rows.append(rules.make("fantasy", "sfw", seeds[-1])[1])
+        for k, n in (("shirt", 7), ("skirt", 5), ("boots", 4)):
+            seen = [x for r in rows for x in pick.words(r) if x.startswith(f"zz {k}")]
+            self.assertEqual(len(seen), 70)
+            for i in range(0, 70 - n, n):
+                self.assertEqual(len(set(seen[i:i + n])), n, (k, i, seen[i:i + n]))
+        self.assertEqual([rules.make("fantasy", "sfw", x)[1] for x in seeds], rows)
+        acts = []
+        for _ in range(18):
+            acts += (x := pick.words(pick.doing("adult woman, red coat", "fantasy", "sfw", False)))
+            rules.use(x)
+        self.assertEqual(len(set(acts[:9])), 9)
+        rules._kept = 0
+        rules.use(["zz kept"])  # it is still known after a restart
+        now, rules._spent = rules._spent, None
+        self.assertEqual((rules.spent(), "zz kept" in rules.spent()), (now, True))
+        self.assertEqual(len({rules.turn("abcde") for _ in range(5)}), 5)
+
+    def test_a_pose_leaves_room_for_the_theme(self):
+        """The tags of the theme stay when they can be done in the pose, and what somebody looks at is no view."""
+        import pick
+        go = lambda says, act, tags: pick.follow(f"adult woman, red coat{', ' + act if act else ''}", says, act, tags, "fantasy", "sfw")
+        self.assertEqual(go("from above, smile", "", ["standing", "looking at viewer"]), ("adult woman, red coat, smile, from above, standing, looking at viewer", ["from above", "standing", "looking at viewer"]))
+        self.assertEqual(go("contrapposto, from side", "", ["standing", "arms up"])[1], ["contrapposto", "from side", "arms up"])
+        self.assertEqual(go("sitting, from behind, crossed arms", "", ["standing", "hand on own hip"])[1], ["standing", "hand on own hip"])  # not possible in it: the pose counts
+        self.assertEqual(go("", "looking at laptop", ["sitting", "looking at viewer"]), ("adult woman, red coat, looking at laptop, sitting", ["sitting"]))
+        self.assertEqual(go("", "standing by window", ["standing", "arms up"])[0], "adult woman, red coat, standing by window, arms up")
+        self.assertEqual(go("", "standing by window", ["lying"])[0], "adult woman, red coat, lying")
+        self.assertTrue(pick.doable("walking", ["standing"]) and not pick.doable("walking", ["sitting"]) and not pick.doable("climbing", ["standing", "crossed arms"]))
 
     def test_a_pose_among_the_actions_is_used(self):
         import pick
