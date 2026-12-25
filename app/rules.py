@@ -1,13 +1,13 @@
 """The themes: one JSON file each, with the ratings it can be drawn in. A rating says for women and for men
 
     positive    what every picture gets. {prompt} marks where the character and the picked tags go
-    and groups of tags (tops, shoes, poses ...) to pick from: regularly, normal or rarely.
+    and groups of tags (tops, shoes, poses ...) to pick from: high, normal or low.
 
 What must not be in a picture is the same for every theme: the negative prompt in Advanced (store.negative). Its tags are never picked either. Older files
 have a negative prompt for each rating: it is not used.
 
-A tag can have an influence, as in (red boots:1.2): how strongly it works in the picture. How many tags of a group are used follows from the tags
-themselves: a group with only rare ones is seldom there. A character has one pair of shoes and one pose, so such tags take turns.
+A tag can have an influence, as in (red boots:1.2): how strongly it works in the picture. Each of the three
+lists has its own chance to give a tag to a picture, and its tags take turns: see SHARE. A character has one pair of shoes and one pose, so then one list wins.
 
 What comes with the app is in app/defaults/themes and can't be changed there. Everything else is in prompts/themes, and so are more ratings for a theme
 that came with the app. Where the app is made, prompts/themes counts for everything. Lists of an older version: see older.py"""
@@ -27,17 +27,16 @@ import published
 import store
 import wear
 
-LEVELS = ("", "rarely", "normal", "regularly")
-SHARE = (0, .03, .12, .45, 1)  # in which part of the pictures a word is meant to be. Rarely can be less in a group with many rare words
-MOSTLY = .75  # what is used regularly has at least this part of a group in which many words want the same place
-FULL = .8  # when the words of a group for one word add up to this, there is always one
+LEVELS = ("", "low", "normal", "high")
+OLD_LEVELS = {"rarely": "low", "regularly": "high"}  # in files from before
+SHARE = (0, .25, .5, .75)  # the chance of each list of a group to give a tag to a picture
 CAPS = {"extras": 4, "colours": 3, "props": 2, "world": 3, "details": 12}  # the most words at a time; the other groups have one
 STANCE = ("poses", "views", "faces", "arms")  # together these say how somebody stands and looks:
 FEW = {"extras": 1, "colours": 2, "props": 1, "world": 1}  # what a random prompt gets of them: simple prompts give cleaner drawings
 POSES = 2  # so many of them in one picture, and the expression. More work against each other
 SETTING = re.compile(r"\b(?:waves|dunes|sun|sunlight|moon|sky|stars|clouds|(?:neon|city|soft|string|stage)? ?(?:lights?|lighting|signs?)|rays|spotlight|table|desk|counter|bar|floor|fireplace|furniture|pool|spa|hotel|home|windows?|panels|trail|path|rides|hammock|trees?|plants|cliffs?|shore|sand|snow|walls?|bed|couch|sofa)$", re.I)  # what stands around somebody. A character is drawn on a white page
 PUPIL = re.compile(r"\b(?:students?|classmates?)\b|^pupils?$", re.I)  # only a role in PG. Heart-shaped pupils are eyes
-RARELY, NORMAL, REGULARLY = 1, 2, 3
+LOW, NORMAL, HIGH = 1, 2, 3
 WORN = ("outfits", "tops", "bottoms", "shoes", "extras")
 ABOVE = ("nsfw+", "nsfw++")  # R and 18+
 GROUPS = (("details", "What is shown", "How the body and the clothes show. The character's own build stays with the character."),
@@ -100,8 +99,6 @@ def _hair_apart(p):
     for k, some in moved.items():
         if isinstance(hair.get(k, []), list):
             hair[k] = [*hair.get(k, []), *(x for x in some if same(x) not in here)]
-    if "rarely_percent" in was:
-        hair.setdefault("rarely_percent", was["rarely_percent"])
     return {**p, "details": {k: [x for x in v if not hers(x)] if k in moved else v for k, v in was.items()}, "hair": hair}
 
 
@@ -159,7 +156,7 @@ def cap(kind, key):
 
 
 def _empty():
-    return {"on": True, "rare": SHARE[RARELY], "terms": {}, "force": {}}
+    return {"on": True, "terms": {}, "force": {}}
 
 
 def bits(text):
@@ -178,8 +175,7 @@ def said(text):
 
 # ---------------------------------------------------------------- the files
 HOW = {"positive": "What every picture of this rating gets. {prompt} marks where the character and the tags that are picked go.",
-       "levels": "How often a tag is picked: regularly, normal or rarely. A level that is not there is empty.",
-       "rarely_percent": "In how many of 100 pictures a tag under rarely comes up.",
+       "levels": "How often a tag is picked: high (75% chance that a picture gets one of these), normal (50%) or low (25%). The tags of a list take turns. A list that is not there is empty.",
        "influence": "(tag:1.2) counts more, (tag:0.8) less.",
        "ratings": "Only the ratings that are here can be chosen for this theme. Take one out, and it is not offered.",
        "groups": {k: f"{n}. {tip}" for k, n, tip in GROUPS}}
@@ -195,10 +191,9 @@ def _path(theme):
 
 
 def _group(g):
-    """A group in a file -> {on, rare, terms: {word: 1, 2 or 3}, force: {word: influence}}"""
+    """A group in a file -> {on, terms: {word: 1, 2 or 3}, force: {word: influence}}"""
     out = _empty()
     out["on"] = g.get("in_use", True) is not False
-    out["rare"] = round(max(.001, min(SHARE[RARELY], float(g.get("rarely_percent") or 100 * SHARE[RARELY]) / 100)), 4)
     for v in (3, 2, 1):
         for x, much in map(_heavy, g.get(LEVELS[v]) or []):
             if x and x not in out["terms"]:
@@ -208,8 +203,22 @@ def _group(g):
     return out
 
 
+def _renamed(p):
+    """A part of a file with the names the lists have now"""
+    out = {}
+    for k, g in p.items():
+        if isinstance(g, dict) and any(x in g for x in OLD_LEVELS):
+            new = {x: y for x, y in g.items() if x not in OLD_LEVELS}
+            for x, y in OLD_LEVELS.items():
+                if g.get(x):
+                    new[y] = [*(new.get(y) or []), *g[x]]
+            g = new
+        out[k] = g
+    return out
+
+
 def _part(x):
-    x = _hair_apart(_activities(x))
+    x = _hair_apart(_activities(_renamed(x)))
     return {"positive": x.get("positive") or "{prompt}", "groups": {k: _group(x.get(k) or {}) for k in KEYS}}
 
 
@@ -325,7 +334,7 @@ def of(theme, rating, man=False):
 
 
 def groups(theme, rating, man=False):
-    """{group: {on, rare, terms: {word: 1 to 3}, force: {word: influence}}}"""
+    """{group: {on, terms: {word: 1 to 3}, force: {word: influence}}}"""
     return of(theme, rating, man)["groups"]
 
 
@@ -364,8 +373,7 @@ def _raw(part):
     for k in KEYS:
         g = part["groups"][k]
         if g["terms"]:
-            out[k] = {**({} if g["on"] else {"in_use": False}), **({"rarely_percent": round(g["rare"] * 100, 2)} if RARELY in g["terms"].values() else {}),
-                      **{LEVELS[v]: row for v in (3, 2, 1) if (row := [weigh(x, g["force"].get(x, 1)) for x, n in g["terms"].items() if n == v])}}
+            out[k] = {**({} if g["on"] else {"in_use": False}), **{LEVELS[v]: row for v in (3, 2, 1) if (row := [weigh(x, g["force"].get(x, 1)) for x, n in g["terms"].items() if n == v])}}
     return out
 
 
@@ -430,7 +438,7 @@ def prompt(text):
 
 
 def clean(given):
-    """{group: {on, rare, terms, force}} from the window."""
+    """{group: {on, terms, force}} from the window."""
     out = {}
     for k in KEYS:
         g = (given or {}).get(k) or {}
@@ -443,7 +451,7 @@ def clean(given):
                     force.pop(w, None)
                     if much != 1:
                         force[w] = much
-        out[k] = {"on": bool(g.get("on", True)), "rare": round(max(.001, min(SHARE[RARELY], float(g.get("rare") or SHARE[RARELY]))), 4), "terms": terms, "force": force}
+        out[k] = {"on": bool(g.get("on", True)), "terms": terms, "force": force}
     return out
 
 
@@ -575,7 +583,7 @@ def _activities(p):
     for k, v in more.items():
         if k in LEVELS[1:] and isinstance(v, list) and isinstance(both.get(k, []), list):
             both[k] = [*both.get(k, []), *(x for x in v if not isinstance(x, str) or same(x) not in here)]
-        elif k in LEVELS[1:] or k not in ("in_use", "rarely_percent"):
+        elif k in LEVELS[1:] or k != "in_use":
             both[k] = v  # not right, and whoever reads it says so
         else:
             both.setdefault(k, v)
@@ -598,7 +606,7 @@ def _json(text):
         raise store.Problem(f"This file can't be read as JSON. Line {e.lineno}: {e.msg}. The line is: {line.strip()[:80]}. A comma or a bracket is usually missing there.") from None
 
 
-_LEVEL = {"always": "regularly", "regular": "regularly", "rare": "rarely", **{x: x for x in LEVELS[1:]}}
+_LEVEL = {"always": "high", "regular": "high", "rare": "low", **OLD_LEVELS, **{x: x for x in LEVELS[1:]}}
 _SEX = {"women": "women", "woman": "women", "female": "women", "men": "men", "man": "men", "male": "men"}
 _GROUP = {**{n.lower(): k for k, n, _ in GROUPS}, **{k: k for k, _, _ in GROUPS}, "activities": "activities", "colors": "colours"}
 
@@ -632,9 +640,6 @@ def _read_part(p, young, odd):
             level = str(level).strip().lower()
             if level == "in_use":
                 now[level] = bool(tags)
-            elif level == "rarely_percent":
-                if isinstance(tags, (int, float)) and not isinstance(tags, bool) and tags > 0:
-                    now[level] = tags
             elif level in _LEVEL and isinstance(tags, (list, str)):
                 for x in _apart(", ".join(y for y in ([tags] if isinstance(tags, str) else tags) if isinstance(y, str))):
                     if m := store.YOUNG.search(x):
@@ -686,7 +691,7 @@ def _from_text(text, twice=None, left=None):
                                 terms[y] = max(terms[y], LEVELS.index(level))
                             if much != 1:
                                 force[y] = much
-                    given[k] = {"on": g.get("in_use", True), "rare": (g.get("rarely_percent") or 100 * SHARE[RARELY]) / 100, "terms": terms, "force": force}
+                    given[k] = {"on": g.get("in_use", True), "terms": terms, "force": force}
                 parts[s] = {"positive": prompt(p["positive"]), "groups": clean(given)}
             rows[rating] = {s: parts.get(s) or _turned(parts[SEXES[not i]], bool(i)) for i, s in enumerate(SEXES)}
         if rows:
@@ -721,7 +726,7 @@ def from_text(text, go=False, remove_=()):
                     old, new_ = terms(a), terms(b)
                     row = {"name": name, "rating": r, "part": s, "added": [x for k, x in new_ if (k, x) not in old], "gone": [x for k, x in old if (k, x) not in new_],
                            "moved": [x for (k, x), v in new_.items() if (k, x) in old and old[k, x] != v], "prompts": ["positive"] if bits(a["positive"]) != bits(b["positive"]) else [],
-                           "other": any(g["terms"] and (g["on"] != a["groups"][k]["on"] or RARELY in g["terms"].values() and abs(g["rare"] - a["groups"][k]["rare"]) > 1e-4) for k, g in b["groups"].items()) and r in now,
+                           "other": any(g["terms"] and g["on"] != a["groups"][k]["on"] for k, g in b["groups"].items()) and r in now,
                            "what": "new theme" if not now else "new rating" if r not in now else ""}
                     if row["added"] or row["gone"] or row["moved"] or row["prompts"] or row["other"] or row["what"]:
                         rows.append(row)
@@ -766,7 +771,8 @@ OPEN = re.compile(r"\b(?:jacket|blazer|coat|vest|cardigan|haori|open [\w-]+)$", 
 UNDER = re.compile(r"\b(?:shirt|top|blouse|sweater|hoodie|bra|dress|gown|corset|bodysuit|leotard|bodice|tunic|turtleneck|t-shirt|robe|kimono|swimsuit|bikini|jumpsuit|overalls|sarashi|breastplate|armor|suit|uniform|costume|sash)$", re.I)
 
 
-# Every tag has its turn: one that was in a picture does not come back before the others that could be picked in its place were used too.
+# Every tag has its turn: one that was in a picture does not come back before the others of its list (high, normal or low)
+# that could be picked in its place were used too.
 # What was used is one list for all themes and ratings, and is kept when the app closes.
 _spent, _kept = None, 0.0
 
@@ -834,52 +840,45 @@ class Draw:
         return weigh(x, self.force.get(same(x), 1))
 
     @staticmethod
-    def part(g, ok):
-        """How many of these words belong in one picture, going by their frequencies."""
-        return sum((g["rare"] if v == RARELY else SHARE[v]) for v in ok.values())
+    def likely(g):
+        """How likely it is that this group is used: that at least one of its lists gives a tag."""
+        none = 1
+        for v in set(g["terms"].values()):
+            none *= 1 - SHARE[v]
+        return 1 - none if g["on"] else 0
 
-    @staticmethod
-    def chances(g, ok, most=1):
-        """{word: in which part of the pictures it should be}. Words that want more room than there is share it: at least three quarters go to those that are used regularly."""
-        want = {x: g["rare"] if v == RARELY else SHARE[v] for x, v in ok.items()}
-        total, often = sum(want.values()), sum(want[x] for x, v in ok.items() if v == REGULARLY)
-        if total <= most:
-            return want
-        top = max(often / total, min(1, MOSTLY if often >= MOSTLY * most else often / most)) if total > often else 1
-        return {x: v * most * (top / often if ok[x] == REGULARLY else (1 - top) / (total - often)) for x, v in want.items()}
-
-    def likely(self, g):
-        """How likely it is that this group is used."""
-        return min(1, self.part(g, g["terms"])) if g["on"] else 0
-
-    def pick(self, g, most=1, need=False, want=None, keep=True, own=False, again=True):
-        """Words of one group, as many as their frequencies say. Which ones: those that were not used yet, and of these first the ones with the highest frequency. own: each word by its own frequency, also when it is one at most. need: at least one, if there is any. again: False when nothing is better than one that was used already."""
+    def pick(self, g, most=1, need=False, want=None, keep=True, again=True):
+        """Words of one group. Each of its lists gives one or not, going by its chance; when there are more than fit, the lists with a higher chance win more often.
+        In a list, the words that were not used yet go first, and of these those that go with the rest. need: at least so many, if there are any. again: False when nothing is
+        better than one that was used already."""
         if not g["on"]:
             return []
         r, ok = self.r, {x: v for x, v in g["terms"].items() if same(x) not in self.no and (not want or want(x))}
-        out, left, total, odds_of = [], list(ok), self.part(g, ok), self.chances(g, ok, most)
-        if most == 1:
-            n = int(need or total >= FULL and not own or r.random() < total)
-        else:
-            n = max(min(most, sum(r.random() < odds_of[x] for x in left)), int(need))
-        while n > 0 and left:
-            rest = left
-            if self.spent is not None:
-                rest = [x for x in left if same(x) not in self.spent and same(x) not in self.mine]
-                if not rest and not again:
-                    break
-                if not rest:  # all were used: they start again
-                    self.spent.difference_update([same(x) for x in ok])
-                    rest = [x for x in left if same(x) not in self.mine] or left
+        rows = {v: [x for x in ok if ok[x] == v] for v in (HIGH, NORMAL, LOW)}
+        turns, out = [v for v in rows if rows[v] and r.random() < SHARE[v]], []
+        n = max(min(most, len(turns)), int(need))
+        while n > 0:
+            free = {v: [x for x in rows[v] if x not in out] for v in rows}
+            new = {v: [x for x in free[v] if self.spent is None or same(x) not in self.spent and same(x) not in self.mine] for v in rows}
+            can = [v for v in rows if (free if again else new)[v]]
+            if not can:
+                break
+            some = [v for v in turns if v in can] or can
+            v = r.choices(some, [SHARE[x] for x in some])[0]
+            if v in turns:
+                turns.remove(v)
+            rest = new[v]
+            if not rest:  # all of this list were used: they start again
+                self.spent.difference_update(map(same, rows[v]))
+                rest = [x for x in free[v] if same(x) not in self.mine] or free[v]
             odds = []
             for x in rest:
                 k, w = same(x), 1.0
                 for y in self.have:
                     fit = self.table.fit(k, y)
                     w *= fit * fit if fit < 1 else fit
-                odds.append(odds_of[x] * min(2, max(.1 if ok[x] == REGULARLY else 1e-4, w)))
+                odds.append(min(2, max(.1 if v == HIGH else 1e-4, w)))
             x = r.choices(rest, odds)[0]
-            left.remove(x)
             self.mine.add(same(x))
             out.append(x)
             if keep:
@@ -929,20 +928,20 @@ class Draw:
         import pick  # needs this one itself
         out["arms"] = self.pick(g["arms"]) if not busy and all(pick.FREE.match(x) for x in out["actions"]) else []  # only when the hands are free
         self.few(out)
-        details = self.pick(g["details"], 1 if self.pg else 4, own=True, want=lambda x: not (self.pg and bare(x)))
+        details = self.pick(g["details"], 1 if self.pg else 4, want=lambda x: not (self.pg and bare(x)))
         out["details"] = details
-        out["props"], out["world"] = self.pick(g["props"], FEW["props"], own=True, want=lambda x: not store.PLACE.match(x) and not SETTING.search(x)), self.pick(g["world"], FEW["world"], own=True)
+        out["props"], out["world"] = self.pick(g["props"], FEW["props"], want=lambda x: not store.PLACE.match(x) and not SETTING.search(x)), self.pick(g["world"], FEW["world"])
         # ---- clothes
         worn = []
         if not any(map(bare, details)):
             some = lambda k: g[k]["on"] and bool(g[k]["terms"])
-            whole, two = (sum(self.part(g[k], g[k]["terms"]) for k in ks if g[k]["on"]) / len(ks) for ks in (("outfits",), ("tops", "bottoms")))
-            whole = min(self.likely(g["outfits"]), whole / (whole + two) if some("tops") and some("bottoms") else 1)  # a longer list of dresses does not mean that nobody wears a skirt
+            whole, two = self.likely(g["outfits"]), (self.likely(g["tops"]) + self.likely(g["bottoms"])) / 2
+            whole = min(whole, whole / (whole + two) if some("tops") and some("bottoms") else 1)  # a longer list of dresses does not mean that nobody wears a skirt
             if some("outfits") and (r.random() < whole or not some("tops") and not some("bottoms")):
                 worn = self.pick(g["outfits"], need=True)
             else:
                 worn = [x for k in ("tops", "bottoms") for x in self.pick(g[k], need=True)]
-            worn += self.pick(g["shoes"]) + self.pick(g["extras"], FEW["extras"], own=True)
+            worn += self.pick(g["shoes"]) + self.pick(g["extras"], FEW["extras"])
         worn = list(dict.fromkeys(worn))
         if self.pg and any(OPEN.search(x) for x in worn) and not any(UNDER.search(x) and not OPEN.search(x) for x in worn):  # nobody wears only a jacket in PG
             worn.insert(0, "shirt")
@@ -1029,5 +1028,5 @@ def look(theme, rating, man):
     if rating not in themes().get(theme, {}):
         raise store.Problem(f"The theme {theme} has no rating {store.shown(rating)}.")
     got = of(theme, rating, man)
-    return {"groups": [{"key": k, "name": n, "tip": tip, "on": got["groups"][k]["on"], "rare": got["groups"][k]["rare"], "terms": [{"text": x, "level": v, "force": got["groups"][k]["force"].get(x, 1)} for x, v in got["groups"][k]["terms"].items()]} for k, n, tip in GROUPS],
+    return {"groups": [{"key": k, "name": n, "tip": tip, "on": got["groups"][k]["on"], "terms": [{"text": x, "level": v, "force": got["groups"][k]["force"].get(x, 1)} for x, v in got["groups"][k]["terms"].items()]} for k, n, tip in GROUPS],
             "positive": got["positive"], "own": may_remove(theme), "fixed": published.fixed(theme), "publisher": published.here()}

@@ -137,11 +137,11 @@ Every picture is a mix of three things:
 - **The theme**: what they wear and do, such as boots, a cape and casting a spell.
 - **The rating**: how much is shown. Every theme has its own ratings. When you choose a theme in Create, you see the ratings it has.
 
-Every rating of a theme has a **positive prompt**, for what is in every picture. What must not be there is the same for all themes: the **negative prompt** in Advanced. The other words are in groups, such as tops and poses, and in one of three columns: **Regularly**, **Normal** or **Rarely**. The small number shows in how many of 100 pictures a word comes up. Women and men have their own.
+Every rating of a theme has a **positive prompt**, for what is in every picture. What must not be there is the same for all themes: the **negative prompt** in Advanced. The other words are in groups, such as tops and poses, and in one of three columns: **High** (75%), **Normal** (50%) or **Low** (25%). That is the chance that a picture gets a word from this column. The small number shows in how many of 100 pictures a word comes up. Women and men have their own.
 
 The themes that come with the app are read-only, and every new version brings the newest ones. Press **Make a copy** to get one of your own. In a copy you can:
 
-- drag a word to another column to change how early it has its turn: a word that was used comes back when all the others of its group were used too
+- drag a word to another column to change how often it is used. The words of a column take turns: one that was used comes back when all the others were used too
 - click a word for more influence, or right-click it for less
 - add and remove words, and write the positive prompt
 - add and remove ratings
@@ -150,7 +150,7 @@ Changes are saved at once, and **Undo** takes them back. An update never touches
 
 ### Edit themes in a file
 
-**Export themes** saves one theme, several or all of them in a JSON file. Edit it in any program and press **Import themes**. It is imported at once; the themes of before go to `data\removed`, and what the app can't use is left out and named afterwards. A theme in the file takes the place of the one with the same name, with all its ratings. A new name makes a new theme. Themes that are not in the file stay, unless you tick that they should go. A tag that is listed under two frequencies gets the higher one. What characters do in a theme, its activities, is in the group `actions`; a file may call it `activities` too.
+**Export themes** saves one theme, several or all of them in a JSON file. Edit it in any program and press **Import themes**. It is imported at once; the themes of before go to `data\removed`, and what the app can't use is left out and named afterwards. A theme in the file takes the place of the one with the same name, with all its ratings. A new name makes a new theme. Themes that are not in the file stay, unless you tick that they should go. A tag that is listed under two frequencies gets the higher one. Files from before, with `regularly` and `rarely`, still work. What characters do in a theme, its activities, is in the group `actions`; a file may call it `activities` too.
 
 ```json
 {
@@ -160,8 +160,8 @@ Changes are saved at once, and **Undo** takes them back. An update never touches
     "PG": {
       "women": {
         "positive": "1girl, solo, adult woman, {prompt}, moon base, science fiction",
-        "outfits": { "regularly": ["spacesuit"], "normal": ["(jumpsuit:1.2)"], "rarely": ["dress"] },
-        "poses": { "regularly": ["standing"], "normal": ["sitting"] }
+        "outfits": { "high": ["spacesuit"], "normal": ["(jumpsuit:1.2)"], "low": ["dress"] },
+        "poses": { "high": ["standing"], "normal": ["sitting"] }
       }
     }
   }

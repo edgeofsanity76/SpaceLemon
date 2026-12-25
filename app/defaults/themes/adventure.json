@@ -6,13 +6,12 @@
       "women": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (adventure:1.1), adventure, exploration, journey, outdoors, map, outdoor, exploration, revealing clothes, sensitive",
         "details": {
-          "regularly": ["bare shoulders", "narrow waist", "revealing clothes", "cleavage", "tight clothes", "midriff"],
+          "high": ["bare shoulders", "narrow waist", "revealing clothes", "cleavage", "tight clothes", "midriff"],
           "normal": ["bare thighs", "collarbone", "sideboob"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["ponytail", "braid", "messy hair", "tied hair", "long hair", "short hair", "medium hair", "very long hair"],
-          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+          "low": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
         },
         "roles": {
           "normal": ["adventurer", "explorer"]
@@ -27,7 +26,7 @@
           "normal": ["pants", "shorts", "cargo pants", "leggings"]
         },
         "shoes": {
-          "regularly": ["boots", "hiking boots", "sneakers"]
+          "high": ["boots", "hiking boots", "sneakers"]
         },
         "extras": {
           "normal": ["backpack", "hat", "gloves", "belt"]
@@ -39,43 +38,38 @@
           "normal": ["standing", "holding map", "walking", "leaning", "sitting", "climbing", "looking around"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "high": ["smile", "light smile", "gentle smile", "happy"],
           "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
-          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+          "low": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["kneeling", "sitting", "contrapposto", "looking back", "leaning forward", "dynamic pose"],
-          "rarely": ["jumping"]
+          "high": ["kneeling", "sitting", "contrapposto", "looking back", "leaning forward", "dynamic pose"],
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["backpack", "map"],
+          "high": ["backpack", "map"],
           "normal": ["compass", "forest"]
         }
       },
       "men": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (adventure:1.1), adventure, exploration, journey, outdoors, map, outdoor, exploration, revealing clothes, sensitive",
         "details": {
-          "regularly": ["wet skin", "shirtless", "defined abs"],
+          "high": ["wet skin", "shirtless", "defined abs"],
           "normal": ["sweat"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["ponytail", "braid", "messy hair", "tied hair", "long hair", "short hair", "medium hair", "very long hair"],
-          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+          "low": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
         },
         "roles": {
           "normal": ["adventurer", "explorer"]
@@ -90,7 +84,7 @@
           "normal": ["pants", "shorts", "cargo pants", "leggings"]
         },
         "shoes": {
-          "regularly": ["boots", "hiking boots", "sneakers"]
+          "high": ["boots", "hiking boots", "sneakers"]
         },
         "extras": {
           "normal": ["backpack", "hat", "gloves", "belt"]
@@ -102,31 +96,27 @@
           "normal": ["walking", "holding map", "looking at viewer", "hand in hair", "looking around", "sitting", "leaning"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "high": ["smile", "light smile", "gentle smile", "happy"],
           "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
-          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+          "low": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["dynamic pose", "contrapposto", "leaning forward", "standing", "sitting", "looking back"],
+          "high": ["dynamic pose", "contrapposto", "leaning forward", "standing", "sitting", "looking back"],
           "normal": ["twisted torso", "kneeling"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["backpack", "map"],
+          "high": ["backpack", "map"],
           "normal": ["compass", "forest"]
         }
       }
@@ -135,13 +125,12 @@
       "women": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (adventure:1.1), adventure, exploration, journey, outdoors, map, outdoor, exploration, revealing clothes, nsfw",
         "details": {
-          "regularly": ["glossy skin", "cleavage", "navel", "nipples"],
+          "high": ["glossy skin", "cleavage", "navel", "nipples"],
           "normal": ["collarbone", "bare thighs", "tan lines", "revealing clothes", "underboob"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["ponytail", "braid", "messy hair", "tied hair", "long hair", "short hair", "medium hair", "very long hair"],
-          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+          "low": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
         },
         "roles": {
           "normal": ["adventurer", "explorer"]
@@ -156,7 +145,7 @@
           "normal": ["pants", "shorts", "cargo pants", "leggings"]
         },
         "shoes": {
-          "regularly": ["boots", "hiking boots", "sneakers"]
+          "high": ["boots", "hiking boots", "sneakers"]
         },
         "extras": {
           "normal": ["backpack", "hat", "gloves", "belt"]
@@ -168,45 +157,40 @@
           "normal": ["holding map", "adjusting clothes", "looking at viewer", "climbing"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "high": ["smile", "seductive smile", "light blush", "smirk"],
           "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
-          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+          "low": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["dynamic pose", "leaning forward", "standing", "kneeling", "contrapposto"],
+          "high": ["dynamic pose", "leaning forward", "standing", "kneeling", "contrapposto"],
           "normal": ["twisted torso", "looking back", "sitting"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["backpack", "map"],
+          "high": ["backpack", "map"],
           "normal": ["compass", "forest"]
         }
       },
       "men": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (adventure:1.1), adventure, exploration, journey, outdoors, map, outdoor, exploration, revealing clothes, nsfw",
         "details": {
-          "regularly": ["abs", "defined abs", "sweat", "shirtless"],
+          "high": ["abs", "defined abs", "sweat", "shirtless"],
           "normal": ["muscular", "wet skin"]
         },
         "hair": {
-          "rarely_percent": 3.0,
-          "regularly": ["chest hair"],
+          "high": ["chest hair"],
           "normal": ["ponytail", "braid", "messy hair", "tied hair", "long hair", "short hair", "medium hair", "very long hair"],
-          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+          "low": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
         },
         "roles": {
           "normal": ["adventurer", "explorer"]
@@ -221,7 +205,7 @@
           "normal": ["pants", "shorts", "cargo pants", "leggings"]
         },
         "shoes": {
-          "regularly": ["boots", "hiking boots", "sneakers"]
+          "high": ["boots", "hiking boots", "sneakers"]
         },
         "extras": {
           "normal": ["backpack", "hat", "gloves", "belt"]
@@ -233,31 +217,27 @@
           "normal": ["looking around", "sitting", "walking", "hand in hair", "standing", "climbing", "adjusting clothes"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "high": ["smile", "seductive smile", "light blush", "smirk"],
           "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
-          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+          "low": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["contrapposto", "dynamic pose", "from below", "twisted torso", "sitting", "leaning forward"],
+          "high": ["contrapposto", "dynamic pose", "from below", "twisted torso", "sitting", "leaning forward"],
           "normal": ["looking back", "kneeling", "standing"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["backpack", "map"],
+          "high": ["backpack", "map"],
           "normal": ["compass", "forest"]
         }
       }

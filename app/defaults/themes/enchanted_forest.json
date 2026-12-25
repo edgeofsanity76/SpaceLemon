@@ -6,13 +6,12 @@
       "women": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (enchanted forest:1.1), enchanted forest, magic, fairies, glowing plants, magical, fantasy, revealing clothes, sensitive",
         "details": {
-          "regularly": ["cleavage", "bare shoulders", "revealing clothes", "bare thighs"],
+          "high": ["cleavage", "bare shoulders", "revealing clothes", "bare thighs"],
           "normal": ["narrow waist", "sweat", "underboob", "wide hips", "tan lines"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "braid", "flowing hair", "wavy hair", "short hair", "medium hair", "very long hair", "ponytail"],
-          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
+          "low": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
         },
         "roles": {
           "normal": ["wanderer", "mage", "elf"]
@@ -27,7 +26,7 @@
           "normal": ["skirt", "leggings", "flowing pants"]
         },
         "shoes": {
-          "regularly": ["barefoot", "boots", "sandals"]
+          "high": ["barefoot", "boots", "sandals"]
         },
         "extras": {
           "normal": ["flower crown", "staff", "cape", "jewelry"]
@@ -39,44 +38,39 @@
           "normal": ["turning", "looking at viewer", "leaning", "walking", "posing", "standing"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "high": ["smile", "light smile", "gentle smile", "happy"],
           "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
-          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+          "low": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["from below", "looking back", "sitting", "contrapposto", "standing"],
+          "high": ["from below", "looking back", "sitting", "contrapposto", "standing"],
           "normal": ["kneeling", "leaning forward", "twisted torso"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["glowing plants"],
+          "high": ["glowing plants"],
           "normal": ["magic aura", "trees"]
         }
       },
       "men": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (enchanted forest:1.1), enchanted forest, magic, fairies, glowing plants, magical, fantasy, revealing clothes, sensitive",
         "details": {
-          "regularly": ["pecs", "shirtless", "broad shoulders"],
+          "high": ["pecs", "shirtless", "broad shoulders"],
           "normal": ["wet skin"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "braid", "flowing hair", "wavy hair", "short hair", "medium hair", "very long hair", "ponytail"],
-          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
+          "low": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
         },
         "roles": {
           "normal": ["wanderer", "mage", "elf"]
@@ -91,7 +85,7 @@
           "normal": ["skirt", "leggings", "flowing pants"]
         },
         "shoes": {
-          "regularly": ["barefoot", "boots", "sandals"]
+          "high": ["barefoot", "boots", "sandals"]
         },
         "extras": {
           "normal": ["flower crown", "staff", "cape", "jewelry"]
@@ -103,31 +97,27 @@
           "normal": ["walking", "turning", "hand in hair", "looking around", "leaning", "looking at viewer"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "high": ["smile", "light smile", "gentle smile", "happy"],
           "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
-          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+          "low": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["contrapposto", "standing", "dynamic pose", "leaning forward", "twisted torso"],
+          "high": ["contrapposto", "standing", "dynamic pose", "leaning forward", "twisted torso"],
           "normal": ["looking back", "kneeling"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["glowing plants"],
+          "high": ["glowing plants"],
           "normal": ["magic aura", "trees"]
         }
       }
@@ -136,13 +126,12 @@
       "women": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (enchanted forest:1.1), enchanted forest, magic, fairies, glowing plants, magical, fantasy, revealing clothes, nsfw",
         "details": {
-          "regularly": ["sideboob", "midriff", "wide hips", "bare shoulders", "long legs", "nipples"],
+          "high": ["sideboob", "midriff", "wide hips", "bare shoulders", "long legs", "nipples"],
           "normal": ["navel", "sheer", "bare thighs"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "braid", "flowing hair", "wavy hair", "short hair", "medium hair", "very long hair", "ponytail"],
-          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
+          "low": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
         },
         "roles": {
           "normal": ["wanderer", "mage", "elf"]
@@ -157,7 +146,7 @@
           "normal": ["skirt", "leggings", "flowing pants"]
         },
         "shoes": {
-          "regularly": ["barefoot", "boots", "sandals"]
+          "high": ["barefoot", "boots", "sandals"]
         },
         "extras": {
           "normal": ["flower crown", "staff", "cape", "jewelry"]
@@ -169,44 +158,39 @@
           "normal": ["turning", "casting", "posing", "stretching", "standing"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "high": ["smile", "seductive smile", "light blush", "smirk"],
           "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
-          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+          "low": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["standing", "leaning forward", "dynamic pose", "contrapposto"],
+          "high": ["standing", "leaning forward", "dynamic pose", "contrapposto"],
           "normal": ["looking back", "kneeling", "sitting", "twisted torso"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["glowing plants"],
+          "high": ["glowing plants"],
           "normal": ["magic aura", "trees"]
         }
       },
       "men": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (enchanted forest:1.1), enchanted forest, magic, fairies, glowing plants, magical, fantasy, revealing clothes, nsfw",
         "details": {
-          "regularly": ["broad shoulders", "muscular", "shirtless"],
+          "high": ["broad shoulders", "muscular", "shirtless"],
           "normal": ["veins", "pecs", "sweat"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "braid", "flowing hair", "wavy hair", "short hair", "medium hair", "very long hair", "ponytail", "chest hair"],
-          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
+          "low": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
         },
         "roles": {
           "normal": ["wanderer", "mage", "elf"]
@@ -221,7 +205,7 @@
           "normal": ["skirt", "leggings", "flowing pants"]
         },
         "shoes": {
-          "regularly": ["barefoot", "boots", "sandals"]
+          "high": ["barefoot", "boots", "sandals"]
         },
         "extras": {
           "normal": ["flower crown", "staff", "cape", "jewelry"]
@@ -233,31 +217,27 @@
           "normal": ["posing", "casting", "turning", "walking", "looking around", "leaning", "adjusting clothes"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "high": ["smile", "seductive smile", "light blush", "smirk"],
           "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
-          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+          "low": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["looking back", "standing", "from below", "leaning forward"],
+          "high": ["looking back", "standing", "from below", "leaning forward"],
           "normal": ["twisted torso", "kneeling", "sitting"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["glowing plants"],
+          "high": ["glowing plants"],
           "normal": ["magic aura", "trees"]
         }
       }

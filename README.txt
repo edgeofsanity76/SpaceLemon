@@ -66,7 +66,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
            rating, what is filled in changes to tags that fit it. What is empty stays empty.
          The themes and ratings that came with the app are read-only, and every update brings the newest ones. Press
          "Make a copy" to get one of your own that you can change. An update never touches your copies.
-         The Prompts tab decides which tags are used, how often (rarely, normal or regularly) and with how much
+         The Prompts tab decides which tags are used, how often (high, normal or low) and with how much
          impact: click a tag for more, right-click for less. What a character does in a theme is there too, under Actions.
          There you also make your own themes and ratings. Changes are saved at once, and Undo takes them back.
          There is one negative prompt for all themes and ratings. Edit it in Advanced. Negative, in

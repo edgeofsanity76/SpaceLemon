@@ -5,7 +5,7 @@ using static U;
 public class RuleRow { public string name; public List<string> ratings; public bool own, @fixed; }
 public class RuleList { public List<RuleRow> themes; public bool publisher; }
 public class RuleTerm { public string text; public int level; public double force = 1; }
-public class RuleGroup { public string key, name, tip; public bool on = true; public double rare; public List<RuleTerm> terms; }
+public class RuleGroup { public string key, name, tip; public bool on = true; public List<RuleTerm> terms; }
 public class RuleSet { public List<RuleGroup> groups; public string positive; public bool own, @fixed, publisher; }
 public class ThemeChange { public string name, rating, part, what; public List<string> added, gone, moved, prompts; public bool other; }
 public class ThemeFile { public string text; public List<ThemeChange> rows; public List<string> left, names, others, twice; }
@@ -13,8 +13,8 @@ public class RuleShares { public Dictionary<string, int> shares; }
 
 partial class Studio
 {
-    static readonly string[] Often = { "", "Rarely", "Normal", "Regularly" };
-    static readonly string[] OftenTip = { "", "Mostly at the end of a round. A group with only a few of these is seldom used", "After most of the tags under Regularly had their turn", "First in every round. A tag comes back when all the others of the group were used" };
+    static readonly string[] Often = { "", "Low", "Normal", "High" };
+    static readonly string[] OftenTip = { "", "25%: 1 of 4 pictures gets a tag from this column. Its tags take turns", "50%: half of the pictures get a tag from this column. Its tags take turns", "75%: 3 of 4 pictures get a tag from this column. Its tags take turns" };
     string rName = "", rGroup = "", rRating = "sfw", rFind = "", rKey = ""; bool rMan; RuleSet rules; RuleShares shown; RuleList ruleList;
     readonly Dictionary<string, Stack<string>> ruleUndo = new Dictionary<string, Stack<string>>(); Task ruleSaving = Task.CompletedTask; int shareTurn;
     readonly ContentControl ruleBoard = new ContentControl { Focusable = false }, ruleHead = new ContentControl { Focusable = false };
@@ -137,7 +137,7 @@ partial class Studio
         var find = Box(rFind, v => { rFind = v.Trim(); board.Content = Columns(); }, "Find in all groups"); find.Width = 170; AutomationProperties.SetName(find, "Find a word"); find.LostKeyboardFocus += (s, e) => DrawRuleHead();
         var off = Tick("Don't use this group", !g.on, v => { if (g.on == v) Change(() => g.on = !v, true); }, "Leaves the whole group out. The words stay here, for when you want them back"); off.VerticalAlignment = VerticalAlignment.Center; if (Locked) off.Visibility = Visibility.Collapsed;
         board.Content = Columns();
-        var how = Soft(Locked ? "Every tag has its turn before one comes back; the column says who goes first. The number next to a tag is its influence." : "Every tag has its turn before one comes back; the column says who goes first. Click a tag for more influence, right-click for less. To add one, type it at the top of a column and press Enter." + (OneOnly.Contains(g.key) ? " A picture has one of these at a time." : ""));
+        var how = Soft(Locked ? "The column says how often its tags are used; they take turns. The number next to a tag is its influence." : "The column says how often its tags are used; they take turns. Click a tag for more influence, right-click for less. To add one, type it at the top of a column and press Enter." + (OneOnly.Contains(g.key) ? " A picture has one of these at a time." : ""));
         var top = Col(8, Soft(g.tip), how, Bar(find, off));
         top.Margin = new Thickness(0, 0, 0, 8); DockPanel.SetDock(top, Dock.Top); board.Opacity = g.on || rFind != "" ? 1 : .4; ruleBoard.Content = new DockPanel { Children = { top, board } };
     }
@@ -170,7 +170,7 @@ partial class Studio
         var find = Box("", v => FillColumns(), "Search"); find.Margin = new Thickness(6, 0, 6, 8); find.Padding = new Thickness(7, 3, 6, 3); find.FontSize = 14; find.Background = Brushes.Transparent; find.ToolTip = "Shows only the tags of this column with these letters. Esc clears it"; AutomationProperties.SetName(find, "Search " + Often[level]);
         find.KeyDown += (s, e) => { if (e.Key == Key.Escape) { e.Handled = true; find.Text = ""; } }; return find;
     }
-    /// Three columns, from regularly to rarely. A word is dragged to another one, or moved with a click
+    /// Three columns, from high to low. A word is dragged to another one, or moved with a click
     FrameworkElement Columns()
     {
         var all = new Grid(); int col = 0; string on = $"{rKey}|{rGroup}|{rFind}", was_ = ruleOn; var had = ruleFind.Select(x => x?.Text ?? "").ToArray(); Array.Clear(ruleFind, 0, 4); Array.Clear(ruleChips, 0, 4); var was = ruleScroll.Select(x => on == ruleOn && x != null ? x.VerticalOffset : 0).ToArray(); ruleOn = on; bool type = rFind == "";
@@ -227,7 +227,7 @@ partial class Studio
     void Store(bool whole)
     {
         DrawRuleHead(); if (whole) DrawBoard(); else FillColumns(); string theme = rName, rating = rRating, key = rKey; bool man = rMan;
-        var send = rules.groups.ToDictionary(g => g.key, g => (object)new { g.on, g.rare, terms = g.terms.GroupBy(t => t.text).ToDictionary(t => t.Key, t => t.First().level), force = g.terms.Where(t => t.force != 1).GroupBy(t => t.text).ToDictionary(t => t.Key, t => t.First().force) }); var last = ruleSaving;
+        var send = rules.groups.ToDictionary(g => g.key, g => (object)new { g.on, terms = g.terms.GroupBy(t => t.text).ToDictionary(t => t.Key, t => t.First().level), force = g.terms.Where(t => t.force != 1).GroupBy(t => t.text).ToDictionary(t => t.Key, t => t.First().force) }); var last = ruleSaving;
         ruleSaving = after(); Run(() => ruleSaving);
         async Task after()
         {

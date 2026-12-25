@@ -6,13 +6,12 @@
       "women": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (casino:1.1), casino, gambling, cards, slots, neon, luxury, luxury, gambling, revealing clothes, sensitive",
         "details": {
-          "regularly": ["bare shoulders", "cleavage", "midriff"],
+          "high": ["bare shoulders", "cleavage", "midriff"],
           "normal": ["tight clothes", "bare thighs", "revealing clothes", "collarbone"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
-          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+          "low": ["braid", "twin tails", "bun", "straight hair"]
         },
         "roles": {
           "normal": ["gambler", "dealer", "patron"]
@@ -27,7 +26,7 @@
           "normal": ["skirt", "pants", "dress"]
         },
         "shoes": {
-          "regularly": ["heels", "dress shoes"]
+          "high": ["heels", "dress shoes"]
         },
         "extras": {
           "normal": ["jewelry", "watch", "clutch"]
@@ -39,44 +38,39 @@
           "normal": ["posing", "turning", "walking", "standing"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "high": ["smile", "light smile", "gentle smile", "happy"],
           "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
-          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+          "low": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["dynamic pose", "from below", "standing", "contrapposto"],
+          "high": ["dynamic pose", "from below", "standing", "contrapposto"],
           "normal": ["twisted torso", "leaning forward", "looking back", "kneeling", "sitting"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["playing cards", "chips"],
+          "high": ["playing cards", "chips"],
           "normal": ["roulette", "neon lights"]
         }
       },
       "men": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (casino:1.1), casino, gambling, cards, slots, neon, luxury, luxury, gambling, revealing clothes, sensitive",
         "details": {
-          "regularly": ["abs", "veins", "sweat", "clothed", "defined abs"],
+          "high": ["abs", "veins", "sweat", "clothed", "defined abs"],
           "normal": ["pecs"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair", "chest hair"],
-          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+          "low": ["braid", "twin tails", "bun", "straight hair"]
         },
         "roles": {
           "normal": ["gambler", "dealer", "patron"]
@@ -91,7 +85,7 @@
           "normal": ["skirt", "pants", "dress"]
         },
         "shoes": {
-          "regularly": ["heels", "dress shoes"]
+          "high": ["heels", "dress shoes"]
         },
         "extras": {
           "normal": ["jewelry", "watch", "clutch"]
@@ -103,31 +97,27 @@
           "normal": ["holding cards", "leaning", "posing", "looking at viewer", "standing", "stretching", "sitting"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "high": ["smile", "light smile", "gentle smile", "happy"],
           "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
-          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+          "low": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["dynamic pose", "contrapposto", "looking back", "standing"],
+          "high": ["dynamic pose", "contrapposto", "looking back", "standing"],
           "normal": ["sitting"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["playing cards", "chips"],
+          "high": ["playing cards", "chips"],
           "normal": ["roulette", "neon lights"]
         }
       }
@@ -136,13 +126,12 @@
       "women": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (casino:1.1), casino, gambling, cards, slots, neon, luxury, luxury, gambling, revealing clothes, nsfw",
         "details": {
-          "regularly": ["glossy skin", "bare shoulders", "midriff", "nipples"],
+          "high": ["glossy skin", "bare shoulders", "midriff", "nipples"],
           "normal": ["cleavage", "revealing clothes"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
-          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+          "low": ["braid", "twin tails", "bun", "straight hair"]
         },
         "roles": {
           "normal": ["gambler", "dealer", "patron"]
@@ -157,7 +146,7 @@
           "normal": ["skirt", "pants", "dress"]
         },
         "shoes": {
-          "regularly": ["heels", "dress shoes"]
+          "high": ["heels", "dress shoes"]
         },
         "extras": {
           "normal": ["jewelry", "watch", "clutch"]
@@ -169,44 +158,39 @@
           "normal": ["stretching", "looking at viewer", "turning", "sitting", "leaning"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "high": ["smile", "seductive smile", "light blush", "smirk"],
           "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
-          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+          "low": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["kneeling", "contrapposto", "standing", "dynamic pose"],
+          "high": ["kneeling", "contrapposto", "standing", "dynamic pose"],
           "normal": ["looking back", "twisted torso", "sitting", "leaning forward"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["playing cards", "chips"],
+          "high": ["playing cards", "chips"],
           "normal": ["roulette", "neon lights"]
         }
       },
       "men": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (casino:1.1), casino, gambling, cards, slots, neon, luxury, luxury, gambling, revealing clothes, nsfw",
         "details": {
-          "regularly": ["abs", "defined abs", "shirtless", "sweat", "broad shoulders"],
+          "high": ["abs", "defined abs", "shirtless", "sweat", "broad shoulders"],
           "normal": ["muscular"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
-          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+          "low": ["braid", "twin tails", "bun", "straight hair"]
         },
         "roles": {
           "normal": ["gambler", "dealer", "patron"]
@@ -221,7 +205,7 @@
           "normal": ["skirt", "pants", "dress"]
         },
         "shoes": {
-          "regularly": ["heels", "dress shoes"]
+          "high": ["heels", "dress shoes"]
         },
         "extras": {
           "normal": ["jewelry", "watch", "clutch"]
@@ -233,31 +217,27 @@
           "normal": ["hand in hair", "walking", "holding cards", "leaning", "posing", "turning", "adjusting clothes"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "high": ["smile", "seductive smile", "light blush", "smirk"],
           "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
-          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+          "low": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["looking back", "from below", "kneeling", "contrapposto", "dynamic pose"],
+          "high": ["looking back", "from below", "kneeling", "contrapposto", "dynamic pose"],
           "normal": ["sitting", "standing"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["playing cards", "chips"],
+          "high": ["playing cards", "chips"],
           "normal": ["roulette", "neon lights"]
         }
       }

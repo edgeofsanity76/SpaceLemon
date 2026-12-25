@@ -6,13 +6,12 @@
       "women": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (vacation:1.1), vacation, holiday, travel, relaxed, getaway, relaxed, holiday, revealing clothes, sensitive",
         "details": {
-          "regularly": ["underboob", "midriff", "wide hips", "bare thighs"],
+          "high": ["underboob", "midriff", "wide hips", "bare thighs"],
           "normal": ["narrow waist", "long legs"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
-          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+          "low": ["braid", "twin tails", "bun", "straight hair"]
         },
         "roles": {
           "normal": ["tourist", "vacationer"]
@@ -27,7 +26,7 @@
           "normal": ["shorts", "skirt", "jeans"]
         },
         "shoes": {
-          "regularly": ["sandals", "sneakers", "barefoot"]
+          "high": ["sandals", "sneakers", "barefoot"]
         },
         "extras": {
           "normal": ["sunglasses", "hat", "bag"]
@@ -39,44 +38,39 @@
           "normal": ["looking around", "posing", "standing", "relaxing", "looking at viewer", "walking", "leaning"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "high": ["smile", "light smile", "gentle smile", "happy"],
           "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
-          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+          "low": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["leaning forward", "contrapposto", "looking back", "sitting", "dynamic pose", "from below"],
+          "high": ["leaning forward", "contrapposto", "looking back", "sitting", "dynamic pose", "from below"],
           "normal": ["twisted torso", "kneeling"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["suitcase", "camera"],
+          "high": ["suitcase", "camera"],
           "normal": ["beach", "hotel"]
         }
       },
       "men": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (vacation:1.1), vacation, holiday, travel, relaxed, getaway, relaxed, holiday, revealing clothes, sensitive",
         "details": {
-          "regularly": ["broad shoulders", "muscular", "defined abs", "wet skin"],
+          "high": ["broad shoulders", "muscular", "defined abs", "wet skin"],
           "normal": ["pecs"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair", "chest hair"],
-          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+          "low": ["braid", "twin tails", "bun", "straight hair"]
         },
         "roles": {
           "normal": ["tourist", "vacationer"]
@@ -91,7 +85,7 @@
           "normal": ["shorts", "skirt", "jeans"]
         },
         "shoes": {
-          "regularly": ["sandals", "sneakers", "barefoot"]
+          "high": ["sandals", "sneakers", "barefoot"]
         },
         "extras": {
           "normal": ["sunglasses", "hat", "bag"]
@@ -103,31 +97,27 @@
           "normal": ["leaning", "sitting", "adjusting clothes", "relaxing", "walking", "looking around", "stretching"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "high": ["smile", "light smile", "gentle smile", "happy"],
           "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
-          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+          "low": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["contrapposto", "from below", "looking back", "leaning forward", "kneeling", "dynamic pose"],
+          "high": ["contrapposto", "from below", "looking back", "leaning forward", "kneeling", "dynamic pose"],
           "normal": ["twisted torso", "sitting", "standing"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["suitcase", "camera"],
+          "high": ["suitcase", "camera"],
           "normal": ["beach", "hotel"]
         }
       }
@@ -136,13 +126,12 @@
       "women": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (vacation:1.1), vacation, holiday, travel, relaxed, getaway, relaxed, holiday, revealing clothes, nsfw",
         "details": {
-          "regularly": ["navel", "tan lines", "sideboob", "midriff", "cleavage", "nipples"],
+          "high": ["navel", "tan lines", "sideboob", "midriff", "cleavage", "nipples"],
           "normal": ["sheer", "glossy skin", "bare shoulders", "revealing clothes"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
-          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+          "low": ["braid", "twin tails", "bun", "straight hair"]
         },
         "roles": {
           "normal": ["tourist", "vacationer"]
@@ -157,7 +146,7 @@
           "normal": ["shorts", "skirt", "jeans"]
         },
         "shoes": {
-          "regularly": ["sandals", "sneakers", "barefoot"]
+          "high": ["sandals", "sneakers", "barefoot"]
         },
         "extras": {
           "normal": ["sunglasses", "hat", "bag"]
@@ -169,45 +158,40 @@
           "normal": ["posing", "walking", "sitting", "looking around"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "high": ["smile", "seductive smile", "light blush", "smirk"],
           "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
-          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+          "low": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["from below", "contrapposto", "dynamic pose", "looking back", "standing", "leaning forward"],
+          "high": ["from below", "contrapposto", "dynamic pose", "looking back", "standing", "leaning forward"],
           "normal": ["sitting"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["suitcase", "camera"],
+          "high": ["suitcase", "camera"],
           "normal": ["beach", "hotel"]
         }
       },
       "men": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (vacation:1.1), vacation, holiday, travel, relaxed, getaway, relaxed, holiday, revealing clothes, nsfw",
         "details": {
-          "regularly": ["veins", "muscular", "wet skin"],
+          "high": ["veins", "muscular", "wet skin"],
           "normal": ["defined abs", "sweat", "pecs"]
         },
         "hair": {
-          "rarely_percent": 3.0,
-          "regularly": ["chest hair"],
+          "high": ["chest hair"],
           "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
-          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+          "low": ["braid", "twin tails", "bun", "straight hair"]
         },
         "roles": {
           "normal": ["tourist", "vacationer"]
@@ -222,7 +206,7 @@
           "normal": ["shorts", "skirt", "jeans"]
         },
         "shoes": {
-          "regularly": ["sandals", "sneakers", "barefoot"]
+          "high": ["sandals", "sneakers", "barefoot"]
         },
         "extras": {
           "normal": ["sunglasses", "hat", "bag"]
@@ -234,31 +218,27 @@
           "normal": ["walking", "hand in hair", "looking around", "stretching", "relaxing", "posing", "turning"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "high": ["smile", "seductive smile", "light blush", "smirk"],
           "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
-          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+          "low": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["kneeling", "standing", "contrapposto", "leaning forward", "dynamic pose"],
+          "high": ["kneeling", "standing", "contrapposto", "leaning forward", "dynamic pose"],
           "normal": ["looking back", "sitting"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["suitcase", "camera"],
+          "high": ["suitcase", "camera"],
           "normal": ["beach", "hotel"]
         }
       }

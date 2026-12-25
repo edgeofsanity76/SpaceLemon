@@ -20,12 +20,13 @@ import mix
 import pick
 import store
 import wear
-from rules import HEAD, SHARE, VIEW, _empty, _heavy, bits, cap, same, table, weigh
+from rules import HEAD, VIEW, _empty, _heavy, bits, cap, same, table, weigh
 
 LEVELS = ("never", "rarely", "normal", "regularly", "always")
 WEIGHT = (0, 1, 3, 9, 0)
 CHANCE = (0, .15, .45, .75, 1)  # only for files of an older version, where a group had a frequency too
 NEVER, RARELY, NORMAL, REGULARLY, ALWAYS = range(5)
+SHARE = (0, .03, .12, .45, 1)  # in which part of the pictures a word was meant to be
 GROUPS = {"theme": ("world", "roles", "outfits", "tops", "bottoms", "shoes", "extras", "colours", "actions", "poses", "arms", "views", "faces", "props"),
           "rating": ("details", "actions", "poses", "arms", "views", "faces")}
 
@@ -467,7 +468,7 @@ def part(theme, rating, man, common=None):
                     terms[x] = v
                     if x in s["force"]:
                         force[x] = s["force"][x]
-        out[k] = {**_empty(), "on": any(s["on"] for s in both) or not terms, "rare": max([s["rare"] for s in used if RARELY in s["terms"].values()] or [SHARE[RARELY]]), "terms": terms, "force": force}
+        out[k] = {**_empty(), "on": any(s["on"] for s in both) or not terms, "rare": max([s.get("rare", SHARE[RARELY]) for s in used if RARELY in s["terms"].values()] or [SHARE[RARELY]]), "terms": terms, "force": force}
     return {"positive": ", ".join(row), "groups": out}
 
 

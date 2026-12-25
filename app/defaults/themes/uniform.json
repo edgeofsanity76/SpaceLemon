@@ -6,13 +6,12 @@
       "women": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (uniform:1.1), uniform, official, professional, work clothes, professional, official, revealing clothes, sensitive",
         "details": {
-          "regularly": ["navel", "tight clothes", "midriff"],
+          "high": ["navel", "tight clothes", "midriff"],
           "normal": ["long legs", "bare thighs"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
-          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+          "low": ["braid", "twin tails", "bun", "straight hair"]
         },
         "roles": {
           "normal": ["professional", "officer", "staff"]
@@ -27,7 +26,7 @@
           "normal": ["pants", "skirt", "shorts"]
         },
         "shoes": {
-          "regularly": ["boots", "dress shoes", "sneakers"]
+          "high": ["boots", "dress shoes", "sneakers"]
         },
         "extras": {
           "normal": ["badge", "belt", "hat", "tie"]
@@ -39,45 +38,40 @@
           "normal": ["working", "posing", "walking", "leaning", "saluting"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "high": ["smile", "light smile", "gentle smile", "happy"],
           "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
-          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+          "low": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["from below", "looking back", "dynamic pose", "standing"],
+          "high": ["from below", "looking back", "dynamic pose", "standing"],
           "normal": ["contrapposto", "twisted torso", "kneeling", "sitting", "leaning forward"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["badge"],
+          "high": ["badge"],
           "normal": ["clipboard", "tools"]
         }
       },
       "men": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (uniform:1.1), uniform, official, professional, work clothes, professional, official, revealing clothes, sensitive",
         "details": {
-          "regularly": ["broad shoulders", "wet skin", "pecs", "clothed"],
+          "high": ["broad shoulders", "wet skin", "pecs", "clothed"],
           "normal": ["defined abs", "shirtless"]
         },
         "hair": {
-          "rarely_percent": 3.0,
-          "regularly": ["chest hair"],
+          "high": ["chest hair"],
           "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
-          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+          "low": ["braid", "twin tails", "bun", "straight hair"]
         },
         "roles": {
           "normal": ["professional", "officer", "staff"]
@@ -92,7 +86,7 @@
           "normal": ["pants", "skirt", "shorts"]
         },
         "shoes": {
-          "regularly": ["boots", "dress shoes", "sneakers"]
+          "high": ["boots", "dress shoes", "sneakers"]
         },
         "extras": {
           "normal": ["badge", "belt", "hat", "tie"]
@@ -104,31 +98,27 @@
           "normal": ["saluting", "sitting", "posing", "looking at viewer"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "high": ["smile", "light smile", "gentle smile", "happy"],
           "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
-          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+          "low": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["dynamic pose", "leaning forward", "looking back", "standing"],
+          "high": ["dynamic pose", "leaning forward", "looking back", "standing"],
           "normal": ["kneeling", "twisted torso"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["badge"],
+          "high": ["badge"],
           "normal": ["clipboard", "tools"]
         }
       }
@@ -137,13 +127,12 @@
       "women": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (uniform:1.1), uniform, official, professional, work clothes, professional, official, revealing clothes, nsfw",
         "details": {
-          "regularly": ["cleavage", "long legs", "navel", "sideboob", "sweat", "nipples"],
+          "high": ["cleavage", "long legs", "navel", "sideboob", "sweat", "nipples"],
           "normal": ["midriff", "bare thighs", "revealing clothes", "tan lines"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
-          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+          "low": ["braid", "twin tails", "bun", "straight hair"]
         },
         "roles": {
           "normal": ["professional", "officer", "staff"]
@@ -158,7 +147,7 @@
           "normal": ["pants", "skirt", "shorts"]
         },
         "shoes": {
-          "regularly": ["boots", "dress shoes", "sneakers"]
+          "high": ["boots", "dress shoes", "sneakers"]
         },
         "extras": {
           "normal": ["badge", "belt", "hat", "tie"]
@@ -170,44 +159,39 @@
           "normal": ["stretching", "leaning", "working", "standing", "posing"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "high": ["smile", "seductive smile", "light blush", "smirk"],
           "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
-          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+          "low": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["contrapposto", "dynamic pose", "standing", "sitting", "leaning forward"],
+          "high": ["contrapposto", "dynamic pose", "standing", "sitting", "leaning forward"],
           "normal": ["looking back", "kneeling", "twisted torso", "from below"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["badge"],
+          "high": ["badge"],
           "normal": ["clipboard", "tools"]
         }
       },
       "men": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (uniform:1.1), uniform, official, professional, work clothes, professional, official, revealing clothes, nsfw",
         "details": {
-          "regularly": ["veins", "wet skin", "abs", "shirtless"],
+          "high": ["veins", "wet skin", "abs", "shirtless"],
           "normal": ["sweat", "muscular", "defined abs"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair", "chest hair"],
-          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+          "low": ["braid", "twin tails", "bun", "straight hair"]
         },
         "roles": {
           "normal": ["professional", "officer", "staff"]
@@ -222,7 +206,7 @@
           "normal": ["pants", "skirt", "shorts"]
         },
         "shoes": {
-          "regularly": ["boots", "dress shoes", "sneakers"]
+          "high": ["boots", "dress shoes", "sneakers"]
         },
         "extras": {
           "normal": ["badge", "belt", "hat", "tie"]
@@ -234,31 +218,27 @@
           "normal": ["saluting", "posing", "working", "standing", "leaning"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "high": ["smile", "seductive smile", "light blush", "smirk"],
           "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
-          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+          "low": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["dynamic pose", "leaning forward", "standing", "twisted torso"],
+          "high": ["dynamic pose", "leaning forward", "standing", "twisted torso"],
           "normal": ["kneeling", "from below", "contrapposto", "looking back"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["badge"],
+          "high": ["badge"],
           "normal": ["clipboard", "tools"]
         }
       }

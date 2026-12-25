@@ -6,13 +6,12 @@
       "women": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (desert oasis:1.1), desert oasis, sand dunes, water, exotic, exotic, warm, revealing clothes, sensitive",
         "details": {
-          "regularly": ["cleavage", "revealing clothes", "wide hips", "glossy skin"],
+          "high": ["cleavage", "revealing clothes", "wide hips", "glossy skin"],
           "normal": ["long legs", "bare thighs", "narrow waist"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "braid", "tied hair", "short hair", "medium hair", "very long hair", "ponytail"],
-          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+          "low": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
         },
         "roles": {
           "normal": ["traveler", "explorer"]
@@ -27,7 +26,7 @@
           "normal": ["shorts", "pants", "skirt"]
         },
         "shoes": {
-          "regularly": ["sandals", "boots", "barefoot"]
+          "high": ["sandals", "boots", "barefoot"]
         },
         "extras": {
           "normal": ["headscarf", "jewelry", "belt", "bag"]
@@ -39,45 +38,40 @@
           "normal": ["looking out", "posing", "looking at viewer", "standing", "resting"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "high": ["smile", "light smile", "gentle smile", "happy"],
           "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
-          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+          "low": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["dynamic pose", "leaning forward", "twisted torso", "contrapposto", "standing", "from below"],
+          "high": ["dynamic pose", "leaning forward", "twisted torso", "contrapposto", "standing", "from below"],
           "normal": ["sitting", "kneeling", "looking back"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["palm trees", "water"],
+          "high": ["palm trees", "water"],
           "normal": ["dunes", "sun"]
         }
       },
       "men": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (desert oasis:1.1), desert oasis, sand dunes, water, exotic, exotic, warm, revealing clothes, sensitive",
         "details": {
-          "regularly": ["veins", "clothed"],
+          "high": ["veins", "clothed"],
           "normal": ["sweat", "broad shoulders", "pecs", "scarf hair"]
         },
         "hair": {
-          "rarely_percent": 3.0,
-          "regularly": ["chest hair"],
+          "high": ["chest hair"],
           "normal": ["long hair", "braid", "tied hair", "short hair", "medium hair", "very long hair", "ponytail"],
-          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+          "low": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
         },
         "roles": {
           "normal": ["traveler", "explorer"]
@@ -92,7 +86,7 @@
           "normal": ["shorts", "pants", "skirt"]
         },
         "shoes": {
-          "regularly": ["sandals", "boots", "barefoot"]
+          "high": ["sandals", "boots", "barefoot"]
         },
         "extras": {
           "normal": ["headscarf", "jewelry", "belt", "bag"]
@@ -104,31 +98,27 @@
           "normal": ["standing", "hand in hair", "sitting", "leaning", "walking", "posing", "looking out"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "high": ["smile", "light smile", "gentle smile", "happy"],
           "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
-          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+          "low": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["dynamic pose", "standing", "kneeling", "sitting"],
+          "high": ["dynamic pose", "standing", "kneeling", "sitting"],
           "normal": ["looking back", "from below", "contrapposto", "leaning forward"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["palm trees", "water"],
+          "high": ["palm trees", "water"],
           "normal": ["dunes", "sun"]
         }
       }
@@ -137,13 +127,12 @@
       "women": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (desert oasis:1.1), desert oasis, sand dunes, water, exotic, exotic, warm, revealing clothes, nsfw",
         "details": {
-          "regularly": ["tan lines", "cleavage", "bare shoulders", "midriff", "bare thighs", "nipples"],
+          "high": ["tan lines", "cleavage", "bare shoulders", "midriff", "bare thighs", "nipples"],
           "normal": ["tight clothes", "revealing clothes", "scarf hair"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["long hair", "braid", "tied hair", "short hair", "medium hair", "very long hair", "ponytail"],
-          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+          "low": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
         },
         "roles": {
           "normal": ["traveler", "explorer"]
@@ -158,7 +147,7 @@
           "normal": ["shorts", "pants", "skirt"]
         },
         "shoes": {
-          "regularly": ["sandals", "boots", "barefoot"]
+          "high": ["sandals", "boots", "barefoot"]
         },
         "extras": {
           "normal": ["headscarf", "jewelry", "belt", "bag"]
@@ -170,45 +159,40 @@
           "normal": ["walking", "standing", "resting", "turning", "posing", "sitting", "looking out"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "high": ["smile", "seductive smile", "light blush", "smirk"],
           "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
-          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+          "low": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["sitting", "kneeling", "standing", "dynamic pose"],
+          "high": ["sitting", "kneeling", "standing", "dynamic pose"],
           "normal": ["from below", "contrapposto", "twisted torso"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["palm trees", "water"],
+          "high": ["palm trees", "water"],
           "normal": ["dunes", "sun"]
         }
       },
       "men": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (desert oasis:1.1), desert oasis, sand dunes, water, exotic, exotic, warm, revealing clothes, nsfw",
         "details": {
-          "regularly": ["muscular", "shirtless"],
+          "high": ["muscular", "shirtless"],
           "normal": ["sweat", "scarf hair"]
         },
         "hair": {
-          "rarely_percent": 3.0,
-          "regularly": ["chest hair"],
+          "high": ["chest hair"],
           "normal": ["long hair", "braid", "tied hair", "short hair", "medium hair", "very long hair", "ponytail"],
-          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+          "low": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
         },
         "roles": {
           "normal": ["traveler", "explorer"]
@@ -223,7 +207,7 @@
           "normal": ["shorts", "pants", "skirt"]
         },
         "shoes": {
-          "regularly": ["sandals", "boots", "barefoot"]
+          "high": ["sandals", "boots", "barefoot"]
         },
         "extras": {
           "normal": ["headscarf", "jewelry", "belt", "bag"]
@@ -235,31 +219,27 @@
           "normal": ["standing", "looking out", "turning", "walking"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "high": ["smile", "seductive smile", "light blush", "smirk"],
           "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
-          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+          "low": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["standing", "leaning forward", "from below", "contrapposto", "kneeling"],
+          "high": ["standing", "leaning forward", "from below", "contrapposto", "kneeling"],
           "normal": ["looking back"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["palm trees", "water"],
+          "high": ["palm trees", "water"],
           "normal": ["dunes", "sun"]
         }
       }

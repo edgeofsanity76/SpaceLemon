@@ -6,13 +6,12 @@
       "women": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (space station:1.1), space station, sci-fi, futuristic, zero gravity, sci-fi, futuristic, revealing clothes, sensitive",
         "details": {
-          "regularly": ["revealing clothes", "long legs", "cleavage", "wide hips"],
+          "high": ["revealing clothes", "long legs", "cleavage", "wide hips"],
           "normal": ["bare shoulders", "wet skin", "underboob"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["short hair", "ponytail", "tied hair", "neat hair", "long hair", "medium hair", "very long hair", "twin tails"],
-          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+          "low": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
         },
         "roles": {
           "normal": ["astronaut", "scientist"]
@@ -27,7 +26,7 @@
           "normal": ["pants", "leggings", "suit bottom"]
         },
         "shoes": {
-          "regularly": ["boots", "space boots", "sneakers"]
+          "high": ["boots", "space boots", "sneakers"]
         },
         "extras": {
           "normal": ["helmet", "gloves", "utility belt", "visor"]
@@ -39,43 +38,38 @@
           "normal": ["hand in hair", "standing", "walking", "adjusting clothes", "working", "floating"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "high": ["smile", "light smile", "gentle smile", "happy"],
           "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
-          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+          "low": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["standing", "sitting", "twisted torso", "looking back", "dynamic pose", "leaning forward"],
-          "rarely": ["jumping"]
+          "high": ["standing", "sitting", "twisted torso", "looking back", "dynamic pose", "leaning forward"],
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["windows", "stars"],
+          "high": ["windows", "stars"],
           "normal": ["panels", "lights"]
         }
       },
       "men": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (space station:1.1), space station, sci-fi, futuristic, zero gravity, sci-fi, futuristic, revealing clothes, sensitive",
         "details": {
-          "regularly": ["veins", "clothed", "broad shoulders", "pecs"],
+          "high": ["veins", "clothed", "broad shoulders", "pecs"],
           "normal": ["muscular", "abs"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["short hair", "ponytail", "tied hair", "neat hair", "long hair", "medium hair", "very long hair", "twin tails"],
-          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+          "low": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
         },
         "roles": {
           "normal": ["astronaut", "scientist"]
@@ -90,7 +84,7 @@
           "normal": ["pants", "leggings", "suit bottom"]
         },
         "shoes": {
-          "regularly": ["boots", "space boots", "sneakers"]
+          "high": ["boots", "space boots", "sneakers"]
         },
         "extras": {
           "normal": ["helmet", "gloves", "utility belt", "visor"]
@@ -102,31 +96,27 @@
           "normal": ["floating", "sitting", "walking", "turning", "hand in hair"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "high": ["smile", "light smile", "gentle smile", "happy"],
           "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
-          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+          "low": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["contrapposto", "leaning forward", "standing", "kneeling"],
+          "high": ["contrapposto", "leaning forward", "standing", "kneeling"],
           "normal": ["sitting", "looking back"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["windows", "stars"],
+          "high": ["windows", "stars"],
           "normal": ["panels", "lights"]
         }
       }
@@ -135,13 +125,12 @@
       "women": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (space station:1.1), space station, sci-fi, futuristic, zero gravity, sci-fi, futuristic, revealing clothes, nsfw",
         "details": {
-          "regularly": ["collarbone", "glossy skin", "navel", "sideboob", "nipples"],
+          "high": ["collarbone", "glossy skin", "navel", "sideboob", "nipples"],
           "normal": ["revealing clothes", "sweat", "sheer"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["short hair", "ponytail", "tied hair", "neat hair", "long hair", "medium hair", "very long hair", "twin tails"],
-          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+          "low": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
         },
         "roles": {
           "normal": ["astronaut", "scientist"]
@@ -156,7 +145,7 @@
           "normal": ["pants", "leggings", "suit bottom"]
         },
         "shoes": {
-          "regularly": ["boots", "space boots", "sneakers"]
+          "high": ["boots", "space boots", "sneakers"]
         },
         "extras": {
           "normal": ["helmet", "gloves", "utility belt", "visor"]
@@ -168,44 +157,39 @@
           "normal": ["sitting", "turning", "floating", "walking", "leaning"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "high": ["smile", "seductive smile", "light blush", "smirk"],
           "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
-          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+          "low": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["kneeling", "twisted torso", "contrapposto", "leaning forward", "from below"],
+          "high": ["kneeling", "twisted torso", "contrapposto", "leaning forward", "from below"],
           "normal": ["looking back"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["windows", "stars"],
+          "high": ["windows", "stars"],
           "normal": ["panels", "lights"]
         }
       },
       "men": {
         "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (space station:1.1), space station, sci-fi, futuristic, zero gravity, sci-fi, futuristic, revealing clothes, nsfw",
         "details": {
-          "regularly": ["shirtless", "broad shoulders", "muscular"],
+          "high": ["shirtless", "broad shoulders", "muscular"],
           "normal": ["abs", "wet skin", "sweat"]
         },
         "hair": {
-          "rarely_percent": 3.0,
           "normal": ["short hair", "ponytail", "tied hair", "neat hair", "long hair", "medium hair", "very long hair", "twin tails"],
-          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+          "low": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
         },
         "roles": {
           "normal": ["astronaut", "scientist"]
@@ -220,7 +204,7 @@
           "normal": ["pants", "leggings", "suit bottom"]
         },
         "shoes": {
-          "regularly": ["boots", "space boots", "sneakers"]
+          "high": ["boots", "space boots", "sneakers"]
         },
         "extras": {
           "normal": ["helmet", "gloves", "utility belt", "visor"]
@@ -232,31 +216,27 @@
           "normal": ["sitting", "hand in hair", "looking at viewer", "posing"]
         },
         "faces": {
-          "rarely_percent": 3.0,
-          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "high": ["smile", "seductive smile", "light blush", "smirk"],
           "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
-          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+          "low": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
-          "rarely_percent": 3.0,
-          "regularly": ["from below", "dynamic pose", "standing", "twisted torso", "looking back"],
+          "high": ["from below", "dynamic pose", "standing", "twisted torso", "looking back"],
           "normal": ["sitting", "contrapposto"],
-          "rarely": ["jumping"]
+          "low": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 3.0,
-          "regularly": ["hand on hip"],
+          "high": ["hand on hip"],
           "normal": ["hand in own hair"],
-          "rarely": ["hand on own thigh"]
+          "low": ["hand on own thigh"]
         },
         "views": {
-          "rarely_percent": 3.0,
-          "regularly": ["facing viewer", "three-quarter view"],
+          "high": ["facing viewer", "three-quarter view"],
           "normal": ["from below"],
-          "rarely": ["looking back"]
+          "low": ["looking back"]
         },
         "props": {
-          "regularly": ["windows", "stars"],
+          "high": ["windows", "stars"],
           "normal": ["panels", "lights"]
         }
       }

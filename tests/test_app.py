@@ -2447,7 +2447,7 @@ class Pieces(unittest.TestCase):
         part = {"positive": "1girl, {prompt}", "negative": "bad", "actions": {"normal": ["reading", "waving"]}, "activities": {"regularly": ["reading", "holding map"], "rarely": ["dancing"], "rarely_percent": 2}}
         read_ = lambda p: rules._from_text(json.dumps({"theme": "zz_file", "ratings": {"PG": {"women": p}}}))["zz_file"]["sfw"]["women"]["groups"]["actions"]
         both = read_(part)
-        self.assertEqual((both["terms"], both["rare"]), ({"reading": 2, "waving": 2, "holding map": 3, "dancing": 1}, .02))
+        self.assertEqual(both["terms"], {"reading": 2, "waving": 2, "holding map": 3, "dancing": 1})
         self.assertEqual(read_({k: v for k, v in part.items() if k != "actions"})["terms"], {"reading": 3, "holding map": 3, "dancing": 1})
         self.assertEqual(rules._part(part)["groups"]["actions"]["terms"], both["terms"])
         self.assertNotIn("activities", rules._raw({**part, "groups": rules._part(part)["groups"]}))
@@ -3287,7 +3287,7 @@ class Published(unittest.TestCase):
             self.assertRaises(store.Problem, do)
         new = rules.new("my beach", "beach")
         self.assertEqual((rules.ratings(new), rules.groups(new, "sfw")), (rules.ratings("beach"), now))
-        now["outfits"]["terms"]["purple cape"] = rules.REGULARLY
+        now["outfits"]["terms"]["purple cape"] = rules.HIGH
         rules.save(new, "sfw", False, now)
         self.assertIn("purple cape", rules.groups(new, "sfw")["outfits"]["terms"])
         self.assertNotIn("purple cape", {**rules.groups(new, "nsfw")["outfits"]["terms"], **rules.groups(new, "sfw", True)["outfits"]["terms"]})  # only this one part
@@ -3490,7 +3490,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(rules.groups("fantasy", "sfw"), was)  # only looked at
         rules.from_text(json.dumps(one), True)
         got = rules.groups("fantasy", "sfw")
-        self.assertEqual((got["poses"]["terms"], got["poses"]["force"], got["poses"]["rare"]), ({"standing": 3, "sitting": 3, "zz new pose": 1}, {"sitting": 1.2}, .02))
+        self.assertEqual((got["poses"]["terms"], got["poses"]["force"]), ({"standing": 3, "sitting": 3, "zz new pose": 1}, {"sitting": 1.2}))
         self.assertEqual((got["faces"], rules.ratings("fantasy")), (was["faces"], ["sfw"]))
         self.assertEqual(rules.from_text(json.dumps(one))["rows"], [])
         # a new one, only for women: men get the same without what is only for women
@@ -3549,7 +3549,7 @@ class Rules(unittest.TestCase):
             x = rules._from_text(text, left=left)["zz_two"]
             return x["sfw"]["women"], " ".join(left), list(x)
         tops = lambda w: got(theme({**good, "tops": w}))[0]["groups"]["tops"]["terms"]
-        for w, want in (({"always": ["shirt"], "never": ["vest"]}, {"shirt": 3}), ({"normal": "shirt, vest"}, {"shirt": 2, "vest": 2}), (["shirt", 5, None], {"shirt": 2}), ({"Regular": ["shirt"], "rarely_percent": "x"}, {"shirt": 3})):
+        for w, want in (({"always": ["shirt"], "never": ["vest"]}, {"shirt": 3}), ({"normal": "shirt, vest"}, {"shirt": 2, "vest": 2}), (["shirt", 5, None], {"shirt": 2}), ({"Regular": ["shirt"], "rarely_percent": "x"}, {"shirt": 3}), ({"high": ["shirt"], "low": ["vest"]}, {"shirt": 3, "vest": 1})):
             self.assertEqual(tops(w), want)
         self.assertEqual(got(theme({}))[0]["positive"], "{prompt}")
         self.assertIn("hats", got(theme({**good, "hats": {}}))[1])
@@ -3588,34 +3588,37 @@ class Rules(unittest.TestCase):
         self.assertGreater(len({rules.make("fantasy", "sfw", i)[1] for i in range(30)}), 25)
 
     def test_frequencies(self):
-        levels = {"moon brooch": 3, "star brooch": 1}
-        self.change("fantasy", extras={"terms": dict(levels), "rare": .03, "force": {"moon brooch": 1.3}})
-        rows = self.words(200)
-        n = {x: sum(x in r for r in rows) for x in levels}
-        self.assertGreater(n["moon brooch"], 4 * n["star brooch"])
-        self.assertGreater(n["star brooch"], 0)
-        self.assertTrue(70 < n["moon brooch"] < 115, n)  # regularly: in about half of the pictures
+        """High 75%, normal 50%, low 25%: the chance of the whole list, however many tags it has"""
+        for level, want in ((3, 150), (2, 100), (1, 50)):
+            for many in (1, 7):
+                self.change("fantasy", extras={"terms": {f"zz brooch {i}": level for i in range(many)}})
+                n = sum(any("zz brooch" in x for x in r) for r in self.words(200))
+                self.assertTrue(abs(n - want) < 32, (level, many, n))
+        self.change("fantasy", extras={"terms": {"moon brooch": 3, **{f"zz star brooch {i}": 1 for i in range(9)}}, "force": {"moon brooch": 1.3}})
         self.assertIn("(moon brooch:1.3)", ", ".join(rules.make("fantasy", "sfw", i)[1] for i in range(20)))
-        shares = rules.shares("fantasy", "sfw", False)  # as pictures are made: they take turns, so the last column only comes later in the round
-        self.assertTrue(abs(shares["moon brooch"] - shares["star brooch"]) < 2 and shares["star brooch"] > 10, shares)
+        shares = rules.shares("fantasy", "sfw", False, 300)
+        low = [v for x, v in shares.items() if "star brooch" in x]
+        self.assertTrue(shares["moon brooch"] > 50 and 8 < sum(low) < 35 and max(low) - min(low) <= 1, shares)  # a long list under low does not push the others out
+        with open(rules._path("fantasy"), encoding="utf-8-sig") as file:
+            kept = json.load(file)["ratings"]["PG"]["women"]["extras"]
+        self.assertEqual((list(kept), len(kept["low"])), (["high", "low"], 9))
 
     def test_regular_tags_come_up_most(self):
         import pick
         level = {**{f"zz mood {i}": 3 for i in range(3)}, **{f"zz rare mood {i}": 2 for i in range(12)}}
         self.change("fantasy", faces={"terms": dict(level)}, props={"terms": {"moon brooch": 3, "wooden table": 3}}, arms={"terms": {"hand on own hip": 3}}, views={"terms": {}}, details={"terms": {"zz glow": 3}})
-        d = rules.Draw("fantasy", "sfw", 1, False)
-        want = d.chances(d.g["faces"], level)
-        self.assertAlmostEqual(sum(want.values()), 1)
-        self.assertAlmostEqual(want["zz mood 0"], .25)  # three quarters of the pictures for the three of them
         got = []
+        rules.spent().clear()
         for _ in range(150):  # as a batch does it
             says = pick.stances("fantasy", "sfw", False)[0]
             rules.use(pick.words(says))
             got += pick.words(says)
         moods = [x for x in got if x.startswith("zz")]
         self.assertEqual(len(moods), 150)
-        for i in range(15, 150, 15):  # every round has each of them once
-            self.assertEqual(len(set(moods[i:i + 15])), 15)
+        for part, n in (("zz mood", 3), ("zz rare", 12)):  # each list has its own rounds
+            mine = [x for x in moods if x.startswith(part)]
+            self.assertTrue(all(len(set(mine[i:i + n])) == n for i in range(0, len(mine) - n, n)))
+        self.assertGreater(sum(x.startswith("zz mood") for x in moods), 75)
         self.assertGreater(got.count("hand on own hip"), 20)
         shares = rules.shares("fantasy", "sfw", False)
         self.assertEqual(shares["wooden table"], -2)  # characters are drawn on a white page
@@ -3626,18 +3629,19 @@ class Rules(unittest.TestCase):
         self.assertEqual(pick.bared(pick.idle(text, "fantasy", False, "sfw"), "fantasy", "sfw", ("actions",)), text)  # what is shown and the other details stay in a picture
 
     def test_every_tag_has_its_turn(self):
-        """A tag that was used does not come back before all the others of its list were used, whatever their frequency. The same seed still gives the same outfit."""
+        """A tag that was used does not come back before all the others of its list were used. The same seed still gives the same outfit."""
         import pick
-        names_ = lambda k, n: {f"zz {k} {i}": 1 + i % 3 for i in range(n)}
+        names_ = lambda k, n: {f"zz {k} {i}": 3 for i in range(n)}
         self.change("fantasy", outfits={"terms": {}}, tops={"terms": names_("shirt", 7)}, bottoms={"terms": names_("skirt", 5)}, shoes={"terms": {f"zz boots {i}": 3 for i in range(4)}}, actions={"terms": names_("waving", 9)}, details={"terms": {}}, colours={"terms": {}})
         rows, seeds = [], []
+        rules.spent().clear()
         for _ in range(70):
             seeds.append(rules.varied("fantasy", "sfw", False))
             rows.append(rules.make("fantasy", "sfw", seeds[-1])[1])
-        for k, n in (("shirt", 7), ("skirt", 5), ("boots", 4)):
+        for k, n, many in (("shirt", 7, 70), ("skirt", 5, 70), ("boots", 4, 35)):
             seen = [x for r in rows for x in pick.words(r) if x.startswith(f"zz {k}")]
-            self.assertEqual(len(seen), 70)
-            for i in range(0, 70 - n, n):
+            self.assertTrue(many <= len(seen) <= 70, (k, len(seen)))
+            for i in range(0, len(seen) - n, n):
                 self.assertEqual(len(set(seen[i:i + n])), n, (k, i, seen[i:i + n]))
         self.assertEqual([rules.make("fantasy", "sfw", x)[1] for x in seeds], rows)
         acts = []
@@ -3645,6 +3649,17 @@ class Rules(unittest.TestCase):
             acts += (x := pick.words(pick.doing("adult woman, red coat", "fantasy", "sfw", False)))
             rules.use(x)
         self.assertEqual(len(set(acts[:9])), 9)
+        self.change("fantasy", faces={"terms": {**names_("mood", 6), **{f"zz odd {i}": 1 for i in range(4)}}})
+        got = []
+        rules.spent().clear()
+        for _ in range(400):
+            got += (x := rules.Draw("fantasy", "sfw", random.random(), False, rules.spent()).face())
+            rules.use(x)
+        often, odd = [x for x in got if "mood" in x], [x for x in got if "odd" in x]
+        self.assertEqual(len(got), 400)
+        self.assertTrue(45 < len(odd) < 130, len(odd))
+        for rows_, n in ((often, 6), (odd, 4)):  # both have their own turns
+            self.assertTrue(all(len(set(rows_[i:i + n])) == n for i in range(0, len(rows_) - n, n)))
         rules._kept = 0
         rules.use(["zz kept"])  # it is still known after a restart
         now, rules._spent = rules._spent, None
@@ -3680,8 +3695,8 @@ class Rules(unittest.TestCase):
     def test_a_few_rare_words_are_rare(self):
         self.change("fantasy", outfits={"star gown": 1, "moon gown": 1}, props={"tiny lantern": 2})
         rows = self.words(300)
-        self.assertLess(sum(bool({"star gown", "moon gown"} & set(r)) for r in rows), 45)
-        self.assertTrue(15 < sum("tiny lantern" in r for r in rows) < 65)
+        self.assertLess(sum(bool({"star gown", "moon gown"} & set(r)) for r in rows), 100)
+        self.assertTrue(15 < sum("tiny lantern" in r for r in rows) < 170)
 
     def test_adults_only(self):
         for man in (False, True):
@@ -3810,7 +3825,7 @@ class Rules(unittest.TestCase):
             self.assertEqual(rules.hair_part(x), want, x)
         raw = lambda hair: json.dumps({"theme": "zz hair", "ratings": {"PG": {"women": {"positive": "1girl, {prompt}", **hair}}}})
         got = rules._from_text(raw({"details": {"regularly": ["midriff", "(ponytail:1.2)"], "rarely": ["twin tails", "wet hair"], "rarely_percent": 2}}))["zz_hair"]["sfw"]["women"]["groups"]
-        self.assertEqual((sorted(got["details"]["terms"]), got["hair"]["terms"], got["hair"]["force"], got["hair"]["rare"]), (["midriff", "wet hair"], {"ponytail": 3, "twin tails": 1}, {"ponytail": 1.2}, .02))  # they were in what is shown
+        self.assertEqual((sorted(got["details"]["terms"]), got["hair"]["terms"], got["hair"]["force"]), (["midriff", "wet hair"], {"ponytail": 3, "twin tails": 1}, {"ponytail": 1.2}))  # they were in what is shown
         part = rules._from_text(raw({"hair": {"normal": ["very long hair", "twin tails"]}}))["zz_hair"]["sfw"]
         with mock.patch.object(rules, "of", lambda *a: part["women"]), mock.patch.object(rules, "ratings", lambda *a: ["sfw"]):
             self.assertEqual(pick.hairdo("zz hair", False, "adult woman, red hair, short hair, bob cut, green eyes"), "adult woman, red hair, very long hair, twintails, green eyes")
