@@ -40,7 +40,7 @@ partial class Studio
             FrameworkElement list = Col(8, Bar(B("New theme", () => NewRules(null), "plain", "Makes a theme of your own, starting from one that is here"), B("Make a copy", () => NewRules(rName), "", $"Makes a theme of your own that starts with everything of {rName}. You can change all of it"),
                         B("Remove theme", RemoveRules, "", Row_?.own == true ? $"Takes {rName} away. Its file goes to the folder data\\removed" : ruleList.publisher ? "This is the last theme, so it can't be removed" : "This theme came with the app or has characters, so it can't be removed", Row_?.own == true),
                         B("Export themes", ExportThemes, "plain", "Saves all themes, or the ones you tick, with their ratings in one JSON file, to edit it in another program"),
-                        B("Import themes", ImportThemes, "plain", "Takes in JSON files with themes. You see what changes first")),
+                        B("Import themes", ImportThemes, "plain", "Takes in JSON files with themes. A theme with the same name is overwritten; the old one goes to the folder data\\removed")),
                     Bar(B(extraNew ? "Update R and 18+" : "Get R and 18+", GetExtra, extraNew ? "main" : "plain", extraNew ? "There are newer files for the ratings R and 18+. Your own copies stay. Adults only" : "Downloads the optional files that add the ratings R and 18+ to the themes. Adults only")),
                     Col(2, rows.Select(x =>
                     {
@@ -92,31 +92,18 @@ partial class Studio
     async Task ImportThemes()
     {
         await ruleSaving; var o = new Microsoft.Win32.OpenFileDialog { Filter = "JSON files|*.json", Title = "Choose files with themes", Multiselect = true }; if (o.ShowDialog(this) != true) return; var texts = new List<string>();
-        try { foreach (var f in o.FileNames) texts.Add(System.IO.File.ReadAllText(f)); } catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { throw new Problem("The file could not be opened: " + e.Message); }
+        try { foreach (var f in o.FileNames) { var t = System.IO.File.ReadAllText(f); texts.Add(t.Contains('\ufffd') ? System.IO.File.ReadAllText(f, System.Text.Encoding.Default) : t); } } catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { throw new Problem("The file could not be opened: " + e.Message); }
         await TakeThemes(texts, o.FileNames.Select(System.IO.Path.GetFileName).ToList());
     }
+    /// Imports at once. What was there goes to data\removed, and what could not be used is said afterwards
     async Task TakeThemes(List<string> texts, List<string> names)
     {
-        var rows = new List<ThemeChange>(); var left = new List<string>(); var twice = new List<string>(); var here = new HashSet<string>(); List<string> others = null; bool go = false, only = false;
+        Toast("Importing..."); var rows = new List<ThemeChange>(); var left = new List<string>(); var here = new HashSet<string>();
         for (int i = 0; i < texts.Count; i++)
-            try { var got = await Api.Post<ThemeFile>("/api/rules/file", new { text = texts[i] }); rows.AddRange(got.rows); left.AddRange(got.left); twice.AddRange(got.twice); here.UnionWith(got.names); others = others == null ? got.others : others.Intersect(got.others).ToList(); } catch (Problem e) when (texts.Count > 1) { throw new Problem($"{names[i]}: {e.Message}"); }
-        if (rows.Count == 0 && left.Count == 0 && (others.Count == 0 || here.Count < 2)) { Toast("Nothing in this file is different from what is here."); return; }
-        FrameworkElement words(string name, List<string> l) { if (l.Count == 0) return null; var t = Soft($"{name}: {string.Join(", ", l.Take(12))}{(l.Count > 12 ? $" and {l.Count - 12} more" : "")}"); t.ToolTip = l.Count > 12 ? string.Join(", ", l) : null; return t; }
-        string sum(ThemeChange x) => string.Join(", ", new[] { x.added.Count > 0 ? $"{x.added.Count} added" : "", x.gone.Count > 0 ? $"{x.gone.Count} removed" : "", x.moved.Count > 0 ? $"{x.moved.Count} changed" : "", x.prompts.Count > 0 ? string.Join(" and ", x.prompts) + " prompt" : "", x.other ? "group settings" : "" }.Where(s => s != ""));
-        FrameworkElement one(IGrouping<string, ThemeChange> g)
-        {
-            if (g.First().what == "new theme") return Col(2, T("New theme " + g.Key, "text", 14, true), Soft($"{string.Join(", ", g.Select(x => Rated(x.rating)).Distinct())}. {g.Sum(x => x.added.Count)} tags"));
-            return Col(4, T(g.Key, "text", 14, true), Col(6, g.Select(x => (object)(x.what == "removed" ? T($"{Rated(x.rating)} goes: it is not in the file", "bad", 13)
-                : Col(2, T($"{Rated(x.rating)}{(x.what == "new rating" ? " (new)" : "")}, {x.part}: {sum(x)}", "text", 13), x.what == "new rating" ? null : words("Added", x.added), words("Removed", x.gone), words("Another frequency or influence", x.moved)))).ToArray()));
-        }
-        var list = Scroll(Col(12, rows.GroupBy(x => x.name).Select(g => (object)one(g)).ToArray())); list.MaxHeight = 420;
-        bool some = rows.Count > 0 || others.Count > 0 && left.Count == 0; var goes = Soft("These go: " + string.Join(", ", others)); goes.Visibility = Visibility.Collapsed;
-        new Dialog("Import themes", d => Col(14, rows.Count == 0 ? T(left.Count == 0 ? "The themes in this file are the same as the ones that are here." : "Nothing in this file can be changed here.") : T("This is what changes. A theme from the file overwrites the one with the same name. The old one goes to the folder data\\removed."), rows.Count == 0 ? null : list, twice.Count == 0 ? null : Note($"Listed under two frequencies, so the higher one counts: {string.Join(", ", twice.Distinct().Take(12))}{(twice.Distinct().Count() > 12 ? $" and {twice.Distinct().Count() - 12} more" : "")}"),
-            others.Count == 0 ? null : Col(4, Tick(others.Count == 1 ? "Remove the other theme, which is not in the file" : $"Remove the {others.Count} other themes, which are not in the file", false, v => { only = v; goes.Visibility = v ? Visibility.Visible : Visibility.Collapsed; }, "Then you have only the themes from the file. The others go to the folder data\\removed"), goes), left.Count == 0 ? null : Note("Left out: " + string.Join(" ", left.Distinct())),
-            Bar(!some ? null : B("Import", () => { go = true; d.Close(); }, "main", "Changes the themes as shown here"), B(!some ? "Close" : "Cancel", () => d.Close()))), 560).ShowDialog();
-        if (!go) return;
-        for (int i = 0; i < texts.Count; i++) await Api.Post<ThemeFile>("/api/rules/file", new { text = texts[i], go = true, remove = only && i == texts.Count - 1 ? others : new List<string>() });
-        ruleUndo.Clear(); rKey = ""; if (rows.Count > 0) rName = rows[0].name; else if (only) rName = here.OrderBy(x => x, StringComparer.Ordinal).First(); Forget(); await LoadFolders(); Render(); Toast("The themes are imported.");
+            try { var got = await Api.Post<ThemeFile>("/api/rules/file", new { text = texts[i], go = true }); rows.AddRange(got.rows); left.AddRange(got.left); here.UnionWith(got.names); } catch (Problem e) when (texts.Count > 1) { left.Add($"{names[i]}: {e.Message}"); }
+        int changed = rows.Select(x => x.name).Distinct().Count(), made = rows.Where(x => x.what == "new theme").Select(x => x.name).Distinct().Count(); var said = left.Distinct().ToList();
+        if (rows.Count > 0) { ruleUndo.Clear(); rKey = ""; rName = rows[0].name; Forget(); await LoadFolders(); Render(); }
+        Toast((changed == 0 ? "Nothing in this file is different from what is here." : $"{Many(here.Count, "theme")} imported: {made} new, {changed - made} changed.") + (said.Count == 0 ? "" : $" Left out: {string.Join(" ", said.Take(4))}{(said.Count > 4 ? $" And {said.Count - 4} more." : "")}"));
     }
     /// What Create worked out with the words of before
     void Forget() { foreach (var k in forms.Keys.Where(k => k.StartsWith("make:")).ToList()) forms.Remove(k); cuts.Clear(); }

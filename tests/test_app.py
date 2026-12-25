@@ -2417,7 +2417,7 @@ class Pieces(unittest.TestCase):
         self.assertEqual(read_({k: v for k, v in part.items() if k != "actions"})["terms"], {"reading": 3, "holding map": 3, "dancing": 1})
         self.assertEqual(rules._part(part)["groups"]["actions"]["terms"], both["terms"])
         self.assertNotIn("activities", rules._raw({**part, "groups": rules._part(part)["groups"]}))
-        self.assertRaises(store.Problem, read_, {**part, "activities": {"normal": "reading"}})
+        self.assertEqual(read_({**part, "activities": {"normal": "running"}})["terms"], {"reading": 2, "waving": 2, "running": 2})
 
     def test_random_prompts_are_simple(self):
         for theme in store.themes():
@@ -3501,17 +3501,36 @@ class Rules(unittest.TestCase):
         self.assertNotIn("zz fog", store.avoided(mix.shared("zz_neg", "sfw")[1]))
 
     def test_a_file_that_is_not_right(self):
-        """Nothing is changed, and the message says where it is."""
+        """What can be used comes in, the rest is left out and named. Only a file without any theme is refused."""
         good = {"positive": "{prompt}, x", "tops": {"normal": ["shirt"]}}
         theme = lambda w, name="zz two", **more: json.dumps({"theme": name, "ratings": {"PG": {"women": w}, **more}})
-        for bad, said in (("", "not right as JSON"), ("{\n\"theme\": \"a\"\n\"ratings\": 1}", "Line 3"), ("[]", "no themes"), ("=== PG - women ===", "not right as JSON"), ("{\"theme\": \"zz two\"}", "not a file with themes"),
-                          (theme({**good, "hats": {}}), "no group \"hats\""), (theme({**good, "tops": {"always": ["shirt"]}}), "positive prompt"), (theme({**good, "tops": {"never": ["shirt"]}}), "negative prompt"),
-                          (theme({**good, "tops": {"normal": "shirt"}}), "list of tags"), (theme({"negative": ""}), "\"positive\""),
-                          (theme({**good, "tops": {"normal": ["schoolgirl"]}}), "adults only"), (theme({**good, "positive": "schoolgirl"}), "adults only"), (theme(good, "zz teen"), "adults only"), (theme(good, teen={"women": good}), "name"),
-                          (theme(good, sfw={"women": good}), "twice"), (theme(good).replace("\"women\"", "\"girls\""), "women")):
+        for bad, said in (("", "can't be read"), ("{\n\"theme\": \"a\"\n\"ratings\": 1}", "Line 3"), ("[]", "no themes"), ("5", "no themes"), ("{\"theme\": \"zz two\"}", "no ratings"), (theme(good, "zz teen"), "adults only"),
+                          (theme(good).replace("\"women\"", "\"zz\""), "rating PG")):
             with self.assertRaisesRegex(store.Problem, said, msg=bad):
                 rules.from_text(bad, True)
         self.assertNotIn("zz_two", store.themes())
+        def got(text):
+            left = []
+            x = rules._from_text(text, left=left)["zz_two"]
+            return x["sfw"]["women"], " ".join(left), list(x)
+        tops = lambda w: got(theme({**good, "tops": w}))[0]["groups"]["tops"]["terms"]
+        for w, want in (({"always": ["shirt"], "never": ["vest"]}, {"shirt": 3}), ({"normal": "shirt, vest"}, {"shirt": 2, "vest": 2}), (["shirt", 5, None], {"shirt": 2}), ({"Regular": ["shirt"], "rarely_percent": "x"}, {"shirt": 3})):
+            self.assertEqual(tops(w), want)
+        self.assertEqual(got(theme({}))[0]["positive"], "{prompt}")
+        self.assertIn("hats", got(theme({**good, "hats": {}}))[1])
+        self.assertEqual(got(theme(good, teen={"women": good}, sfw={"women": good}))[2], ["sfw"])
+        self.assertEqual(got(json.dumps({"theme": "zz two", "ratings": {"PG": good}}))[0], got(theme(good))[0])
+        self.assertEqual(got("Here it is:\n" + theme(good).replace("]}", "],}") + "\nThat is all.")[0], got(theme(good))[0])
+
+    def test_a_file_never_brings_words_for_children(self):
+        """Adults only: the word goes, the theme comes in without it."""
+        left = []
+        x = rules._from_text(json.dumps({"theme": "zz two", "ratings": {"PG": {"women": {"positive": "{prompt}, schoolgirl, (teen:1.2), (loli, fog:1.1), x", "outfits": {"normal": ["school uniform", "blue dress", "red_dress, (school_uniform:1.2)"]}, "tops": ["kid"]}}}}), left=left)
+        part = x["zz_two"]["sfw"]
+        self.assertEqual(part["women"]["groups"]["outfits"]["terms"], {"blue dress": 2, "red dress": 2})
+        self.assertIsNone(store.YOUNG.search(store.booru(json.dumps(x))))
+        self.assertTrue("fog" in part["women"]["positive"] and part["women"]["positive"].endswith("x"))
+        self.assertTrue("school uniform" in left[0] and "adults only" in left[0])
 
     def test_every_theme_gives_an_outfit(self):
         for t in store.themes():
@@ -3716,7 +3735,7 @@ class Rules(unittest.TestCase):
             self.assertEqual(rules.hair_part(x), want, x)
         raw = lambda hair: json.dumps({"theme": "zz hair", "ratings": {"PG": {"women": {"positive": "1girl, {prompt}", **hair}}}})
         got = rules._from_text(raw({"details": {"regularly": ["midriff", "(ponytail:1.2)"], "rarely": ["twin tails", "wet hair"], "rarely_percent": 2}}))["zz_hair"]["sfw"]["women"]["groups"]
-        self.assertEqual((list(got["details"]["terms"]), got["hair"]["terms"], got["hair"]["force"], got["hair"]["rare"]), (["midriff", "wet hair"], {"ponytail": 3, "twin tails": 1}, {"ponytail": 1.2}, .02))  # they were in what is shown
+        self.assertEqual((sorted(got["details"]["terms"]), got["hair"]["terms"], got["hair"]["force"], got["hair"]["rare"]), (["midriff", "wet hair"], {"ponytail": 3, "twin tails": 1}, {"ponytail": 1.2}, .02))  # they were in what is shown
         part = rules._from_text(raw({"hair": {"normal": ["very long hair", "twin tails"]}}))["zz_hair"]["sfw"]
         with mock.patch.object(rules, "of", lambda *a: part["women"]), mock.patch.object(rules, "ratings", lambda *a: ["sfw"]):
             self.assertEqual(pick.hairdo("zz hair", False, "adult woman, red hair, short hair, bob cut, green eyes"), "adult woman, red hair, very long hair, twintails, green eyes")

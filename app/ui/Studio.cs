@@ -150,7 +150,7 @@ partial class Studio : Window
     {
         var line = new StackPanel { Orientation = Orientation.Horizontal }; var t = T(text, "dark"); t.MaxWidth = 720; line.Children.Add(t);
         if (label != null) { var b = B(T(label), act, "", label == "Undo" ? "Takes it back" : "Shows it"); AutomationProperties.SetName(b, label); b.Margin = new Thickness(12, 0, 0, 0); line.Children.Add(b); b.Click += (s, e) => toast.Visibility = Visibility.Collapsed; }
-        bool there = toast.Visibility == Visibility.Visible; toast.Child = line; toast.Visibility = Visibility.Visible; if (there) toast.BeginAnimation(OpacityProperty, null); else Glide.In(toast, 0, 16); toastTimer.Stop(); toastTimer.Interval = TimeSpan.FromSeconds(label != null ? 9 : 5); toastTimer.Start();
+        bool there = toast.Visibility == Visibility.Visible; toast.Child = line; toast.Visibility = Visibility.Visible; if (there) toast.BeginAnimation(OpacityProperty, null); else Glide.In(toast, 0, 16); toastTimer.Stop(); toastTimer.Interval = TimeSpan.FromSeconds(Math.Max(label != null ? 9 : 5, text.Length / 14)); toastTimer.Start();
     }
     void MakeWhole()
     {

@@ -408,10 +408,14 @@ def _check(theme, rating=None):
     published.guard(theme)
 
 
+def _apart(text):
+    out = [" ".join(re.sub(r"[|{}\[\]\r\n#]", " ", x).split())[:80] for x in re.split(r"[,\n]", store.booru(str(text or "")))]
+    return list(dict.fromkeys(x for x in out if x))
+
+
 def words(text):
     """What somebody typed -> words that can go into the rules."""
-    out = [" ".join(re.sub(r"[|{}\[\]\r\n#]", " ", x).split())[:80] for x in re.split(r"[,\n]", store.booru(str(text or "")))]
-    out = list(dict.fromkeys(x for x in out if x))
+    out = _apart(text)
     if any(store.YOUNG.search(x) for x in out):
         raise store.Problem("These characters are adults only. Take out the word for a child or teenager.")
     return out
@@ -579,68 +583,103 @@ def _activities(p):
 
 
 def _json(text):
+    """The text of a file -> what is in it. Text around it, as in a chat, and a comma too many do no harm."""
     text = str(text or "").lstrip("\ufeff").strip()
-    if "\ufffd" in text:
-        raise store.Problem("Some letters in this file can't be read. Save it as UTF-8 in your editor, and try again.")
-    if m := re.fullmatch(r"```\w*\s*\n(.*?)\n\s*```", text, re.S):  # copied out of a chat
-        text = m[1]
-    def once(pairs):
-        out = {}
-        for k, v in pairs:
-            if k in out:
-                raise store.Problem(f"\"{k}\" is there twice in the same place, so one of them would be lost. Nothing was changed.")
-            out[k] = v
-        return out
+    if m := re.search(r"[\[{].*[\]}]", text, re.S):
+        text = m[0]
     try:
-        return json.loads(text, object_pairs_hook=once)
+        return json.loads(text, strict=False)
     except json.JSONDecodeError as e:
+        try:
+            return json.loads(re.sub(r",(\s*[\]}])", r"\1", text), strict=False)
+        except json.JSONDecodeError:
+            pass
         line = (text.splitlines() or [""])[e.lineno - 1] if e.lineno <= len(text.splitlines()) else ""
-        raise store.Problem(f"This file is not right as JSON. Line {e.lineno}: {e.msg}. The line is: {line.strip()[:80]}. A comma or a bracket that is missing or too many is the usual reason. Nothing was changed.") from None
+        raise store.Problem(f"This file can't be read as JSON. Line {e.lineno}: {e.msg}. The line is: {line.strip()[:80]}. A comma or a bracket is usually missing there.") from None
 
 
-def _from_text(text, twice=None):
-    """twice: a list that gets (theme, tag) of what was there more than once with another frequency; the higher one counts. {theme: {rating: {"women": part, "men": part}}}. Stops at everything it does not know, so that nothing is lost unseen."""
-    got = _json(text)
+_LEVEL = {"always": "regularly", "regular": "regularly", "rare": "rarely", **{x: x for x in LEVELS[1:]}}
+_SEX = {"women": "women", "woman": "women", "female": "women", "men": "men", "man": "men", "male": "men"}
+_GROUP = {**{n.lower(): k for k, n, _ in GROUPS}, **{k: k for k, _, _ in GROUPS}, "activities": "activities", "colors": "colours"}
+
+
+def _grown_only(text, young):
+    """A prompt without the parts that have a word for a child or teenager. These characters are adults only, whatever a file says."""
+    out = []
+    for x in str(text or "").split(","):
+        if m := store.YOUNG.search(store.booru(x)):
+            young.append(m[0].lower())
+            if x.count("(") == x.count(")"):
+                continue
+            x = store.YOUNG.sub("", x)
+        out.append(x)
+    text = ",".join(out)
+    return "" if store.YOUNG.search(store.booru(text)) else text
+
+
+def _read_part(p, young, odd):
+    """One part of a file with all that can be used from it. odd: gets the names of groups that the app does not have"""
+    out = {}
+    for k, g in p.items():
+        key = _GROUP.get(str(k).strip().lower())
+        if key is None:
+            if str(k).lower() not in ("positive", "negative"):  # files from before had a negative prompt: it is not used
+                odd.append(str(k)[:40])
+            continue
+        g = g if isinstance(g, dict) else {"normal": g}
+        now = out.setdefault(key, {})
+        for level, tags in g.items():
+            level = str(level).strip().lower()
+            if level == "in_use":
+                now[level] = bool(tags)
+            elif level == "rarely_percent":
+                if isinstance(tags, (int, float)) and not isinstance(tags, bool) and tags > 0:
+                    now[level] = tags
+            elif level in _LEVEL and isinstance(tags, (list, str)):
+                for x in _apart(", ".join(y for y in ([tags] if isinstance(tags, str) else tags) if isinstance(y, str))):
+                    if m := store.YOUNG.search(x):
+                        young.append(m[0].lower())
+                    else:
+                        now.setdefault(_LEVEL[level], []).append(x)
+    return {**out, "positive": _grown_only(p.get("positive") if isinstance(p.get("positive"), str) else "", young)}
+
+
+def _from_text(text, twice=None, left=None):
+    """What a file with themes has: {theme: {rating: {"women": part, "men": part}}}. Nothing stops it but a file that can't be read, or one with no theme at all: what can't be used is left out.
+    left: a list that gets what was left out, in words. twice: a list that gets (theme, tag) of what was there more than once with another frequency; the higher one counts."""
+    got, left, young, odd = _json(text), [] if left is None else left, [], []
     every_ = got if isinstance(got, list) else got.get("themes") if isinstance(got, dict) and "themes" in got else [got]
     if isinstance(every_, dict):
         every_ = [{"theme": k, **v} if isinstance(v, dict) else v for k, v in every_.items()]
     out = {}
-    for x in every_ or []:
-        if not isinstance(x, dict) or not x.get("theme") or not isinstance(x.get("ratings"), dict):
-            raise store.Problem("This is not a file with themes. A theme needs \"theme\", its name, and \"ratings\". Export one to see what it looks like. Nothing was changed.")
-        name, rows = _theme_name(x["theme"]), {}
-        def wrong(where, why):
-            return store.Problem(f"Theme {name}, {where}: {why} Nothing was changed.")
-        if name in out:
-            raise wrong("all", "it is in the file twice.")
+    for x in every_ if isinstance(every_, list) else []:
+        if not isinstance(x, dict) or not isinstance(x.get("ratings"), dict):
+            left.append(f"{str(x.get('theme') or 'A theme')[:40]} has no ratings." if isinstance(x, dict) else "Something that is not a theme.")
+            continue
+        try:
+            name, rows = _theme_name(x.get("theme") or x.get("name")), {}
+        except store.Problem as e:
+            left.append(f"One theme: {e}")
+            continue
         for r, both in x["ratings"].items():
-            rating = _rating_name(r)
-            if rating in rows:
-                raise wrong(r, "this rating is there twice.")
-            if not isinstance(both, dict) or not both or set(both) - set(SEXES):
-                raise wrong(r, "it should have \"women\" and \"men\", and nothing else.")
+            both = both if isinstance(both, dict) else {}
+            sexes = {_SEX[str(k).strip().lower()]: v for k, v in both.items() if str(k).strip().lower() in _SEX and isinstance(v, dict)}
+            if not sexes and any(str(k).strip().lower() in ("positive", *_GROUP) for k in both):  # the groups are there without women or men
+                sexes = {"women": both}
+            try:
+                rating = _rating_name(r)
+            except store.Problem:
+                sexes = {}
+            if not sexes:
+                left.append(f"{name}: the rating {str(r)[:40]} could not be used.")
+                continue
             parts = {}
-            for s, p in both.items():
-                at = f"{r}, {s}"
-                if not isinstance(p, dict) or not isinstance(p.get("positive"), str) or not p["positive"].strip():
-                    raise wrong(at, "it needs a \"positive\" prompt, as text in quotes.")
-                p, given = _hair_apart(_activities(p)), {}
-                for k, g in p.items():
-                    if k in ("positive", "negative"):  # files from before had a negative prompt: it is not used
-                        continue
-                    if k not in KEYS:
-                        raise wrong(at, f"there is no group \"{k}\". The groups are {', '.join(KEYS)}.")
-                    if not isinstance(g, dict):
-                        raise wrong(f"{at}, {k}", "it should have regularly, normal and rarely.")
-                    terms, force = {}, {}
-                    for level, tags in g.items():
-                        if level in ("always", "never"):
-                            raise wrong(f"{at}, {k}", f"there is no \"{level}\". {'Put these tags in the positive prompt of the rating.' if level == 'always' else 'Leave these tags out, or put them in the negative prompt in Advanced.'}")
-                        if level == "rarely_percent" and isinstance(tags, (int, float)) or level == "in_use" and isinstance(tags, bool):
-                            continue
-                        if level not in LEVELS[1:] or not isinstance(tags, list) or not all(isinstance(y, str) for y in tags):
-                            raise wrong(f"{at}, {k}", f"\"{level}\" is not right. It can have regularly, normal and rarely, each with a list of tags in quotes.")
-                        for y, much in map(_heavy, words(", ".join(tags))):
+            for s, p in sexes.items():
+                p, given = _hair_apart(_activities(_read_part(p, young, odd))), {}
+                for k in KEYS:
+                    g, terms, force = p.get(k) or {}, {}, {}
+                    for level in LEVELS[1:]:
+                        for y, much in map(_heavy, words(", ".join(g.get(level) or []))):
                             if terms.setdefault(y, LEVELS.index(level)) != LEVELS.index(level):
                                 if twice is not None:
                                     twice.append((name, y))
@@ -650,11 +689,14 @@ def _from_text(text, twice=None):
                     given[k] = {"on": g.get("in_use", True), "rare": (g.get("rarely_percent") or 100 * SHARE[RARELY]) / 100, "terms": terms, "force": force}
                 parts[s] = {"positive": prompt(p["positive"]), "groups": clean(given)}
             rows[rating] = {s: parts.get(s) or _turned(parts[SEXES[not i]], bool(i)) for i, s in enumerate(SEXES)}
-        if not rows:
-            raise wrong("all", "it has no ratings.")
-        out[name] = {r: rows[r] for r in _order(rows)}
+        if rows:
+            out[name] = {r: rows[r] for r in _order(rows)}
+    if young:
+        left.append(f"{', '.join(dict.fromkeys(young))} (adults only).")
+    if odd:
+        left.append(f"Groups the app does not have: {', '.join(dict.fromkeys(odd))}.")
     if not out:
-        raise store.Problem("There are no themes in this file.")
+        raise store.Problem("There are no themes in this file. Export one to see what it looks like." + (f" Left out: {' '.join(list(dict.fromkeys(left))[:3])}" if left else ""))
     return out
 
 
@@ -663,7 +705,7 @@ def from_text(text, go=False, remove_=()):
     -> {"rows": [{name, rating, part: women or men, added, gone, moved: words, prompts: does the positive prompt change, other: is anything else different, what: "" , "new theme", "new rating" or "removed"}], "left": why something is left out, "names": the themes in the file, "others": those that are not in it and can be removed, "twice": tags that were there with two frequencies}"""
     rows, left, todo, twice = [], [], {}, []
     with mix.lock:
-        file = _from_text(text, twice)
+        file = _from_text(text, twice, left)
         for name, got in file.items():
             if published.fixed(name):
                 left.append(f"{name} came with the app and is read-only. Give it another name in the file to have your own.")
