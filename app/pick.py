@@ -423,14 +423,30 @@ def doing(text, theme, rating, man, seen=(), able=None):
         hers = rules.groups(theme, rating, False)["actions"]["terms"]
         g = {**g, "terms": {**{x: v for x, v in hers.items() if not store.NOT_HIS.match(x)}, **g["terms"]}}
     low, own = not able and any(LOW.search(x) for x in had["pose"]), _own(theme, rating)
-    good = lambda x: not store.YOUNG.search(x) and not re.match(r"racing (?:driver|champion)", x, re.I) and not (low and WHOLE.match(x)) and sort(x, own) == "actions" and (not able or able(x))
+    both = {rules.same(x) for x in g["terms"] if sort(x, own) in ("pose", "clothes")}  # what is under Actions is an action, also when it is a pose or says something about the clothes. Then it takes the place of the pose
+    good = lambda x: not store.YOUNG.search(x) and not re.match(r"racing (?:driver|champion)", x, re.I) and not (low and WHOLE.match(x)) and not (rating == "sfw" and wear.BARE.match(x)) and (sort(x, own) == "actions" or rules.same(x) in both and not any(map(_body, had["pose"]))) and (not able or able(x))
     some = sum(map(good, g["terms"]))
-    seen = {bare(x) for x in list(seen)[-max(1, round(some * .6)):]} if some > 1 else ()  # the ones of the last pictures wait for their turn
+    lately = [bare(x) for x in seen][::-1]
+    seen = {x for x, v in d.chances(g, {x: v for x, v in g["terms"].items() if good(x)}).items() if x in lately[:max(1, rules.waits(v))]} if some > 1 else ()  # the ones of the last pictures wait for their turn: one that is used regularly not long
     for want in (lambda x: good(x) and x not in seen, good):
         if got := d.pick(g, need=True, want=want):
             more = d.pick(g, need=True, want=lambda x: good(x) and at_once(x, got[0])) if random.random() < SECOND else []
             return ", ".join(map(d.heavy, (got[0], *more[:1])))
     return ""
+
+
+def _body(x):
+    """Does this tag say how the body is: standing, sitting, lying?"""
+    a = alike(x)
+    return bool(a) and a[0] == "body"
+
+
+def one_way(says, act, theme, rating):
+    """How they stand, without the pose itself when what they do is one already"""
+    poses = {rules.same(x) for m in (False, True) for x in rules.groups(theme, rating, m)["poses"]["terms"]}
+    if not any(rules.same(bare(x)) in poses or _body(x) for x in words(act)):
+        return says
+    return ", ".join(x for x in words(says) if rules.same(bare(x)) not in poses)
 
 
 def with_doing(text, x, posed=False):
@@ -453,8 +469,14 @@ def bared(text, theme, rating, parts, keep=()):
 
 def stances(theme, rating, man, n=12):
     """Some ways to stand and look in this theme, to find one that there is a new pose for"""
-    rows = [rules.Draw(theme, rating, random.random(), bool(man)).stance() for _ in range(n)]
-    return sorted(rows, key=lambda x: any(y in _moods for y in map(bare, words(x))))  # first those with an expression that was not there just now
+    d = rules.Draw(theme, rating, random.random(), bool(man))
+    rows = []
+    for _ in range(n):
+        d.have = []
+        rows.append(d.stance())
+    hope, lately = d.hope, list(_moods)[::-1]
+    early = lambda y: any(y in x for x in lately[:rules.waits(hope.get(y, .12))])
+    return sorted(rows, key=lambda x: sum(early(rules.same(bare(y))) for y in words(x)))  # first those with nothing that was there just now
 
 
 _BUSY = re.compile(r"^(?:reading|typing|writing|steering|driving|playing|dancing|sleeping)", re.I)  # things to do. They suggest a pose and don't name one
@@ -486,19 +508,19 @@ def suits(rows, act):
     return good or rows
 
 
-_moods = deque(maxlen=5)
+_moods = deque(maxlen=20)  # how they stood and looked in the last pictures
 
 
 def used(says):
     """This way to stand and look is in a picture now"""
-    _moods.extend(y for y in map(bare, words(says)) if invent.FACE.match(y))
+    _moods.append({rules.same(bare(y)) for y in words(says)})
 
 
 def idle(text, theme, man, rating=""):
-    """A prompt that was made at random, without what the theme gave them to do and to have: every picture gets something else to do."""
+    """A prompt that was made at random, without what the theme gave them to do: every picture gets something else to do."""
     if rating not in rules.ratings(theme):
         return text
-    acts = {rules.same(x) for m in {False, bool(man)} for k in ("actions", "props") for x in rules.groups(theme, rating, m)[k]["terms"]}
+    acts = {rules.same(x) for m in {False, bool(man)} for x in rules.groups(theme, rating, m)["actions"]["terms"]}
     return ", ".join(x for x in words(text) if rules.same(bare(x)) not in acts)
 
 

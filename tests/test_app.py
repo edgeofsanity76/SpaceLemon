@@ -2339,11 +2339,12 @@ class Pieces(unittest.TestCase):
         self.assertEqual([full.count(x) for x in ("adult woman", "mature female", "red hair", "(smile:1.2)")], [1, 1, 1, 1], full)
 
     def test_nothing_chosen_under_actions_is_something_of_the_theme(self):
-        seen = []
+        seen, theirs = [], {rules.same(x) for x in rules.groups("pirate", "sfw")["actions"]["terms"]}
         for i in range(9):
             x = pick.doing("adult woman, red hair, red coat, standing", "pirate", "sfw", False, seen)
-            self.assertTrue(x and pick.bare(x) not in seen and pick.sort(x, pick._own("pirate", "sfw")) == "actions", x)
-            seen.append(pick.bare(x))
+            self.assertTrue(x and all(rules.same(pick.bare(y)) in theirs for y in pick.words(x)), x)
+            self.assertNotIn(pick.bare(pick.words(x)[0]), seen[-1:], x)
+            seen += map(pick.bare, pick.words(x))
         for _ in range(40):
             self.assertFalse(pick.WHOLE.match(pick.doing("adult woman, sitting", "pirate", "sfw", False)))
         for text in ("adult woman, reading", "adult woman, arms up", "adult woman, jumping"):  # an action, both hands, the whole body
@@ -3442,6 +3443,39 @@ class Rules(unittest.TestCase):
         self.assertTrue(70 < n["moon brooch"] < 115, n)  # regularly: in about half of the pictures
         self.assertIn("(moon brooch:1.3)", ", ".join(rules.make("fantasy", "sfw", i)[1] for i in range(20)))
         self.assertTrue(30 < rules.shares("fantasy", "sfw", False)["moon brooch"] < 60)
+
+    def test_regular_tags_come_up_most(self):
+        import pick
+        level = {**{f"zz mood {i}": 3 for i in range(3)}, **{f"zz rare mood {i}": 2 for i in range(12)}}
+        self.change("fantasy", faces={"terms": dict(level)}, props={"terms": {"moon brooch": 3, "wooden table": 3}}, arms={"terms": {"hand on own hip": 3}}, views={"terms": {}}, details={"terms": {"zz glow": 3}})
+        d = rules.Draw("fantasy", "sfw", 1, False)
+        want = d.chances(d.g["faces"], level)
+        self.assertAlmostEqual(sum(want.values()), 1)
+        self.assertAlmostEqual(want["zz mood 0"], .25)  # three quarters of the pictures for the three of them
+        pick._moods.clear()
+        got = []
+        for _ in range(150):  # as a batch does it
+            says = pick.stances("fantasy", "sfw", False)[0]
+            pick.used(says)
+            got += pick.words(says)
+        n = [got.count(f"zz mood {i}") for i in range(3)]
+        self.assertTrue(min(n) > 18 and max(n) < 60 and sum(n) > 80, n)
+        self.assertGreater(got.count("hand on own hip"), 25)
+        shares = rules.shares("fantasy", "sfw", False)
+        self.assertEqual(shares["wooden table"], -2)  # characters are drawn on a white page
+        self.assertGreater(shares["moon brooch"], 25)
+        with mock.patch.object(rules, "never", lambda: {rules.same("moon brooch")}):
+            self.assertEqual(rules.shares("fantasy", "sfw", False)["moon brooch"], -1)
+        text = "adult woman, red coat, moon brooch, zz glow"
+        self.assertEqual(pick.bared(pick.idle(text, "fantasy", False, "sfw"), "fantasy", "sfw", ("actions",)), text)  # what is shown and the other details stay in a picture
+
+    def test_a_pose_among_the_actions_is_used(self):
+        import pick
+        self.change("fantasy", actions={"terms": {"sitting on barrel": 3}}, poses={"terms": {"standing": 3, "sitting on barrel": 1}})
+        self.assertEqual(pick.sort("sitting on barrel", pick._own("fantasy", "sfw")), "pose")
+        self.assertEqual(pick.doing("adult woman, red coat", "fantasy", "sfw", False), "sitting on barrel")
+        self.assertEqual(pick.one_way("standing, smile, from side", "sitting on barrel", "fantasy", "sfw"), "smile, from side")
+        self.assertEqual(pick.one_way("standing, smile", "waving", "fantasy", "sfw"), "standing, smile")
 
     def test_group_that_is_never_used(self):
         self.change("fantasy", shoes={"on": False})

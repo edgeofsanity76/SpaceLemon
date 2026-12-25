@@ -1088,7 +1088,7 @@ class Engine:
             who = whose.get(stem) or stem.split(f"_{store.slug(at[1])}_")[0].replace("_", " ")
             p = await off(None, mix.with_intimate, p, who, at[1], close.get(whose.get(stem, ""), ""))  # above PG the character's intimate details are in it, as far as the rating allows
             if idle and where and str(r.get("outfit") or "auto") in ("auto", "random"):
-                p = await off(None, pick.bared, await off(None, pick.idle, p, at[0], store.man(p), at[1]), *at, ("actions", "special"))  # as in Create: a theme gives the clothes, and the rest is up to the person
+                p = await off(None, pick.bared, await off(None, pick.idle, p, at[0], store.man(p), at[1]), *at, ("actions",))  # every picture gets something else to do
             for v in vary:
                 whole = ", ".join(x for x in (y.strip().strip(",").strip() for y in (p, extra, v)) if x)
                 if r.get("extras"):  # the other details from Create
@@ -1114,7 +1114,7 @@ class Engine:
                     if free[-1]:  # the prompt is there: now the pose that goes with it best
                         stand, says = await off(None, turns.choose, f"{whole_}, {all_}".replace(store.MARK, ""), offers)
                     elif offers:
-                        says = pick.suits(offers, act)[0]
+                        says = pick.one_way(pick.suits(offers, act)[0], act, *at)
                     said_.append(pick.words(says) if wordy and says else None)
                     asked.append(pick.stance(whole_) if free[-1] else [])
                     if act:
@@ -1524,9 +1524,9 @@ class Engine:
             for t in was.get("tags") or []:
                 text = pick.without(text, t)
             if j["rating"] in rules.ratings(j["theme"]):
-                text = pick.bared(text, j["theme"], j["rating"], ("pose",), [*(j.get("asked") or []), *(j.get("pose_own") or [])])
+                text = pick.bared(text, j["theme"], j["rating"], ("pose",), [*(j.get("asked") or []), *(j.get("pose_own") or []), *pick.words(j.get("activity") or "")])
                 rows = pick.stances(j["theme"], j["rating"], store.man(text))
-                says = pick.suits([x for x in rows if pick.words(x) != j.get("says")] or rows, j.get("activity") or "")[0]
+                says = pick.one_way(pick.suits([x for x in rows if pick.words(x) != j.get("says")] or rows, j.get("activity") or "")[0], j.get("activity") or "", j["theme"], j["rating"])
                 j["says"] = pick.words(says)
                 pick.used(says)
                 text = ", ".join([text, *(x for x in j["says"] if x not in pick.words(text))])

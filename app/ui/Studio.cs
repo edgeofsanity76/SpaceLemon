@@ -679,7 +679,7 @@ partial class Studio : Window
         {
             v.first = text; v.cut = cuts.TryGetValue(CutKey(text, at, rating ?? "", isOld ? "" : gWear), out var got) ? got.Copy() : new Cut(); if (fresh) v.cut.look.Clear(); // the look of a new character has its own box
             if (!isOld) foreach (var x in Words(p.extras)) foreach (var l in new[] { v.cut.look, v.cut.clothes, v.cut.pose, v.cut.actions, v.cut.special, v.cut.intimate, v.cut.always }) l.RemoveAll(y => string.Equals(Bare(x), Bare(y), StringComparison.OrdinalIgnoreCase)); // these have a box of their own
-            if (!isOld && mOutfit == "auto") { v.cut.actions.Clear(); v.cut.special.Clear(); } // these are up to the person: a theme or rating only suggests the outfit and the pose
+            if (!isOld && mOutfit == "auto") v.cut.actions.Clear(); // every picture gets something else to do from the theme
             if (!isOld && mOutfit == "auto") foreach (var x in mMine.Where(x => x.Key != "clothes" && x.Key != "extras" && x.Key != "body")) { var l = v.cut.Of(x.Key); l.Clear(); l.AddRange(x.Value); }
             if (!isOld && !Scenic && mOutfit == "picture" && v.pose == null) { v.cut.pose.Clear(); if (mMine.TryGetValue("pose", out var stands)) v.cut.pose.AddRange(stands); } // nobody chose how they stand in that picture: the next one gets another pose
         }

@@ -29,11 +29,14 @@ import wear
 
 LEVELS = ("", "rarely", "normal", "regularly")
 SHARE = (0, .03, .12, .45, 1)  # in which part of the pictures a word is meant to be. Rarely can be less in a group with many rare words
+MOSTLY = .75  # what is used regularly has at least this part of a group in which many words want the same place
 FULL = .8  # when the words of a group for one word add up to this, there is always one
 CAPS = {"extras": 4, "colours": 3, "props": 2, "world": 3, "details": 12}  # the most words at a time; the other groups have one
 STANCE = ("poses", "views", "faces", "arms")  # together these say how somebody stands and looks:
 FEW = {"extras": 1, "colours": 2, "props": 1, "world": 1}  # what a random prompt gets of them: simple prompts give cleaner drawings
-POSES = 2  # so many of them in one picture. More work against each other
+POSES = 2  # so many of them in one picture, and the expression. More work against each other
+SETTING = re.compile(r"\b(?:waves|dunes|sun|sunlight|moon|sky|stars|clouds|(?:neon|city|soft|string|stage)? ?(?:lights?|lighting|signs?)|rays|spotlight|table|desk|counter|bar|floor|fireplace|furniture|pool|spa|hotel|home|windows?|panels|trail|path|rides|hammock|trees?|plants|cliffs?|shore|sand|snow|walls?|bed|couch|sofa)$", re.I)  # what stands around somebody. A character is drawn on a white page
+PUPIL = re.compile(r"\b(?:students?|pupils?|classmates?)\b", re.I)  # only a role in PG
 RARELY, NORMAL, REGULARLY = 1, 2, 3
 WORN = ("outfits", "tops", "bottoms", "shoes", "extras")
 ABOVE = ("nsfw+", "nsfw++")  # R and 18+
@@ -728,6 +731,9 @@ class Draw:
         self.r, self.g = random.Random(f"{theme}|{rating}|{seed}"), got["groups"]
         self.table, self.have = table(rating if table(rating, man).rows else "sfw", man), []
         self.no = never() | said(got["positive"])  # what must not be there, and what is there already
+        if not self.pg:
+            self.no |= {same(x) for g in self.g.values() for x in g["terms"] if PUPIL.search(x)}
+        self.hope = {}  # {word: in which part of the pictures it should be}
         self.force = {same(x): v for g in self.g.values() for x, v in g["force"].items()}
 
     def heavy(self, x):
@@ -738,6 +744,16 @@ class Draw:
         """How many of these words belong in one picture, going by their frequencies."""
         return sum((g["rare"] if v == RARELY else SHARE[v]) for v in ok.values())
 
+    @staticmethod
+    def chances(g, ok, most=1):
+        """{word: in which part of the pictures it should be}. Words that want more room than there is share it: at least three quarters go to those that are used regularly."""
+        want = {x: g["rare"] if v == RARELY else SHARE[v] for x, v in ok.items()}
+        total, often = sum(want.values()), sum(want[x] for x, v in ok.items() if v == REGULARLY)
+        if total <= most:
+            return want
+        top = max(often / total, min(1, MOSTLY if often >= MOSTLY * most else often / most)) if total > often else 1
+        return {x: v * most * (top / often if ok[x] == REGULARLY else (1 - top) / (total - often)) for x, v in want.items()}
+
     def likely(self, g):
         """How likely it is that this group is used."""
         return min(1, self.part(g, g["terms"])) if g["on"] else 0
@@ -747,12 +763,12 @@ class Draw:
         if not g["on"]:
             return []
         r, ok = self.r, {x: v for x, v in g["terms"].items() if same(x) not in self.no and (not want or want(x))}
-        out, left, total = [], list(ok), self.part(g, ok)
-        odds_of = lambda x: g["rare"] if ok[x] == RARELY else SHARE[ok[x]]
-        if most == 1 and not own:
-            n = int(need or total >= FULL or r.random() < total)
+        out, left, total, odds_of = [], list(ok), self.part(g, ok), self.chances(g, ok, most)
+        self.hope.update({same(x): v for x, v in odds_of.items()})
+        if most == 1:
+            n = int(need or total >= FULL and not own or r.random() < total)
         else:
-            n = max(min(most, sum(r.random() < odds_of(x) * min(1, most / max(total, .001)) for x in left)), int(need))
+            n = max(min(most, sum(r.random() < odds_of[x] for x in left)), int(need))
         while n > 0 and left:
             odds = []
             for x in left:
@@ -760,7 +776,7 @@ class Draw:
                 for y in self.have:
                     fit = self.table.fit(k, y)
                     w *= fit * fit if fit < 1 else fit
-                odds.append(odds_of(x) * min(2.5, max(1e-4, w)))
+                odds.append(odds_of[x] * min(2, max(.1 if ok[x] == REGULARLY else 1e-4, w)))
             x = r.choices(left, odds)[0]
             left.remove(x)
             out.append(x)
@@ -784,8 +800,8 @@ class Draw:
         return out
 
     def few(self, out):
-        """Not more than two tags for how somebody stands and looks: the pose itself first, then one of the others. The expression always stays."""
-        rest = [(k, x) for k in STANCE for x in out[k]]
+        """Not more than two tags for how somebody stands: the pose itself first, then the hands or the view. The expression is not one of them and always stays."""
+        rest = [(k, x) for k in STANCE if k != "faces" for x in out[k]]
         first, others = rest[:1] if rest and rest[0][0] == "poses" else [], rest
         others = others[len(first):]
         self.r.shuffle(others)
@@ -808,11 +824,12 @@ class Draw:
         out["poses"], out["views"], out["faces"] = self.pick(g["poses"]), self.pick(g["views"]), self.face()
         busy = any(invent.BUSY.match(x) for x in out["poses"])
         out["actions"] = [] if busy else self.pick(g["actions"])
-        out["arms"] = [] if out["actions"] else self.pick(g["arms"])
+        import pick  # needs this one itself
+        out["arms"] = self.pick(g["arms"]) if not busy and all(pick.FREE.match(x) for x in out["actions"]) else []  # only when the hands are free
         self.few(out)
         details = self.pick(g["details"], 1 if self.pg else 4, own=True, want=lambda x: not (self.pg and bare(x)))
         out["details"] = details
-        out["props"], out["world"] = self.pick(g["props"], FEW["props"], own=True, want=lambda x: not store.PLACE.match(x)), self.pick(g["world"], FEW["world"], own=True)
+        out["props"], out["world"] = self.pick(g["props"], FEW["props"], own=True, want=lambda x: not store.PLACE.match(x) and not SETTING.search(x)), self.pick(g["world"], FEW["world"], own=True)
         # ---- clothes
         worn = []
         if not any(map(bare, details)):
@@ -834,7 +851,10 @@ class Draw:
             out["clothes"].append(x)
         on = " ".join(out["clothes"])
         shod = any(invent._slot(x) == "feet" for x in out["clothes"])
-        out["details"] = [x for x in out["details"] if worn_with(x, on) and not (shod and same(x) == "barefoot")]  # no bikini pull without a bikini
+        goes = lambda x: worn_with(x, on) and not (shod and same(x) == "barefoot")  # no bikini pull without a bikini
+        out["details"] = [x for x in details if goes(x)]
+        if lost := len(details) - len(out["details"]):  # another one in its place
+            out["details"] += self.pick(g["details"], lost, need=True, want=lambda x: goes(x) and not bare(x) and x not in details)
         return out
 
 
@@ -864,15 +884,21 @@ def make(theme, rating, seed, man=False):
 _lately, KEPT = {}, 8  # what the last outfits of a theme had, so that the next one is something else
 
 
+def waits(hope):
+    """For how many pictures a tag that just came up makes room for the others. One that belongs in every second or third picture is back in the next but one, a rare one waits long."""
+    return int(.6 / max(.01, hope))
+
+
 def varied(theme, rating, man, n=6):
-    """The seed of a new outfit at random: of a few, the one that is least like the last ones. How often a tag comes up still follows its level."""
+    """The seed of a new outfit at random: of a few, the one with the fewest tags that came up too lately. How often a tag comes up still follows its level: see waits."""
     last, best = _lately.setdefault((theme, bool(man)), deque(maxlen=KEPT)), None
     before = list(last)[::-1]
     for _ in range(n):
         seed = random.randrange(1, 10 ** 9)
-        got = Draw(theme, rating, str(seed), man).make()
-        has = {**{same(x): 1 for k in ("clothes", "roles") for x in got[k]}, **{x.lower(): .5 for x in got["colours"]}}
-        like = sum(.75 ** i * sum(v for x, v in has.items() if x in old) for i, old in enumerate(before)) / max(1, sum(has.values()))
+        d = Draw(theme, rating, str(seed), man)
+        got = d.make()
+        has = {**{same(x): 1 for k in ("clothes", "roles", "details", "props") for x in got[k]}, **{x.lower(): .5 for x in got["colours"]}}
+        like = sum(.75 ** i * sum(v for x, v in has.items() if x in old and i < waits(d.hope.get(x, .12))) for i, old in enumerate(before)) / max(1, sum(has.values()))
         if best is None or like < best[0]:
             best = like, seed, has
     last.append(best[2])
@@ -880,12 +906,15 @@ def varied(theme, rating, man, n=6):
 
 
 def shares(theme, rating, man, n=100):
-    """How often every word really comes up, out of 100 pictures: {word: percent}"""
+    """How often every word really comes up, out of 100 pictures: {word: percent}. 100: the positive prompt has it. -1: the negative prompt has it. -2: something that stands around somebody, which a
+    character does not get"""
+    no, sure = never(), said(of(theme, rating, man)["positive"])
     seen = Counter()
     for i in range(n):
         d = Draw(theme, rating, f"share{i}", man)
         seen.update({same(w) for ws in (*d.make().values(), d.hair().values()) for w in ws})
-    return {x: round(100 * seen[same(x)] / n) for g in groups(theme, rating, man).values() for x in g["terms"]}
+    known = lambda k, x: -1 if same(x) in no else 100 if same(x) in sure else -2 if k == "props" and (store.PLACE.match(x) or SETTING.search(x)) else round(100 * seen[same(x)] / n)
+    return {x: known(k, x) for k, g in groups(theme, rating, man).items() for x in g["terms"]}
 
 
 def listing():

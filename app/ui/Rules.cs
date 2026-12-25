@@ -14,7 +14,7 @@ public class RuleShares { public Dictionary<string, int> shares; }
 partial class Studio
 {
     static readonly string[] Often = { "", "Rarely", "Normal", "Regularly" };
-    static readonly string[] OftenTip = { "", "Now and then: in 3 of 100 pictures, or fewer", "In about 1 of 8 pictures", "In about half of the pictures" };
+    static readonly string[] OftenTip = { "", "Now and then: in 3 of 100 pictures, or fewer", "In up to 1 of 8 pictures", "In up to half of the pictures. In a group with many of these they take turns" };
     string rName = "", rGroup = "", rRating = "sfw", rFind = "", rKey = ""; bool rMan; RuleSet rules; RuleShares shown; RuleList ruleList;
     readonly Dictionary<string, Stack<string>> ruleUndo = new Dictionary<string, Stack<string>>(); Task ruleSaving = Task.CompletedTask; int shareTurn;
     readonly ContentControl ruleBoard = new ContentControl { Focusable = false }, ruleHead = new ContentControl { Focusable = false };
@@ -201,9 +201,15 @@ partial class Studio
         }
         FillColumns(); return all;
     }
+    /// The small number of a tag, and why it is what it is
+    static void Often100(TextBlock t, int n)
+    {
+        t.Text = n < 0 ? "0%" : n == 0 ? "<1%" : n + "%"; t.Foreground = Brush(n < 0 ? "lemon" : "soft");
+        t.ToolTip = n == -1 ? "Never used: the negative prompt has this tag. Take it out there, in Advanced, or remove it here" : n == -2 ? "Not used: this is a place or a part of one, and characters are drawn on a white page" : n == 100 ? "In every picture: the positive prompt has this tag" : null;
+    }
     Button Chip(RuleGroup g, RuleTerm t)
     {
-        int n = 0; bool known = shown?.shares != null && shown.shares.TryGetValue(t.text, out n); var share = T(known ? n == 0 ? "<1%" : n + "%" : "", "soft", 11); share.VerticalAlignment = VerticalAlignment.Center; share.Margin = new Thickness(6, 0, 0, 0); share.Tag = t; DockPanel.SetDock(share, Dock.Right);
+        int n = 0; bool known = shown?.shares != null && shown.shares.TryGetValue(t.text, out n); var share = T("", "soft", 11); if (known) Often100(share, n); share.VerticalAlignment = VerticalAlignment.Center; share.Margin = new Thickness(6, 0, 0, 0); share.Tag = t; DockPanel.SetDock(share, Dock.Right);
         var more = new Button { Content = T("\u22ef", "soft", 15), Style = (Style)Application.Current.Resources["plain"], Padding = new Thickness(5, 0, 5, 2), Margin = new Thickness(4, 0, -4, 0), ToolTip = "Move this tag to another column, or remove it" }; AutomationProperties.SetName(more, "More for " + t.text); DockPanel.SetDock(more, Dock.Right);
         var much = T(t.force.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), t.force == 1 ? "soft" : "lemon", 11); much.Width = 18; much.TextAlignment = TextAlignment.Center; if (t.force == 1) much.Opacity = .55; share.Width = 27; share.TextAlignment = TextAlignment.Right; much.VerticalAlignment = VerticalAlignment.Center; much.Margin = new Thickness(6, 0, 0, 0); DockPanel.SetDock(much, Dock.Right);
         var text = T(t.text, t.force < 1 ? "soft" : "text", 14); var b = new Button { Style = (Style)Application.Current.Resources["card"], Content = new DockPanel { Children = { more, share, much, text } }, Padding = new Thickness(8, 3, 6, 3), Margin = new Thickness(0, 0, 4, 4), HorizontalContentAlignment = HorizontalAlignment.Stretch, Background = Brush("raise"), ToolTip = (rFind == "" ? "" : g.name + ". ") + "Click for more influence, right-click for less. 1.0 is normal. Drag it to another column to change how often it is used. The number with %: in how many of 100 pictures it comes up" }; AutomationProperties.SetName(b, "Word " + t.text);
@@ -288,6 +294,6 @@ partial class Studio
     {
         if (rName == "" || rRating == "") return; int mine = ++shareTurn; var got = await Api.Get<RuleShares>($"/api/rules/shares?theme={Api.Enc(rName)}&rating={Api.Enc(rRating)}&man={(rMan ? 1 : 0)}");
         if (mine != shareTurn || View != "rules") return; shown = got;
-        foreach (var x in Under(ruleBoard).OfType<TextBlock>().Where(x => x.Tag is RuleTerm)) { var t = (RuleTerm)x.Tag; x.Text = got.shares.TryGetValue(t.text, out int n) ? n == 0 ? "<1%" : n + "%" : ""; }
+        foreach (var x in Under(ruleBoard).OfType<TextBlock>().Where(x => x.Tag is RuleTerm)) { var t = (RuleTerm)x.Tag; if (got.shares.TryGetValue(t.text, out int n)) Often100(x, n); else x.Text = ""; }
     }
 }
