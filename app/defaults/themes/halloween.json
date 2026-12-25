@@ -1,0 +1,227 @@
+{
+  "format": 1,
+  "theme": "halloween",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, halloween, halloween costume, revealing clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "details": {
+          "rarely_percent": 3.0,
+          "regularly": ["cleavage", "cleavage cutout"],
+          "normal": ["midriff", "sideboob", "midriff peek", "unzipped", "bare shoulders"],
+          "rarely": ["bouncing breasts", "partially unbuttoned", "barefoot", "underboob", "strap slip", "collarbone", "bursting breasts", "taut clothes", "dirty face", "facepaint", "sweater tucked in", "strawberry", "red cross"]
+        },
+        "roles": {
+          "normal": ["candy seller", "fortune teller", "ghost bride", "pumpkin queen", "skeleton dancer", "spider sorceress", "undertaker", "vampire", "werewolf", "witch", "nurse"]
+        },
+        "outfits": {
+          "normal": ["dress", "black and purple dress", "bodysuit", "evening gown", "robe", "wedding dress"]
+        },
+        "tops": {
+          "regularly": ["orange and white sweater", "ripped plaid shirt"]
+        },
+        "bottoms": {
+          "regularly": ["denim shorts", "skirt", "striped trousers"]
+        },
+        "shoes": {
+          "normal": ["boots", "fur boots"]
+        },
+        "extras": {
+          "normal": ["gloves", "top hat", "bat brooch", "black tailcoat", "gold bangles", "gold headscarf", "green leaf crown", "hairband", "high-collar cape", "spider hair ornament", "spider web cape", "striped thighhighs", "torn veil", "witch hat"]
+        },
+        "colours": {
+          "regularly": ["black", "orange", "purple"],
+          "normal": ["green", "grey", "red", "white"]
+        },
+        "actions": {
+          "normal": ["holding broom", "holding lantern", "holding pumpkin", "holding candle", "holding candy", "holding scythe", "holding skull", "reading", "casting spell", "holding wand", "claw pose"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["happy", "determined", "excited", "surprised", "curious", "smug", "smirk", "kind smile"],
+          "normal": ["seductive smile", "light smile", "smile", "half-closed eyes", "shy", "embarrassed", "light blush", "serious", "pout", "raised eyebrow", "nervous smile", "sparkling eyes", "one eye closed", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "sad", "scared", "frown", "expressionless", "confident smile"],
+          "rarely": ["evil grin", "grin", "laughing", "worried"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "sitting", "standing"],
+          "normal": ["on stomach", "dancing", "paw pose"],
+          "rarely": ["lying"]
+        },
+        "arms": {
+          "normal": ["hand up", "hands together", "spread arms"]
+        },
+        "views": {
+          "normal": ["facing viewer", "from below", "from side", "from above"]
+        },
+        "props": {
+          "normal": ["red rose", "skeleton print", "witch hat", "jack-o'-lantern", "pumpkin", "broom", "candy", "bat", "ghost", "spider web", "candy bucket", "black cat", "cape", "fake fangs"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, halloween, halloween costume, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "roles": {
+          "regularly": ["werewolf"],
+          "normal": ["gravedigger", "mad scientist", "pumpkin king", "vampire", "witch", "nurse"]
+        },
+        "outfits": {
+          "normal": ["orange and black striped suit"]
+        },
+        "tops": {
+          "normal": ["lab coat", "long grey coat", "ripped plaid shirt", "shirt"]
+        },
+        "bottoms": {
+          "regularly": ["trousers", "torn brown trousers"]
+        },
+        "shoes": {
+          "normal": ["boots"]
+        },
+        "extras": {
+          "regularly": ["leather bracers"],
+          "normal": ["black tailcoat", "fur cape", "goggles on head", "green bow tie", "hat", "high-collar cape", "red waistcoat", "rubber gloves", "scarf", "top hat", "topless male", "white cravat"]
+        },
+        "colours": {
+          "regularly": ["black", "green", "white", "brown", "red"]
+        },
+        "actions": {
+          "normal": ["holding cape", "holding shovel", "holding pumpkin", "holding broom", "holding candle", "holding lantern", "holding candy", "holding scythe", "holding skull", "reading", "casting spell", "holding wand", "claw pose"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["grin", "determined", "light smile", "serious", "smirk"],
+          "rarely": ["confident smile", "crazy smile", "curious", "happy", "laughing", "one eye closed", "smile"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "rarely": ["crossed legs", "fighting stance", "leaning to the side", "on one knee", "paw pose", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "rarely": ["arms on own knee", "crossed arms", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "spread arms", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["witch hat", "jack-o'-lantern", "pumpkin", "broom", "candy", "bat", "ghost", "spider web", "candy bucket", "black cat", "cape", "fake fangs"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, halloween, halloween costume, revealing clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "details": {
+          "rarely_percent": 2.99,
+          "regularly": ["sideboob", "breasts out", "one breast out", "underboob", "clothes lift"],
+          "normal": ["nipples", "areola slip", "bouncing breasts", "breasts squeezed together", "covered nipples", "cleavage", "large areolae", "nipple slip"],
+          "rarely": ["ass", "partially unbuttoned", "shirt lift", "dress pull", "barefoot", "pants pull", "downblouse", "unzipped", "bent over", "breast lift", "arm across chest", "covering breasts", "dress lift", "shorts pull", "strap slip", "skirt lift", "arm support", "leotard pull", "bursting breasts", "clothes pull", "sweater lift", "selfie", "sports bra lift", "yoga", "one-piece swimsuit pull", "strawberry", "v", "finger gun", "hula hoop", "own hands together", "teacup", "torn clothes", "victorian", "bikini pull", "spikes", "dirty face", "facepaint", "medieval", "robot joints", "antennae", "fringe trim", "bandaged arm", "bikini top lift", "kimono pull", "pole dancing", "red cross"]
+        },
+        "roles": {
+          "normal": ["candy seller", "fortune teller", "ghost bride", "pumpkin queen", "skeleton dancer", "spider sorceress", "undertaker", "vampire", "werewolf", "witch", "nurse"]
+        },
+        "outfits": {
+          "normal": ["dress", "black and purple dress", "bodysuit", "evening gown", "robe", "wedding dress", "lace bra", "leotard", "short dress", "red panties"]
+        },
+        "tops": {
+          "regularly": ["orange and white sweater", "ripped plaid shirt"],
+          "normal": ["shirt", "jacket", "no shirt", "see-through shirt"]
+        },
+        "bottoms": {
+          "regularly": ["denim shorts", "skirt", "striped trousers"],
+          "normal": ["pants", "shorts", "pencil skirt", "long skirt"]
+        },
+        "shoes": {
+          "normal": ["boots", "fur boots", "high heels", "sandals", "footwear", "sneakers"]
+        },
+        "extras": {
+          "normal": ["gloves", "top hat", "bat brooch", "black tailcoat", "gold bangles", "gold headscarf", "green leaf crown", "hairband", "high-collar cape", "spider hair ornament", "spider web cape", "striped thighhighs", "torn veil", "witch hat", "choker", "thighhighs", "pantyhose", "hair ribbon"]
+        },
+        "colours": {
+          "regularly": ["black", "orange", "purple"],
+          "normal": ["green", "grey", "red", "white"]
+        },
+        "actions": {
+          "normal": ["holding broom", "holding lantern", "holding pumpkin", "holding candle", "holding candy", "holding scythe", "holding skull", "reading", "casting spell", "holding wand", "claw pose"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["light smile", "seductive smile", "smile", "smug", "excited", "laughing", "curious", "shy", "light blush"],
+          "normal": ["parted lips", "happy", "licking lips", "smirk", "biting own lip", "surprised", "embarrassed", "flustered", "determined", "serious", "pout", "raised eyebrow", "nervous smile", "kind smile", "evil grin", "sparkling eyes", "half-closed eyes", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "frown", "confident smile", "sad"],
+          "rarely": ["one eye closed", "grin"]
+        },
+        "poses": {
+          "rarely_percent": 2.86,
+          "regularly": ["kneeling", "standing", "on stomach", "squatting"],
+          "normal": ["sitting", "leaning back", "knees up", "stool", "on side", "walking", "running", "paw pose"],
+          "rarely": ["leaning forward", "contrapposto", "indian style", "feet up", "on one knee", "crossed legs", "on back", "standing on one leg", "twisted torso", "leaning to the side", "jumping", "seiza", "legs apart", "fighting stance", "lunging", "dancing", "stretching", "doing a tree pose"]
+        },
+        "arms": {
+          "rarely_percent": 2.92,
+          "regularly": ["hand on own cheek"],
+          "normal": ["hand on own ass", "hand in own hair", "hand on own thigh", "hands on own knees", "hand on own hip", "hand up", "hands together", "spread arms"],
+          "rarely": ["arms up", "head rest"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "normal": ["profile", "from side", "from above", "from behind", "looking back"],
+          "rarely": ["from below"]
+        },
+        "props": {
+          "normal": ["red rose", "skeleton print", "witch hat", "jack-o'-lantern", "pumpkin", "broom", "candy", "bat", "ghost", "spider web", "candy bucket", "black cat", "cape", "fake fangs"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, halloween, halloween costume, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "roles": {
+          "regularly": ["werewolf"],
+          "normal": ["gravedigger", "mad scientist", "pumpkin king", "vampire", "witch", "nurse"]
+        },
+        "outfits": {
+          "normal": ["orange and black striped suit"]
+        },
+        "tops": {
+          "normal": ["lab coat", "long grey coat", "ripped plaid shirt", "shirt"]
+        },
+        "bottoms": {
+          "regularly": ["trousers", "torn brown trousers"]
+        },
+        "shoes": {
+          "normal": ["boots"]
+        },
+        "extras": {
+          "regularly": ["leather bracers"],
+          "normal": ["black tailcoat", "fur cape", "goggles on head", "green bow tie", "hat", "high-collar cape", "red waistcoat", "rubber gloves", "scarf", "top hat", "topless male", "white cravat"]
+        },
+        "colours": {
+          "regularly": ["black", "green", "white", "brown", "red"]
+        },
+        "actions": {
+          "normal": ["holding cape", "holding shovel", "holding pumpkin", "holding broom", "holding candle", "holding lantern", "holding candy", "holding scythe", "holding skull", "reading", "casting spell", "holding wand", "claw pose"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["grin", "determined", "light smile", "serious", "smirk"],
+          "rarely": ["confident smile", "crazy smile", "curious", "happy", "laughing", "one eye closed", "smile"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "rarely": ["crossed legs", "fighting stance", "leaning to the side", "on one knee", "paw pose", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "rarely": ["arms on own knee", "crossed arms", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "spread arms", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["witch hat", "jack-o'-lantern", "pumpkin", "broom", "candy", "bat", "ghost", "spider web", "candy bucket", "black cat", "cape", "fake fangs"]
+        }
+      }
+    }
+  }
+}

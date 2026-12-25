@@ -29,53 +29,60 @@ The Help button at the top explains every screen. A small i beside a label expla
 THE SCREENS
 
 Create   Make new characters, one or several at once. They go into Characters when you press "Save to Characters".
-         A picture is made of three things, in this order: quality words, the character, and one prompt of the theme. The app
-         adds a white background, solo and full body by itself.
-         Every picture gets another prompt of the theme. They come from the theme file, so change them there.
-         In 18+ the app does not ask for one person: that is up to the prompt.
-         More options has boxes for tags of your own: Clothing (goes together with the clothes in the prompt), Pose, Actions,
-         and everything else in Extras. For R and 18+ there is also Intimate details: saved with the character, and then
-         they stay the same. If a tag belongs in another box, the app says which.
+         Theme: choose "New theme..." to make one in the Prompts tab. Its words are only changed there.
+         You build the prompt from booru tags. Every box takes its own kind: How they look, Clothing (goes together with
+         the clothes of the theme), Pose, Actions, and everything else in Extras. For R and 18+ there is also Intimate
+         details: saved with the character, and then they stay the same. If a tag belongs in another box, the app says which.
          Type a tag and press Enter, or press Choose and click tags. Left-click a chosen tag for
          more influence, right-click for less (1.0 is normal). A new character needs a name, a hair colour and an
          eye colour. Once a picture of them is saved, their look can't be changed any more. Finishing one
          discards their other drafts with another look, after asking.
          A picture is a mix of three things:
            Character  who it is and how they look: body, hair, eyes, marks
-           Theme      the prompts: what they wear and do, and for a scene also the place
-           Rating     how much is shown. A theme has its own ratings. The themes of the app only have PG
+           Theme      the outfits, expressions and poses, and tags that everybody in the theme gets
+           Rating     how much is shown. A theme has its own ratings, each with a positive prompt
          Start with who you want to draw, at the top:
            Existing   click the card to see all characters with their faces. Search by name, theme, or only those with a picture
            New        invent a character
            Multi      many pictures in one go
-         Men: New, then Man. They have looks of their own, and get the prompts without clothes that only women wear. What
-         makes somebody a man are the words adult man in the look.
+         Men: New, then Man. They have looks, outfits and poses of their own, and their own files: "02_fantasy (men).txt". What
+         makes somebody a man are the words adult man in the look. Their outfits are for PG; other ratings use the same ones.
          Then choose the theme and rating. Any of them go together. When you choose a character, their own theme is chosen
          too. If you had chosen another theme, that one stays. New characters
          that you keep join the lists, so you can mix them too.
          That is all you need. Generate is always in view at the bottom. Everything else is under More options: reference
          picture, outfit, clothing, pose, actions, extras, style and more. The line below it says what is in use.
-         Pick from four: a new character starts with four quick drafts with the look you asked for, each with another face
-         and another prompt of the theme. Press "Choose this one" under the best one. The app finishes it, and when you save it the others go.
+         Pick from four: a new character starts with four quick drafts with the look you asked for, each with another face,
+         outfit and pose. Press "Choose this one" under the best one. The app finishes it, and when you save it the others go.
          "Draw four others" tries again. Switch it off above Generate to get as many drafts as you ask for, with the same face.
          Click a picture to see it large. Beside a draft of a new character stands their bio.
          Outfit:
-           The clothes in the prompt, or a saved outfit in their place: one you made on the Outfits tab.
-         The random button beside Choose fills in tags at random. A box that is empty follows the prompt.
-         The themes are one JSON file. Advanced, Themes:
-           Open theme file    opens your own copy in your text editor. Save it, and the app uses the changes at once
-           Import themes      reads a file with themes, and shows what is in it first. A theme with the same name is
-                              replaced. The old file goes to data\removed
-           Export themes      saves all themes, or those you tick
-           Standard themes    goes back to the themes of the app
-         In the file: a theme, then a rating (PG, PG13, R or 18+), then "character" with prompts for somebody alone, and
-         "scene" with prompts for a whole scene. Don't write hair, eyes or skin there: that belongs to the character.
+           Automatic          an outfit that fits the theme and rating, from the words of the Prompts tab.
+                              "Another" makes a different one
+           a saved outfit     one you made on the Outfits tab. "Wears" shows what they will wear
+           The app suggests a pose. If you leave Actions empty, most pictures get something to do that belongs to the
+           theme, such as holding a spyglass, and that fits the pose.
+           The random button beside Choose fills in tags that fit the theme and rating. When you change the
+           rating, what is filled in changes to tags that fit it. What is empty stays empty.
+         The themes and ratings that came with the app are read-only, and every update brings the newest ones. Press
+         "Make a copy" to get one of your own that you can change. An update never touches your copies.
+         The Prompts tab decides which tags are used, how often (rarely, normal or regularly) and with how much
+         impact: click a tag for more, right-click for less. What a character does in a theme is there too, under Actions.
+         There you also make your own themes and ratings. Changes are saved at once, and Undo takes them back.
          There is one negative prompt for all themes and ratings. Edit it in Advanced. Negative, in
          Create, adds words or takes its place, for that picture. The app puts the same basic negative prompt in front of all
          of them (app/defaults/negative_first.txt), and a few words after it that keep everybody an adult.
+         You can always change the text before you generate. A rating without outfits for a theme uses the PG ones. A theme
+         without any outfits gets everyday clothes.
+         The look you type stays when the outfit changes.
+         The ratings are the folders inside prompts\. The app comes with PG and PG13.
          Names in the app and in folders: PG = sfw, PG13 = nsfw, R = nsfw+, 18+ = nsfw++. These are the app's own names,
          not film ratings: everything from PG13 up is for adults only.
-         Pictures keep their rating in Characters, also when no theme has it any more.
+         Import prompts (top of Create) adds prompt files for other ratings: a zip file, a folder or
+         text files. You see what is in it first. Your own lines stay, unless you choose to replace them;
+         then the old files go to data\removed.
+         Pictures keep their rating in Characters, also when its prompts folder is gone.
+         "Prompts folder" opens the folder with all of this. The app sees your changes when you come back.
          Multi, with My characters or New ones: make many pictures in one go, up to 100, in every ticked theme and
          rating. Or choose "One random theme for each character", and the ticked themes are shared out. Each character looks the same in all of them. "The theme they belong to" is the one they come from.
          "Pick at random" ticks some for you. New characters can get
@@ -221,10 +228,9 @@ Outfits  Make outfits by themselves: describe one, or let a theme invent it. Sav
          Reference, in Create: new pictures follow the outfit, or the style and colours, of a picture you choose. The face
          and hair are never copied. Describe the outfit in words too, that works much better.
 
-Scene    Draws your characters in a place. Choose somebody as in Create, then a prompt: every theme has scenes that say what
-         they wear and do, and where. Or write your own. Light and weather, and how close we are, can be changed too. The
-         picture is saved whole, in Characters. Two characters and groups get a background from the list, which is
-         backgrounds.txt in the prompts folder. For exact screen sizes, use Wallpaper.
+Scene    Draws your characters in a place. Choose somebody as in Create, then a background: "Fits the theme", one from the
+         list, or your own words. Light and weather, and how close we are, can be changed too. The picture is saved whole, in
+         Characters. The list is backgrounds.txt in the prompts folder. For exact screen sizes, use Wallpaper.
          Add a second character: two of your characters in one picture, with something they do together.
 
 Style    In Create and Scene: the whole look with one click, such as 90s anime, watercolour or chibi (chibi is for PG only).
@@ -266,9 +272,10 @@ Where things are
   Cricut sheets\        exported sheets
   Cards and calendars\  saved decks, trading cards and calendars
   data\settings.json    folders, model and LoRAs. model_folders lists other folders with models
-  prompts\              characters, backgrounds and themes, as text and JSON:
+  prompts\              characters, outfits and themes, as text and JSON:
     characters\         Name, job | look. The file is the theme they come from
-    themes.json         your own themes, when you changed or imported them
+    themes\             your own themes, one JSON file each: its ratings, with their prompts and tags
+    sfw\, nsfw\ ...     one folder for each rating, with outfits for characters: Name | outfit, expression, pose
   data\detailers.json   the detailers
   data\poses\           the poses you saved
   data\faces\           the faces that were drawn first for new characters

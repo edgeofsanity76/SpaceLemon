@@ -1,0 +1,261 @@
+{
+  "format": 1,
+  "theme": "sexy",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, glamorous, revealing clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "details": {
+          "rarely_percent": 3.0,
+          "regularly": ["cleavage", "cleavage cutout"],
+          "normal": ["midriff", "sideboob", "midriff peek", "unzipped", "bare shoulders"],
+          "rarely": ["bouncing breasts", "partially unbuttoned", "barefoot", "underboob", "strap slip", "collarbone", "bursting breasts", "taut clothes", "dirty face", "facepaint", "sweater tucked in", "strawberry", "red cross"]
+        },
+        "roles": {
+          "rarely_percent": 0.33,
+          "normal": ["pin-up", "model"],
+          "rarely": ["mermaid"]
+        },
+        "outfits": {
+          "rarely_percent": 0.45,
+          "rarely": ["long black dress", "long red dress", "long green dress", "long purple gown", "long white dress", "long white robe", "long black robe", "long blue gown", "long purple robe", "long teal dress", "black military uniform", "black suit", "denim overalls", "floral kimono", "long blue ball gown", "long purple dress", "long red gown", "long silver gown", "black full body wetsuit", "black pantsuit", "black wetsuit", "blue full body wetsuit", "blue parade uniform", "blue postal uniform", "dark blue military uniform", "desert camouflage uniform", "dress", "dressing gown", "full body suit", "gold dress", "green flight suit", "green military uniform", "grey field uniform", "kimono", "lilac kimono", "long black gothic dress", "long black gown", "long black greek robe", "long black velvet dress", "long blue dress", "long blue egyptian robe", "long blue greek robe", "long blue kimono", "long blue princess gown", "long blue sequin dress", "long chinese robe", "long dark blue robe", "long floral dress", "long gold dress", "long gold evening gown", "long gold gown", "long gold robe", "long green ball gown", "long green gown", "long leaf dress", "long magenta suit dress", "long midnight blue robe", "long navy ball gown", "long navy dress", "long pale blue robe", "long purple kimono", "long red flamenco dress", "long red gothic gown", "long red robe", "long rose ball gown", "long rose gown", "long ruffled dance dress", "long silver dress", "long silver robe", "long velvet gown", "long victorian maid dress", "long white egyptian robe", "long white gown", "long white lace dress", "long white lace gown", "long white sundress", "long white wedding dress", "long yellow dress", "orange sundress", "overalls", "pink pantsuit", "purple full body wetsuit", "red racing suit", "red suit", "silver spacesuit", "traditional german dress", "tunic", "white beekeeper suit", "white naval uniform", "white nurse uniform", "yellow sundress"]
+        },
+        "tops": {
+          "rarely_percent": 0.83,
+          "rarely": ["shirt", "sweater", "blouse", "black turtleneck", "jacket", "long black coat", "white t-shirt", "camouflage jacket", "checkered shirt", "trench coat", "white cardigan", "black blazer", "floral shirt", "gold sequin jacket", "lace blouse", "military jacket", "pink blazer", "plaid shirt", "polka dot blouse", "purple hoodie", "purple t-shirt", "red turtleneck", "striped t-shirt", "turtleneck", "turtleneck sweater", "beige knit sweater", "beige trench coat", "black cardigan", "black hoodie", "black suit jacket", "brown turtleneck", "burgundy jacket", "burgundy shirt", "burgundy sweater", "burgundy velvet jacket", "chef jacket", "cherry print blouse", "coat", "cream blazer", "crochet cardigan", "denim jacket", "floral print shirt", "full plate armor", "fur coat", "fur jacket", "glitter jacket", "gold armor breastplate", "gold bomber jacket", "gold track jacket", "grey blazer", "grey hoodie", "grey t-shirt", "heart print hoodie", "heart print sweater", "heavy work jacket", "high collar blouse", "hooded jacket", "ivory sweater", "khaki shirt", "khaki zookeeper shirt", "knit sweater", "lab coat", "leather coat", "leather jacket", "leopard print coat", "light blue police shirt", "light cardigan", "lilac cardigan", "lilac sweater", "linen shirt", "long black military coat", "long blue coat", "long blue military coat", "long cardigan", "long-sleeved dance top", "long-sleeved pearl top", "long-sleeved scale top", "long-sleeved shirt", "long-sleeved top", "midnight blue sweater", "military coat", "mint cardigan", "naval jacket", "navy blazer", "navy blue sweater", "navy cardigan", "neon pink jacket", "olive military jacket", "olive military shirt", "olive shirt", "oversized purple hoodie", "padded vest", "patchwork jacket", "pink cardigan", "pink long-sleeved dance top", "pink t-shirt", "pirate coat", "plum sweater", "purple blazer", "red blazer", "red cardigan", "red military style jacket", "rolled-up shirt", "ruffled blouse", "sailor jacket", "samurai armor", "santa coat", "satin blouse", "strawberry print cardigan", "striped long-sleeved shirt", "studded leather jacket", "swim jacket", "teal blouse", "teal jacket", "tiger print coat", "turquoise shirt", "velvet jacket", "white blazer", "wine red sweater", "work shirt"]
+        },
+        "bottoms": {
+          "rarely_percent": 2.17,
+          "rarely": ["trousers", "long black skirt", "long skirt", "long trousers", "blue jeans", "long pink skirt", "long white skirt", "cargo trousers", "long black trousers", "long blue skirt", "long shorts", "long sports trousers", "camouflage trousers", "long grey skirt", "long red skirt", "beige trousers", "harem trousers", "long green skirt", "long leggings", "long linen trousers", "long purple skirt", "long white trousers", "work trousers", "gold trousers", "hakama", "heavy trousers", "khaki trousers", "leggings", "linen trousers", "long beige trousers", "long brown skirt", "long burgundy skirt", "long cream skirt", "long green trousers", "long ivory skirt", "long navy trousers", "long pajama trousers", "long patterned skirt", "long red shorts", "long ruffled skirt", "long tulle skirt", "long turquoise skirt", "navy trousers", "olive trousers", "ripped trousers", "waterproof trousers"]
+        },
+        "shoes": {
+          "rarely_percent": 1.34,
+          "rarely": ["boots", "sandals", "combat boots", "rubber boots", "cowboy boots", "slippers", "sneakers", "ballet slippers"]
+        },
+        "extras": {
+          "rarely_percent": 0.68,
+          "rarely": ["long sleeves", "high collar", "crown", "gloves", "shawl", "long gloves", "black waistcoat", "long apron", "peaked cap", "wide sleeves", "cape", "star print", "witch hat", "black tailcoat", "blue waistcoat", "bow tie", "cowboy hat", "feather headdress", "fur collar", "gold collar", "gold necklace", "large bow", "necklace", "obi", "pearl necklace", "scarf", "sun hat", "towel around neck", "veil", "yellow raincoat", "ammunition belt", "bandana", "black apron", "black ninja outfit", "black veil", "blue apron", "blue haori", "blue raincoat", "boxing gloves", "bracelet", "bridal veil", "brooch", "brown waistcoat", "campaign hat", "chinese hat", "diving mask", "feather boa", "feather cape", "feather hair ornament", "feather mask", "fedora", "flower crown", "fluffy long purple bathrobe", "fur cape", "fur hat", "fur stole", "garrison cap", "goggles", "gold sun headdress", "hair ribbon", "hat", "headband", "headdress", "headphones", "headset", "helmet", "ice skates", "knee pads", "lace shawl", "large ribbon", "leafy witch hat", "leather apron", "long blue raincoat", "long flannel pajamas", "long purple cloak", "long scarf", "long shawl", "long striped apron", "long terry bathrobe", "long-sleeved purple ninja outfit", "maid headdress", "masquerade mask", "miner helmet", "necktie", "nurse cap", "parachute backpack", "party hat", "pirate hat", "plague doctor mask", "police hat", "purple waistcoat", "racing gloves", "red fur stole", "ribbon", "ruby necklace", "ruffled long sleeves", "sailor hat", "santa hat", "seashell necklace", "shoulder bag", "showing ring", "squid hat", "star brooch", "sunglasses", "tool belt", "utility belt", "velvet gloves", "white apron", "white tuxedo"]
+        },
+        "colours": {
+          "rarely_percent": 3.0,
+          "regularly": ["black", "white", "red"],
+          "normal": ["purple", "blue", "pink", "brown"],
+          "rarely": ["green", "grey", "yellow", "orange"]
+        },
+        "actions": {
+          "rarely_percent": 0.34,
+          "normal": ["blowing kiss", "applying makeup", "holding cup", "beckoning", "selfie", "holding flower", "holding phone", "adjusting eyewear", "holding drink", "holding mirror", "holding fruit"],
+          "rarely": ["holding book", "holding briefcase", "holding clipboard", "holding surfboard", "holding tray", "holding umbrella", "flexing", "holding axe", "holding baton", "holding binoculars", "holding brush", "holding cane", "holding fan", "holding fish", "holding hammer", "holding handcuffs", "holding key", "holding leash", "holding letter", "holding lollipop", "holding magnifying glass", "holding map", "holding microphone", "holding notepad", "holding pickaxe", "holding pocket watch", "holding popsicle", "holding pumpkin", "holding scissors", "holding staff", "holding sword", "holding syringe", "holding test tube", "holding towel", "holding trident", "lightning", "pointing", "pointing at viewer", "pointing up", "singing", "skating", "yawning"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["happy", "determined", "excited", "surprised", "curious", "smug", "smirk", "kind smile"],
+          "normal": ["seductive smile", "light smile", "smile", "half-closed eyes", "shy", "embarrassed", "light blush", "serious", "pout", "raised eyebrow", "nervous smile", "sparkling eyes", "one eye closed", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "sad", "scared", "frown", "expressionless", "confident smile", "gentle smile"],
+          "rarely": ["evil grin", "grin", "laughing", "worried"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "sitting", "standing"],
+          "normal": ["on stomach"],
+          "rarely": ["lying", "dancing", "leaning forward", "squatting", "lying on stomach", "paw pose", "jumping", "sitting on chair", "sitting on stool", "standing beside telescope", "standing on one leg", "fighting stance", "leaning on table", "lying on side", "running", "sitting on armchair", "standing beside vintage microphone", "stretching"]
+        },
+        "arms": {
+          "rarely_percent": 0.87,
+          "rarely": ["crossed arms", "spread arms", "hand on hip", "arms up", "hands on hips", "waving", "arms behind head", "stretching arms", "hand in own hair", "hand in own pocket", "hand on own chest", "hands clasped", "hugging own legs", "outstretched arms", "salute"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "normal": ["facing viewer", "from below", "from side", "from above"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "rarely_percent": 0.38,
+          "normal": ["lipstick", "choker", "earrings", "garter", "heart", "rose", "sunglasses"],
+          "rarely": ["closed clothes", "arm up", "ninja", "shrug", "blue rash guard", "drum", "flower lei", "flowers", "green windbreaker", "heart-shaped sunglasses on head", "lamia", "long pink hanfu", "medal", "mermaid", "moth antennae", "ofuda", "parrot on shoulder", "red panda", "red sports jersey", "red windbreaker", "retro fashion", "small dog", "snorkel", "tentacles", "vampire", "vines", "vintage microphone", "whistle", "yoga"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, glamorous, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "roles": {
+          "regularly": ["fashion model"],
+          "normal": ["red carpet guest", "secret agent", "tango dancer", "pin-up", "model"]
+        },
+        "outfits": {
+          "normal": ["white suit"]
+        },
+        "tops": {
+          "regularly": ["shirt"],
+          "normal": ["black turtleneck", "burgundy velvet blazer", "leather jacket", "white t-shirt"]
+        },
+        "bottoms": {
+          "regularly": ["trousers", "black jeans"]
+        },
+        "shoes": {
+          "regularly": ["shoes"],
+          "normal": ["boots", "loafers"]
+        },
+        "extras": {
+          "regularly": ["silver watch"],
+          "normal": ["black bow tie", "black tuxedo", "black waistcoat", "silver necklace"]
+        },
+        "colours": {
+          "regularly": ["black", "white", "red"]
+        },
+        "actions": {
+          "normal": ["blowing kiss", "holding cup", "beckoning", "selfie", "holding flower", "holding phone", "adjusting eyewear", "holding drink", "holding mirror", "holding fruit"]
+        },
+        "faces": {
+          "normal": ["confident smile", "light smile", "smirk", "curious", "determined", "grin", "happy", "laughing", "one eye closed", "serious", "smile"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "rarely": ["crossed legs", "fighting stance", "leaning to the side", "on one knee", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "normal": ["hand in pocket"],
+          "rarely": ["arms on own knee", "crossed arms", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "outstretched arm", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["lipstick", "heart", "rose", "sunglasses"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, glamorous, revealing clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "details": {
+          "rarely_percent": 2.99,
+          "regularly": ["sideboob", "breasts out", "one breast out", "underboob", "clothes lift"],
+          "normal": ["nipples", "areola slip", "bouncing breasts", "breasts squeezed together", "covered nipples", "cleavage", "large areolae", "nipple slip"],
+          "rarely": ["ass", "partially unbuttoned", "shirt lift", "dress pull", "barefoot", "pants pull", "downblouse", "unzipped", "bent over", "breast lift", "arm across chest", "covering breasts", "dress lift", "shorts pull", "strap slip", "skirt lift", "arm support", "leotard pull", "bursting breasts", "clothes pull", "sweater lift", "selfie", "sports bra lift", "yoga", "one-piece swimsuit pull", "strawberry", "v", "finger gun", "hula hoop", "own hands together", "teacup", "torn clothes", "victorian", "bikini pull", "spikes", "dirty face", "facepaint", "medieval", "robot joints", "antennae", "fringe trim", "bandaged arm", "bikini top lift", "kimono pull", "pole dancing", "red cross"]
+        },
+        "roles": {
+          "rarely_percent": 0.33,
+          "normal": ["pin-up", "model"],
+          "rarely": ["mermaid"]
+        },
+        "outfits": {
+          "rarely_percent": 0.45,
+          "normal": ["lace bra", "bodysuit", "leotard", "short dress"],
+          "rarely": ["long black dress", "long red dress", "long green dress", "long purple gown", "long white dress", "long white robe", "long black robe", "long blue gown", "long purple robe", "long teal dress", "black military uniform", "black suit", "denim overalls", "floral kimono", "long blue ball gown", "long purple dress", "long red gown", "long silver gown", "black full body wetsuit", "black pantsuit", "black wetsuit", "blue full body wetsuit", "blue parade uniform", "blue postal uniform", "dark blue military uniform", "desert camouflage uniform", "dress", "dressing gown", "full body suit", "gold dress", "green flight suit", "green military uniform", "grey field uniform", "kimono", "lilac kimono", "long black gothic dress", "long black gown", "long black greek robe", "long black velvet dress", "long blue dress", "long blue egyptian robe", "long blue greek robe", "long blue kimono", "long blue princess gown", "long blue sequin dress", "long chinese robe", "long dark blue robe", "long floral dress", "long gold dress", "long gold evening gown", "long gold gown", "long gold robe", "long green ball gown", "long green gown", "long leaf dress", "long magenta suit dress", "long midnight blue robe", "long navy ball gown", "long navy dress", "long pale blue robe", "long purple kimono", "long red flamenco dress", "long red gothic gown", "long red robe", "long rose ball gown", "long rose gown", "long ruffled dance dress", "long silver dress", "long silver robe", "long velvet gown", "long victorian maid dress", "long white egyptian robe", "long white gown", "long white lace dress", "long white lace gown", "long white sundress", "long white wedding dress", "long yellow dress", "orange sundress", "overalls", "pink pantsuit", "purple full body wetsuit", "red racing suit", "red suit", "silver spacesuit", "traditional german dress", "tunic", "white beekeeper suit", "white naval uniform", "white nurse uniform", "yellow sundress"]
+        },
+        "tops": {
+          "rarely_percent": 0.83,
+          "normal": ["no shirt", "see-through shirt", "open jacket", "crop top"],
+          "rarely": ["shirt", "sweater", "blouse", "black turtleneck", "jacket", "long black coat", "white t-shirt", "camouflage jacket", "checkered shirt", "trench coat", "white cardigan", "black blazer", "floral shirt", "gold sequin jacket", "lace blouse", "military jacket", "pink blazer", "plaid shirt", "polka dot blouse", "purple hoodie", "purple t-shirt", "red turtleneck", "striped t-shirt", "turtleneck", "turtleneck sweater", "beige knit sweater", "beige trench coat", "black cardigan", "black hoodie", "black suit jacket", "brown turtleneck", "burgundy jacket", "burgundy shirt", "burgundy sweater", "burgundy velvet jacket", "chef jacket", "cherry print blouse", "coat", "cream blazer", "crochet cardigan", "denim jacket", "floral print shirt", "full plate armor", "fur coat", "fur jacket", "glitter jacket", "gold armor breastplate", "gold bomber jacket", "gold track jacket", "grey blazer", "grey hoodie", "grey t-shirt", "heart print hoodie", "heart print sweater", "heavy work jacket", "high collar blouse", "hooded jacket", "ivory sweater", "khaki shirt", "khaki zookeeper shirt", "knit sweater", "lab coat", "leather coat", "leather jacket", "leopard print coat", "light blue police shirt", "light cardigan", "lilac cardigan", "lilac sweater", "linen shirt", "long black military coat", "long blue coat", "long blue military coat", "long cardigan", "long-sleeved dance top", "long-sleeved pearl top", "long-sleeved scale top", "long-sleeved shirt", "long-sleeved top", "midnight blue sweater", "military coat", "mint cardigan", "naval jacket", "navy blazer", "navy blue sweater", "navy cardigan", "neon pink jacket", "olive military jacket", "olive military shirt", "olive shirt", "oversized purple hoodie", "padded vest", "patchwork jacket", "pink cardigan", "pink long-sleeved dance top", "pink t-shirt", "pirate coat", "plum sweater", "purple blazer", "red blazer", "red cardigan", "red military style jacket", "rolled-up shirt", "ruffled blouse", "sailor jacket", "samurai armor", "santa coat", "satin blouse", "strawberry print cardigan", "striped long-sleeved shirt", "studded leather jacket", "swim jacket", "teal blouse", "teal jacket", "tiger print coat", "turquoise shirt", "velvet jacket", "white blazer", "wine red sweater", "work shirt"]
+        },
+        "bottoms": {
+          "rarely_percent": 2.17,
+          "normal": ["pants", "skirt", "shorts", "denim shorts"],
+          "rarely": ["trousers", "long black skirt", "long skirt", "long trousers", "blue jeans", "long pink skirt", "long white skirt", "cargo trousers", "long black trousers", "long blue skirt", "long shorts", "long sports trousers", "camouflage trousers", "long grey skirt", "long red skirt", "beige trousers", "harem trousers", "long green skirt", "long leggings", "long linen trousers", "long purple skirt", "long white trousers", "work trousers", "gold trousers", "hakama", "heavy trousers", "khaki trousers", "leggings", "linen trousers", "long beige trousers", "long brown skirt", "long burgundy skirt", "long cream skirt", "long green trousers", "long ivory skirt", "long navy trousers", "long pajama trousers", "long patterned skirt", "long red shorts", "long ruffled skirt", "long tulle skirt", "long turquoise skirt", "navy trousers", "olive trousers", "ripped trousers", "waterproof trousers"]
+        },
+        "shoes": {
+          "rarely_percent": 1.34,
+          "normal": ["high heels", "footwear", "thigh boots", "armored boots"],
+          "rarely": ["boots", "sandals", "combat boots", "rubber boots", "cowboy boots", "slippers", "sneakers", "ballet slippers"]
+        },
+        "extras": {
+          "rarely_percent": 0.68,
+          "normal": ["choker", "thighhighs", "pantyhose", "hairband"],
+          "rarely": ["long sleeves", "high collar", "crown", "gloves", "shawl", "long gloves", "black waistcoat", "long apron", "peaked cap", "wide sleeves", "cape", "star print", "witch hat", "black tailcoat", "blue waistcoat", "bow tie", "cowboy hat", "feather headdress", "fur collar", "gold collar", "gold necklace", "large bow", "necklace", "obi", "pearl necklace", "scarf", "sun hat", "towel around neck", "veil", "yellow raincoat", "ammunition belt", "bandana", "black apron", "black ninja outfit", "black veil", "blue apron", "blue haori", "blue raincoat", "boxing gloves", "bracelet", "bridal veil", "brooch", "brown waistcoat", "campaign hat", "chinese hat", "diving mask", "feather boa", "feather cape", "feather hair ornament", "feather mask", "fedora", "flower crown", "fluffy long purple bathrobe", "fur cape", "fur hat", "fur stole", "garrison cap", "goggles", "gold sun headdress", "hair ribbon", "hat", "headband", "headdress", "headphones", "headset", "helmet", "ice skates", "knee pads", "lace shawl", "large ribbon", "leafy witch hat", "leather apron", "long blue raincoat", "long flannel pajamas", "long purple cloak", "long scarf", "long shawl", "long striped apron", "long terry bathrobe", "long-sleeved purple ninja outfit", "maid headdress", "masquerade mask", "miner helmet", "necktie", "nurse cap", "parachute backpack", "party hat", "pirate hat", "plague doctor mask", "police hat", "purple waistcoat", "racing gloves", "red fur stole", "ribbon", "ruby necklace", "ruffled long sleeves", "sailor hat", "santa hat", "seashell necklace", "shoulder bag", "showing ring", "squid hat", "star brooch", "sunglasses", "tool belt", "utility belt", "velvet gloves", "white apron", "white tuxedo"]
+        },
+        "colours": {
+          "rarely_percent": 3.0,
+          "regularly": ["black", "white", "red"],
+          "normal": ["purple", "blue", "pink", "brown"],
+          "rarely": ["green", "grey", "yellow", "orange"]
+        },
+        "actions": {
+          "rarely_percent": 0.34,
+          "normal": ["blowing kiss", "applying makeup", "holding cup", "beckoning", "selfie", "holding flower", "holding phone", "adjusting eyewear", "holding drink", "holding mirror", "holding fruit"],
+          "rarely": ["holding book", "holding briefcase", "holding clipboard", "holding surfboard", "holding tray", "holding umbrella", "flexing", "holding axe", "holding baton", "holding binoculars", "holding brush", "holding cane", "holding fan", "holding fish", "holding hammer", "holding handcuffs", "holding key", "holding leash", "holding letter", "holding lollipop", "holding magnifying glass", "holding map", "holding microphone", "holding notepad", "holding pickaxe", "holding pocket watch", "holding popsicle", "holding pumpkin", "holding scissors", "holding staff", "holding sword", "holding syringe", "holding test tube", "holding towel", "holding trident", "lightning", "pointing", "pointing at viewer", "pointing up", "singing", "skating", "yawning"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["light smile", "seductive smile", "smile", "smug", "excited", "laughing", "curious", "shy", "light blush"],
+          "normal": ["parted lips", "happy", "licking lips", "smirk", "biting own lip", "surprised", "embarrassed", "flustered", "determined", "serious", "pout", "raised eyebrow", "nervous smile", "kind smile", "evil grin", "sparkling eyes", "half-closed eyes", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "frown", "confident smile", "gentle smile"],
+          "rarely": ["one eye closed", "grin"]
+        },
+        "poses": {
+          "rarely_percent": 2.86,
+          "regularly": ["kneeling", "standing", "on stomach", "squatting"],
+          "normal": ["sitting", "leaning back", "knees up", "stool", "on side", "walking", "running"],
+          "rarely": ["leaning forward", "contrapposto", "indian style", "feet up", "on one knee", "crossed legs", "on back", "standing on one leg", "twisted torso", "leaning to the side", "jumping", "seiza", "legs apart", "fighting stance", "lunging", "dancing", "stretching", "doing a tree pose", "lying on stomach", "paw pose", "sitting on chair", "sitting on stool", "standing beside telescope", "leaning on table", "lying on side", "sitting on armchair", "standing beside vintage microphone"]
+        },
+        "arms": {
+          "rarely_percent": 2.92,
+          "regularly": ["hand on own cheek"],
+          "normal": ["hand on own ass", "hand in own hair", "hand on own thigh", "hands on own knees", "hand on own hip"],
+          "rarely": ["arms up", "head rest", "crossed arms", "spread arms", "hand on hip", "hands on hips", "waving", "arms behind head", "stretching arms", "hand in own pocket", "hand on own chest", "hands clasped", "hugging own legs", "outstretched arms", "salute"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "normal": ["profile", "from side", "from above", "from behind", "looking back"],
+          "rarely": ["from below"]
+        },
+        "props": {
+          "rarely_percent": 0.38,
+          "normal": ["lipstick", "choker", "earrings", "garter", "heart", "rose", "sunglasses"],
+          "rarely": ["closed clothes", "arm up", "ninja", "shrug", "blue rash guard", "drum", "flower lei", "flowers", "green windbreaker", "heart-shaped sunglasses on head", "lamia", "long pink hanfu", "medal", "mermaid", "moth antennae", "ofuda", "parrot on shoulder", "red panda", "red sports jersey", "red windbreaker", "retro fashion", "small dog", "snorkel", "tentacles", "vampire", "vines", "vintage microphone", "whistle", "yoga"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, glamorous, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "roles": {
+          "regularly": ["fashion model"],
+          "normal": ["red carpet guest", "secret agent", "tango dancer", "pin-up", "model"]
+        },
+        "outfits": {
+          "normal": ["white suit"]
+        },
+        "tops": {
+          "regularly": ["shirt"],
+          "normal": ["black turtleneck", "burgundy velvet blazer", "leather jacket", "white t-shirt"]
+        },
+        "bottoms": {
+          "regularly": ["trousers", "black jeans"]
+        },
+        "shoes": {
+          "regularly": ["shoes"],
+          "normal": ["boots", "loafers"]
+        },
+        "extras": {
+          "regularly": ["silver watch"],
+          "normal": ["black bow tie", "black tuxedo", "black waistcoat", "silver necklace"]
+        },
+        "colours": {
+          "regularly": ["black", "white", "red"]
+        },
+        "actions": {
+          "normal": ["blowing kiss", "holding cup", "beckoning", "selfie", "holding flower", "holding phone", "adjusting eyewear", "holding drink", "holding mirror", "holding fruit"]
+        },
+        "faces": {
+          "normal": ["confident smile", "light smile", "smirk", "curious", "determined", "grin", "happy", "laughing", "one eye closed", "serious", "smile"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "rarely": ["crossed legs", "fighting stance", "leaning to the side", "on one knee", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "normal": ["hand in pocket"],
+          "rarely": ["arms on own knee", "crossed arms", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "outstretched arm", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["lipstick", "heart", "rose", "sunglasses"]
+        }
+      }
+    }
+  }
+}

@@ -13,7 +13,7 @@ partial class Studio
     AdvInfo adv; NegativeInfo negative; IdeaInfo ideas; bool aOther; string aFind = "";
     static string Plainly(string file) => file == "waiIllustriousSDXL_v160.safetensors" ? "WAI Illustrious SDXL v16.0" : Path.GetFileNameWithoutExtension(file);
 
-    async Task LoadAdvanced() { adv = await Api.Get<AdvInfo>("/api/advanced"); negative = await Api.Get<NegativeInfo>("/api/negative"); aOther = adv.own != ""; await LoadThemesInfo(); }
+    async Task LoadAdvanced() { adv = await Api.Get<AdvInfo>("/api/advanced"); negative = await Api.Get<NegativeInfo>("/api/negative"); aOther = adv.own != ""; }
     async Task<Action> AdvancedView()
     {
         if (adv == null) await LoadAdvanced(); await LoadPoses(); var poses = await Api.Get<List<PoseRow>>("/api/poses");
@@ -74,7 +74,6 @@ partial class Studio
                 box(cardRows()),
                 box(H3("Negative prompt"), Soft("What must not be in a picture. Every picture gets it, whatever its theme and rating, and the app never picks these tags. The basic negative prompt of the app, which starts with ai-generated, is always in front of it."), Fold("negative", "Read or change it", "The text of the negative prompt", false, area,
                     Bar(B("Save negative prompt", () => keepNot(not), "main", "New pictures use this text"), B("Standard negative prompt", async () => { if (Dialog.Sure("Put back the negative prompt that came with the app? Your text is replaced.", "Put back")) await keepNot(""); }, "", "Puts back the negative prompt that came with the app", negative.text != negative.standard)))),
-                box(ThemesBox()),
                 box(H3("Poses"), Soft(DefaultPoses.develop ? "Develop mode: these are the default poses. They go along with the next version, where they can't be changed or chosen." : $"The app came with {DefaultPoses.count} default poses. Those are fixed. To decide yourself, save poses of your own here and choose one in Create."), Tick("Let the app choose a pose", AutoPose, on => { AutoPose = on; Run(() => Api.Do("/api/option", new { key = "auto_pose", value = on })); }, "On: a new picture without a pose of its own gets the default pose that fits its prompt best. Off: only the words in the prompt say how they stand. A pose you choose yourself is always used"), PoseWeight(), PosePanel(poses, "Click a pose to change its name, tags or figure.", EditPose)),
                 box(Join(H3("LoRAs"), find), Soft("Small add-ons that teach the model a style, a background or an object. Switch one on, and it is used for everything you make from then on. Start with one at 0.8: several at once can spoil the picture."), count, rows),
                 box(H3("LoRAs for animations"), Soft("These teach AniSora a movement or an effect. They must be made for Wan 2.2 I2V 14B. Such a LoRA is often two files, one for high and one for low noise: put both in the LoRAs folder, and the app uses them together. Start with one at 0.8."), filmCount, films));

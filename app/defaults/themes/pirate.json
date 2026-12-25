@@ -1,0 +1,252 @@
+{
+  "format": 1,
+  "theme": "pirate",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, pirate, golden age of piracy clothes, revealing clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "details": {
+          "rarely_percent": 3.0,
+          "regularly": ["cleavage", "cleavage cutout"],
+          "normal": ["midriff", "sideboob", "midriff peek", "unzipped", "bare shoulders"],
+          "rarely": ["bouncing breasts", "partially unbuttoned", "barefoot", "underboob", "strap slip", "collarbone", "bursting breasts", "taut clothes", "dirty face", "facepaint", "sweater tucked in", "strawberry", "red cross"]
+        },
+        "roles": {
+          "normal": ["pirate captain", "navigator", "first mate"]
+        },
+        "outfits": {
+          "rarely_percent": 3.0,
+          "rarely": ["dress", "off-shoulder dress", "taut dress", "leotard", "overalls", "shell bikini"]
+        },
+        "tops": {
+          "rarely_percent": 1.4,
+          "regularly": ["shirt"],
+          "normal": ["taut shirt", "coat", "crop top", "striped shirt"],
+          "rarely": ["corset", "open coat", "tied shirt", "vest", "tank top"]
+        },
+        "bottoms": {
+          "rarely_percent": 0.1,
+          "regularly": ["pants", "shorts"],
+          "normal": ["skirt"],
+          "rarely": ["sarong"]
+        },
+        "shoes": {
+          "regularly": ["boots"],
+          "normal": ["thigh boots", "sandals"]
+        },
+        "extras": {
+          "rarely_percent": 3.0,
+          "regularly": ["bandana"],
+          "normal": ["off shoulder", "pirate hat", "sash", "gold necklace", "open collar"],
+          "rarely": ["side slit", "apron", "detached sleeves", "hairband", "leather gloves", "pearl necklace", "shell necklace", "tricorne"]
+        },
+        "colours": {
+          "rarely_percent": 3.0,
+          "regularly": ["white", "brown"],
+          "normal": ["black", "pink", "red", "blue", "orange", "green", "grey", "purple"],
+          "rarely": ["yellow"]
+        },
+        "actions": {
+          "rarely_percent": 1.91,
+          "normal": ["holding sword", "holding gun", "holding map", "holding bottle", "adjusting headwear", "holding knife", "fishing"],
+          "rarely": ["holding rope", "holding anchor", "holding coin", "holding flag", "holding lantern", "holding whistle"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["happy", "determined", "excited", "surprised", "curious", "smug", "smirk", "kind smile"],
+          "normal": ["seductive smile", "light smile", "smile", "half-closed eyes", "shy", "embarrassed", "light blush", "serious", "pout", "raised eyebrow", "nervous smile", "sparkling eyes", "one eye closed", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "sad", "scared", "frown", "expressionless"],
+          "rarely": ["evil grin", "grin", "laughing", "worried", "biting own lip", "licking lips", "parted lips", "crazy smile", "evil smile"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "sitting", "standing"],
+          "normal": ["on stomach", "leaning back"],
+          "rarely": ["lying", "crossed legs", "contrapposto", "jumping", "leaning forward", "legs apart", "squatting", "feet up", "indian style", "knees up", "on back", "standing on one leg", "stool", "walking", "fighting stance", "leaning to the side", "lunging", "on one knee", "on side", "running", "seiza", "twisted torso"]
+        },
+        "arms": {
+          "rarely_percent": 2.0,
+          "rarely": ["arms behind head", "arms up", "finger to mouth", "hand on own cheek", "hand on own hip"]
+        },
+        "views": {
+          "normal": ["facing viewer", "from below", "from side", "from above", "from behind", "looking back", "profile"]
+        },
+        "props": {
+          "normal": ["eyepatch", "cutlass", "flintlock", "treasure chest", "gold coin", "spyglass", "pirate flag", "parrot", "ship's wheel", "rope", "skull and crossbones"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, trousers, pirate, golden age of piracy clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "roles": {
+          "regularly": ["pirate gunner"],
+          "normal": ["pirate captain", "pirate duelist", "pirate navigator", "navigator", "first mate"]
+        },
+        "tops": {
+          "regularly": ["shirt"],
+          "normal": ["vest", "leather vest", "long coat", "striped shirt"]
+        },
+        "shoes": {
+          "regularly": ["boots"]
+        },
+        "extras": {
+          "regularly": ["sash", "bandana"],
+          "normal": ["topless male", "tricorne", "wide belt"]
+        },
+        "colours": {
+          "regularly": ["black", "brown", "red", "white"],
+          "normal": ["blue"]
+        },
+        "actions": {
+          "normal": ["holding map", "holding sword", "holding gun", "holding bottle", "holding rope", "holding coin", "adjusting headwear", "holding knife", "holding flag", "fishing", "holding lantern"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["grin", "confident smile", "curious", "laughing", "light smile"],
+          "rarely": ["determined", "happy", "one eye closed", "serious", "smile", "smirk"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "normal": ["fighting stance"],
+          "rarely": ["crossed legs", "leaning to the side", "on one knee", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "normal": ["crossed arms", "hand on own hip"],
+          "rarely": ["arms on own knee", "hand on own chin", "hand on own head", "hands in pockets", "hands on own hips", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["eyepatch", "cutlass", "flintlock", "treasure chest", "gold coin", "spyglass", "pirate flag", "parrot", "ship's wheel", "rope", "skull and crossbones"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, pirate, golden age of piracy clothes, revealing clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "details": {
+          "rarely_percent": 2.99,
+          "regularly": ["sideboob", "breasts out", "one breast out", "underboob", "clothes lift"],
+          "normal": ["nipples", "areola slip", "bouncing breasts", "breasts squeezed together", "covered nipples", "cleavage", "large areolae", "nipple slip"],
+          "rarely": ["ass", "partially unbuttoned", "shirt lift", "dress pull", "barefoot", "pants pull", "downblouse", "unzipped", "bent over", "breast lift", "arm across chest", "covering breasts", "dress lift", "shorts pull", "strap slip", "skirt lift", "arm support", "leotard pull", "bursting breasts", "clothes pull", "sweater lift", "selfie", "sports bra lift", "yoga", "one-piece swimsuit pull", "strawberry", "v", "finger gun", "hula hoop", "own hands together", "teacup", "torn clothes", "victorian", "bikini pull", "spikes", "dirty face", "facepaint", "medieval", "robot joints", "antennae", "fringe trim", "bandaged arm", "bikini top lift", "kimono pull", "pole dancing", "red cross"]
+        },
+        "roles": {
+          "normal": ["pirate captain", "navigator", "first mate"]
+        },
+        "outfits": {
+          "rarely_percent": 3.0,
+          "rarely": ["dress", "off-shoulder dress", "taut dress", "leotard", "overalls", "shell bikini", "lace bra", "black panties", "no bra", "red panties", "see-through dress", "see-through leotard"]
+        },
+        "tops": {
+          "rarely_percent": 1.4,
+          "regularly": ["shirt"],
+          "normal": ["taut shirt", "coat", "crop top", "striped shirt", "no shirt", "see-through shirt"],
+          "rarely": ["corset", "open coat", "tied shirt", "vest", "tank top", "open vest"]
+        },
+        "bottoms": {
+          "rarely_percent": 0.1,
+          "regularly": ["pants", "shorts"],
+          "normal": ["skirt"],
+          "rarely": ["sarong"]
+        },
+        "shoes": {
+          "regularly": ["boots"],
+          "normal": ["thigh boots", "sandals"]
+        },
+        "extras": {
+          "rarely_percent": 3.0,
+          "regularly": ["bandana"],
+          "normal": ["off shoulder", "pirate hat", "sash", "gold necklace", "open collar"],
+          "rarely": ["side slit", "apron", "detached sleeves", "hairband", "leather gloves", "pearl necklace", "shell necklace", "tricorne"]
+        },
+        "colours": {
+          "rarely_percent": 3.0,
+          "regularly": ["white", "brown"],
+          "normal": ["black", "pink", "red", "blue", "orange", "green", "grey", "purple"],
+          "rarely": ["yellow"]
+        },
+        "actions": {
+          "rarely_percent": 1.91,
+          "normal": ["holding sword", "holding gun", "holding map", "holding bottle", "adjusting headwear", "holding knife", "fishing"],
+          "rarely": ["holding rope", "holding anchor", "holding coin", "holding flag", "holding lantern", "holding whistle"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["light smile", "seductive smile", "smile", "smug", "excited", "laughing", "curious", "shy", "light blush"],
+          "normal": ["parted lips", "happy", "licking lips", "smirk", "biting own lip", "surprised", "embarrassed", "flustered", "determined", "serious", "pout", "raised eyebrow", "nervous smile", "kind smile", "evil grin", "sparkling eyes", "half-closed eyes", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "frown"],
+          "rarely": ["one eye closed", "grin", "crazy smile", "evil smile"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "standing", "on stomach", "squatting"],
+          "normal": ["sitting", "leaning back", "knees up", "stool", "on side", "walking", "running"],
+          "rarely": ["leaning forward", "contrapposto", "indian style", "feet up", "on one knee", "crossed legs", "on back", "standing on one leg", "twisted torso", "leaning to the side", "jumping", "seiza", "legs apart", "fighting stance", "lunging", "dancing", "stretching", "doing a tree pose"]
+        },
+        "arms": {
+          "rarely_percent": 2.92,
+          "regularly": ["hand on own cheek"],
+          "normal": ["hand on own ass", "hand in own hair", "hand on own thigh", "hands on own knees", "hand on own hip"],
+          "rarely": ["arms up", "head rest", "arms behind head", "finger to mouth"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "normal": ["profile", "from side", "from above", "from behind", "looking back"],
+          "rarely": ["from below"]
+        },
+        "props": {
+          "normal": ["eyepatch", "cutlass", "flintlock", "treasure chest", "gold coin", "spyglass", "pirate flag", "parrot", "ship's wheel", "rope", "skull and crossbones"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, trousers, pirate, golden age of piracy clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "roles": {
+          "regularly": ["pirate gunner"],
+          "normal": ["pirate captain", "pirate duelist", "pirate navigator", "navigator", "first mate"]
+        },
+        "tops": {
+          "regularly": ["shirt"],
+          "normal": ["vest", "leather vest", "long coat", "striped shirt"]
+        },
+        "shoes": {
+          "regularly": ["boots"]
+        },
+        "extras": {
+          "regularly": ["sash", "bandana"],
+          "normal": ["topless male", "tricorne", "wide belt"]
+        },
+        "colours": {
+          "regularly": ["black", "brown", "red", "white"],
+          "normal": ["blue"]
+        },
+        "actions": {
+          "normal": ["holding map", "holding sword", "holding gun", "holding bottle", "holding rope", "holding coin", "adjusting headwear", "holding knife", "holding flag", "fishing", "holding lantern"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["grin", "confident smile", "curious", "laughing", "light smile"],
+          "rarely": ["determined", "happy", "one eye closed", "serious", "smile", "smirk"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "normal": ["fighting stance"],
+          "rarely": ["crossed legs", "leaning to the side", "on one knee", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "normal": ["crossed arms", "hand on own hip"],
+          "rarely": ["arms on own knee", "hand on own chin", "hand on own head", "hands in pockets", "hands on own hips", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["eyepatch", "cutlass", "flintlock", "treasure chest", "gold coin", "spyglass", "pirate flag", "parrot", "ship's wheel", "rope", "skull and crossbones"]
+        }
+      }
+    }
+  }
+}

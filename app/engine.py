@@ -624,7 +624,7 @@ class Engine:
             im.save(os.path.join(folder, name))
         else:  # the missing strip does not bring anybody else
             got = match.seen(im)
-            j["pair"], j["wrong"] = wall.one(j.get("rating")) and people.several(im, got), match.wrong(got, j.get("prompt"))
+            j["pair"], j["wrong"] = wall.one(j.get("rating"), j.get("common") or "", j.get("prompt") or "") and people.several(im, got), match.wrong(got, j.get("prompt"))
         edge = bool(j.get("border"))
         whole = wall.reach(im) if edge and not grown else im  # the rest of the border is always white
         sides = cut_sides(whole) if fits else {}
@@ -895,10 +895,8 @@ class Engine:
         """r: old (sticker to replace), or theme + label, or theme + labels (a batch from the list);
         prompt, common, negative_how ('', add or replace) and negative_own (the words for that), rating, seed, mode, amount, count, sheet, review, pose.
         face: off, light, normal or strong. Follows the face of the picture in the library.
-        says: a prompt of the theme: one that was chosen or written, '' for one at random in every picture. Without it (None) the prompt has everything already.
-        kind: character (alone on a white page) or scene (the theme's prompt has the place too).
         A batch has people (from the lists) or names (new, with the prompt; without one everybody gets a random look), and themes, ratings, own_theme (also in her own theme),
-        extra (added to every prompt),
+        outfit ('' her own if the theme has one, otherwise a new one; 'auto' a new one; 'random' the one of somebody in the theme), extra (added to every prompt),
         variations (one version of everybody for each), poses (used in turn)"""
         self.need_ready()
         if r.get("old") and store.prompt_of(r["old"]).get("group"):
@@ -925,7 +923,7 @@ class Engine:
             todo = [(f"{m[1]}_{store.slug(rating)}_{m[3]}", *texts)]
             whose[todo[0][0]] = next((x for x in mix.data().people if store.slug(x) == m[1]), "")
         elif r.get("people") or r.get("names"):
-            fresh, want = not r.get("people"), []
+            fresh, keep, want = not r.get("people"), str(r.get("outfit") or ""), []
             names = list(dict.fromkeys(" ".join(str(x).split(",")[0].split()) for x in (r.get("names") if fresh else r["people"])))
             names = [x for x in names if store.slug(x)]
             for x in names if fresh else ():
@@ -944,8 +942,9 @@ class Engine:
             if len(want) > 100:
                 raise store.Problem(f"That is {len(want)} pictures at once. The most is 100, so choose fewer.")
             tinted = fresh and bool(mix.TONE.search(mix.NOT_TONE.sub("", texts[0])))  # the person chose a skin tone for them
-            if plain := fresh and not texts[0].strip():  # nobody described them: a random look for each
-                texts[0] = store.LOOK_MAN if r.get("man") else store.LOOK
+            lands = {x: t for x, t, _ in reversed(want)}
+            if plain := fresh and not texts[0].strip():  # nobody described them: a random look for each, and an outfit, since the look has no clothes
+                texts[0], keep = store.LOOK_MAN if r.get("man") else store.LOOK, keep or "auto"
             if fresh:
                 if r.get("man") and not store.man(texts[0]):
                     texts[0] = "adult man, male focus, " + texts[0]
@@ -955,7 +954,7 @@ class Engine:
             if not fresh and body and any(g in pick.INTIMATE for _, _, g in want):  # only for those who have none yet
                 close.update({x: body for x in names if not mix.intimate(x)})
             chosen_ = "" if plain else store.choose(texts[0].replace("{name}", ""))
-            looks, todo, where = (pick.spread(chosen_, names, bool(r.get("man"))) if r.get("spread") else {x: pick.complete("" if plain else store.choose(texts[0].replace("{name}", "")), bool(r.get("man"))) for x in names}) if fresh else {}, [], []
+            looks, todo, where = (pick.spread(chosen_, names, bool(r.get("man")), at=lands) if r.get("spread") else {x: pick.complete("" if plain else store.choose(texts[0].replace("{name}", "")), bool(r.get("man")), lands.get(x, "")) for x in names}) if fresh else {}, [], []
             for x in names if fresh else ():
                 at_ = next((t for y, t, _ in want if y == x), "")
                 if not tinted and (tone := pick.skin(looks[x])) in bio.names.SKINS:
@@ -966,11 +965,12 @@ class Engine:
                 his = bool(r.get("man")) or store.man(looks[x]) if fresh else mix.person(x)["man"]
                 c, n = mix.shared(t, g, his)[0], store.negative(how, own)
                 if fresh:
-                    todo.append((f"{store.slug(x)}_{store.slug(g)}_{t}", looks[x], c, n))
+                    scene = mix.outfit("", t, g, keep, mix.split(looks[x], x)[0])[1] if keep in ("random", "auto") else ""
+                    todo.append((f"{store.slug(x)}_{store.slug(g)}_{t}", mix.join(mix.split(looks[x], x)[0], scene) if scene else looks[x], c, n))
                     if x not in close:
                         close[x] = body or pick.born(bool(r.get("man")))
                 else:
-                    todo.append((store.slug(mix.label(x, t, g)), mix.person(x)["look"], c, n))
+                    todo.append((store.slug(mix.label(x, t, g)), mix.mix(x, t, g, keep)["prompt"], c, n))
                 whose[todo[-1][0]] = x
                 where.append((t, g))
             rating = where[0][1]
@@ -994,7 +994,7 @@ class Engine:
                 mine = bio.check(r.get("bio"))
                 bios[who] = bio.fill({k: mine[k] or (twin["bio"][k] if twin else "") for k in bio.PARTS}, look_, theme, bool(r.get("man")), name=who)
                 r["look"] = bio.refine(look_, bios[who], bool(r.get("man")))
-                texts[0] = (mix.join if r.get("says") is None else mix.meet)(r["look"], texts[0])
+                texts[0] = mix.join(r["look"], texts[0])
             elif person:  # somebody who is there already keeps their look
                 texts[0] = pick.hold(texts[0], person["look"])
                 if rating in pick.INTIMATE and not mix.intimate(person["name"]):  # none yet: these are saved with the first picture that is kept
@@ -1005,7 +1005,11 @@ class Engine:
             todo = [("_".join(x for x in (name, store.slug(rating), theme, title) if x), *texts)]
             whose[todo[0][0]] = " ".join(parts[0].split())
             if r.get("four") and r.get("look") not in (None, "-"):  # a new character: some drafts to choose from, each with a face of its own
-                todo *= FOUR
+                if r.get("vary"):  # the outfit is up to the app, so each wears something else
+                    off_ = asyncio.get_running_loop().run_in_executor
+                    todo += [(todo[0][0], await off_(None, pick.another, texts[0], " ".join(parts[0].split()), theme, rating, bool(r.get("posed"))), *texts[1:]) for _ in range(FOUR - 1)]
+                else:
+                    todo *= FOUR
         four = len(todo) == FOUR and bool(r.get("four")) and not old and not where
         if rating not in (store.known() if old else store.ratings()):
             raise store.Problem("Choose a rating, so the character is saved in the right folder.")
@@ -1021,9 +1025,15 @@ class Engine:
         extra, ready = str(r.get("extra") or "").strip(), []
         same = r.get("clothes", store.settings()["clothes"]) and not (r.get("mode") in ("redraw", "dress") and old) and not four
         leads = {}  # (character, theme) -> the pictures that show the clothes; [] when the first one is still to be made
-        if same and where:  # a batch: pictures of the same person in the same clothes look at each other
+        if same and where:  # a batch: everybody gets one set of clothes for each theme
             at_ = sorted(range(len(todo)), key=lambda i: wear.rank(where[i][1]))  # the mildest rating goes first, so it can guide the others
             todo, where, people_ = [todo[i] for i in at_], [where[i] for i in at_], [want[i][0] for i in at_]
+            suits = {}
+            for i, (x, (t, g)) in enumerate(zip(people_, where)):
+                if (x, t) not in suits:
+                    got = await asyncio.get_running_loop().run_in_executor(None, self.guide, x.replace("_", " "), t)
+                    suits[x, t] = got[0]["clothes"] if got else wear.colour(wear.parts(store.choose(todo[i][1]))[0], wear.key(x, t))
+                todo[i] = (todo[i][0], wear.dress(todo[i][1], suits[x, t]), *todo[i][2:])
         redraw = r.get("mode") == "redraw" and bool(old)
         clothes_only = r.get("mode") == "dress" and bool(old)
         if clothes_only:
@@ -1040,23 +1050,18 @@ class Engine:
             plan = [(i, suit) for i in range(len(todo))]
         follows = ref and ref["use"] != "style"
         todo, where = [(*todo[i], x) for i, x in plan], [where[i] for i, _ in plan] if where else where
-        tells = r.get("says") if not old else None  # what the theme says in every picture
-        tells = "" if tells is None and where else None if tells is None else " ".join(str(tells).split())
-        kind = "scene" if tells is not None and r.get("kind") == "scene" else "character"
-        if tells and store.YOUNG.search(tells):
-            raise store.Problem("The prompt has a word for a child or teenager. These characters are adults only, so take it out.")
-        for i, (s, p, c, n, x) in enumerate(todo) if tells is None else ():
+        for i, (s, p, c, n, x) in enumerate(todo):
             if x or follows:  # these clothes instead of the ones in the prompt
                 if not (x and r.get("dressed")):  # dressed: the prompt already has the words, and what the person changed after that stays
                     p = wardrobe.put_on(store.choose(p), x["words"] if x else ref["words"] or "fully clothed")
                 todo[i] = s, p, wardrobe.undressed(c), n, x
         same = same and not follows
         mine = ", ".join(x for x in pick.words(r.get("clothing")) if not store.YOUNG.search(x))
-        if mine and tells is None:  # the clothes that were chosen in Create go together with those of the theme
+        if mine:  # the clothes that were chosen in Create go together with those of the theme
             todo = [(s, await off(None, pick.put_on, store.choose(p), mine, *at, store.man(p)), c, n, x) for (s, p, c, n, x), at in zip(todo, where or [(theme, rating)] * len(todo))]
         has = lambda clothes: {rules.same(pick.bare(x)) for x in pick.words(mine)} <= {rules.same(pick.bare(x)) for x in clothes}  # a guide without the chosen clothes would draw its own
         # the background: '' none, 'auto' one that fits the theme, otherwise in words. A redrawn picture keeps what it has
-        want_scene, rows = "" if kind == "scene" else " ".join(str(r.get("scene") or "").split()).strip(" ,"), None
+        want_scene, rows = " ".join(str(r.get("scene") or "").split()).strip(" ,"), None
         light, shot = str(r.get("light") or ""), str(r.get("shot") or "full")
         if redraw:
             was = store.prompt_of(old)
@@ -1073,56 +1078,68 @@ class Engine:
         stands = [None] if redraw or clothes_only else [pose.check(x) for x in r.get("poses") or [r.get("pose")]]  # a redrawn picture keeps the pose it has
         kept = ((store.prompt_of(old).get("pose") or {}).get("tags") if old else None) or []  # the prompt of the old picture has these already, or the person took them out
         # a new picture follows one of the default poses, unless the person chose something else
-        auto = r.get("stand") == "mine" or r.get("stand") == "saved" and store.settings()["auto_pose"]  # otherwise the prompt says how they stand
-        mine_ = await off(None, {"saved": pose.defaults, "mine": pose.saved}[r["stand"]]) if auto and stands == [None] and not (old or both or look == "chibi" or kind == "scene") and pose.here() else []
-        own_pose = [str(x) for x in r.get("pose_own") or []]  # what the person chose under Pose. Only an expression says nothing about how the body stands
-        turns, extra_ = pose.Turns(mine_), str(r.get("extras") or "")
+        wordy = r.get("stand") == "saved" and not store.settings()["auto_pose"]  # the app gives no poses: how they stand is only said in words, another way in every picture
+        mine_ = await off(None, {"saved": pose.defaults, "mine": pose.saved}[r["stand"]]) if r.get("stand") in ("saved", "mine") and stands == [None] and not wordy and not (old or both or look == "chibi") and pose.here() else []
+        wordy = wordy and stands == [None] and not (old or both)
+        own_pose = ", ".join(str(x) for x in r.get("pose_own") or [])  # what the person chose under Pose. Only an expression says nothing about how the body stands
+        turns, figures, free, asked, said_ = pose.Turns(mine_), [], [], [], []
+        idle = not (old or both or r.get("print") and (r.get("pose") or r.get("poses")))
         for (stem, p, c, n, suit), at in zip(todo, where or [(theme, rating)] * len(todo)):
             who = whose.get(stem) or stem.split(f"_{store.slug(at[1])}_")[0].replace("_", " ")
             p = await off(None, mix.with_intimate, p, who, at[1], close.get(whose.get(stem, ""), ""))  # above PG the character's intimate details are in it, as far as the rating allows
-            if tells is not None:
-                c = mix.shared(kind=kind)[0]
+            if idle and where and str(r.get("outfit") or "auto") in ("auto", "random"):
+                p = await off(None, pick.bared, await off(None, pick.idle, p, at[0], store.man(p), at[1]), *at, ("actions", "special"))  # as in Create: a theme gives the clothes, and the rest is up to the person
             for v in vary:
                 whole = ", ".join(x for x in (y.strip().strip(",").strip() for y in (p, extra, v)) if x)
-                if extra_:  # the other details from Create
-                    whole = pick.with_extras(whole, extra_)
+                if r.get("extras"):  # the other details from Create
+                    whole = pick.with_extras(whole, r["extras"])
                 store.final_prompt(whole, c, n)
                 for i in range(count):  # checks every prompt before anything starts
-                    all_, scene, tale = store.choose(c), "", None
+                    one, all_ = store.choose(whole), store.choose(c)
                     stand = stands[len(ready) % len(stands)]
-                    free = bool(mine_) and not pick.placed(f"{extra}, {v}, {', '.join(own_pose)}", *at)  # the pose is up to the app
-                    if tells is None:
-                        one = store.choose(whole)
-                    else:
-                        him = store.man(p)
-                        tale = {"look": store.choose(p), "says": store.choose(tells or await off(None, rules.one, *at, kind, him)), "kind": kind, "free": not tells, "worn": suit["words"] if suit else (ref["words"] or "fully clothed") if follows else "",
-                                "clothing": mine, "extras": extra_, "more": [store.choose(extra), store.choose(v)], "pose_own": own_pose}
-                        one = ", ".join(x for x in await off(None, pick.told, tale, *at) if x)
-                    if free:  # the prompt is there: now the pose that goes with it best
-                        stand = await off(None, turns.deal, f"{one}, {all_}".replace(store.MARK, ""))
-                    asked, tagged = pick.stance(one) if free else [], stand["tags"] if stand and stand["tags"] and stand["tags"] != kept and not both else ()
-                    figure = pose.body(stand) if stand else ""
-                    if tale:
-                        one, scene = await off(None, pick.told, tale, *at, tagged, figure)
-                        store.final_prompt(f"{one}, {scene}", all_, n)
-                    else:
-                        if tagged:
-                            one = await off(None, pick.with_pose, one, tagged, at[0], at[1], bool(r.get("posed")) and not free)
-                        if not redraw and not clothes_only and not (old and want_scene):  # every picture says what the body does
-                            one = pick.with_body(one, figure) if not want_scene or not pick.SAYS_BODY.search(want_scene) else one
-                        if not old and not (want_scene and pick.SAYS_FACE.search(want_scene)):  # a picture that is there keeps the one it has
-                            one = pick.with_face(one)
-                    if not scene:
-                        scene = wall.scene_for(at[0], rows) if rows is not None else want_scene
-                        scene = store.choose(scene) if scene else ""
-                    ready.append((tale, free, asked, stand, suit, at, i, stem, one, all_, n, scene, *self.around(one, all_, n, scene, light, shot, at[1], r["stress"] if r.get("stress") else suit["words"] if suit else "")))
+                    chose = f"{extra}, {v}, {own_pose}, {r.get('extras') or ''}"  # by the person
+                    free.append(bool(mine_) and not pick.placed(f"{extra}, {v}, {own_pose}", *at))
+                    loose = free[-1] or (wordy or bool(idle and where) and str(r.get("outfit") or "auto") in ("auto", "random")) and not pick.placed(f"{extra}, {v}, {own_pose}", *at)
+                    offers, says = [], ""
+                    if loose and at[1] in rules.ratings(at[0]):  # how they stand was picked at random with the outfit: every picture gets a way of its own
+                        one = await off(None, pick.bared, one, *at, ("pose",), pick.words(chose))
+                        offers = await off(None, pick.stances, *at, store.man(one))
+                    able = turns.able() if free[-1] else None
+                    if stand and stand.get("tags"):  # the person chose a pose: something that is possible in it
+                        able = lambda x, tags=stand["tags"]: not pick.clash(x, tags)
+                    act = await off(None, pick.doing, one, *at, store.man(one), pick.LATELY.setdefault(at[0], []), able) if idle and random.random() >= pick.NOTHING else ""
+                    if act:  # nothing was chosen: most drafts get something to do from the theme, each something else
+                        pick.LATELY[at[0]] = [*pick.LATELY[at[0]], *map(pick.bare, pick.words(act))][-60:]
+                    whole_ = pick.with_doing(one, act, True) if act else one
+                    if free[-1]:  # the prompt is there: now the pose that goes with it best
+                        stand, says = await off(None, turns.choose, f"{whole_}, {all_}".replace(store.MARK, ""), offers)
+                    elif offers:
+                        says = pick.suits(offers, act)[0]
+                    said_.append(pick.words(says) if wordy and says else None)
+                    asked.append(pick.stance(whole_) if free[-1] else [])
+                    if act:
+                        one = pick.with_doing(one, act, bool(r.get("posed") or stand))
+                    pick.used(says)
+                    if says and not (stand and not stand["tags"]):  # the figure of a pose without tags says enough
+                        one = f"{one}, {', '.join(x for x in pick.words(says) if x not in pick.words(one))}".strip(", ")
+                    figures.append(stand)
+                    if stand and stand["tags"] and stand["tags"] != kept and not both:
+                        one = await off(None, pick.with_pose, one, stand["tags"], at[0], at[1], bool(r.get("posed")) and not free[-1])
+                    if not redraw and not clothes_only:  # every picture says what the body does
+                        one = await off(None, pick.with_body, one, *at, store.man(one), pose.body(stand) if stand else "")
+                    act = pick.still(act, one)
+                    if not old:  # a picture that is there keeps the one it has
+                        one = await off(None, pick.with_face, one, *at, store.man(one), all_)
+                    scene = wall.scene_for(at[0], rows) if rows is not None else want_scene
+                    scene = store.choose(scene) if scene else ""
+                    ready.append((act, suit, at, i, stem, one, all_, n, scene, *wall.behind(wardrobe.stress(one, r["stress"]) if r.get("stress") else wardrobe.stress(one, suit["words"]) if suit else one, all_, n, scene, light, shot, at[1])))
         seed = int(r["seed"]) if str(r.get("seed") or "").strip().isdigit() else None
         follow = face.level(r.get("face"))
         old_face = old if not old or (store.prompt_of(old).get("style") or "") in ("", look) else ""  # the face of a chibi is no guide for another style
         of = {}  # title -> the picture whose face is followed
         review, batch, made = four or r.get("review", store.settings()["review"]), uuid.uuid4().hex[:8], []
         stops = self.stops
-        for k, (tale, free, asked, stand, suit, (theme, rating), i, stem, p, c, n, scene, full, neg) in enumerate(ready):
+        for k, (act, suit, (theme, rating), i, stem, p, c, n, scene, full, neg) in enumerate(ready):
             if self.stops != stops:  # "Stop all" was pressed meanwhile
                 break
             if i == 0:
@@ -1130,8 +1147,8 @@ class Engine:
             j = {"id": uuid.uuid4().hex[:12], "batch": batch, "library": store.current()["id"], "old": old, "theme": theme, "rating": rating, "stem": stem,
                  "title": stem.split(f"_{store.slug(rating)}_")[0].replace("_", " "), "prompt": p, "common": c, "negative": n, "negative_how": how, "negative_own": own if how else "",
                  "full": full, "full_negative": neg, "seed": first + (k if four and seed is not None else i), "mode": "redraw" if redraw else "dress" if clothes_only else "new", "look": str(r.get("look") or "") if r.get("label") and r.get("look") not in (None, "-") else "",
-                 "bio": bios.get(whose.get(stem, "")), "bio_of": base.get(whose.get(stem, ""), ""), "intimate": close.get(whose.get(stem, ""), ""), "pose": stand, "shape": r["shape"] if r.get("shape") in PAGE and not redraw and not clothes_only else "",
-                 "style": look, "scene": scene, "crop": bool(r.get("crop", store.settings()["crop"])) and not scene, **({"light": light, "shot": shot} if scene else {}), "clothing": mine, "extras": ", ".join(pick.there(extras, f"{p}, {scene}")),
+                 "bio": bios.get(whose.get(stem, "")), "bio_of": base.get(whose.get(stem, ""), ""), "intimate": close.get(whose.get(stem, ""), ""), "pose": figures[k], "shape": r["shape"] if r.get("shape") in PAGE and not redraw and not clothes_only else "",
+                 "style": look, "scene": scene, "crop": bool(r.get("crop", store.settings()["crop"])) and not scene, **({"light": light, "shot": shot} if scene else {}), "clothing": mine, "activity": act, "extras": ", ".join(pick.there(extras, p)),
                  "amount": min(1.0, max(.1, float(r.get("amount") or .5))), "model": model, "sheet": r.get("sheet") or "", "made": time.time()}
             if both:
                 if both["name"].lower() == j["title"].lower():
@@ -1139,16 +1156,15 @@ class Engine:
                 j["duo"], j["pose"] = dict(both), None
                 j["full"], j["duo"]["full"], j["full_negative"] = duo.words(p, theme, rating, both, scene, light, shot, n)
             if four:
-                j["four"] = batch
-            j["stood"] = not free  # the person chose the pose, or the prompt says how they stand
-            if asked:
-                j["asked"] = asked  # what the prompt said about the pose, before it got one
-            if free and not both:
+                j.update(four=batch, vary=bool(r.get("vary")), posed=bool(r.get("posed") or (j["pose"] or {}).get("tags")))
+            j["stood"] = not free[k]  # the person chose the pose
+            j["asked"] = asked[k]  # what the prompt said about the pose, before it got one
+            if free[k] and not both:
                 j["stand"] = r["stand"]
-            if tale and not both:  # what the prompt was made of: Regenerate puts it together again
-                j["told"] = tale
+            if said_[k]:
+                j.update(stand="words", says=said_[k], stood=False)
             if own_pose:
-                j["pose_own"] = own_pose
+                j["pose_own"] = [str(x) for x in r["pose_own"]]
             if r.get("print"):
                 j["print"] = r["print"]
             if old and r.get("auto") in ("new", "replace"):  # goes into the library by itself
@@ -1183,20 +1199,16 @@ class Engine:
                 j["ref"] = ref
                 await off(None, wardrobe.show, ref, wardrobe.file(j, INPUT))
             if same and not suit and wear.parts(p)[0]:
-                who = (j["title"], theme, *(sorted(wear.parts(p)[0]) if tale else ()))  # the same clothes
+                who = j["title"], theme
                 if who not in leads:
-                    got = await asyncio.get_running_loop().run_in_executor(None, self.guide, *who[:2])
-                    if tale:  # another prompt of the theme has other clothes
-                        got = [x for x in got if wear.alike(p, x["clothes"])]
+                    got = await asyncio.get_running_loop().run_in_executor(None, self.guide, *who)
                     if old:  # a remake follows the picture itself
                         got = [x for x in got if x["f"] == old]
-                    busy = next((x for x in self.jobs.values() if not got and not old and x["status"] in LIVE and x.get("kind") not in ("edit", "anim", "wall", "wear", "card") and not wear.borrowed(x) and (x.get("title"), x.get("theme")) == who[:2] and not x.get("after")), None)
+                    busy = next((x for x in self.jobs.values() if not got and not old and x["status"] in LIVE and x.get("kind") not in ("edit", "anim", "wall", "wear", "card") and not wear.borrowed(x) and (x.get("title"), x.get("theme")) == who and not x.get("after")), None)
                     leads[who] = got, busy
                 got, lead = leads[who]
                 if mine and not has(got[0]["clothes"] if got else wear.parts(lead["prompt"])[0] if lead else []):  # the first one with these clothes guides the others
                     got, lead = [], None
-                if lead and tale and not wear.alike(p, wear.parts(lead["prompt"])[0]):
-                    lead = None
                 j["wear"] = got[0]["clothes"] if got else wear.parts(lead["prompt"])[0] if lead else wear.parts(p)[0]
                 if got and wear.alike(p, j["wear"]):
                     src = next((x for x in got if wear.may(x["rating"], rating) and wear.alike(p, x["clothes"])), None)
@@ -1464,59 +1476,26 @@ class Engine:
             await self.cancel(x)
             await asyncio.get_running_loop().run_in_executor(None, self.forget, x)
 
-    @staticmethod
-    def around(prompt, common, negative, scene, light, shot, rating, stress=""):
-        """(full, negative): the prompt with what goes around it. stress: clothes that count for more"""
-        if stress:
-            prompt, scene = wardrobe.stress(prompt, stress), wardrobe.stress(scene, stress)
-        return wall.behind(prompt, common, negative, scene, light or "", shot or "full", rating)
-
-    def retold(self, j):
-        """The same character with another prompt of the theme when that was up to the app, and another pose when the app chose it. False: nothing here was up to the app"""
-        t, rate = j["told"], j["rating"]
-        others = t["free"] and rules.prompts(j["theme"], rate, t["kind"], store.man(t["look"]))
-        if not others and not self.stands_freely(j):
-            return False
-        if others:
-            t["says"] = store.choose(rules.one(j["theme"], rate, t["kind"], store.man(t["look"]), t["says"]))
-        if self.stands_freely(j):
-            now = ", ".join(x for x in pick.told(t, j["theme"], rate) if x)
-            j["asked"] = pick.stance(now)
-            self.repose(j, now)
-        stand = j.get("pose") or {}
-        p, scene = pick.told(t, j["theme"], rate, stand.get("tags") or (), pose.body(stand) if stand else "")
-        store.final_prompt(f"{p}, {scene}", j["common"], j["negative"])
-        j.update(prompt=p, edits={}, extras=", ".join(pick.there(t["extras"], f"{p}, {scene}")), **({"scene": scene} if scene else {}))
-        j["full"], j["full_negative"] = self.around(p, j["common"], j["negative"], j.get("scene"), j.get("light"), j.get("shot"), rate, t["worn"] if j.get("garment") else "")
-        if j.get("wear") and not j.get("garment") and not j.get("ref") and not wear.alike(p, j["wear"]):  # other clothes: the picture that showed the old ones goes
-            j["wear"] = wear.parts(p)[0]
-            if os.path.exists(wear.file(j, INPUT)):
-                os.remove(wear.file(j, INPUT))
-        return True
-
-    def repose(self, j, text, rows=None):
-        """Gives the draft another one of the default poses, the one that goes with this prompt best. -> the pose, or None"""
-        was = j.get("pose") or {}
-        rows = rows or (pose.saved() if j.get("stand") == "mine" else pose.defaults())
-        others = [x["pose"].get("name") for x in list(self.jobs.values()) if x is not j and x.get("batch") == j.get("batch") and x.get("pose")]  # they were made together
-        tried = [x for x in j.get("tried") or [] if x != was.get("name")][-4:] + ([was["name"]] if was.get("name") else [])
-        got = pose.Turns(rows, [*others, *tried]).deal(f"{text}, {j.get('common') or ''}".replace(store.MARK, ""), was.get("name"))
-        if got:
-            j["tried"] = tried
-            j["pose"], j["stand"], j["stood"] = got, "mine" if j.get("stand") == "mine" else "saved", False
-        return got
-
     async def four_again(self, four):
         """None of them is right: other faces, and other outfits when these were up to the app."""
         self.need_ready()
         mine = [x for x in self.jobs.values() if x.get("four") == four and self.offered(x) and x["status"] in ("review", "failed")]
         if not mine:
             raise store.Problem("These drafts are still being made.")
+        poses = await asyncio.get_running_loop().run_in_executor(None, pose.defaults)
         for x in mine:
+            text = None
+            if x.get("vary"):
+                off = asyncio.get_running_loop().run_in_executor
+                text = await off(None, pick.another, x["prompt"], x["title"], x["theme"], x["rating"], bool(x.get("posed")))
+                if x.get("clothing"):
+                    text = await off(None, pick.put_on, text, x["clothing"], x["theme"], x["rating"], store.man(text))
+            if self.stands_freely(x) and not (x.get("stand") == "words" and x.get("vary")):  # the pose was up to the app too
+                text = await asyncio.get_running_loop().run_in_executor(None, self.other_pose, x, x["prompt"] if text is None else text, poses if x.get("stand") != "mine" else None)
             if x.get("face_new"):
                 x["face_new"] = {**x["face_new"], "seed": random.randrange(1, 2 ** 48)}
                 self.drop_face(x)
-            await self.again(x, stand=True)
+            await self.again(x, text)
 
     @staticmethod
     def stands_freely(j):
@@ -1529,34 +1508,52 @@ class Engine:
     def other_pose(self, j, text, rows=None):
         """The prompt with another pose. It always says what the body does."""
         text = self.turned(j, text, rows)
-        return pick.with_body(text, pose.body(j["pose"]) if j.get("pose") else "")
+        return pick.with_body(text, j["theme"], j["rating"], store.man(text), pose.body(j["pose"]) if j.get("pose") else "")
 
     def turned(self, j, text, rows=None):
         """The prompt with another one of the default poses, for a draft whose pose was up to the app. When the person changed the tags of the pose in this
         prompt, those decide, and the stick figure goes."""
         was = j.get("pose") or {}
-        had = {rewrite.key(x) for x in was.get("tags") or []}
+        had = {rewrite.key(x) for x in was.get("tags") or j.get("says") or []}
         new = rewrite.difference(j["prompt"], text)
         if had & {k for k, x in new.items() if x is None} or pick.placed(", ".join(x for k, x in new.items() if x and k not in had), j["theme"], j["rating"]):
             j["pose"], j["stood"] = None, True
             j.pop("stand", None)
             return text
-        if j.get("stand") != "mine" and not store.settings()["auto_pose"]:  # the prompt says how they stand
+        if j.get("stand") != "mine" and not store.settings()["auto_pose"]:  # another way to stand, in words
             for t in was.get("tags") or []:
                 text = pick.without(text, t)
+            if j["rating"] in rules.ratings(j["theme"]):
+                text = pick.bared(text, j["theme"], j["rating"], ("pose",), [*(j.get("asked") or []), *(j.get("pose_own") or [])])
+                rows = pick.stances(j["theme"], j["rating"], store.man(text))
+                says = pick.suits([x for x in rows if pick.words(x) != j.get("says")] or rows, j.get("activity") or "")[0]
+                j["says"] = pick.words(says)
+                pick.used(says)
+                text = ", ".join([text, *(x for x in j["says"] if x not in pick.words(text))])
             j["edits"] = {k: x for k, x in (j.get("edits") or {}).items() if k not in had}
-            j["pose"], j["stood"] = None, True
-            j.pop("stand", None)
-            return ", ".join([*pick.words(text), *(x for x in j.get("asked") or [] if x not in pick.words(text))])
+            j["pose"], j["stand"], j["stood"] = None, "words", False
+            return text
+        others = [x["pose"].get("name") for x in list(self.jobs.values()) if x is not j and x.get("batch") == j.get("batch") and x.get("pose")]  # they were made together
+        if rows is None:
+            rows = pose.saved() if j.get("stand") == "mine" else pose.defaults()
         rest = text
         for t in was.get("tags") or []:
             rest = pick.without(rest, t)
         rest = ", ".join([rest, *(x for x in j.get("asked") or [] if x not in pick.words(rest))])
-        if got := self.repose(j, rest, rows):
-            for t in was.get("tags") or []:
+        tried = [x for x in j.get("tried") or [] if x != was.get("name")][-4:] + ([was["name"]] if was.get("name") else [])
+        rest, offers = pick.bared(rest, j["theme"], j["rating"], ("pose",), [*(j.get("asked") or []), *(j.get("pose_own") or [])]), []
+        if not j.get("asked") and j["rating"] in rules.ratings(j["theme"]):
+            offers = pick.stances(j["theme"], j["rating"], store.man(text))
+        if got := pose.Turns(rows, [*others, *tried]).choose(f"{rest}, {j.get('common') or ''}".replace(store.MARK, ""), offers, was.get("name"))[0]:
+            j["tried"] = tried
+            for t in was.get("tags") or (pick.words(j["activity"]) if j.get("activity") and not was else []):  # something to do was chosen for a picture without a pose, and may not go with this one
                 text = pick.without(text, t)
             text = pick.with_pose(text, got["tags"], j["theme"], j["rating"])
             j["edits"] = {k: x for k, x in (j.get("edits") or {}).items() if k not in had}  # what was changed about the old pose
+            j["pose"], j["stand"], j["stood"] = got, "mine" if j.get("stand") == "mine" else "saved", False
+            j.pop("says", None)
+            if j.get("activity"):
+                j["activity"] = pick.still(j["activity"], text)
         return text
 
     async def new_face(self, j):
@@ -1608,26 +1605,18 @@ class Engine:
             j.pop("follow", None)  # another movement
             return await self.send(j, "anim")
         edits = j.get("edits")
-        if j.get("told"):
-            if full is None and (prompt is None or prompt.strip() == j["prompt"].strip()) and not edits:
-                if stand and j.get("mode") == "new" and await asyncio.get_running_loop().run_in_executor(None, self.retold, j):
-                    if j.get("face_new") and face.first(j["prompt"], j["face_new"]["seed"])["look"] != j["face_new"]["look"]:
-                        self.drop_face(j)
-                    prompt, edits, stand = None, {}, False
-            else:
-                j.pop("told")  # the person changed the words: these stay
         if full is not None:
             prompt, edits = await asyncio.get_running_loop().run_in_executor(None, self.rewritten, j, full)
         elif edits and prompt is not None:  # what was changed in the tags of the character now counts more than an older change
             edits = {k: x for k, x in edits.items() if k not in rewrite.difference(j["prompt"], prompt)}
-        if stand and not j.get("scene") and self.stands_freely(j):
+        if stand and self.stands_freely(j):
             j["edits"] = edits or {}
             prompt = await asyncio.get_running_loop().run_in_executor(None, self.other_pose, j, j["prompt"] if prompt is None else prompt)
             edits = j["edits"]
         own = j.get("kind") not in ("wear", "card") and not j.get("whole")
-        if own and stand and full is None and not j.get("scene") and j.get("mode") not in ("redraw", "dress"):  # a draft from before every picture had a tag for what the body does. A prompt that was written by hand stays
+        if own and stand and full is None and j.get("mode") not in ("redraw", "dress"):  # a draft from before every picture had a tag for what the body does. A prompt that was written by hand stays
             text = j["prompt"] if prompt is None else prompt
-            prompt = await asyncio.get_running_loop().run_in_executor(None, pick.with_body, text, pose.body(j["pose"]) if j.get("pose") else "")
+            prompt = await asyncio.get_running_loop().run_in_executor(None, pick.with_body, text, j.get("theme") or "", j.get("rating") or "", store.man(text), pose.body(j["pose"]) if j.get("pose") else "")
         if own:  # the negative prompt as it is now, in Advanced or for this picture
             j["negative"] = store.negative(j.get("negative_how") or "", j.get("negative_own") or "")
             j["full_negative"] = store.avoided(j["negative"])

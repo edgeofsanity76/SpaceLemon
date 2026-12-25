@@ -40,9 +40,9 @@ partial class Studio
     void MakeNav()
     {
         navLine.Background = Brush("lemon"); navBox.Children.Add(nav); navBox.Children.Add(navLine);
-        foreach (var (k, t, tip) in new[] { ("create", "Create", "Make characters, alone on a white page, and check what is ready"), ("scene", "Scene", "Draw your characters in a place, with a background"), ("edit", "Edit", "Redraw a part, crop, erase or paint"), ("library", "Characters", "Every character you saved"), ("wear", "Outfits", "Make outfits, and dress characters in them"), ("sheets", "Sheets", "Put characters on a page, to print or cut"), ("wall", "Wallpaper", "Characters with a background, in the size of a screen"), ("prints", "Cards", "Playing cards, trading cards and a calendar with your characters"), ("detailers", "Detailers", "What improves faces, eyes, hands and more"), ("advanced", "Advanced", "Another model, and LoRAs") })
+        foreach (var (k, t, tip) in new[] { ("create", "Create", "Make characters, alone on a white page, and check what is ready"), ("scene", "Scene", "Draw your characters in a place, with a background"), ("edit", "Edit", "Redraw a part, crop, erase or paint"), ("library", "Characters", "Every character you saved"), ("wear", "Outfits", "Make outfits, and dress characters in them"), ("sheets", "Sheets", "Put characters on a page, to print or cut"), ("wall", "Wallpaper", "Characters with a background, in the size of a screen"), ("prints", "Cards", "Playing cards, trading cards and a calendar with your characters"), ("rules", "Prompts", "The words of themes, ratings and characters, and how often they are used"), ("detailers", "Detailers", "What improves faces, eyes, hands and more"), ("advanced", "Advanced", "Another model, and LoRAs") })
         {
-            if (k == "detailers") nav.Children.Add(new Border { Width = 1, Background = Brush("line"), Margin = new Thickness(8, 8, 10, 10) }); // making on the left, settings on the right
+            if (k == "rules") nav.Children.Add(new Border { Width = 1, Background = Brush("line"), Margin = new Thickness(8, 8, 10, 10) }); // making on the left, settings on the right
             var text = Glyph.With(t); var number = new TextBlock { Foreground = Brush("dark"), FontSize = 11, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var badge = new Border { Background = Brush("lemon"), CornerRadius = new CornerRadius(8), MinWidth = 17, Height = 16, Padding = new Thickness(4, 0, 4, 1), Child = number, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -7, -13, 0), Visibility = Visibility.Collapsed, IsHitTestVisible = false };
             var b = B(new Grid { Children = { text, badge } }, () => Go(k), "plain", tip); b.Padding = new Thickness(9, 7, 9, 10); b.Margin = new Thickness(0, 0, 5, 0); AutomationProperties.SetName(b, t); nav.Children.Add(b); tabs.Add(new Tab { key = k, button = b, text = text, badge = badge, number = number });
@@ -54,7 +54,7 @@ partial class Studio
     {
         foreach (var t in tabs.Where(x => x.text.Children.Count > 1))
         {
-            double from = t.key == "detailers" || t.key == "advanced" ? 1560 : t.key == "wall" || t.key == "sheets" || t.key == "prints" ? 1530 : 0; t.text.Children[1].Visibility = ActualWidth > 0 && ActualWidth < from ? Visibility.Collapsed : Visibility.Visible;
+            double from = t.key == "detailers" || t.key == "advanced" ? 1560 : t.key == "rules" || t.key == "wall" || t.key == "sheets" || t.key == "prints" ? 1530 : 0; t.text.Children[1].Visibility = ActualWidth > 0 && ActualWidth < from ? Visibility.Collapsed : Visibility.Visible;
         }
     }
     string lined;

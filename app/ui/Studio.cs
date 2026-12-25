@@ -187,7 +187,33 @@ partial class Studio : Window
     async Task ModelFolders()
     {
         var list = await Api.Get<List<FolderRow>>("/api/folders");
-        new Dialog("Folders", d => Col(12, Join(Col(1, T("Prompts", "text", 14, true), Soft("Characters, backgrounds and your own theme file, as text files")), B("Open", () => Api.Do("/api/open-prompts"), "", "Opens this folder in Windows")), Soft("To add a model, put its file in the right folder below. Then press the refresh button in Advanced."), list.Select((f, i) => Join(Col(1, T(f.name, "text", 14, true), Soft($"{f.about}, {Many(f.files, "file")}"), Soft(f.path)), B("Open", () => Api.Do($"/api/folders/{i}/open"), "", "Opens this folder in Windows"))), Bar(B("Close", () => d.Close(), "main"))), 620).ShowDialog();
+        new Dialog("Folders", d => Col(12, Join(Col(1, T("Prompts", "text", 14, true), Soft("Characters, themes and outfits, as text files")), B("Import prompts", async () => { d.Close(); await ImportPrompts(); }, "", "Adds prompt files for a rating: a zip file, a folder or text files"), B("Open", () => Api.Do("/api/open-prompts"), "", "Opens this folder in Windows")), Soft("To add a model, put its file in the right folder below. Then press the refresh button in Advanced."), list.Select((f, i) => Join(Col(1, T(f.name, "text", 14, true), Soft($"{f.about}, {Many(f.files, "file")}"), Soft(f.path)), B("Open", () => Api.Do($"/api/folders/{i}/open"), "", "Opens this folder in Windows"))), Bar(B("Close", () => d.Close(), "main"))), 620).ShowDialog();
+    }
+    /// Adds prompt files for ratings: first what to add, then what is in it, and only then it is done
+    Task ImportPrompts()
+    {
+        List<string> paths = null;
+        new Dialog("Import prompts", d => Col(14, T("Add outfits and poses for a rating. They come as a zip file, as a folder with a folder for each rating inside, or as text files."), Soft("You see what is in it before anything is added. Only import files from a source you trust."),
+            Bar(B(T("Choose a zip or text files", "dark", 14, true), () => { var o = new Microsoft.Win32.OpenFileDialog { Filter = "Prompt files|*.zip;*.txt;*.json", Title = "Choose prompt files", Multiselect = true }; if (o.ShowDialog(d) == true) { paths = o.FileNames.ToList(); d.Close(); } }, "main", "A zip file you downloaded, or one or more text files"),
+                B(T("Choose a folder"), () => { using (var f = new System.Windows.Forms.FolderBrowserDialog { Description = "Choose the folder with the prompt files.", ShowNewFolderButton = false }) if (f.ShowDialog() == System.Windows.Forms.DialogResult.OK) { paths = new List<string> { f.SelectedPath }; d.Close(); } }, "", "A folder with a folder for each rating, or the folder of one rating"), B("Cancel", () => d.Close()))), 560).ShowDialog();
+        return paths == null ? Task.CompletedTask : ImportFrom(paths);
+    }
+    internal async Task ImportFrom(List<string> paths)
+    {
+        var p = await Api.Post<Pack>("/api/packs/look", new { paths }); string rating = ""; bool replace = false; var loose = p.ratings.FirstOrDefault(r => r.name == ""); int there = p.ratings.Sum(r => r.there);
+        new Dialog("Import prompts", d =>
+        {
+            Button yes = null; yes = B("Import", async () =>
+            {
+                var r = await Api.Post<Packed>("/api/packs/import", new { paths, rating, replace }); d.Close(); await LoadFolders(); Render();
+                Toast(r.files == 0 ? "Nothing new: you already have these prompts." : $"{Many(r.prompts, "prompt")} added for {string.Join(", ", r.ratings)}.");
+            }, "main", "Adds these prompts to your prompts folder", loose == null);
+            return Col(14, Col(8, p.ratings.Where(r => r.name != "").Select(r => Col(1, T(Rated(r.name), "text", 14, true), Soft($"{Many(r.prompts, "prompt")} in {Many(r.files, "file")}. " + (r.@new ? "You do not have this rating yet." : r.there > 0 ? $"{Many(r.there, "file")} of it is already here.".Replace("files of it is", "files of it are") : "New themes for this rating."))))),
+                loose == null ? null : Col(6, T($"{Many(loose.files, "file")} with {Many(loose.prompts, "prompt")}"), Field("Rating these files are for", Pick(new[] { ("", "Choose a rating") }.Concat(Same(p.choices)), rating, v => { rating = v; yes.IsEnabled = v != ""; }, "Rating these files are for"))),
+                there == 0 && loose == null ? null : Col(4, Tick("Replace files that are already here", false, v => replace = v, "Off: only new lines are added, and your own stay. On: your files move to the folder data\\removed"), Soft("Without this, your own lines stay and only new ones are added.")),
+                p.left > 0 ? Soft($"{Many(p.left, "line")} left out: they have a word for a child or teenager. The characters of this app are adults only.") : null,
+                Soft("These prompts are made by somebody else. The rating decides how revealing your pictures are."), Bar(yes, B("Cancel", () => d.Close())));
+        }, 520).ShowDialog();
     }
     bool arrive; public void Go(string view) { arrive = arrive || View != view; View = view; pick = null; Render(); }
     /// A screen that was just opened glides in
@@ -213,7 +239,7 @@ partial class Studio : Window
         try
         {
             if (View == "edit") { Put(null, 0, editor.Centre, editor.Side, 390); editor.Draw(); Arrive(); return; }
-            Action show = View == "sheets" ? await SheetsView() : View == "library" ? await LibraryView() : View == "detailers" ? await detailers.View() : View == "wall" ? await WallView() : View == "prints" ? await PrintsView() : View == "wear" ? await WearView() : View == "setup" ? await SetupView() : View == "advanced" ? await AdvancedView() : await CreateView();
+            Action show = View == "sheets" ? await SheetsView() : View == "library" ? await LibraryView() : View == "detailers" ? await detailers.View() : View == "wall" ? await WallView() : View == "prints" ? await PrintsView() : View == "wear" ? await WearView() : View == "rules" ? await RulesView() : View == "setup" ? await SetupView() : View == "advanced" ? await AdvancedView() : await CreateView();
             if (mine == turn) { show(); Arrive(); }
         }
         catch (Problem e) { if (mine == turn) Put(null, 0, new Border { Padding = new Thickness(18), Child = T(e.Message, "bad") }, null, 0); }
@@ -235,7 +261,7 @@ partial class Studio : Window
         if (!Started) { lastJobs = sig; return; }
         if (View == "edit") editor.Update();
         string on_ = string.Join(",", Costumes.Select(j => j.id + j.status + j.Live)) + s.dressed; if (on_ != lastCostumes) { bool more = dressed != s.dressed; dressed = s.dressed; lastCostumes = on_; if (View == "prints") { if (more) await LoadPrints(); DrawPrints(); } }
-        if (sig != lastJobs || changed) { lastJobs = sig; DrawNav(); if ((View == "create" || View == "scene") && !changed) DrawJobs(); else if (View == "wall" && !changed) DrawWalls(); else if (View == "wear" && !changed) DrawWear(); else if (View != "edit" && View != "prints" && View != "detailers" && View != "advanced" && View != "setup") want = true; }
+        if (sig != lastJobs || changed) { lastJobs = sig; DrawNav(); if ((View == "create" || View == "scene") && !changed) DrawJobs(); else if (View == "wall" && !changed) DrawWalls(); else if (View == "wear" && !changed) DrawWear(); else if (View != "edit" && View != "prints" && View != "rules" && View != "detailers" && View != "advanced" && View != "setup") want = true; }
         await AfterPoll(s);
         if (want && !Busy) Render();
     }
@@ -525,7 +551,7 @@ partial class Studio : Window
     public static List<Scene> ScenesOf(List<Scene> all, IEnumerable<string> themes) { var want = themes.ToList(); return all.Where(x => want.All(t => x.themes.Contains(t))).ToList(); }
     /// The background a picture was made with, back in the form
     public void UseScene(string text, string theme, string light, string shot) { if (string.IsNullOrEmpty(text)) return; var known = ScenesOf(Scenes, new[] { theme }).FirstOrDefault(x => x.prompt == text); Back = known?.name ?? "own"; if (known == null) BackText = text; Light = light ?? ""; Shot = string.IsNullOrEmpty(shot) ? "full" : shot; }
-    static readonly (string, string)[] Lights = { ("", "As described"), ("morning", "Morning"), ("golden", "Golden hour"), ("overcast", "Cloudy"), ("rain", "Rain"), ("night", "Night"), ("neon", "Neon lights") }, Shots = { ("far", "Small, with a lot of background"), ("full", "Whole body"), ("thigh", "From the knees up"), ("upper", "Upper body"), ("face", "Close-up") };
+    static readonly (string, string)[] Lights = { ("", "As in the background"), ("morning", "Morning"), ("golden", "Golden hour"), ("overcast", "Cloudy"), ("rain", "Rain"), ("night", "Night"), ("neon", "Neon lights") }, Shots = { ("far", "Small, with a lot of background"), ("full", "Whole body"), ("thigh", "From the knees up"), ("upper", "Upper body"), ("face", "Close-up") };
     FrameworkElement BackField(params string[] themes)
     {
         bool many = mLabel == "group"; if (many && (Shot == "upper" || Shot == "face")) Shot = "full"; var fit = many ? Scenes.Where(x => x.themes.Intersect(themes).Any()).ToList() : ScenesOf(Scenes, themes); if (Back != "auto" && Back != "own" && !fit.Any(x => x.name == Back)) Back = "auto"; // another theme was chosen since
@@ -690,7 +716,7 @@ partial class Studio : Window
             return on.Count == 0 ? "Clothing, pose, actions, style and more. All of it is optional." : "In use: " + string.Join(", ", on) + ".";
         }
         // built when it is opened: most pictures don't need it
-        FrameworkElement rest() => Col(10, ReferenceField(), first?.Invoke(), H3("Clothing"), Soft("What you choose here goes together with the clothes in the prompt: red boots take the place of its shoes, and the rest stays."), ClothingField(v.cut, suit, () => v.touched = true, of, gRef != null && gRef.use != "style", !Develop && gWear == "" && (mOutfit == "picture" || !fresh && held)),
+        FrameworkElement rest() => Col(10, ReferenceField(), first?.Invoke(), H3("Clothing"), Soft("What you choose here goes together with the clothes of the theme: red boots take the place of its shoes, and the rest stays."), ClothingField(v.cut, suit, () => v.touched = true, of, gRef != null && gRef.use != "style", !Develop && gWear == "" && (mOutfit == "picture" || !fresh && held)),
             two ? Soft("With two characters, what they do together takes the place of the pose and the actions.") : null, Pieces(v.cut, touched, of, true, two), H3("Extras"), Soft("Everything that has no box of its own: an animal, a thing, an effect, the light. Type it or choose it."), TagField("extras", "Extras", extras, () => v.touched = true, of, "Nothing extra"),
             fresh || !Develop ? null : Field("Look", TagField("look", "Look", v.cut.look, () => { }, of, "Not known", true)), fresh ? null : Soft(held || !Develop ? "How a saved character looks stays the same in every picture." : "This is how the character was made. For another look, make a new character."),
             !close ? null : H3("Intimate details"), !close ? null : kept ? Develop ? TagField("intimate", "Intimate details", body, () => { }, of, "", true) : null : Soft(fresh ? "What the body is like. It is only used in R and 18+. Leave it empty for a random choice. Once you save a picture, this can't be changed any more." : "Nothing is saved for this character yet. What you choose is saved with the first R or 18+ picture you keep. After that it can't be changed any more."),
@@ -706,13 +732,13 @@ partial class Studio : Window
         }
         FrameworkElement reset = null;
         var all = Col(10, p.source == "none" ? Note("The prompt of this picture is not known. Choose tags to make a new version.") : null, wears,
-            isOld ? null : two ? Col(10, H3("3. Choose a background"), BackField(theme)) : SaysNote(), k == 0 || two ? null : SceneLook(), fresh ? H3("3. How they look") : null, fresh ? LookBox(() => hint()) : null, fresh ? NewBio() : null, !isOld || !Develop ? null : Field("Look", TagField("look", "Look", v.cut.look, () => { }, of, "Not known", true)), !isOld ? null : Soft("How a saved character looks stays the same in every picture."),
+            k == 0 ? null : H3("3. Choose a background"), k == 0 ? null : BackField(theme), fresh ? H3("3. How they look") : null, fresh ? LookBox(() => hint()) : null, fresh ? NewBio() : null, !isOld || !Develop ? null : Field("Look", TagField("look", "Look", v.cut.look, () => { }, of, "Not known", true)), !isOld ? null : Soft("How a saved character looks stays the same in every picture."),
             !isOld ? null : Pieces(v.cut, touched, of, false), !isOld ? null : Line("Pictures", many, "How many to make in one go. Each one is different."), options,
             isOld ? missing : null);
         make = Fit(B(Ready ? button : "Engine is starting", async () =>
             {
                 string s = v.seed.Trim(); string no = lacks(); if (no != "") throw new Problem(no); if (s != "" && !s.All(char.IsDigit)) throw new Problem("The seed is a whole number, or empty for a random one."); if (fresh) await FitTone();
-                var made = await Api.Post<Started>("/api/generate", new { old = old ?? "", sheet, theme, label = label?.Invoke(), man = fresh && mMan, rating, prompt = v.cut.Text(!fresh), v.common, look = fresh ? mLook : "-", negative_how = v.how, negative_own = v.own, garment = isOld ? "" : gWear, clothing = isOld ? "" : string.Join(", ", suit), extras = isOld ? null : string.Join(", ", extras), intimate = close && !kept ? string.Join(", ", body) : null, bio = fresh ? mBio : null, dressed = true, posed = !isOld && mMine.ContainsKey("pose"), reference = isOld ? null : gRef, seed = s, v.mode, v.pose, stand = dealt && !v.words ? "saved" : "", pose_own = !isOld && mMine.TryGetValue("pose", out var own) ? own : null, shape = Shape, says = isOld || mOutfit == "picture" ? null : "", kind = k == 1 && !two ? "scene" : "character", scene = isOld ? had : k == 1 && (two || mOutfit == "picture") ? SceneText() : "", light = isOld ? p.light ?? "" : Light, shot = isOld ? p.shot ?? "full" : Shot, crop = Crop, face = FaceLevel, clothes = SameClothes, amount = Read(v.amount, "How much to change", .1, 1), style = isOld ? null : mStyle, duo = isOld ? null : k == 1 && mDuo != null ? (object)mDuo : "", count = fresh && Four ? 1 : (int)Read(v.count, "How many", 1, 100), four = fresh && Four });
+                var made = await Api.Post<Started>("/api/generate", new { old = old ?? "", sheet, theme, label = label?.Invoke(), man = fresh && mMan, rating, prompt = v.cut.Text(!fresh), v.common, look = fresh ? mLook : "-", negative_how = v.how, negative_own = v.own, garment = isOld ? "" : gWear, clothing = isOld ? "" : string.Join(", ", suit), extras = isOld ? null : string.Join(", ", extras), intimate = close && !kept ? string.Join(", ", body) : null, bio = fresh ? mBio : null, dressed = true, posed = !isOld && mMine.ContainsKey("pose"), reference = isOld ? null : gRef, seed = s, v.mode, v.pose, stand = dealt && !v.words ? "saved" : "", pose_own = !isOld && mMine.TryGetValue("pose", out var own) ? own : null, shape = Shape, scene = isOld ? had : k == 1 ? SceneText() : "", light = isOld ? p.light ?? "" : Light, shot = isOld ? p.shot ?? "full" : Shot, crop = Crop, face = FaceLevel, clothes = SameClothes, amount = Read(v.amount, "How much to change", .1, 1), style = isOld ? null : mStyle, duo = isOld ? null : k == 1 && mDuo != null ? (object)mDuo : "", count = fresh && Four ? 1 : (int)Read(v.count, "How many", 1, 100), four = fresh && Four, vary = fresh && gWear == "" && mOutfit != "picture" && (gRef == null || gRef.use == "style") });
                 if (!isOld && ForSheet() != null) foreach (var id in made.jobs) placed[id] = mPlace.Value;
                 await Poll(); if (isOld) Render();
             }, "main", null, Ready), button, "Engine is starting");
@@ -723,7 +749,7 @@ partial class Studio : Window
             var label2 = T("Pictures", "soft", 13); label2.VerticalAlignment = VerticalAlignment.Center; many.Margin = new Thickness(8, 0, 10, 0); reset.Margin = new Thickness(8, 0, 0, 0); make.HorizontalAlignment = HorizontalAlignment.Stretch; make.Width = double.NaN; make.Margin = new Thickness(0);
             foreach (var (e, side) in new (FrameworkElement, Dock)[] { (label2, Dock.Left), (many, Dock.Left), (reset, Dock.Right) }) DockPanel.SetDock(e, side);
             FrameworkElement four = null; void amounts() { label2.Visibility = many.Visibility = fresh && Four ? Visibility.Collapsed : Visibility.Visible; }
-            if (fresh) four = Tick("Pick from four", Four, on => { Four = on; amounts(); Run(() => Api.Do("/api/option", new { key = "four", value = on })); }, "On: Generate draws four quick drafts, each with another face and another prompt of the theme. You choose the one that becomes the character. Off: you get as many drafts as you ask for, all with the same face"); amounts();
+            if (fresh) four = Tick("Pick from four", Four, on => { Four = on; amounts(); Run(() => Api.Do("/api/option", new { key = "four", value = on })); }, "On: Generate draws four quick drafts, each with another face, outfit and pose. You choose the one that becomes the character. Off: you get as many drafts as you ask for, all with the same face"); amounts();
             foot = Col(8, missing, four, new DockPanel { Children = { label2, many, reset, make } });
         }
         hint(); return all;

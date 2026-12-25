@@ -36,6 +36,8 @@ import gpu  # noqa: E402
 import heads  # noqa: E402
 import loras  # noqa: E402
 import mix
+import older  # noqa: E402
+import packs  # noqa: E402
 import parts  # noqa: E402
 import pick
 import pose  # noqa: E402
@@ -491,46 +493,55 @@ async def rename_person(request):
     return web.json_response({"name": name, "moved": [{"f": a, "now": b} for a, b in here.items() if a != b]})
 
 
-# ---------------------------------------------------------------- the theme file
-@routes.get("/api/theme")
-async def one_theme(request):
-    """The prompts of a theme for a rating, to choose from"""
-    q = request.query
-    return web.json_response({"names": await work(rules.prompts, q.get("theme", ""), q.get("rating", ""), "scene" if q.get("kind") == "scene" else "character", q.get("man") == "1")})
-
-
-@routes.get("/api/theme-file")
-async def theme_file(request):
+# ---------------------------------------------------------------- the prompt editor: the themes and their ratings
+@routes.get("/api/rules")
+async def all_rules(request):
     return web.json_response(await work(rules.listing))
 
 
-@routes.get("/api/theme-file/text")
-async def theme_text(request):
+@routes.get("/api/rules/one")
+async def one_rules(request):
+    q = request.query
+    return web.json_response(await work(rules.look, q.get("theme", ""), q.get("rating", ""), q.get("man") == "1"))
+
+
+@routes.get("/api/rules/shares")
+async def rule_shares(request):
+    """In how many of 100 pictures each word of a theme and rating is."""
+    q = request.query
+    return web.json_response({"shares": await work(rules.shares, q.get("theme", ""), q.get("rating", ""), q.get("man") == "1")})
+
+
+@routes.get("/api/rules/file")
+async def rules_file(request):
+    """Themes as JSON. name, any number of times: only these"""
     return web.json_response({"text": await work(rules.as_text, request.query.getall("name", None))})
 
 
-@routes.post("/api/theme-file")
-async def take_theme_file(request):
-    """Themes from a file. go: take them over, not only say what is in it. merge: the other themes stay"""
+@routes.post("/api/rules/file")
+async def take_rules_file(request):
+    """Themes from a file. go: take them over, not only say what would change. remove: other themes that go away then"""
     r = await request.json()
-    return web.json_response(await work(rules.take, r.get("text"), bool(r.get("go")), bool(r.get("merge"))))
+    return web.json_response(await work(rules.from_text, r.get("text"), bool(r.get("go")), [str(x) for x in r.get("remove") or []]))
 
 
-@routes.post("/api/theme-file/open")
-async def open_theme_file(request):
-    """The person's own file in their text editor. It is made first when there is none"""
-    p = await work(rules.own)
-    try:
-        os.startfile(p)
-    except OSError:  # no program for .json
-        subprocess.Popen(["notepad.exe", p])
-    return web.json_response({"file": p})
-
-
-@routes.post("/api/theme-file/reset")
-async def reset_theme_file(request):
-    await work(rules.reset)
-    return web.json_response(await work(rules.listing))
+@routes.post("/api/rules/{what}")
+async def change_rules(request):
+    r, what = await request.json(), request.match_info["what"]
+    theme, rating, name = (str(r.get(k) or "") for k in ("theme", "rating", "name"))
+    if what == "save":
+        await work(partial(rules.save, theme, rating, bool(r.get("man")), r.get("groups"), r.get("positive")))
+    elif what == "new":
+        name = await work(rules.new, name, theme)
+    elif what == "remove":
+        await work(rules.remove, theme)
+    elif what == "rating":
+        name = await work(rules.add_rating, theme, name, str(r.get("like_theme") or theme), str(r.get("like") or ""))
+    elif what == "unrate":
+        await work(rules.remove_rating, theme, rating)
+    else:
+        raise web.HTTPNotFound()
+    return web.json_response({"name": name})
 
 
 @routes.post("/api/pieces")
@@ -583,7 +594,7 @@ async def random_look(request):
     if share := request.query.get("share"):
         return web.json_response({"names": pick.together(share, request.query.get("man") == "1", request.query.get("now", ""))})
     q = request.query
-    look = await work(pick.new_look, q.get("man") == "1")
+    look = await work(pick.new_look, q.get("theme", ""), q.get("man") == "1")
     tone = await work(partial(bio.tone, q.get("name", ""), q.get("theme", ""), q.get("home", ""), pick.skin(look)))
     return web.json_response({"look": pick.in_tone(look, tone), "tone": tone})
 
@@ -645,13 +656,21 @@ async def look_of(request):
 async def mixed(request):
     """The prompt of a character in a theme and a rating."""
     q = request.query
-    out = await work(mix.mix, q.get("name", ""), q.get("theme", ""), q.get("rating", "sfw"), q.get("text", ""))
+    out = await work(mix.mix, q.get("name", ""), q.get("theme", ""), q.get("rating", "sfw"), q.get("outfit", ""), q.get("text", ""), q.get("whole") == "1")
     out["intimate"] = ", ".join(await work(mix.intimate, q["name"])) if q.get("name") else ""
     out["locked"] = bool(q.get("name")) and await work(pick.locked, q["name"])
     who = q.get("name") or q.get("called") or ""
+    if q.get("garment"):
+        words = (await work(wardrobe.find, q["garment"]))["words"]
+        out.update(prompt=wardrobe.put_on(out["prompt"], words), scene=wardrobe.put_on(out["scene"], words))
+        return web.json_response(out)
     got = await work(E.guide, who, q.get("theme", "")) if who and store.settings()["clothes"] else []
-    if got:  # the picture whose clothes are followed when the next one has the same
-        out.update(clothes=", ".join(got[0]["clothes"]), clothes_f=got[0]["f"], clothes_job=got[0]["job"])
+    if got:  # the clothes of the first picture; the rest of the outfit gives expression and pose
+        g = got[0]
+        out.update(prompt=wear.dress(out["prompt"], g["clothes"]), scene=wear.dress(out["scene"], g["clothes"]) if out["scene"] else "", clothes=", ".join(g["clothes"]), clothes_f=g["f"], clothes_job=g["job"])
+    elif store.settings()["clothes"] and out["scene"]:
+        worn = wear.colour(wear.parts(out["prompt"])[0], wear.key(who, q.get("theme", "")))
+        out.update(prompt=wear.dress(out["prompt"], worn), scene=wear.dress(out["scene"], worn))
     return web.json_response(out)
 
 
@@ -1277,7 +1296,7 @@ async def keep_job(j, r):
         job_ = j["stem"].partition(f"_{store.slug(j['rating'])}_{j['theme']}")[2].replace("_", " ").strip()
         if other:
             await work(mix.drop, j["title"])
-        out["learned"] = await work(mix.learn, j["title"], j["theme"], j["rating"], j["prompt"], job_, j.get("look") or "", j.get("intimate") or "")
+        out["learned"] = await work(mix.learn, j["title"], j["theme"], j["rating"], await work(lambda: reduce(pick.without, pick.words(j.get("activity") or ""), j["prompt"])), job_, j.get("look") or "", j.get("intimate") or "")
         if j.get("bio"):
             await work(bio.keep, j["title"], j["bio"], True)
         await work(store.add_person, j["title"], out["learned"])
@@ -1438,6 +1457,28 @@ async def open_prompts(request):
     os.makedirs(d, exist_ok=True)
     os.startfile(d)
     return web.json_response({})
+
+
+@routes.post("/api/packs/look")
+async def look_pack(request):
+    return web.json_response(await work(packs.look, (await request.json()).get("paths")))
+
+
+@routes.get("/api/packs/extra")
+async def extra_pack(request):
+    return web.json_response(await work(packs.extra))
+
+
+@routes.post("/api/packs/extra")
+async def get_extra_pack(request):
+    got = await work(packs.get_extra, (await request.json()).get("agreed"))
+    return web.json_response(got)
+
+
+@routes.post("/api/packs/import")
+async def import_pack(request):
+    r = await request.json()
+    return web.json_response(await work(packs.take, r.get("paths"), r.get("rating") or "", bool(r.get("replace"))))
 
 
 @routes.post("/api/open-detectors")
@@ -1624,6 +1665,11 @@ async def main():
         await asyncio.sleep(.5)
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
+    try:  # lists of an older version become themes of now
+        if made := await work(older.convert):
+            print("copies of changed prompts:", ", ".join(made))
+    except Exception as e:  # the app works without it, and the next start tries again
+        print("older lists", type(e).__name__, e)
     try:
         if shown:
             await work(example.people, shown)

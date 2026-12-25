@@ -1,0 +1,250 @@
+{
+  "format": 1,
+  "theme": "party",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, high heels, party outfit, revealing clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "details": {
+          "rarely_percent": 3.0,
+          "regularly": ["cleavage", "cleavage cutout"],
+          "normal": ["midriff", "sideboob", "midriff peek", "unzipped", "bare shoulders"],
+          "rarely": ["bouncing breasts", "partially unbuttoned", "barefoot", "underboob", "strap slip", "collarbone", "bursting breasts", "taut clothes", "dirty face", "facepaint", "sweater tucked in", "strawberry", "red cross"]
+        },
+        "roles": {
+          "normal": ["party girl", "hostess"]
+        },
+        "outfits": {
+          "rarely_percent": 3.0,
+          "normal": ["dress", "cocktail dress"],
+          "rarely": ["bodysuit", "sequin dress", "taut dress", "red jumpsuit", "orange jumpsuit", "purple jumpsuit", "white jumpsuit", "yellow jumpsuit"]
+        },
+        "tops": {
+          "rarely_percent": 0.1,
+          "regularly": ["shirt"],
+          "normal": ["crop top", "jacket", "taut shirt", "hawaiian shirt", "open jacket"],
+          "rarely": ["tied shirt"]
+        },
+        "bottoms": {
+          "regularly": ["skirt", "pants"],
+          "normal": ["denim shorts"]
+        },
+        "shoes": {
+          "normal": ["sandals"]
+        },
+        "extras": {
+          "rarely_percent": 3.0,
+          "normal": ["party hat", "flower necklace", "side slit", "gloves", "off shoulder"],
+          "rarely": ["hair ribbon", "hairband", "choker", "dancing with a mask", "headphones"]
+        },
+        "colours": {
+          "rarely_percent": 3.0,
+          "regularly": ["black"],
+          "normal": ["grey", "orange", "white", "brown", "red", "yellow", "blue", "green", "purple"],
+          "rarely": ["pink"]
+        },
+        "actions": {
+          "rarely_percent": 1.96,
+          "normal": ["holding cup", "holding balloon", "holding party popper", "toasting (gesture)", "holding drink", "singing", "clapping", "holding food"],
+          "rarely": ["blowing bubbles", "blowing kiss", "holding bottle", "holding cake", "holding gift", "holding mask", "holding megaphone", "holding microphone", "holding pumpkin", "holding tray", "holding trophy"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["happy", "determined", "excited", "surprised", "curious", "smug", "smirk", "kind smile"],
+          "normal": ["seductive smile", "light smile", "smile", "half-closed eyes", "shy", "embarrassed", "light blush", "serious", "pout", "raised eyebrow", "nervous smile", "sparkling eyes", "one eye closed", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "sad", "scared", "frown", "expressionless", "parted lips"],
+          "rarely": ["evil grin", "grin", "laughing", "worried", "biting own lip", "licking lips", "crazy smile", "evil smile"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "sitting", "standing"],
+          "normal": ["on stomach", "leaning back"],
+          "rarely": ["lying", "crossed legs", "knees up", "leaning forward", "leaning to the side", "on side", "walking", "contrapposto", "indian style", "jumping", "legs apart", "lunging", "on one knee", "stool", "dancing hula", "feet up", "fighting stance", "on back", "running", "seiza", "standing on one leg", "twisted torso"]
+        },
+        "views": {
+          "normal": ["facing viewer", "from below", "from side", "from above", "from behind", "looking back", "profile"]
+        },
+        "props": {
+          "rarely_percent": 2.0,
+          "normal": ["party hat", "confetti", "balloon", "champagne flute", "streamers", "cake", "party popper", "gift box", "sparkler", "birthday cake"],
+          "rarely": ["hula hoop", "tangled in party streamers"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, party outfit, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "roles": {
+          "normal": ["karaoke singer", "new year guest", "party guest", "party host", "party magician", "party girl", "hostess"]
+        },
+        "outfits": {
+          "normal": ["dark blue suit"]
+        },
+        "tops": {
+          "regularly": ["shirt"],
+          "normal": ["hawaiian shirt", "sequin jacket", "white t-shirt"]
+        },
+        "bottoms": {
+          "regularly": ["trousers", "blue jeans"]
+        },
+        "shoes": {
+          "normal": ["shoes", "sneakers"]
+        },
+        "extras": {
+          "normal": ["black tailcoat", "blue bow tie", "gloves", "party hat", "red bow tie", "silver bow tie", "star-shaped sunglasses", "top hat"]
+        },
+        "colours": {
+          "regularly": ["white", "black", "red"],
+          "normal": ["blue", "grey", "purple", "yellow"]
+        },
+        "actions": {
+          "normal": ["holding balloon", "holding microphone", "holding cup", "holding gift", "holding party popper", "holding cake", "toasting (gesture)", "holding drink", "singing", "clapping", "holding food"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["happy", "laughing", "light smile", "smile", "smirk"],
+          "rarely": ["confident smile", "curious", "determined", "grin", "one eye closed", "open mouth", "serious"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "rarely": ["crossed legs", "fighting stance", "leaning to the side", "on one knee", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "rarely": ["arms on own knee", "crossed arms", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["party hat", "confetti", "balloon", "champagne flute", "streamers", "cake", "party popper", "gift box", "sparkler", "birthday cake"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, high heels, party outfit, revealing clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "details": {
+          "rarely_percent": 2.99,
+          "regularly": ["sideboob", "breasts out", "one breast out", "underboob", "clothes lift"],
+          "normal": ["nipples", "areola slip", "bouncing breasts", "breasts squeezed together", "covered nipples", "cleavage", "large areolae", "nipple slip"],
+          "rarely": ["ass", "partially unbuttoned", "shirt lift", "dress pull", "barefoot", "pants pull", "downblouse", "unzipped", "bent over", "breast lift", "arm across chest", "covering breasts", "dress lift", "shorts pull", "strap slip", "skirt lift", "arm support", "leotard pull", "bursting breasts", "clothes pull", "sweater lift", "selfie", "sports bra lift", "yoga", "one-piece swimsuit pull", "strawberry", "v", "finger gun", "hula hoop", "own hands together", "teacup", "torn clothes", "victorian", "bikini pull", "spikes", "dirty face", "facepaint", "medieval", "robot joints", "antennae", "fringe trim", "bandaged arm", "bikini top lift", "kimono pull", "pole dancing", "red cross"]
+        },
+        "roles": {
+          "normal": ["party girl", "hostess"]
+        },
+        "outfits": {
+          "rarely_percent": 3.0,
+          "normal": ["dress", "cocktail dress"],
+          "rarely": ["bodysuit", "sequin dress", "taut dress", "red jumpsuit", "orange jumpsuit", "purple jumpsuit", "white jumpsuit", "yellow jumpsuit", "no bra", "black panties", "lace bra", "lace panties", "red panties", "see-through dress"]
+        },
+        "tops": {
+          "rarely_percent": 0.1,
+          "regularly": ["shirt"],
+          "normal": ["crop top", "jacket", "taut shirt", "hawaiian shirt", "open jacket", "see-through shirt"],
+          "rarely": ["tied shirt", "no shirt", "open shirt"]
+        },
+        "bottoms": {
+          "regularly": ["skirt", "pants"],
+          "normal": ["denim shorts"]
+        },
+        "shoes": {
+          "normal": ["sandals"]
+        },
+        "extras": {
+          "rarely_percent": 3.0,
+          "normal": ["party hat", "flower necklace", "side slit", "gloves", "off shoulder"],
+          "rarely": ["hair ribbon", "hairband", "choker", "dancing with a mask", "headphones"]
+        },
+        "colours": {
+          "rarely_percent": 3.0,
+          "regularly": ["black"],
+          "normal": ["grey", "orange", "white", "brown", "red", "yellow", "blue", "green", "purple"],
+          "rarely": ["pink"]
+        },
+        "actions": {
+          "rarely_percent": 1.96,
+          "normal": ["holding cup", "holding balloon", "holding party popper", "toasting (gesture)", "holding drink", "singing", "clapping", "holding food"],
+          "rarely": ["blowing bubbles", "blowing kiss", "holding bottle", "holding cake", "holding gift", "holding mask", "holding megaphone", "holding microphone", "holding pumpkin", "holding tray", "holding trophy"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["light smile", "seductive smile", "smile", "smug", "excited", "laughing", "curious", "shy", "light blush"],
+          "normal": ["parted lips", "happy", "licking lips", "smirk", "biting own lip", "surprised", "embarrassed", "flustered", "determined", "serious", "pout", "raised eyebrow", "nervous smile", "kind smile", "evil grin", "sparkling eyes", "half-closed eyes", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "frown"],
+          "rarely": ["one eye closed", "grin", "crazy smile", "evil smile"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "standing", "on stomach", "squatting"],
+          "normal": ["sitting", "leaning back", "knees up", "stool", "on side", "walking", "running"],
+          "rarely": ["leaning forward", "contrapposto", "indian style", "feet up", "on one knee", "crossed legs", "on back", "standing on one leg", "twisted torso", "leaning to the side", "jumping", "seiza", "legs apart", "fighting stance", "lunging", "dancing", "stretching", "doing a tree pose", "dancing hula"]
+        },
+        "arms": {
+          "rarely_percent": 2.92,
+          "regularly": ["hand on own cheek"],
+          "normal": ["hand on own ass", "hand in own hair", "hand on own thigh", "hands on own knees", "hand on own hip"],
+          "rarely": ["arms up", "head rest"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "normal": ["profile", "from side", "from above", "from behind", "looking back"],
+          "rarely": ["from below"]
+        },
+        "props": {
+          "rarely_percent": 2.0,
+          "normal": ["party hat", "confetti", "balloon", "champagne flute", "streamers", "cake", "party popper", "gift box", "sparkler", "birthday cake"],
+          "rarely": ["hula hoop", "tangled in party streamers"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, party outfit, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "roles": {
+          "normal": ["karaoke singer", "new year guest", "party guest", "party host", "party magician", "party girl", "hostess"]
+        },
+        "outfits": {
+          "normal": ["dark blue suit"]
+        },
+        "tops": {
+          "regularly": ["shirt"],
+          "normal": ["hawaiian shirt", "sequin jacket", "white t-shirt"]
+        },
+        "bottoms": {
+          "regularly": ["trousers", "blue jeans"]
+        },
+        "shoes": {
+          "normal": ["shoes", "sneakers"]
+        },
+        "extras": {
+          "normal": ["black tailcoat", "blue bow tie", "gloves", "party hat", "red bow tie", "silver bow tie", "star-shaped sunglasses", "top hat"]
+        },
+        "colours": {
+          "regularly": ["white", "black", "red"],
+          "normal": ["blue", "grey", "purple", "yellow"]
+        },
+        "actions": {
+          "normal": ["holding balloon", "holding microphone", "holding cup", "holding gift", "holding party popper", "holding cake", "toasting (gesture)", "holding drink", "singing", "clapping", "holding food"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["happy", "laughing", "light smile", "smile", "smirk"],
+          "rarely": ["confident smile", "curious", "determined", "grin", "one eye closed", "open mouth", "serious"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "rarely": ["crossed legs", "fighting stance", "leaning to the side", "on one knee", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "rarely": ["arms on own knee", "crossed arms", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["party hat", "confetti", "balloon", "champagne flute", "streamers", "cake", "party popper", "gift box", "sparkler", "birthday cake"]
+        }
+      }
+    }
+  }
+}

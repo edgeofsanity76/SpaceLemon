@@ -167,16 +167,10 @@ def scenes():
     return [{"name": k, **v} for k, v in out.items()]
 
 
-# What the themes of the app have in common with the ones in the list
-LIKE = {"carnival": "circus", "casino": "roaring twenties", "city_night": "superhero cyberpunk", "cocktail_bar": "nightclub roaring twenties", "desert_oasis": "desert nights", "dragon_rider": "fantasy", "enchanted_forest": "beastkin fantasy",
-        "forest_exploration": "beastkin adventure", "haunted_mansion": "halloween", "magic_academy": "fantasy", "mom": "culinary", "mythical_realm": "mythic", "spa_day": "beach", "space_station": "scifi", "tropical_island": "beach", "uniform": "professions work",
-        "underwater_adventure": "beach", "vacation": "beach"}
-
-
 def fitting(theme, rows):
     """The backgrounds that belong to a theme. A theme of the person that no line names gets those of a theme with the same word in it: pirate_queens those of pirate. Only then the ones for every theme."""
     key = re.sub(r"^\d+_", "", theme.lower())
-    said = rules.words_of(key) | rules.words_of(LIKE.get(key, ""))
+    said = set(re.findall(r"[a-z0-9]+", f"{key} {' '.join(rules.own_words(theme))}".lower()))
     return [x for x in rows if key in x["themes"]] or [x for x in rows if any(set(t.split("_")) <= said for t in x["themes"])] or [x for x in rows if not x["themes"]] or rows
 
 
@@ -241,18 +235,19 @@ def words(p, scene, light, shot):
         raise store.Problem("It is not known what this character looks like: the picture has no prompt. Make a new version of it first.")
     common = drop(p["common"].replace("{prompt}", store.MARK).replace("{sticker}", store.MARK), PLAIN, store.FRAMING)
     common = common or f"1girl, solo, adult woman, (mature female:1.2), {store.MARK}, masterpiece, best quality, amazing quality"
-    more = "" if "scenery" in common else "scenery, detailed background, beautiful lighting"  # scenes of a theme have these in front
-    back = ", ".join(x for x in (scene, LIGHTS.get(light, ""), more) if x)
-    if any(store.FRAMING.match(x) for x in rules.said(scene)):  # it says itself how much of the character is in the picture
-        shot = ""
+    back = ", ".join(x for x in (scene, LIGHTS.get(light, ""), "scenery, detailed background, beautiful lighting") if x)
     a, mark, b = common.partition(store.MARK)
-    common = ", ".join(x for x in (a.strip(" ,"), SHOTS.get(shot, ""), store.MARK if mark else "", back, b.strip(" ,")) if x)
+    common = ", ".join(x for x in (a.strip(" ,"), SHOTS[shot], store.MARK if mark else "", back, b.strip(" ,")) if x)
     return person, common, f"(no humans:1.3), {back}, masterpiece, best quality, amazing quality", p["negative"]
 
 
-def one(rating):
-    """Must there be one person in a picture of this rating? Always in PG, PG13 and R. In 18+ nothing asks for it: who is there is up to the prompt."""
-    return rating in ("", None, "sfw", "nsfw", "nsfw+")
+def one(rating, common="", prompt=""):
+    """Must there be one person in a picture of this rating? Always in PG, PG13 and R. In the others the positive prompt of the theme says who is there: with solo in it
+    there is one, unless the prompt of the character asks for somebody else as well."""
+    import rules
+    if rating in ("", None, "sfw", "nsfw", "nsfw+"):
+        return True
+    return "solo" in rules.said(common) and not any(COMPANY.match(x) or x == ("1girl" if store.man(prompt or "") else "1boy") for x in rules.said(prompt or ""))
 
 
 def open_(prompt, common):
@@ -300,7 +295,7 @@ def behind(prompt, common, negative, scene, light="", shot="full", rating=""):
     """(prompt, negative) for the engine: from Create on a white page, from Scene with a background."""
     import pick
     common = pick.give_way(common, prompt)
-    if not one(rating):
+    if not one(rating, common, prompt):
         if not scene:
             full, negative = store.final_prompt(*open_(prompt, common), negative)
             return f"{WHITE}, {full}", negative

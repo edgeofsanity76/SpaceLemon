@@ -72,7 +72,7 @@ def invent(theme, man, seed):
     if theme not in store.themes():
         raise store.Problem("Choose a theme first.")
     for k in range(8):
-        worn = wear.parts(rules.make(theme, "sfw", f"{seed}/{k}", man))[0]
+        worn = wear.parts(rules.make(theme, "sfw", f"{seed}/{k}", man)[1])[0]
         worn = [x for x in worn if not wear.NO_SHIRT.match(x)]
         if len(worn) > 1:
             break

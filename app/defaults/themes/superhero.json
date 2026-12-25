@@ -1,0 +1,254 @@
+{
+  "format": 1,
+  "theme": "superhero",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, superhero, superhero costume, revealing clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "details": {
+          "rarely_percent": 3.0,
+          "regularly": ["cleavage", "cleavage cutout"],
+          "normal": ["midriff", "sideboob", "midriff peek", "unzipped", "bare shoulders"],
+          "rarely": ["bouncing breasts", "partially unbuttoned", "barefoot", "underboob", "strap slip", "collarbone", "bursting breasts", "taut clothes", "dirty face", "facepaint", "sweater tucked in", "strawberry", "red cross"]
+        },
+        "roles": {
+          "rarely_percent": 2.24,
+          "normal": ["villainess", "vigilante"],
+          "rarely": ["superheroine", "armored heroine", "bomb villainess", "card villainess", "chaos villainess", "clock villainess", "crystal heroine", "dream heroine", "earth heroine", "fire heroine", "gadget heroine", "galaxy heroine", "grapple hook heroine", "gravity heroine", "ice villainess", "invisible heroine", "jewel villainess", "laser eye heroine", "light heroine", "magnet heroine", "metal skin heroine", "mighty heroine", "mind control villainess", "mirror villainess", "moon heroine", "plant heroine", "puppet villainess", "shadow villainess", "shield heroine", "solar heroine", "sound heroine", "spider web villainess", "staff heroine", "star heroine", "storm heroine", "sword heroine", "telekinetic heroine", "teleport heroine", "time stopping heroine", "toxic villainess", "water heroine", "wind heroine"]
+        },
+        "outfits": {
+          "rarely_percent": 3.0,
+          "normal": ["bodysuit", "leotard", "dress", "short dress"],
+          "rarely": ["highleg leotard", "black sports bra", "china dress", "gold leotard", "grey sports bra", "purple sports bra", "taut dress"]
+        },
+        "tops": {
+          "rarely_percent": 0.1,
+          "regularly": ["jacket", "crop top"],
+          "normal": ["open jacket"],
+          "rarely": ["shirt", "taut shirt"]
+        },
+        "bottoms": {
+          "regularly": ["pants", "shorts"],
+          "normal": ["skirt"]
+        },
+        "shoes": {
+          "rarely_percent": 3.0,
+          "regularly": ["boots", "thigh boots"],
+          "rarely": ["high heels", "footwear"]
+        },
+        "extras": {
+          "rarely_percent": 3.0,
+          "regularly": ["cape"],
+          "normal": ["domino mask", "elbow gloves", "mask", "pantyhose", "tiara", "fingerless gloves", "thighhighs"],
+          "rarely": ["side slit", "bracer", "choker", "fur-trimmed cape", "gloves", "hair ribbon", "headphones", "headset", "off shoulder"]
+        },
+        "colours": {
+          "rarely_percent": 3.0,
+          "regularly": ["black", "red"],
+          "normal": ["purple", "green", "grey", "white", "blue", "brown", "yellow", "pink"],
+          "rarely": ["orange"]
+        },
+        "actions": {
+          "rarely_percent": 1.82,
+          "normal": ["flying", "clenched hand", "adjusting gloves", "flexing", "holding mask", "holding hammer", "charging forward", "holding polearm"],
+          "rarely": ["holding shield", "holding ball", "holding magnifying glass", "holding mirror", "holding rope", "holding staff", "holding sword", "punching", "snapping fingers"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["happy", "determined", "excited", "surprised", "curious", "smug", "smirk", "kind smile"],
+          "normal": ["seductive smile", "light smile", "smile", "half-closed eyes", "shy", "embarrassed", "light blush", "serious", "pout", "raised eyebrow", "nervous smile", "sparkling eyes", "one eye closed", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "sad", "scared", "frown", "expressionless", "parted lips", "evil smile"],
+          "rarely": ["evil grin", "grin", "laughing", "worried", "crazy smile", "biting own lip", "licking lips"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "sitting", "standing"],
+          "normal": ["on stomach"],
+          "rarely": ["lying", "jumping", "leaning back", "twisted torso", "crossed legs", "fighting stance", "leaning forward", "contrapposto", "indian style", "knees up", "legs apart", "lunging", "on side", "standing on one leg", "stool", "walking", "doing a high kick", "leaning to the side", "on back", "running", "running with lightning", "seiza", "squatting", "stretching heroine"]
+        },
+        "arms": {
+          "rarely_percent": 2.0,
+          "rarely": ["arms behind head", "arms up", "crossed arms", "finger to mouth", "hands on own hips", "hands on own knees", "head rest", "stretching long arms"]
+        },
+        "views": {
+          "normal": ["facing viewer", "from below", "from side", "from above", "from behind", "looking back", "profile"]
+        },
+        "props": {
+          "rarely_percent": 3.0,
+          "normal": ["cape", "domino mask", "emblem", "energy", "glowing hands", "utility belt", "lightning"],
+          "rarely": ["bandaged arm", "black lips"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, superhero, superhero costume, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "roles": {
+          "normal": ["villainess", "vigilante"]
+        },
+        "outfits": {
+          "regularly": ["bodysuit", "silver bodysuit"]
+        },
+        "shoes": {
+          "regularly": ["boots"]
+        },
+        "extras": {
+          "regularly": ["cape", "domino mask"],
+          "normal": ["blue gauntlets", "gauntlets", "gloves", "gold belt", "gold gauntlets"]
+        },
+        "colours": {
+          "regularly": ["black", "blue"],
+          "normal": ["green", "orange", "red", "white", "yellow"]
+        },
+        "actions": {
+          "normal": ["pointing up", "flying", "clenched hand", "holding shield", "flexing", "punching", "holding mask", "holding hammer", "charging forward", "holding polearm"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["serious", "confident smile", "determined", "grin", "light smile"],
+          "rarely": ["curious", "happy", "laughing", "one eye closed", "smile", "smirk"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "rarely": ["crossed legs", "crouching", "fighting stance", "leaning to the side", "on one knee", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "normal": ["crossed arms"],
+          "rarely": ["arms on own knee", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "hands on own hips", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["clenched hand", "cape", "domino mask", "emblem", "energy", "glowing hands", "utility belt", "lightning"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, superhero, superhero costume, revealing clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "details": {
+          "rarely_percent": 2.99,
+          "regularly": ["sideboob", "breasts out", "one breast out", "underboob", "clothes lift"],
+          "normal": ["nipples", "areola slip", "bouncing breasts", "breasts squeezed together", "covered nipples", "cleavage", "large areolae", "nipple slip"],
+          "rarely": ["ass", "partially unbuttoned", "shirt lift", "dress pull", "barefoot", "pants pull", "downblouse", "unzipped", "bent over", "breast lift", "arm across chest", "covering breasts", "dress lift", "shorts pull", "strap slip", "skirt lift", "arm support", "leotard pull", "bursting breasts", "clothes pull", "sweater lift", "selfie", "sports bra lift", "yoga", "one-piece swimsuit pull", "strawberry", "v", "finger gun", "hula hoop", "own hands together", "teacup", "torn clothes", "victorian", "bikini pull", "spikes", "dirty face", "facepaint", "medieval", "robot joints", "antennae", "fringe trim", "bandaged arm", "bikini top lift", "kimono pull", "pole dancing", "red cross"]
+        },
+        "roles": {
+          "rarely_percent": 2.24,
+          "normal": ["villainess", "vigilante"],
+          "rarely": ["superheroine", "armored heroine", "bomb villainess", "card villainess", "chaos villainess", "clock villainess", "crystal heroine", "dream heroine", "earth heroine", "fire heroine", "gadget heroine", "galaxy heroine", "grapple hook heroine", "gravity heroine", "ice villainess", "invisible heroine", "jewel villainess", "laser eye heroine", "light heroine", "magnet heroine", "metal skin heroine", "mighty heroine", "mind control villainess", "mirror villainess", "moon heroine", "plant heroine", "puppet villainess", "shadow villainess", "shield heroine", "solar heroine", "sound heroine", "spider web villainess", "staff heroine", "star heroine", "storm heroine", "sword heroine", "telekinetic heroine", "teleport heroine", "time stopping heroine", "toxic villainess", "water heroine", "wind heroine"]
+        },
+        "outfits": {
+          "rarely_percent": 3.0,
+          "normal": ["bodysuit", "leotard", "dress", "short dress"],
+          "rarely": ["highleg leotard", "black sports bra", "china dress", "gold leotard", "grey sports bra", "purple sports bra", "taut dress", "torn bodysuit", "black panties", "see-through dress", "see-through leotard", "lace panties"]
+        },
+        "tops": {
+          "rarely_percent": 0.1,
+          "regularly": ["jacket", "crop top"],
+          "normal": ["open jacket", "no shirt"],
+          "rarely": ["shirt", "taut shirt", "see-through shirt"]
+        },
+        "bottoms": {
+          "regularly": ["pants", "shorts"],
+          "normal": ["skirt"]
+        },
+        "shoes": {
+          "rarely_percent": 3.0,
+          "regularly": ["boots", "thigh boots"],
+          "rarely": ["high heels", "footwear"]
+        },
+        "extras": {
+          "rarely_percent": 3.0,
+          "regularly": ["cape"],
+          "normal": ["domino mask", "elbow gloves", "mask", "pantyhose", "tiara", "fingerless gloves", "thighhighs"],
+          "rarely": ["side slit", "bracer", "choker", "fur-trimmed cape", "gloves", "hair ribbon", "headphones", "headset", "off shoulder"]
+        },
+        "colours": {
+          "rarely_percent": 3.0,
+          "regularly": ["black", "red"],
+          "normal": ["purple", "green", "grey", "white", "blue", "brown", "yellow", "pink"],
+          "rarely": ["orange"]
+        },
+        "actions": {
+          "rarely_percent": 1.82,
+          "normal": ["flying", "clenched hand", "adjusting gloves", "flexing", "holding mask", "holding hammer", "charging forward", "holding polearm"],
+          "rarely": ["holding shield", "holding ball", "holding magnifying glass", "holding mirror", "holding rope", "holding staff", "holding sword", "punching", "snapping fingers"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["light smile", "seductive smile", "smile", "smug", "excited", "laughing", "curious", "shy", "light blush"],
+          "normal": ["parted lips", "happy", "licking lips", "smirk", "biting own lip", "surprised", "embarrassed", "flustered", "determined", "serious", "pout", "raised eyebrow", "nervous smile", "kind smile", "evil grin", "sparkling eyes", "half-closed eyes", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "frown", "evil smile"],
+          "rarely": ["one eye closed", "grin", "crazy smile"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "standing", "on stomach", "squatting"],
+          "normal": ["sitting", "leaning back", "knees up", "stool", "on side", "walking", "running"],
+          "rarely": ["leaning forward", "contrapposto", "indian style", "feet up", "on one knee", "crossed legs", "on back", "standing on one leg", "twisted torso", "leaning to the side", "jumping", "seiza", "legs apart", "fighting stance", "lunging", "dancing", "stretching", "doing a tree pose", "doing a high kick", "running with lightning", "stretching heroine"]
+        },
+        "arms": {
+          "rarely_percent": 2.92,
+          "regularly": ["hand on own cheek"],
+          "normal": ["hand on own ass", "hand in own hair", "hand on own thigh", "hands on own knees", "hand on own hip"],
+          "rarely": ["arms up", "head rest", "arms behind head", "crossed arms", "finger to mouth", "hands on own hips", "stretching long arms"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "normal": ["profile", "from side", "from above", "from behind", "looking back"],
+          "rarely": ["from below"]
+        },
+        "props": {
+          "rarely_percent": 3.0,
+          "normal": ["cape", "domino mask", "emblem", "energy", "glowing hands", "utility belt", "lightning"],
+          "rarely": ["bandaged arm", "black lips"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, superhero, superhero costume, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "roles": {
+          "normal": ["villainess", "vigilante"]
+        },
+        "outfits": {
+          "regularly": ["bodysuit", "silver bodysuit"]
+        },
+        "shoes": {
+          "regularly": ["boots"]
+        },
+        "extras": {
+          "regularly": ["cape", "domino mask"],
+          "normal": ["blue gauntlets", "gauntlets", "gloves", "gold belt", "gold gauntlets"]
+        },
+        "colours": {
+          "regularly": ["black", "blue"],
+          "normal": ["green", "orange", "red", "white", "yellow"]
+        },
+        "actions": {
+          "normal": ["pointing up", "flying", "clenched hand", "holding shield", "flexing", "punching", "holding mask", "holding hammer", "charging forward", "holding polearm"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["serious", "confident smile", "determined", "grin", "light smile"],
+          "rarely": ["curious", "happy", "laughing", "one eye closed", "smile", "smirk"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "rarely": ["crossed legs", "crouching", "fighting stance", "leaning to the side", "on one knee", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "normal": ["crossed arms"],
+          "rarely": ["arms on own knee", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "hands on own hips", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["clenched hand", "cape", "domino mask", "emblem", "energy", "glowing hands", "utility belt", "lightning"]
+        }
+      }
+    }
+  }
+}

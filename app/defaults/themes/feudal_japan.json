@@ -1,0 +1,230 @@
+{
+  "format": 1,
+  "theme": "feudal_japan",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, black shoulder armor, feudal japan, traditional japanese clothes, revealing clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "details": {
+          "rarely_percent": 3.0,
+          "regularly": ["cleavage", "cleavage cutout"],
+          "normal": ["midriff", "sideboob", "midriff peek", "unzipped", "bare shoulders"],
+          "rarely": ["bouncing breasts", "partially unbuttoned", "barefoot", "underboob", "strap slip", "collarbone", "bursting breasts", "taut clothes", "dirty face", "facepaint", "sweater tucked in", "strawberry", "red cross"]
+        },
+        "roles": {
+          "normal": ["blacksmith", "court lady", "japanese archer", "kunoichi", "lantern maker", "ronin", "samurai", "shrine keeper", "tea master", "traditional dancer", "miko", "geisha", "onmyouji"]
+        },
+        "outfits": {
+          "regularly": ["kimono"],
+          "normal": ["layered red kimono", "orange yukata"]
+        },
+        "bottoms": {
+          "regularly": ["red hakama"],
+          "normal": ["black hakama", "blue hakama"]
+        },
+        "shoes": {
+          "normal": ["geta", "sandals"]
+        },
+        "extras": {
+          "normal": ["arm guards", "black ninja outfit", "blue jinbei", "floral hair ornament", "gold crown", "gold hair stick", "gold obi", "grey haori", "hair ribbon", "headband", "leather apron", "leather chest guard", "long sleeves", "scarf", "straw hat", "tabi", "white obi", "white tabi"]
+        },
+        "colours": {
+          "regularly": ["white", "black", "red"],
+          "normal": ["blue", "green", "grey", "orange", "purple"]
+        },
+        "actions": {
+          "normal": ["holding broom", "holding hammer", "holding sword", "holding umbrella", "holding fan", "holding polearm", "holding saucer", "holding calligraphy brush", "holding lantern", "holding shuriken", "holding flute", "praying"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["happy", "determined", "excited", "surprised", "curious", "smug", "smirk", "kind smile"],
+          "normal": ["seductive smile", "light smile", "smile", "half-closed eyes", "shy", "embarrassed", "light blush", "serious", "pout", "raised eyebrow", "nervous smile", "sparkling eyes", "one eye closed", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "sad", "scared", "frown", "expressionless", "closed mouth", "gentle smile"],
+          "rarely": ["evil grin", "grin", "laughing", "worried"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "sitting", "standing"],
+          "normal": ["on stomach", "crouching", "seiza", "twisted torso", "walking"],
+          "rarely": ["lying"]
+        },
+        "arms": {
+          "normal": ["hand on own hip", "hand on sheathed katana", "hands together"]
+        },
+        "views": {
+          "normal": ["facing viewer", "from below", "from side", "from above"]
+        },
+        "props": {
+          "normal": ["long train", "sheathed sword", "katana", "hair stick", "paper fan", "folding fan", "oil-paper umbrella", "paper lantern", "ofuda", "kanzashi", "sakura petals"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, feudal japan, traditional japanese clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "roles": {
+          "normal": ["festival drummer", "ninja", "ronin", "samurai", "sword trainer", "tea merchant", "miko", "kunoichi", "geisha", "onmyouji"]
+        },
+        "outfits": {
+          "regularly": ["kimono"]
+        },
+        "tops": {
+          "regularly": ["black and red samurai armor", "happi coat"]
+        },
+        "bottoms": {
+          "regularly": ["black hakama"],
+          "normal": ["grey hakama", "pants"]
+        },
+        "shoes": {
+          "regularly": ["sandals"]
+        },
+        "extras": {
+          "regularly": ["headband", "white tabi"],
+          "normal": ["arm guards", "black ninja outfit", "brown haori", "sarashi", "scarf", "straw hat", "tabi", "topless male"]
+        },
+        "colours": {
+          "regularly": ["black", "white", "blue", "grey"],
+          "normal": ["brown", "green"]
+        },
+        "actions": {
+          "normal": ["holding drumsticks", "holding sword", "holding umbrella", "holding fan", "holding polearm", "holding saucer", "holding calligraphy brush", "holding lantern", "holding shuriken", "holding flute", "praying", "holding broom"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["light smile", "serious", "determined", "grin"],
+          "rarely": ["confident smile", "curious", "gentle smile", "happy", "laughing", "one eye closed", "smile", "smirk"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "normal": ["walking"],
+          "rarely": ["crossed legs", "crouching", "fighting stance", "leaning to the side", "on one knee", "sitting"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "rarely": ["arms on own knee", "crossed arms", "hand on own chin", "hand on own head", "hand on own hip", "hand on sheathed katana", "hands in pockets", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["katana", "hair stick", "paper fan", "folding fan", "oil-paper umbrella", "paper lantern", "ofuda", "kanzashi", "sakura petals"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, black shoulder armor, feudal japan, traditional japanese clothes, revealing clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "details": {
+          "rarely_percent": 2.99,
+          "regularly": ["sideboob", "breasts out", "one breast out", "underboob", "clothes lift"],
+          "normal": ["nipples", "areola slip", "bouncing breasts", "breasts squeezed together", "covered nipples", "cleavage", "large areolae", "nipple slip"],
+          "rarely": ["ass", "partially unbuttoned", "shirt lift", "dress pull", "barefoot", "pants pull", "downblouse", "unzipped", "bent over", "breast lift", "arm across chest", "covering breasts", "dress lift", "shorts pull", "strap slip", "skirt lift", "arm support", "leotard pull", "bursting breasts", "clothes pull", "sweater lift", "selfie", "sports bra lift", "yoga", "one-piece swimsuit pull", "strawberry", "v", "finger gun", "hula hoop", "own hands together", "teacup", "torn clothes", "victorian", "bikini pull", "spikes", "dirty face", "facepaint", "medieval", "robot joints", "antennae", "fringe trim", "bandaged arm", "bikini top lift", "kimono pull", "pole dancing", "red cross"]
+        },
+        "roles": {
+          "normal": ["blacksmith", "court lady", "japanese archer", "kunoichi", "lantern maker", "ronin", "samurai", "shrine keeper", "tea master", "traditional dancer", "miko", "geisha", "onmyouji"]
+        },
+        "outfits": {
+          "regularly": ["kimono"],
+          "normal": ["layered red kimono", "orange yukata", "dress", "lace bra", "bodysuit", "leotard"]
+        },
+        "tops": {
+          "normal": ["shirt", "jacket", "no shirt", "see-through shirt"]
+        },
+        "bottoms": {
+          "regularly": ["red hakama"],
+          "normal": ["black hakama", "blue hakama", "pants", "skirt", "shorts", "denim shorts"]
+        },
+        "shoes": {
+          "normal": ["geta", "sandals", "boots", "high heels", "footwear", "sneakers"]
+        },
+        "extras": {
+          "normal": ["arm guards", "black ninja outfit", "blue jinbei", "floral hair ornament", "gold crown", "gold hair stick", "gold obi", "grey haori", "hair ribbon", "headband", "leather apron", "leather chest guard", "long sleeves", "scarf", "straw hat", "tabi", "white obi", "white tabi", "choker", "thighhighs", "gloves", "pantyhose"]
+        },
+        "colours": {
+          "regularly": ["white", "black", "red"],
+          "normal": ["blue", "green", "grey", "orange", "purple"]
+        },
+        "actions": {
+          "normal": ["holding broom", "holding hammer", "holding sword", "holding umbrella", "holding fan", "holding polearm", "holding saucer", "holding calligraphy brush", "holding lantern", "holding shuriken", "holding flute", "praying"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["light smile", "seductive smile", "smile", "smug", "excited", "laughing", "curious", "shy", "light blush"],
+          "normal": ["parted lips", "happy", "licking lips", "smirk", "biting own lip", "surprised", "embarrassed", "flustered", "determined", "serious", "pout", "raised eyebrow", "nervous smile", "kind smile", "evil grin", "sparkling eyes", "half-closed eyes", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "frown", "closed mouth", "gentle smile"],
+          "rarely": ["one eye closed", "grin"]
+        },
+        "poses": {
+          "rarely_percent": 2.86,
+          "regularly": ["kneeling", "standing", "on stomach", "squatting"],
+          "normal": ["sitting", "leaning back", "knees up", "stool", "on side", "walking", "running", "crouching"],
+          "rarely": ["leaning forward", "contrapposto", "indian style", "feet up", "on one knee", "crossed legs", "on back", "standing on one leg", "twisted torso", "leaning to the side", "jumping", "seiza", "legs apart", "fighting stance", "lunging", "dancing", "stretching", "doing a tree pose"]
+        },
+        "arms": {
+          "rarely_percent": 2.92,
+          "regularly": ["hand on own cheek"],
+          "normal": ["hand on own ass", "hand in own hair", "hand on own thigh", "hands on own knees", "hand on own hip", "hand on sheathed katana", "hands together"],
+          "rarely": ["arms up", "head rest"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "normal": ["profile", "from side", "from above", "from behind", "looking back"],
+          "rarely": ["from below"]
+        },
+        "props": {
+          "normal": ["long train", "sheathed sword", "katana", "hair stick", "paper fan", "folding fan", "oil-paper umbrella", "paper lantern", "ofuda", "kanzashi", "sakura petals"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, feudal japan, traditional japanese clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "roles": {
+          "normal": ["festival drummer", "ninja", "ronin", "samurai", "sword trainer", "tea merchant", "miko", "kunoichi", "geisha", "onmyouji"]
+        },
+        "outfits": {
+          "regularly": ["kimono"]
+        },
+        "tops": {
+          "regularly": ["black and red samurai armor", "happi coat"]
+        },
+        "bottoms": {
+          "regularly": ["black hakama"],
+          "normal": ["grey hakama", "pants"]
+        },
+        "shoes": {
+          "regularly": ["sandals"]
+        },
+        "extras": {
+          "regularly": ["headband", "white tabi"],
+          "normal": ["arm guards", "black ninja outfit", "brown haori", "sarashi", "scarf", "straw hat", "tabi", "topless male"]
+        },
+        "colours": {
+          "regularly": ["black", "white", "blue", "grey"],
+          "normal": ["brown", "green"]
+        },
+        "actions": {
+          "normal": ["holding drumsticks", "holding sword", "holding umbrella", "holding fan", "holding polearm", "holding saucer", "holding calligraphy brush", "holding lantern", "holding shuriken", "holding flute", "praying", "holding broom"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["light smile", "serious", "determined", "grin"],
+          "rarely": ["confident smile", "curious", "gentle smile", "happy", "laughing", "one eye closed", "smile", "smirk"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "normal": ["walking"],
+          "rarely": ["crossed legs", "crouching", "fighting stance", "leaning to the side", "on one knee", "sitting"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "rarely": ["arms on own knee", "crossed arms", "hand on own chin", "hand on own head", "hand on own hip", "hand on sheathed katana", "hands in pockets", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["katana", "hair stick", "paper fan", "folding fan", "oil-paper umbrella", "paper lantern", "ofuda", "kanzashi", "sakura petals"]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,89 @@
+# The rules of the theme beach, for women. The editor in the app writes this file.
+# Every word is in the line of its frequency. (word:1.2) has more impact, (word:0.8) less. In use: no leaves the whole group out.
+# With the clothes of: nsfw
+# Only from the rating nsfw: black panties, no bra, red panties, see-through clothes, see-through dress, see-through shirt
+# With the activities of the theme.
+
+--- WORLD ---
+in use: yes
+rarely means: 3.00%
+
+--- ROLES ---
+in use: yes
+rarely means: 1.85%
+normal: lifeguard, surfer, beach volleyball player
+rarely: beach ball
+
+--- OUTFITS ---
+in use: yes
+rarely means: 3.00%
+regularly: sundress, taut dress, white one-piece swimsuit, see-through dress, micro bikini, slingshot swimsuit, sling bikini top, thong bikini, bikini, bikini pull
+normal: dress
+rarely: purple bikini, blue bikini, green bikini, highleg one-piece swimsuit, pink one-piece swimsuit, black one-piece swimsuit, blue one-piece swimsuit, grey bikini, grey one-piece swimsuit, pink bikini, purple one-piece swimsuit, red bikini, white bikini, yellow bikini, black bikini, competition swimsuit, one-piece swimsuit, orange bikini, shell bikini, yellow one-piece swimsuit, black panties, no bra, red panties
+
+--- TOPS ---
+in use: yes
+rarely means: 3.00%
+regularly: crop top
+normal: hawaiian shirt, taut shirt, see-through shirt
+
+--- BOTTOMS ---
+in use: yes
+rarely means: 0.10%
+regularly: denim shorts, sarong
+normal: shorts
+rarely: grass skirt
+
+--- SHOES ---
+in use: yes
+rarely means: 3.00%
+regularly: sandals
+
+--- EXTRAS ---
+in use: yes
+rarely means: 3.00%
+regularly: sunglasses
+normal: sun hat, hair flower, eyewear on head, side slit
+rarely: flower necklace, goggles on head, choker, flippers, hair ribbon, hairband, shell necklace, swim cap, see-through clothes
+
+--- COLOURS ---
+in use: yes
+rarely means: 3.00%
+regularly: white, purple
+normal: grey, black, blue, green, pink, red, orange, yellow
+rarely: brown
+
+--- ACTIONS ---
+in use: yes
+rarely means: 1.60%
+normal: holding beachball, holding surfboard, holding drink, eating, holding ice cream, surfing, splashing, holding water gun, holding popsicle, holding swim ring, adjusting headwear
+rarely: applying sunscreen, holding bucket, holding clipboard, holding jar, holding paddle, holding paintbrush, holding palette, holding shell, holding umbrella, holding whistle, swimming
+
+--- POSES ---
+in use: yes
+rarely means: 2.94%
+normal: standing
+rarely: crossed legs, jumping, kneeling, leaning back, leaning forward, standing on one leg, knees up, legs apart, sitting, contrapposto, fighting stance, leaning to the side, on back, on one knee, running, squatting, stool, walking, dancing, dancing hula, diving, doing a tree pose, feet up, indian style, lunging, on stomach, seiza, stretching
+
+--- ARMS ---
+in use: yes
+rarely means: 1.85%
+rarely: arms up, crossed arms, finger to mouth, hand on own hip, hand on own thigh
+
+--- VIEWS ---
+in use: yes
+rarely means: 3.00%
+normal: from behind, looking back, profile, from side, from below
+rarely: from above
+
+--- FACES ---
+in use: yes
+rarely means: 2.86%
+normal: grin, happy, light smile, seductive smile, smirk
+rarely: smug, biting own lip, curious, determined, one eye closed, raised eyebrow, smile, evil smile, licking lips, parted lips, crazy smile, laughing, serious, tongue out
+
+--- PROPS ---
+in use: yes
+rarely means: 1.23%
+normal: sunglasses, eyewear on head, surfboard, beach umbrella, beach towel, shell necklace, sun hat, water drop, inflatable ring, beach ball
+rarely: palm tree, seashell, surfer

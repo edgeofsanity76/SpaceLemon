@@ -8,6 +8,9 @@ class Problem : Exception { public Problem(string t) : base(t) { } }
 public class Page { public string name; public double w, h; public Page Copy() => new Page { name = name, w = w, h = h }; }
 public class SizeRow { public string name, note; public double w, h; }
 public class Setup { public bool develop; public List<string> ratings; public string template, standard, theme_template, theme_standard, template_man, standard_man; public List<Scene> scenes; public List<SizeRow> sizes; }
+public class PackRow { public string name; public int files, prompts, there; public bool @new; }
+public class Pack { public List<PackRow> ratings; public int left; public List<string> choices; }
+public class Packed { public List<string> ratings; public int files, prompts, left; }
 public class AnimRow { public string name, prompt, story; public List<string> ratings; }
 public class AnimList { public List<AnimRow> items; public Dictionary<string, string> adds; }
 public class StripInfo { public string key; public int n, cols, w, h; public double fps; public int[] order; }
@@ -30,7 +33,7 @@ public class State { public double pose_weight; public bool auto_pose; public in
 public class PromptInfo { public Duo duo; public List<Duo> group; public string prompt, common, negative_how, negative_own, source, model, shape, scene, light, shot, style, extras; public long? seed; public Pose pose; }
 public class Person { public string name, theme, job; public bool man; }
 public class Sifted { public List<string> names; public Dictionary<string, string> home; }
-public class MixInfo { public bool locked; public string intimate, clothes, clothes_f, clothes_job; public string prompt, common, label; }
+public class MixInfo { public bool locked; public string intimate, clothes, clothes_f, clothes_job; public string prompt, common, outfit, scene, label; public bool own, lent; public List<Person> outfits; }
 public class Moved { public string f, now; }
 public class Rated2 { public string name; public List<Moved> moved; }
 public class Rated { public List<Moved> moved; public List<string> left; }

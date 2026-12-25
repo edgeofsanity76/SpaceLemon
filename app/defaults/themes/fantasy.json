@@ -1,0 +1,254 @@
+{
+  "format": 1,
+  "theme": "fantasy",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, high fantasy, medieval fantasy clothes, revealing clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "details": {
+          "rarely_percent": 3.0,
+          "regularly": ["cleavage", "cleavage cutout"],
+          "normal": ["midriff", "sideboob", "midriff peek", "unzipped", "bare shoulders"],
+          "rarely": ["bouncing breasts", "partially unbuttoned", "barefoot", "underboob", "strap slip", "collarbone", "bursting breasts", "taut clothes", "dirty face", "facepaint", "sweater tucked in", "strawberry", "red cross"]
+        },
+        "roles": {
+          "rarely_percent": 3.0,
+          "normal": ["fantasy dwarf", "fantasy orc", "mage", "knight", "priestess", "archer", "adventurer"],
+          "rarely": ["fantasy dark elf", "fantasy elf", "fantasy fairy", "fantasy half-orc", "fantasy high elf", "fantasy nymph", "fantasy river spirit", "fantasy wood elf"]
+        },
+        "outfits": {
+          "rarely_percent": 2.78,
+          "normal": ["dress", "long dress", "robe", "tunic"],
+          "rarely": ["leotard", "open robe", "taut dress", "bodysuit", "fur bikini", "highleg leotard"]
+        },
+        "tops": {
+          "rarely_percent": 3.0,
+          "regularly": ["shirt"],
+          "normal": ["corset", "taut shirt", "bikini armor"],
+          "rarely": ["tied shirt", "breastplate", "coat", "crop top", "open coat", "tank top"]
+        },
+        "bottoms": {
+          "rarely_percent": 3.0,
+          "regularly": ["skirt"],
+          "normal": ["long skirt", "pants"],
+          "rarely": ["shorts", "loincloth"]
+        },
+        "shoes": {
+          "rarely_percent": 2.5,
+          "regularly": ["boots", "armored boots"],
+          "rarely": ["fur boots", "high heels", "sandals", "thigh boots"]
+        },
+        "extras": {
+          "rarely_percent": 3.0,
+          "normal": ["elbow gloves", "hood", "cape", "circlet", "gauntlets", "pauldrons", "thighhighs", "side slit", "off shoulder"],
+          "rarely": ["choker", "detached sleeves", "hair ribbon", "hairband", "apron", "goggles on head", "leather gloves", "long sleeves", "scarf", "tiara", "witch hat"]
+        },
+        "colours": {
+          "regularly": ["white", "brown"],
+          "normal": ["black", "grey", "red", "blue", "pink", "green", "orange", "purple", "yellow"]
+        },
+        "actions": {
+          "rarely_percent": 1.92,
+          "normal": ["holding sword", "casting spell", "reading", "holding orb", "holding lantern", "holding shield", "holding bottle", "holding flower", "playing instrument"],
+          "rarely": ["holding staff", "drawing bow", "holding axe", "holding bow (weapon)", "holding gem", "holding skull"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["happy", "determined", "excited", "surprised", "curious", "smug", "smirk", "kind smile"],
+          "normal": ["seductive smile", "light smile", "smile", "half-closed eyes", "shy", "embarrassed", "light blush", "serious", "pout", "raised eyebrow", "nervous smile", "sparkling eyes", "one eye closed", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "sad", "scared", "frown", "expressionless", "parted lips"],
+          "rarely": ["evil grin", "grin", "laughing", "worried", "crazy smile", "evil smile", "biting own lip", "licking lips"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "sitting", "standing"],
+          "normal": ["on stomach", "leaning back"],
+          "rarely": ["lying", "leaning forward", "crossed legs", "knees up", "lunging", "running", "standing on one leg", "twisted torso", "contrapposto", "fighting stance", "jumping", "dancing", "feet up", "indian style", "leaning to the side", "legs apart", "on back", "on one knee", "on side", "seiza", "squatting", "stool", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 1.96,
+          "rarely": ["arms behind head", "arms up", "finger to mouth", "hand on own hip", "hands on own hips", "hugging own legs", "outstretched arms"]
+        },
+        "views": {
+          "normal": ["facing viewer", "from below", "from side", "from above", "from behind", "looking back", "profile"]
+        },
+        "props": {
+          "normal": ["staff", "spellbook", "sword", "magic circle", "glowing runes", "potion", "pendant", "cape", "circlet", "quiver", "crystal", "fairy"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, high fantasy, medieval fantasy clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "roles": {
+          "normal": ["fantasy alchemist", "fantasy elf", "fantasy gladiator", "fantasy paladin", "fantasy wizard", "mage", "knight", "priestess", "archer", "adventurer"]
+        },
+        "outfits": {
+          "normal": ["long purple robe", "robe"]
+        },
+        "tops": {
+          "regularly": ["brown leather armor", "shoulder armor", "silver armor"]
+        },
+        "shoes": {
+          "regularly": ["boots"]
+        },
+        "extras": {
+          "regularly": ["leather belt"],
+          "normal": ["brown apron", "cape", "cloak", "gold belt", "leather gloves", "pointed hat", "pouch", "quiver", "topless male", "waist cape"]
+        },
+        "colours": {
+          "regularly": ["brown", "green", "blue", "red"]
+        },
+        "actions": {
+          "regularly": ["holding sword"],
+          "normal": ["holding staff", "casting spell", "holding bow (weapon)", "reading", "holding orb", "holding lantern", "holding shield", "holding bottle", "holding flower", "playing instrument"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["determined", "light smile", "curious", "serious"],
+          "rarely": ["confident smile", "grin", "happy", "laughing", "one eye closed", "smile", "smirk"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "normal": ["fighting stance"],
+          "rarely": ["crossed legs", "leaning to the side", "on one knee", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "rarely": ["arms on own knee", "crossed arms", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["staff", "spellbook", "sword", "magic circle", "glowing runes", "potion", "pendant", "cape", "circlet", "quiver", "crystal", "fairy"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, high fantasy, medieval fantasy clothes, revealing clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "details": {
+          "rarely_percent": 2.99,
+          "regularly": ["sideboob", "breasts out", "one breast out", "underboob", "clothes lift"],
+          "normal": ["nipples", "areola slip", "bouncing breasts", "breasts squeezed together", "covered nipples", "cleavage", "large areolae", "nipple slip"],
+          "rarely": ["ass", "partially unbuttoned", "shirt lift", "dress pull", "barefoot", "pants pull", "downblouse", "unzipped", "bent over", "breast lift", "arm across chest", "covering breasts", "dress lift", "shorts pull", "strap slip", "skirt lift", "arm support", "leotard pull", "bursting breasts", "clothes pull", "sweater lift", "selfie", "sports bra lift", "yoga", "one-piece swimsuit pull", "strawberry", "v", "finger gun", "hula hoop", "own hands together", "teacup", "torn clothes", "victorian", "bikini pull", "spikes", "dirty face", "facepaint", "medieval", "robot joints", "antennae", "fringe trim", "bandaged arm", "bikini top lift", "kimono pull", "pole dancing", "red cross"]
+        },
+        "roles": {
+          "rarely_percent": 3.0,
+          "normal": ["fantasy dwarf", "fantasy orc", "mage", "knight", "priestess", "archer", "adventurer"],
+          "rarely": ["fantasy dark elf", "fantasy elf", "fantasy fairy", "fantasy half-orc", "fantasy high elf", "fantasy nymph", "fantasy river spirit", "fantasy wood elf"]
+        },
+        "outfits": {
+          "rarely_percent": 2.78,
+          "normal": ["dress", "long dress", "robe", "tunic"],
+          "rarely": ["leotard", "open robe", "taut dress", "bodysuit", "fur bikini", "highleg leotard", "lace bra", "see-through dress", "no bra", "red panties", "black panties"]
+        },
+        "tops": {
+          "rarely_percent": 3.0,
+          "regularly": ["shirt"],
+          "normal": ["corset", "taut shirt", "bikini armor", "see-through shirt"],
+          "rarely": ["tied shirt", "breastplate", "coat", "crop top", "open coat", "tank top", "no shirt"]
+        },
+        "bottoms": {
+          "rarely_percent": 3.0,
+          "regularly": ["skirt"],
+          "normal": ["long skirt", "pants"],
+          "rarely": ["shorts", "loincloth"]
+        },
+        "shoes": {
+          "rarely_percent": 2.5,
+          "regularly": ["boots", "armored boots"],
+          "rarely": ["fur boots", "high heels", "sandals", "thigh boots"]
+        },
+        "extras": {
+          "rarely_percent": 3.0,
+          "normal": ["elbow gloves", "hood", "cape", "circlet", "gauntlets", "pauldrons", "thighhighs", "side slit", "off shoulder"],
+          "rarely": ["choker", "detached sleeves", "hair ribbon", "hairband", "apron", "goggles on head", "leather gloves", "long sleeves", "scarf", "tiara", "witch hat"]
+        },
+        "colours": {
+          "regularly": ["white", "brown"],
+          "normal": ["black", "grey", "red", "blue", "pink", "green", "orange", "purple", "yellow"]
+        },
+        "actions": {
+          "rarely_percent": 1.92,
+          "normal": ["holding sword", "casting spell", "reading", "holding orb", "holding lantern", "holding shield", "holding bottle", "holding flower", "playing instrument"],
+          "rarely": ["holding staff", "drawing bow", "holding axe", "holding bow (weapon)", "holding gem", "holding skull"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["light smile", "seductive smile", "smile", "smug", "excited", "laughing", "curious", "shy", "light blush"],
+          "normal": ["parted lips", "happy", "licking lips", "smirk", "biting own lip", "surprised", "embarrassed", "flustered", "determined", "serious", "pout", "raised eyebrow", "nervous smile", "kind smile", "evil grin", "sparkling eyes", "half-closed eyes", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "frown"],
+          "rarely": ["one eye closed", "grin", "crazy smile", "evil smile"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "standing", "on stomach", "squatting"],
+          "normal": ["sitting", "leaning back", "knees up", "stool", "on side", "walking", "running"],
+          "rarely": ["leaning forward", "contrapposto", "indian style", "feet up", "on one knee", "crossed legs", "on back", "standing on one leg", "twisted torso", "leaning to the side", "jumping", "seiza", "legs apart", "fighting stance", "lunging", "dancing", "stretching", "doing a tree pose"]
+        },
+        "arms": {
+          "rarely_percent": 2.92,
+          "regularly": ["hand on own cheek"],
+          "normal": ["hand on own ass", "hand in own hair", "hand on own thigh", "hands on own knees", "hand on own hip"],
+          "rarely": ["arms up", "head rest", "arms behind head", "finger to mouth", "hands on own hips", "hugging own legs", "outstretched arms"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "normal": ["profile", "from side", "from above", "from behind", "looking back"],
+          "rarely": ["from below"]
+        },
+        "props": {
+          "normal": ["staff", "spellbook", "sword", "magic circle", "glowing runes", "potion", "pendant", "cape", "circlet", "quiver", "crystal", "fairy"]
+        }
+      },
+      "men": {
+        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, high fantasy, medieval fantasy clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "roles": {
+          "normal": ["fantasy alchemist", "fantasy elf", "fantasy gladiator", "fantasy paladin", "fantasy wizard", "mage", "knight", "priestess", "archer", "adventurer"]
+        },
+        "outfits": {
+          "normal": ["long purple robe", "robe"]
+        },
+        "tops": {
+          "regularly": ["brown leather armor", "shoulder armor", "silver armor"]
+        },
+        "shoes": {
+          "regularly": ["boots"]
+        },
+        "extras": {
+          "regularly": ["leather belt"],
+          "normal": ["brown apron", "cape", "cloak", "gold belt", "leather gloves", "pointed hat", "pouch", "quiver", "topless male", "waist cape"]
+        },
+        "colours": {
+          "regularly": ["brown", "green", "blue", "red"]
+        },
+        "actions": {
+          "regularly": ["holding sword"],
+          "normal": ["holding staff", "casting spell", "holding bow (weapon)", "reading", "holding orb", "holding lantern", "holding shield", "holding bottle", "holding flower", "playing instrument"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "normal": ["determined", "light smile", "curious", "serious"],
+          "rarely": ["confident smile", "grin", "happy", "laughing", "one eye closed", "smile", "smirk"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing"],
+          "normal": ["fighting stance"],
+          "rarely": ["crossed legs", "leaning to the side", "on one knee", "sitting", "walking"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "rarely": ["arms on own knee", "crossed arms", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "waving"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "rarely": ["from side", "looking back", "looking to the side"]
+        },
+        "props": {
+          "normal": ["staff", "spellbook", "sword", "magic circle", "glowing runes", "potion", "pendant", "cape", "circlet", "quiver", "crystal", "fairy"]
+        }
+      }
+    }
+  }
+}
