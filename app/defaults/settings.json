@@ -1,0 +1,18 @@
+{
+ "review": true,
+ "preview": true,
+ "crop": false,
+ "four": true,
+ "mixed": true,
+ "pose_weight": 0.3,
+ "auto_pose": true,
+ "face": "normal",
+ "clothes": true,
+ "play": true,
+ "tags": {
+  "pose": 5,
+  "actions": 3,
+  "special": 6,
+  "intimate": 3
+ }
+}

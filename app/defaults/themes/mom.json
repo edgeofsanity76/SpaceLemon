@@ -1,0 +1,266 @@
+{
+  "format": 1,
+  "theme": "mom",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (mom:1.1), mom, mother, domestic, home, caring, domestic, caring, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["narrow waist", "revealing clothes", "glossy skin"],
+          "normal": ["sideboob", "tight clothes", "bare shoulders", "bare thighs", "collarbone"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
+          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+        },
+        "roles": {
+          "normal": ["mother", "mom", "housewife"]
+        },
+        "outfits": {
+          "normal": ["casual clothes", "apron", "home wear"]
+        },
+        "tops": {
+          "normal": ["blouse", "t-shirt", "sweater"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "jeans", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["slippers", "sneakers", "barefoot"]
+        },
+        "extras": {
+          "normal": ["apron", "necklace", "hair clip"]
+        },
+        "colours": {
+          "normal": ["soft colors", "white", "pink", "blue"]
+        },
+        "actions": {
+          "normal": ["looking at viewer", "walking", "posing", "stretching", "turning"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["sitting", "leaning forward", "looking back", "standing"],
+          "normal": ["dynamic pose", "twisted torso", "kneeling"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["apron"],
+          "normal": ["kitchen", "home"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (mom:1.1), mom, mother, domestic, home, caring, domestic, caring, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["broad shoulders", "muscular", "defined abs", "veins"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
+          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+        },
+        "roles": {
+          "normal": ["mother", "mom", "housewife"]
+        },
+        "outfits": {
+          "normal": ["casual clothes", "apron", "home wear"]
+        },
+        "tops": {
+          "normal": ["blouse", "t-shirt", "sweater"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "jeans", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["slippers", "sneakers", "barefoot"]
+        },
+        "extras": {
+          "normal": ["apron", "necklace", "hair clip"]
+        },
+        "colours": {
+          "normal": ["soft colors", "white", "pink", "blue"]
+        },
+        "actions": {
+          "normal": ["adjusting clothes", "holding", "posing", "walking", "sitting"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["looking back", "dynamic pose", "leaning forward", "twisted torso", "kneeling"],
+          "normal": ["standing", "sitting"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["apron"],
+          "normal": ["kitchen", "home"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (mom:1.1), mom, mother, domestic, home, caring, domestic, caring, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["narrow waist", "cleavage", "sideboob", "underboob", "sweat", "bare shoulders", "nipples"],
+          "normal": ["sheer", "bare thighs", "tight clothes"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
+          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+        },
+        "roles": {
+          "normal": ["mother", "mom", "housewife"]
+        },
+        "outfits": {
+          "normal": ["casual clothes", "apron", "home wear"]
+        },
+        "tops": {
+          "normal": ["blouse", "t-shirt", "sweater"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "jeans", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["slippers", "sneakers", "barefoot"]
+        },
+        "extras": {
+          "normal": ["apron", "necklace", "hair clip"]
+        },
+        "colours": {
+          "normal": ["soft colors", "white", "pink", "blue"]
+        },
+        "actions": {
+          "normal": ["turning", "cooking", "leaning", "walking", "holding", "posing", "looking at viewer"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["leaning forward", "contrapposto", "dynamic pose", "looking back", "standing"],
+          "normal": ["sitting", "from below"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["apron"],
+          "normal": ["kitchen", "home"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (mom:1.1), mom, mother, domestic, home, caring, domestic, caring, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["muscular", "shirtless", "pecs", "abs"],
+          "normal": ["broad shoulders", "veins", "wet skin"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "regularly": ["chest hair"],
+          "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
+          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+        },
+        "roles": {
+          "normal": ["mother", "mom", "housewife"]
+        },
+        "outfits": {
+          "normal": ["casual clothes", "apron", "home wear"]
+        },
+        "tops": {
+          "normal": ["blouse", "t-shirt", "sweater"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "jeans", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["slippers", "sneakers", "barefoot"]
+        },
+        "extras": {
+          "normal": ["apron", "necklace", "hair clip"]
+        },
+        "colours": {
+          "normal": ["soft colors", "white", "pink", "blue"]
+        },
+        "actions": {
+          "normal": ["posing", "cooking", "looking at viewer", "standing"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing", "dynamic pose", "twisted torso", "contrapposto", "leaning forward"],
+          "normal": ["kneeling", "from below", "sitting", "looking back"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["apron"],
+          "normal": ["kitchen", "home"]
+        }
+      }
+    }
+  }
+}

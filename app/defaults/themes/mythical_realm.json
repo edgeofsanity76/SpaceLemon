@@ -1,0 +1,266 @@
+{
+  "format": 1,
+  "theme": "mythical_realm",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (mythical realm:1.1), mythical realm, gods, legends, ethereal, divine, mythical, ethereal, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["cleavage", "navel", "midriff", "underboob"],
+          "normal": ["bare thighs", "narrow waist", "sideboob", "wide hips", "bare shoulders", "revealing clothes"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["very long hair", "flowing hair", "wavy hair", "ethereal hair", "long hair", "short hair", "medium hair", "ponytail"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["mythical being", "deity", "spirit"]
+        },
+        "outfits": {
+          "normal": ["flowing robes", "ornate dress", "divine attire", "ethereal clothes"]
+        },
+        "tops": {
+          "normal": ["toga", "silk top", "robe", "draped fabric"]
+        },
+        "bottoms": {
+          "normal": ["flowing skirt", "pants", "draped bottom"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "barefoot", "golden sandals"]
+        },
+        "extras": {
+          "normal": ["jewelry", "crown", "necklace", "armband"]
+        },
+        "colours": {
+          "normal": ["gold", "white", "purple", "blue"]
+        },
+        "actions": {
+          "normal": ["hand in hair", "stretching", "leaning", "elegant pose", "sitting", "floating"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing", "contrapposto", "twisted torso", "leaning forward", "dynamic pose"],
+          "normal": ["kneeling", "from below"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["glow", "aura"],
+          "normal": ["temple", "clouds"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (mythical realm:1.1), mythical realm, gods, legends, ethereal, divine, mythical, ethereal, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["defined abs", "clothed", "broad shoulders", "abs", "wet skin"],
+          "normal": ["pecs", "shirtless", "veins", "sweat"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["very long hair", "flowing hair", "wavy hair", "ethereal hair", "long hair", "short hair", "medium hair", "ponytail", "chest hair"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["mythical being", "deity", "spirit"]
+        },
+        "outfits": {
+          "normal": ["flowing robes", "ornate dress", "divine attire", "ethereal clothes"]
+        },
+        "tops": {
+          "normal": ["toga", "silk top", "robe", "draped fabric"]
+        },
+        "bottoms": {
+          "normal": ["flowing skirt", "pants", "draped bottom"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "barefoot", "golden sandals"]
+        },
+        "extras": {
+          "normal": ["jewelry", "crown", "necklace", "armband"]
+        },
+        "colours": {
+          "normal": ["gold", "white", "purple", "blue"]
+        },
+        "actions": {
+          "normal": ["walking", "looking at viewer", "elegant pose", "adjusting clothes", "floating", "stretching", "standing"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["dynamic pose", "sitting", "looking back", "standing"],
+          "normal": ["kneeling", "twisted torso", "from below", "leaning forward"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["glow", "aura"],
+          "normal": ["temple", "clouds"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (mythical realm:1.1), mythical realm, gods, legends, ethereal, divine, mythical, ethereal, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["collarbone", "cleavage", "underboob", "narrow waist", "midriff", "sweat", "nipples"],
+          "normal": ["navel", "sheer", "bare thighs", "wide hips", "bare shoulders", "glossy skin"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["very long hair", "flowing hair", "wavy hair", "ethereal hair", "long hair", "short hair", "medium hair", "ponytail"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["mythical being", "deity", "spirit"]
+        },
+        "outfits": {
+          "normal": ["flowing robes", "ornate dress", "divine attire", "ethereal clothes"]
+        },
+        "tops": {
+          "normal": ["toga", "silk top", "robe", "draped fabric"]
+        },
+        "bottoms": {
+          "normal": ["flowing skirt", "pants", "draped bottom"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "barefoot", "golden sandals"]
+        },
+        "extras": {
+          "normal": ["jewelry", "crown", "necklace", "armband"]
+        },
+        "colours": {
+          "normal": ["gold", "white", "purple", "blue"]
+        },
+        "actions": {
+          "normal": ["hand in hair", "walking", "elegant pose", "floating"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["twisted torso", "leaning forward", "standing", "contrapposto", "from below"],
+          "normal": ["looking back", "sitting"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["glow", "aura"],
+          "normal": ["temple", "clouds"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (mythical realm:1.1), mythical realm, gods, legends, ethereal, divine, mythical, ethereal, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["defined abs", "sweat", "shirtless", "wet skin"],
+          "normal": ["veins", "abs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["very long hair", "flowing hair", "wavy hair", "ethereal hair", "long hair", "short hair", "medium hair", "ponytail", "chest hair"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["mythical being", "deity", "spirit"]
+        },
+        "outfits": {
+          "normal": ["flowing robes", "ornate dress", "divine attire", "ethereal clothes"]
+        },
+        "tops": {
+          "normal": ["toga", "silk top", "robe", "draped fabric"]
+        },
+        "bottoms": {
+          "normal": ["flowing skirt", "pants", "draped bottom"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "barefoot", "golden sandals"]
+        },
+        "extras": {
+          "normal": ["jewelry", "crown", "necklace", "armband"]
+        },
+        "colours": {
+          "normal": ["gold", "white", "purple", "blue"]
+        },
+        "actions": {
+          "normal": ["stretching", "looking at viewer", "hand in hair", "elegant pose", "posing"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing", "contrapposto", "looking back", "kneeling", "dynamic pose"],
+          "normal": ["leaning forward", "sitting"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["glow", "aura"],
+          "normal": ["temple", "clouds"]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,270 @@
+{
+  "format": 1,
+  "theme": "magic_academy",
+  "ratings": {
+    "R": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (magic academy:1.1), magic academy, spells, learning, magical, academic, (nipples:1.1), breasts out, uncensored, explicit",
+        "details": {
+          "regularly": ["nude", "ass", "navel", "bare shoulders", "collarbone", "nipples", "breasts out"],
+          "normal": ["breasts apart", "long legs", "glossy skin"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "braid", "ponytail", "neat hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["mage"]
+        },
+        "outfits": {
+          "normal": ["robes", "uniform", "academy clothes", "mage attire"]
+        },
+        "tops": {
+          "normal": ["blouse", "robe", "shirt"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "pants", "robe bottom"]
+        },
+        "shoes": {
+          "regularly": ["shoes", "boots", "flats"]
+        },
+        "extras": {
+          "normal": ["wand", "book", "hat", "belt"]
+        },
+        "colours": {
+          "normal": ["blue", "gold", "purple", "white"]
+        },
+        "actions": {
+          "regularly": ["stretching", "grabbing own breast", "turning", "spread legs", "adjusting clothes", "open shirt", "skirt lift"],
+          "normal": ["hand in hair", "walking"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["spread legs", "twisted torso", "kneeling", "on all fours"],
+          "normal": ["from below", "sitting with legs spread"],
+          "rarely": ["lying on back", "presenting", "dynamic pose", "looking back", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["spellbook", "wand"],
+          "normal": ["library", "magic circle"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (magic academy:1.1), magic academy, spells, learning, magical, academic, uncensored, explicit",
+        "details": {
+          "regularly": ["shirtless", "abs", "muscular", "pecs", "veins"],
+          "normal": ["sweat"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "braid", "ponytail", "neat hair", "short hair", "medium hair", "very long hair", "twin tails", "chest hair"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["mage"]
+        },
+        "outfits": {
+          "normal": ["robes", "uniform", "academy clothes", "mage attire"]
+        },
+        "tops": {
+          "normal": ["blouse", "robe", "shirt"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "pants", "robe bottom"]
+        },
+        "shoes": {
+          "regularly": ["shoes", "boots", "flats"]
+        },
+        "extras": {
+          "normal": ["wand", "book", "hat", "belt"]
+        },
+        "colours": {
+          "normal": ["blue", "gold", "purple", "white"]
+        },
+        "actions": {
+          "regularly": ["stroking penis", "adjusting clothes", "grabbing own penis", "looking at viewer", "standing", "erection", "masturbation"],
+          "normal": ["turning"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["spread legs", "arched back", "looking back", "kneeling"],
+          "normal": ["sitting with legs spread", "twisted torso"],
+          "rarely": ["lying on back", "presenting", "dynamic pose", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["spellbook", "wand"],
+          "normal": ["library", "magic circle"]
+        }
+      }
+    },
+    "18+": {
+      "women": {
+        "positive": "(1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude at magic academy, robes discarded, magical nude, (magic academy:1.1), magic academy, spells, learning, magical, academic, (breasts out:1.1), (pussy:1.2), (nipples:1.1), uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["nude", "pussy", "breasts out", "bare shoulders", "midriff", "collarbone", "nipples"],
+          "normal": ["spread legs", "pussy juice", "magic aura", "heavy blush", "pubic hair"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "braid", "ponytail", "neat hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["mage"]
+        },
+        "outfits": {
+          "normal": ["robes", "uniform", "academy clothes", "mage attire"]
+        },
+        "tops": {
+          "normal": ["blouse", "robe", "shirt"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "pants", "robe bottom"]
+        },
+        "shoes": {
+          "regularly": ["shoes", "boots", "flats"]
+        },
+        "extras": {
+          "normal": ["wand", "book", "hat", "belt"]
+        },
+        "colours": {
+          "normal": ["blue", "gold", "purple", "white"]
+        },
+        "actions": {
+          "regularly": ["fingering", "presenting pussy", "adjusting clothes", "female masturbation", "grabbing own breast", "spread legs", "hand in hair", "sitting"],
+          "normal": ["standing", "nude", "spreading own pussy", "looking at viewer"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["sitting", "arched back", "from below", "on all fours", "squatting", "twisted torso"],
+          "normal": ["bent over", "lying on back", "kneeling", "presenting"],
+          "rarely": ["sitting with legs spread", "dynamic pose", "looking back", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["spellbook", "wand"],
+          "normal": ["library", "magic circle"]
+        }
+      },
+      "men": {
+        "positive": "(1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude at magic academy, robes discarded, magical nude, (magic academy:1.1), magic academy, spells, learning, magical, academic, nude, uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["nude", "broad shoulders", "penis", "shirtless"],
+          "normal": ["wet skin", "pecs", "defined abs", "muscular", "sweat"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "braid", "ponytail", "neat hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["mage"]
+        },
+        "outfits": {
+          "normal": ["robes", "uniform", "academy clothes", "mage attire"]
+        },
+        "tops": {
+          "normal": ["blouse", "robe", "shirt"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "pants", "robe bottom"]
+        },
+        "shoes": {
+          "regularly": ["shoes", "boots", "flats"]
+        },
+        "extras": {
+          "normal": ["wand", "book", "hat", "belt"]
+        },
+        "colours": {
+          "normal": ["blue", "gold", "purple", "white"]
+        },
+        "actions": {
+          "regularly": ["looking at viewer", "posing", "grabbing own penis", "stroking penis", "masturbation", "nude"],
+          "normal": ["stretching", "walking", "erection"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["spread legs", "on all fours", "contrapposto", "squatting"],
+          "normal": ["dynamic pose", "bent over", "presenting", "looking back", "lying on back"],
+          "rarely": ["sitting with legs spread", "twisted torso", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["spellbook", "wand"],
+          "normal": ["library", "magic circle"]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,270 @@
+{
+  "format": 1,
+  "theme": "city_night",
+  "ratings": {
+    "R": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (city night:1.1), city night, urban, street lights, neon, nightlife, urban night, (nipples:1.1), breasts out, uncensored, explicit",
+        "details": {
+          "regularly": ["collarbone", "narrow waist", "ass", "nipples", "breasts out"],
+          "normal": ["breasts apart", "wet skin", "nude", "glossy skin", "tan lines"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["short hair", "bob cut", "ponytail", "messy hair", "long hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["city dweller", "night walker"]
+        },
+        "outfits": {
+          "normal": ["street fashion", "jacket", "urban outfit", "night clothes"]
+        },
+        "tops": {
+          "normal": ["crop top", "shirt", "hoodie", "jacket"]
+        },
+        "bottoms": {
+          "normal": ["jeans", "skirt", "shorts", "pants"]
+        },
+        "shoes": {
+          "regularly": ["sneakers", "boots", "heels", "high tops"]
+        },
+        "extras": {
+          "normal": ["headphones", "bag", "necklace", "cap"]
+        },
+        "colours": {
+          "normal": ["black", "neon", "silver", "red"]
+        },
+        "actions": {
+          "regularly": ["grabbing own breast", "standing", "hand in hair", "sitting", "leaning", "adjusting clothes", "open shirt", "skirt lift"],
+          "normal": ["spread legs", "stretching", "turning", "nude", "looking at viewer"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing", "contrapposto", "looking back", "spread legs", "on all fours"],
+          "normal": ["sitting with legs spread", "kneeling", "dynamic pose", "squatting"],
+          "rarely": ["lying on back", "presenting", "twisted torso", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["neon signs"],
+          "normal": ["street", "city lights"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (city night:1.1), city night, urban, street lights, neon, nightlife, urban night, uncensored, explicit",
+        "details": {
+          "regularly": ["pecs", "veins", "abs", "shirtless", "muscular"],
+          "normal": ["sweat", "defined abs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["short hair", "bob cut", "ponytail", "messy hair", "long hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["city dweller", "night walker"]
+        },
+        "outfits": {
+          "normal": ["street fashion", "jacket", "urban outfit", "night clothes"]
+        },
+        "tops": {
+          "normal": ["crop top", "shirt", "hoodie", "jacket"]
+        },
+        "bottoms": {
+          "normal": ["jeans", "skirt", "shorts", "pants"]
+        },
+        "shoes": {
+          "regularly": ["sneakers", "boots", "heels", "high tops"]
+        },
+        "extras": {
+          "normal": ["headphones", "bag", "necklace", "cap"]
+        },
+        "colours": {
+          "normal": ["black", "neon", "silver", "red"]
+        },
+        "actions": {
+          "regularly": ["masturbation", "looking at viewer", "leaning", "nude", "adjusting clothes", "stroking penis"],
+          "normal": ["stretching"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["arched back", "looking back", "spread legs", "leaning forward", "on all fours", "sitting"],
+          "normal": ["dynamic pose", "sitting with legs spread", "lying on back", "twisted torso"],
+          "rarely": ["presenting", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["neon signs"],
+          "normal": ["street", "city lights"]
+        }
+      }
+    },
+    "18+": {
+      "women": {
+        "positive": "(1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude in city night, neon, urban, street nude, (city night:1.1), city night, urban, street lights, neon, nightlife, urban night, (breasts out:1.1), (pussy:1.2), (nipples:1.1), uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["pussy", "nude", "sheer clothes", "nipples", "breasts out"],
+          "normal": ["clitoris", "heavy blush", "neon lights", "spread legs", "ass focus", "sweat", "sideboob", "pubic hair"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["short hair", "bob cut", "ponytail", "messy hair", "long hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["city dweller", "night walker"]
+        },
+        "outfits": {
+          "normal": ["street fashion", "jacket", "urban outfit", "night clothes"]
+        },
+        "tops": {
+          "normal": ["crop top", "shirt", "hoodie", "jacket"]
+        },
+        "bottoms": {
+          "normal": ["jeans", "skirt", "shorts", "pants"]
+        },
+        "shoes": {
+          "regularly": ["sneakers", "boots", "heels", "high tops"]
+        },
+        "extras": {
+          "normal": ["headphones", "bag", "necklace", "cap"]
+        },
+        "colours": {
+          "normal": ["black", "neon", "silver", "red"]
+        },
+        "actions": {
+          "regularly": ["spread legs", "hand in hair", "presenting pussy", "adjusting clothes", "female masturbation", "grabbing own breast", "fingering", "spreading own pussy"],
+          "normal": ["turning", "walking"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["leaning forward", "twisted torso", "standing", "arched back", "from below"],
+          "normal": ["lying on back", "looking back", "sitting with legs spread", "presenting", "sitting", "contrapposto"],
+          "rarely": ["dynamic pose", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["neon signs"],
+          "normal": ["street", "city lights"]
+        }
+      },
+      "men": {
+        "positive": "(1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude in city night, neon, urban, street nude, (city night:1.1), city night, urban, street lights, neon, nightlife, urban night, nude, uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["penis", "nude", "erection"],
+          "normal": ["muscular", "defined abs", "sweat"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["short hair", "bob cut", "ponytail", "messy hair", "long hair", "medium hair", "very long hair", "twin tails", "chest hair"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["city dweller", "night walker"]
+        },
+        "outfits": {
+          "normal": ["street fashion", "jacket", "urban outfit", "night clothes"]
+        },
+        "tops": {
+          "normal": ["crop top", "shirt", "hoodie", "jacket"]
+        },
+        "bottoms": {
+          "normal": ["jeans", "skirt", "shorts", "pants"]
+        },
+        "shoes": {
+          "regularly": ["sneakers", "boots", "heels", "high tops"]
+        },
+        "extras": {
+          "normal": ["headphones", "bag", "necklace", "cap"]
+        },
+        "colours": {
+          "normal": ["black", "neon", "silver", "red"]
+        },
+        "actions": {
+          "regularly": ["stretching", "posing", "stroking penis", "masturbation"],
+          "normal": ["turning", "looking at viewer", "erection"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["contrapposto", "dynamic pose", "arched back", "on all fours"],
+          "normal": ["leaning forward", "sitting", "kneeling", "sitting with legs spread"],
+          "rarely": ["lying on back", "presenting", "looking back", "twisted torso", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["neon signs"],
+          "normal": ["street", "city lights"]
+        }
+      }
+    }
+  }
+}

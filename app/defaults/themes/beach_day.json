@@ -1,0 +1,265 @@
+{
+  "format": 1,
+  "theme": "beach_day",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (beach day:1.1), day at the beach, ocean, sand, summer, sunlight, wet skin, tan lines, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["revealing clothes", "midriff", "tan lines", "navel", "collarbone"],
+          "normal": ["long legs", "glossy skin", "bare thighs", "bare shoulders", "narrow waist"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["messy hair", "ponytail", "long hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["beachgoer", "sunbather"]
+        },
+        "outfits": {
+          "normal": ["bikini", "swimsuit", "beachwear", "sarong", "cover-up"]
+        },
+        "tops": {
+          "normal": ["bikini top", "crop top", "bandeau", "tank top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "shorts", "sarong", "swim shorts"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "flip flops", "barefoot"]
+        },
+        "extras": {
+          "normal": ["sunglasses", "sun hat", "beach bag", "towel"]
+        },
+        "colours": {
+          "normal": ["blue", "yellow", "white", "coral"]
+        },
+        "actions": {
+          "normal": ["sitting", "walking on sand", "leaning", "adjusting clothes", "turning"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["dynamic pose", "looking back", "from below", "twisted torso", "leaning forward"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["beach ball", "towel"],
+          "normal": ["umbrella", "ocean waves"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (beach day:1.1), day at the beach, ocean, sand, summer, sunlight, wet skin, tan lines, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["pecs", "wet hair", "veins", "broad shoulders"],
+          "normal": ["muscular", "abs", "defined abs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["messy hair", "ponytail", "long hair", "short hair", "medium hair", "very long hair", "twin tails", "chest hair"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["beachgoer", "sunbather"]
+        },
+        "outfits": {
+          "normal": ["bikini", "swimsuit", "beachwear", "sarong", "cover-up"]
+        },
+        "tops": {
+          "normal": ["bikini top", "crop top", "bandeau", "tank top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "shorts", "sarong", "swim shorts"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "flip flops", "barefoot"]
+        },
+        "extras": {
+          "normal": ["sunglasses", "sun hat", "beach bag", "towel"]
+        },
+        "colours": {
+          "normal": ["blue", "yellow", "white", "coral"]
+        },
+        "actions": {
+          "normal": ["walking on sand", "posing", "playing in water", "sunbathing", "walking", "hand in hair"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["leaning forward", "looking back", "contrapposto", "dynamic pose"],
+          "normal": ["standing", "sitting", "kneeling", "twisted torso"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["beach ball", "towel"],
+          "normal": ["umbrella", "ocean waves"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (beach day:1.1), day at the beach, ocean, sand, summer, sunlight, wet skin, tan lines, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["sideboob", "collarbone", "wide hips", "cleavage", "glossy skin", "nipples"],
+          "normal": ["midriff", "revealing clothes", "sheer", "underboob", "bare shoulders", "wet hair"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["messy hair", "ponytail", "long hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["beachgoer", "sunbather"]
+        },
+        "outfits": {
+          "normal": ["bikini", "swimsuit", "beachwear", "sarong", "cover-up"]
+        },
+        "tops": {
+          "normal": ["bikini top", "crop top", "bandeau", "tank top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "shorts", "sarong", "swim shorts"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "flip flops", "barefoot"]
+        },
+        "extras": {
+          "normal": ["sunglasses", "sun hat", "beach bag", "towel"]
+        },
+        "colours": {
+          "normal": ["blue", "yellow", "white", "coral"]
+        },
+        "actions": {
+          "normal": ["sunbathing", "adjusting clothes", "playing in water", "hand in hair", "walking on sand", "looking at viewer", "posing"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["dynamic pose", "looking back", "leaning forward", "standing", "contrapposto"],
+          "normal": ["kneeling", "sitting", "twisted torso"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["beach ball", "towel"],
+          "normal": ["umbrella", "ocean waves"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (beach day:1.1), day at the beach, ocean, sand, summer, sunlight, wet skin, tan lines, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["muscular", "veins", "shirtless", "pecs"],
+          "normal": ["wet skin", "sweat", "broad shoulders", "wet hair"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["messy hair", "ponytail", "long hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["beachgoer", "sunbather"]
+        },
+        "outfits": {
+          "normal": ["bikini", "swimsuit", "beachwear", "sarong", "cover-up"]
+        },
+        "tops": {
+          "normal": ["bikini top", "crop top", "bandeau", "tank top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "shorts", "sarong", "swim shorts"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "flip flops", "barefoot"]
+        },
+        "extras": {
+          "normal": ["sunglasses", "sun hat", "beach bag", "towel"]
+        },
+        "colours": {
+          "normal": ["blue", "yellow", "white", "coral"]
+        },
+        "actions": {
+          "normal": ["walking on sand", "looking at viewer", "sunbathing", "playing in water", "stretching", "turning"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["contrapposto", "twisted torso", "standing", "dynamic pose"],
+          "normal": ["looking back", "leaning forward", "sitting", "kneeling"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["beach ball", "towel"],
+          "normal": ["umbrella", "ocean waves"]
+        }
+      }
+    }
+  }
+}

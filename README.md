@@ -16,7 +16,7 @@ Everything is drawn on your own computer. There is no subscription, and your pic
 
 **Create characters**
 
-- **Invent somebody.** Give a name, choose one of 40 themes, from fantasy to feudal Japan, Halloween and motorsport, and pick the best of four drafts. Choose how they look from lists, or press a random button.
+- **Invent somebody.** Give a name, choose one of 25 themes, from a fantasy quest to a space station, a casino and a tropical island, and pick the best of four drafts. Choose how they look from lists, or press a random button.
 - **Give them a life.** Every character has a bio, with an age, a home, a profession, likes and something quirky. The app makes it up, or you write it yourself.
 - **Keep them the same person.** New pictures follow the face and clothes of the character. Their look is fixed once you save a picture.
 - **Choose the pose.** Bend a stick figure, or import poses from your own pictures. Or let the app pick the default pose that fits your prompt: switch that on in Advanced.

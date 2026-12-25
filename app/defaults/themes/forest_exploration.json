@@ -1,0 +1,265 @@
+{
+  "format": 1,
+  "theme": "forest_exploration",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (forest exploration:1.1), forest exploration, nature, trees, wilderness, nature, forest, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["navel", "revealing clothes", "glossy skin"],
+          "normal": ["midriff", "tan lines", "tight clothes", "bare shoulders", "sheer clothes", "sweat", "bare thighs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["braid", "ponytail", "messy hair", "tied hair", "long hair", "short hair", "medium hair", "very long hair"],
+          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["explorer", "ranger"]
+        },
+        "outfits": {
+          "normal": ["outdoor clothes", "hiking gear", "ranger outfit", "nature clothes"]
+        },
+        "tops": {
+          "normal": ["shirt", "vest", "jacket", "hoodie"]
+        },
+        "bottoms": {
+          "normal": ["pants", "shorts", "leggings", "cargo pants"]
+        },
+        "shoes": {
+          "regularly": ["boots", "hiking boots", "sneakers"]
+        },
+        "extras": {
+          "normal": ["hat", "backpack", "gloves", "scarf"]
+        },
+        "colours": {
+          "normal": ["green", "brown", "earth tones"]
+        },
+        "actions": {
+          "normal": ["climbing", "adjusting clothes", "resting", "leaning", "standing", "looking around", "hand in hair"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing", "twisted torso", "dynamic pose", "contrapposto", "from below", "leaning forward"],
+          "normal": ["sitting", "kneeling"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["trees"],
+          "normal": ["trail", "backpack"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (forest exploration:1.1), forest exploration, nature, trees, wilderness, nature, forest, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["muscular", "abs", "veins", "broad shoulders", "clothed"],
+          "normal": ["wet skin", "shirtless"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["braid", "ponytail", "messy hair", "tied hair", "long hair", "short hair", "medium hair", "very long hair", "chest hair"],
+          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["explorer", "ranger"]
+        },
+        "outfits": {
+          "normal": ["outdoor clothes", "hiking gear", "ranger outfit", "nature clothes"]
+        },
+        "tops": {
+          "normal": ["shirt", "vest", "jacket", "hoodie"]
+        },
+        "bottoms": {
+          "normal": ["pants", "shorts", "leggings", "cargo pants"]
+        },
+        "shoes": {
+          "regularly": ["boots", "hiking boots", "sneakers"]
+        },
+        "extras": {
+          "normal": ["hat", "backpack", "gloves", "scarf"]
+        },
+        "colours": {
+          "normal": ["green", "brown", "earth tones"]
+        },
+        "actions": {
+          "normal": ["sitting", "resting", "looking around", "walking", "turning", "looking at viewer"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing", "dynamic pose", "contrapposto", "leaning forward"],
+          "normal": ["kneeling", "looking back"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["trees"],
+          "normal": ["trail", "backpack"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (forest exploration:1.1), forest exploration, nature, trees, wilderness, nature, forest, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["midriff", "cleavage", "sideboob", "wet skin", "wide hips", "glossy skin", "nipples"],
+          "normal": ["sheer clothes", "sheer", "bare thighs", "revealing clothes"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["braid", "ponytail", "messy hair", "tied hair", "long hair", "short hair", "medium hair", "very long hair"],
+          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["explorer", "ranger"]
+        },
+        "outfits": {
+          "normal": ["outdoor clothes", "hiking gear", "ranger outfit", "nature clothes"]
+        },
+        "tops": {
+          "normal": ["shirt", "vest", "jacket", "hoodie"]
+        },
+        "bottoms": {
+          "normal": ["pants", "shorts", "leggings", "cargo pants"]
+        },
+        "shoes": {
+          "regularly": ["boots", "hiking boots", "sneakers"]
+        },
+        "extras": {
+          "normal": ["hat", "backpack", "gloves", "scarf"]
+        },
+        "colours": {
+          "normal": ["green", "brown", "earth tones"]
+        },
+        "actions": {
+          "normal": ["climbing", "turning", "adjusting clothes", "sitting", "stretching", "resting", "looking around"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["leaning forward", "contrapposto", "standing", "looking back", "from below"],
+          "normal": ["kneeling"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["trees"],
+          "normal": ["trail", "backpack"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (forest exploration:1.1), forest exploration, nature, trees, wilderness, nature, forest, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["pecs", "wet skin", "broad shoulders", "shirtless"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["braid", "ponytail", "messy hair", "tied hair", "long hair", "short hair", "medium hair", "very long hair", "chest hair"],
+          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["explorer", "ranger"]
+        },
+        "outfits": {
+          "normal": ["outdoor clothes", "hiking gear", "ranger outfit", "nature clothes"]
+        },
+        "tops": {
+          "normal": ["shirt", "vest", "jacket", "hoodie"]
+        },
+        "bottoms": {
+          "normal": ["pants", "shorts", "leggings", "cargo pants"]
+        },
+        "shoes": {
+          "regularly": ["boots", "hiking boots", "sneakers"]
+        },
+        "extras": {
+          "normal": ["hat", "backpack", "gloves", "scarf"]
+        },
+        "colours": {
+          "normal": ["green", "brown", "earth tones"]
+        },
+        "actions": {
+          "normal": ["standing", "walking", "climbing", "leaning", "turning", "looking around"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["leaning forward", "kneeling", "contrapposto", "standing", "looking back", "dynamic pose"],
+          "normal": ["sitting", "from below"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["trees"],
+          "normal": ["trail", "backpack"]
+        }
+      }
+    }
+  }
+}

@@ -12,6 +12,7 @@ FILE = os.path.join(store.DATA, "detailers.json")
 # built in: (detector node, prompt node, detailer node) in graph.json
 NODES = {"face": ("24", "49", "25"), "eyes": ("26", "50", "27"), "hands": ("28", "55", "29")}
 AMOUNT, SURE = .35, .25  # the standard: how much a part may change, and how sure the detector has to be
+CAME = store.read_json(os.path.join(os.path.dirname(os.path.abspath(__file__)), "defaults", "detailers.json"), {})  # what those that are built in start with, see tools/take_prompts.py
 LIMITS = {"amount": (.05, 1.0), "confidence": (.05, .95), "room": (1.0, 8.0), "size": (256, 1280)}
 
 
@@ -21,7 +22,7 @@ def built_in(graph):
         a, b = graph[p]["inputs"], graph[d]["inputs"]
         out.append({"id": k, "name": k.capitalize(), "built_in": True, "on": True, "model": {"face": "bbox/face_yolov8m.pt", "eyes": "bbox/Eyes.pt", "hands": "bbox/hand_yolov8s.pt"}[k],
                     "prompt": "", "amount": AMOUNT, "confidence": SURE,
-                    "room": b["bbox_crop_factor"], "size": int(b["guide_size"])})
+                    "room": b["bbox_crop_factor"], "size": int(b["guide_size"]), **CAME.get(k, {})})
     return out
 
 

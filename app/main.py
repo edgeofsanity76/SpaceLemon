@@ -175,7 +175,7 @@ async def state(request):
     show = ("id", "print", "bio", "status", "stage", "part", "old", "theme", "rating", "title", "seed", "mode", "sheet", "made", "error", "warn", "took", "phase", "batch", "kind", "rev", "step", "pose", "stand", "pose_own", "shape", "style", "duo", "group", "scene", "light", "shot", "garment", "clothing", "extras", "intimate", "ref", "look", "prompt", "common", "negative", "negative_how", "negative_own", "model", "face_of", "w", "h", "quality", "seconds", "auto", "four", "chosen")
     s = store.settings()
     now = parts.NOW
-    return web.json_response({"fetch": -1 if not now["busy"] else round(100 * now["done"] / max(1, now["total"])), "engine": E.message, "gpu": E.card, "ready": E.ready, "review": s["review"], "preview": s["preview"], "crop": s["crop"], "pose_weight": s["pose_weight"], "auto_pose": s["auto_pose"], "four": s["four"], "play": s["play"], "face": s["face"], "clothes": s["clothes"], "notify": s["notify"], "updates": s["updates"], "tags": s["tags"],
+    return web.json_response({"fetch": -1 if not now["busy"] else round(100 * now["done"] / max(1, now["total"])), "engine": E.message, "gpu": E.card, "ready": E.ready, "review": s["review"], "preview": s["preview"], "crop": s["crop"], "pose_weight": s["pose_weight"], "auto_pose": s["auto_pose"], "four": s["four"], "mixed": s["mixed"], "play": s["play"], "face": s["face"], "clothes": s["clothes"], "notify": s["notify"], "updates": s["updates"], "tags": s["tags"],
                               "paused": E.paused, "until": E.until or 0, "dressed": E.arrived, "left": sum(E.left(j) for j in E.live()), "saved": SAVED[-20:],
                               "jobs": [{**{k: j.get(k) for k in show}, "whole": bool(j.get("whole")), "held": bool(j.get("after")) and not j.get("prompt_id"), "retry": E.may_restart(j), "left": E.left(j), "place": E.place(j), "redo": E.may_redo(j), "better": E.may_follow(j), "redoing": (j.get("redo") or {}).get("part", 0), "own_face": bool(j.get("face_new")) and os.path.isfile(face.file(j, eng.INPUT)), "frame": E.frames.get(j["id"], (0,))[0]} for j in sorted(E.jobs.values(), key=lambda j: j["made"])]})
 
@@ -298,7 +298,7 @@ async def option(request):
     if r.get("key") == "pose_weight":
         await work(partial(store.save_settings, pose_weight=round(min(1.1, max(.2, float(r.get("value") or .5))), 2)))
         return web.json_response({})
-    if r.get("key") not in ("review", "preview", "crop", "four", "clothes", "play", "notify", "updates", "auto_pose"):
+    if r.get("key") not in ("review", "preview", "crop", "four", "mixed", "clothes", "play", "notify", "updates", "auto_pose"):
         raise store.Problem("Unknown setting.")
     store.save_settings(**{r["key"]: bool(r.get("value"))})
     return web.json_response({})
@@ -1670,6 +1670,10 @@ async def main():
             print("copies of changed prompts:", ", ".join(made))
     except Exception as e:  # the app works without it, and the next start tries again
         print("older lists", type(e).__name__, e)
+    try:
+        await work(published.follow)
+    except Exception as e:
+        print("defaults", type(e).__name__, e)
     try:
         if shown:
             await work(example.people, shown)

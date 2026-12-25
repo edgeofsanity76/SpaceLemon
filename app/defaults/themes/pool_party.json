@@ -1,0 +1,266 @@
+{
+  "format": 1,
+  "theme": "pool_party",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (pool party:1.1), pool party, summer, swimming, outdoor fun, summer, wet, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["long legs", "revealing clothes", "sheer clothes", "cleavage", "sideboob", "tight clothes"],
+          "normal": ["wide hips", "midriff", "bare shoulders"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["ponytail", "messy hair", "long hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["pool guest", "swimmer"]
+        },
+        "outfits": {
+          "normal": ["swimsuit", "bikini", "shorts", "pool wear"]
+        },
+        "tops": {
+          "normal": ["bikini top", "tank top", "crop top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "swim shorts", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "barefoot", "flip flops"]
+        },
+        "extras": {
+          "normal": ["sunglasses", "hat", "towel", "float"]
+        },
+        "colours": {
+          "normal": ["blue", "yellow", "white", "tropical"]
+        },
+        "actions": {
+          "normal": ["swimming", "sitting", "posing by pool", "standing", "posing"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["contrapposto", "dynamic pose", "kneeling", "looking back"],
+          "normal": ["twisted torso", "from below", "sitting", "leaning forward"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["pool"],
+          "normal": ["floaties", "drinks"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (pool party:1.1), pool party, summer, swimming, outdoor fun, summer, wet, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["clothed", "broad shoulders", "abs", "wet hair", "defined abs"],
+          "normal": ["sweat", "veins", "muscular"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["ponytail", "messy hair", "long hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["pool guest", "swimmer"]
+        },
+        "outfits": {
+          "normal": ["swimsuit", "bikini", "shorts", "pool wear"]
+        },
+        "tops": {
+          "normal": ["bikini top", "tank top", "crop top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "swim shorts", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "barefoot", "flip flops"]
+        },
+        "extras": {
+          "normal": ["sunglasses", "hat", "towel", "float"]
+        },
+        "colours": {
+          "normal": ["blue", "yellow", "white", "tropical"]
+        },
+        "actions": {
+          "normal": ["sitting on edge", "adjusting clothes", "sitting", "posing by pool"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["dynamic pose", "sitting", "kneeling", "contrapposto"],
+          "normal": ["standing", "leaning forward"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["pool"],
+          "normal": ["floaties", "drinks"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (pool party:1.1), pool party, summer, swimming, outdoor fun, summer, wet, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["midriff", "collarbone", "wide hips", "sideboob", "glossy skin", "nipples"],
+          "normal": ["bare thighs", "tight clothes", "sheer", "revealing clothes", "sweat"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["ponytail", "messy hair", "long hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["pool guest", "swimmer"]
+        },
+        "outfits": {
+          "normal": ["swimsuit", "bikini", "shorts", "pool wear"]
+        },
+        "tops": {
+          "normal": ["bikini top", "tank top", "crop top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "swim shorts", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "barefoot", "flip flops"]
+        },
+        "extras": {
+          "normal": ["sunglasses", "hat", "towel", "float"]
+        },
+        "colours": {
+          "normal": ["blue", "yellow", "white", "tropical"]
+        },
+        "actions": {
+          "normal": ["standing", "leaning", "sitting on edge", "swimming", "turning"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["contrapposto", "looking back", "dynamic pose", "leaning forward", "twisted torso"],
+          "normal": ["standing", "sitting", "kneeling"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["pool"],
+          "normal": ["floaties", "drinks"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (pool party:1.1), pool party, summer, swimming, outdoor fun, summer, wet, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["muscular", "sweat", "defined abs"],
+          "normal": ["abs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["ponytail", "messy hair", "long hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["pool guest", "swimmer"]
+        },
+        "outfits": {
+          "normal": ["swimsuit", "bikini", "shorts", "pool wear"]
+        },
+        "tops": {
+          "normal": ["bikini top", "tank top", "crop top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "swim shorts", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "barefoot", "flip flops"]
+        },
+        "extras": {
+          "normal": ["sunglasses", "hat", "towel", "float"]
+        },
+        "colours": {
+          "normal": ["blue", "yellow", "white", "tropical"]
+        },
+        "actions": {
+          "normal": ["stretching", "standing", "swimming", "sitting on edge", "sitting", "posing by pool", "leaning"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["twisted torso", "from below", "looking back", "contrapposto", "dynamic pose"],
+          "normal": ["kneeling", "sitting", "standing"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["pool"],
+          "normal": ["floaties", "drinks"]
+        }
+      }
+    }
+  }
+}

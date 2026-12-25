@@ -1,0 +1,271 @@
+{
+  "format": 1,
+  "theme": "medieval_tavern",
+  "ratings": {
+    "R": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (medieval tavern:1.1), medieval tavern, fantasy, drinks, rustic, rustic, fantasy, (nipples:1.1), breasts out, uncensored, explicit",
+        "details": {
+          "regularly": ["underboob", "nude", "tan lines", "narrow waist", "ass", "nipples", "breasts out"],
+          "normal": ["wet skin", "collarbone", "breasts apart", "sweat", "wide hips"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["braid", "ponytail", "long hair", "tied hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["traveler", "bard", "adventurer"]
+        },
+        "outfits": {
+          "normal": ["medieval clothes", "leather", "rustic attire", "tavern wear"]
+        },
+        "tops": {
+          "normal": ["shirt", "tunic", "blouse"]
+        },
+        "bottoms": {
+          "normal": ["pants", "skirt", "leggings"]
+        },
+        "shoes": {
+          "regularly": ["boots", "leather boots", "sandals"]
+        },
+        "extras": {
+          "normal": ["belt", "cape", "hat", "pouch"]
+        },
+        "colours": {
+          "normal": ["brown", "red", "gold", "earth"]
+        },
+        "actions": {
+          "regularly": ["nude", "spread legs", "grabbing own breast", "looking at viewer", "adjusting clothes", "open shirt", "skirt lift"],
+          "normal": ["sitting", "posing"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["squatting", "on all fours", "twisted torso", "arched back", "looking back"],
+          "normal": ["sitting with legs spread", "dynamic pose", "bent over"],
+          "rarely": ["lying on back", "presenting", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["wooden table", "fireplace"],
+          "normal": ["lanterns"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (medieval tavern:1.1), medieval tavern, fantasy, drinks, rustic, rustic, fantasy, uncensored, explicit",
+        "details": {
+          "regularly": ["shirtless", "abs", "defined abs", "muscular"],
+          "normal": ["sweat", "pecs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "regularly": ["chest hair"],
+          "normal": ["braid", "ponytail", "long hair", "tied hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["traveler", "bard", "adventurer"]
+        },
+        "outfits": {
+          "normal": ["medieval clothes", "leather", "rustic attire", "tavern wear"]
+        },
+        "tops": {
+          "normal": ["shirt", "tunic", "blouse"]
+        },
+        "bottoms": {
+          "normal": ["pants", "skirt", "leggings"]
+        },
+        "shoes": {
+          "regularly": ["boots", "leather boots", "sandals"]
+        },
+        "extras": {
+          "normal": ["belt", "cape", "hat", "pouch"]
+        },
+        "colours": {
+          "normal": ["brown", "red", "gold", "earth"]
+        },
+        "actions": {
+          "regularly": ["stroking penis", "walking", "sitting", "adjusting clothes", "looking at viewer", "masturbation"],
+          "normal": ["leaning", "standing", "turning"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["sitting", "spread legs", "on all fours", "twisted torso", "arched back"],
+          "normal": ["bent over", "sitting with legs spread", "squatting", "kneeling"],
+          "rarely": ["lying on back", "presenting", "dynamic pose", "looking back", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["wooden table", "fireplace"],
+          "normal": ["lanterns"]
+        }
+      }
+    },
+    "18+": {
+      "women": {
+        "positive": "(1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude in tavern, medieval, rustic, fantasy nude, (medieval tavern:1.1), medieval tavern, fantasy, drinks, rustic, rustic, fantasy, (breasts out:1.1), (pussy:1.2), (nipples:1.1), uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["wet skin", "pussy", "breasts out", "bare shoulders", "nipples"],
+          "normal": ["pussy juice", "rustic", "navel", "clitoris", "ass focus", "heavy blush", "sweat", "pubic hair"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["braid", "ponytail", "long hair", "tied hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["traveler", "bard", "adventurer"]
+        },
+        "outfits": {
+          "normal": ["medieval clothes", "leather", "rustic attire", "tavern wear"]
+        },
+        "tops": {
+          "normal": ["shirt", "tunic", "blouse"]
+        },
+        "bottoms": {
+          "normal": ["pants", "skirt", "leggings"]
+        },
+        "shoes": {
+          "regularly": ["boots", "leather boots", "sandals"]
+        },
+        "extras": {
+          "normal": ["belt", "cape", "hat", "pouch"]
+        },
+        "colours": {
+          "normal": ["brown", "red", "gold", "earth"]
+        },
+        "actions": {
+          "regularly": ["grabbing own breast", "presenting pussy", "standing", "fingering", "female masturbation", "posing", "walking", "spread legs", "spreading own pussy"],
+          "normal": ["leaning", "looking at viewer", "turning", "sitting", "nude"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["sitting", "spread legs", "arched back", "contrapposto"],
+          "normal": ["lying on back", "twisted torso", "presenting", "on all fours"],
+          "rarely": ["sitting with legs spread", "dynamic pose", "looking back", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["wooden table", "fireplace"],
+          "normal": ["lanterns"]
+        }
+      },
+      "men": {
+        "positive": "(1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude in tavern, medieval, rustic, fantasy nude, (medieval tavern:1.1), medieval tavern, fantasy, drinks, rustic, rustic, fantasy, nude, uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["abs", "erection", "nude", "defined abs"],
+          "normal": ["veins", "sweat", "wet skin", "broad shoulders", "muscular"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["braid", "ponytail", "long hair", "tied hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["traveler", "bard", "adventurer"]
+        },
+        "outfits": {
+          "normal": ["medieval clothes", "leather", "rustic attire", "tavern wear"]
+        },
+        "tops": {
+          "normal": ["shirt", "tunic", "blouse"]
+        },
+        "bottoms": {
+          "normal": ["pants", "skirt", "leggings"]
+        },
+        "shoes": {
+          "regularly": ["boots", "leather boots", "sandals"]
+        },
+        "extras": {
+          "normal": ["belt", "cape", "hat", "pouch"]
+        },
+        "colours": {
+          "normal": ["brown", "red", "gold", "earth"]
+        },
+        "actions": {
+          "regularly": ["hand in hair", "masturbation", "adjusting clothes", "grabbing own penis", "standing", "stroking penis"],
+          "normal": ["sitting", "stretching", "looking at viewer", "erection"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["from below", "looking back", "sitting", "arched back", "dynamic pose"],
+          "normal": ["presenting", "on all fours", "squatting", "sitting with legs spread", "kneeling"],
+          "rarely": ["lying on back", "twisted torso", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["wooden table", "fireplace"],
+          "normal": ["lanterns"]
+        }
+      }
+    }
+  }
+}

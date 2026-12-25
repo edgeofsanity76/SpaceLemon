@@ -1,0 +1,271 @@
+{
+  "format": 1,
+  "theme": "desert_oasis",
+  "ratings": {
+    "R": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (desert oasis:1.1), desert oasis, sand dunes, water, exotic, exotic, warm, (nipples:1.1), breasts out, uncensored, explicit",
+        "details": {
+          "regularly": ["nude", "navel", "sheer clothes", "sideboob", "nipples", "breasts out"],
+          "normal": ["bare thighs", "long legs", "wet skin", "glossy skin"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "braid", "tied hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["traveler", "explorer"]
+        },
+        "outfits": {
+          "normal": ["light clothes", "scarf", "robe", "desert wear"]
+        },
+        "tops": {
+          "normal": ["crop top", "tunic", "blouse"]
+        },
+        "bottoms": {
+          "normal": ["shorts", "pants", "skirt"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "boots", "barefoot"]
+        },
+        "extras": {
+          "normal": ["headscarf", "jewelry", "belt", "bag"]
+        },
+        "colours": {
+          "normal": ["sand", "blue", "gold", "white"]
+        },
+        "actions": {
+          "regularly": ["stretching", "grabbing own breast", "leaning", "spread legs", "standing", "adjusting clothes", "open shirt", "skirt lift"],
+          "normal": ["turning", "posing"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["squatting", "from below", "leaning forward", "arched back", "spread legs"],
+          "normal": ["contrapposto", "dynamic pose", "sitting with legs spread", "kneeling"],
+          "rarely": ["lying on back", "presenting", "looking back", "twisted torso", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["palm trees", "water"],
+          "normal": ["dunes", "sun"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (desert oasis:1.1), desert oasis, sand dunes, water, exotic, exotic, warm, uncensored, explicit",
+        "details": {
+          "regularly": ["broad shoulders", "abs", "sweat"],
+          "normal": ["scarf hair", "pecs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "regularly": ["chest hair"],
+          "normal": ["long hair", "braid", "tied hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["traveler", "explorer"]
+        },
+        "outfits": {
+          "normal": ["light clothes", "scarf", "robe", "desert wear"]
+        },
+        "tops": {
+          "normal": ["crop top", "tunic", "blouse"]
+        },
+        "bottoms": {
+          "normal": ["shorts", "pants", "skirt"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "boots", "barefoot"]
+        },
+        "extras": {
+          "normal": ["headscarf", "jewelry", "belt", "bag"]
+        },
+        "colours": {
+          "normal": ["sand", "blue", "gold", "white"]
+        },
+        "actions": {
+          "regularly": ["sitting", "masturbation", "grabbing own penis", "erection", "hand in hair", "stroking penis"],
+          "normal": ["posing", "walking", "looking at viewer"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["arched back", "contrapposto", "kneeling", "squatting", "spread legs"],
+          "normal": ["sitting", "presenting", "on all fours", "dynamic pose", "standing", "lying on back"],
+          "rarely": ["sitting with legs spread", "looking back", "twisted torso", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["palm trees", "water"],
+          "normal": ["dunes", "sun"]
+        }
+      }
+    },
+    "18+": {
+      "women": {
+        "positive": "(1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude at oasis, desert, water, exotic nude, (desert oasis:1.1), desert oasis, sand dunes, water, exotic, exotic, warm, (breasts out:1.1), (pussy:1.2), (nipples:1.1), uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["collarbone", "bare thighs", "sideboob", "long legs", "breasts out", "narrow waist", "pussy", "nipples"],
+          "normal": ["pubic hair", "navel", "wet skin", "spread legs", "scarf hair", "sand"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "braid", "tied hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["traveler", "explorer"]
+        },
+        "outfits": {
+          "normal": ["light clothes", "scarf", "robe", "desert wear"]
+        },
+        "tops": {
+          "normal": ["crop top", "tunic", "blouse"]
+        },
+        "bottoms": {
+          "normal": ["shorts", "pants", "skirt"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "boots", "barefoot"]
+        },
+        "extras": {
+          "normal": ["headscarf", "jewelry", "belt", "bag"]
+        },
+        "colours": {
+          "normal": ["sand", "blue", "gold", "white"]
+        },
+        "actions": {
+          "regularly": ["female masturbation", "spread legs", "presenting pussy", "fingering", "turning", "posing", "walking", "grabbing own breast", "spreading own pussy"],
+          "normal": ["hand in hair", "looking at viewer", "nude", "sitting"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["from below", "spread legs", "dynamic pose", "squatting", "leaning forward"],
+          "normal": ["bent over", "lying on back", "looking back", "sitting with legs spread"],
+          "rarely": ["presenting", "twisted torso", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["palm trees", "water"],
+          "normal": ["dunes", "sun"]
+        }
+      },
+      "men": {
+        "positive": "(1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude at oasis, desert, water, exotic nude, (desert oasis:1.1), desert oasis, sand dunes, water, exotic, exotic, warm, nude, uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["nude", "penis", "defined abs", "erection", "muscular"],
+          "normal": ["broad shoulders", "scarf hair", "sweat"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "braid", "tied hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["traveler", "explorer"]
+        },
+        "outfits": {
+          "normal": ["light clothes", "scarf", "robe", "desert wear"]
+        },
+        "tops": {
+          "normal": ["crop top", "tunic", "blouse"]
+        },
+        "bottoms": {
+          "normal": ["shorts", "pants", "skirt"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "boots", "barefoot"]
+        },
+        "extras": {
+          "normal": ["headscarf", "jewelry", "belt", "bag"]
+        },
+        "colours": {
+          "normal": ["sand", "blue", "gold", "white"]
+        },
+        "actions": {
+          "regularly": ["walking", "masturbation", "stroking penis", "erection", "looking at viewer", "sitting", "grabbing own penis"],
+          "normal": ["leaning", "stretching"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["spread legs", "arched back", "on all fours", "sitting", "from below"],
+          "normal": ["contrapposto", "presenting", "lying on back", "dynamic pose"],
+          "rarely": ["sitting with legs spread", "looking back", "twisted torso", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["palm trees", "water"],
+          "normal": ["dunes", "sun"]
+        }
+      }
+    }
+  }
+}

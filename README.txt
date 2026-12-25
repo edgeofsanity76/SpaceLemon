@@ -121,7 +121,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
          Allow cropping: keeps a character that runs off the picture, with a straight edge on that side. The draft says so.
          Switched off, the app adds "full body, wide shot, very wide shot" to every prompt, leaves out words that ask for less
          (upper body, close-up, portrait), and completes or redraws a character that is still cut off.
-         Orientation: Automatic follows the pose. Portrait and Landscape make every new picture upright or wide. Landscape suits lying,
+         Orientation: Automatic mixes upright and wide at random, or follows the pose with "Mix portrait and landscape" off. Portrait and Landscape make every new picture upright or wide. Landscape suits lying,
          sitting and wide poses. "Multi" has it under More options.
          A character that is cut off a little gets the missing part added, and the rest of the picture stays as it is. If more
          is missing, it is drawn again by itself, up to 5 times, on another shape or a slightly larger page (up to 3 times
@@ -131,7 +131,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
          be holding is missing, once. If the colour is still wrong, the picture says so. Clothes are not compared.
          When you choose no pose, every new picture gets another way to stand from the theme, in words. Choose tags under
          Pose, set a pose or choose one of "My poses" to decide yourself. Advanced, under Poses, has "Let the app choose
-         a pose": then a new picture gets the default pose that fits its prompt best, with its tags. The default poses
+         a pose", which is on at first: then a new picture gets the default pose that fits its prompt best, with its tags. The default poses
          came with the app and can't be changed or chosen. The weight is there as well.
          Pose: "Set a pose" makes new drafts follow a stick figure. Start from a ready-made pose, a picture or one of your
          characters (only the pose is taken from it), then drag the points. Save a pose to use it again. Regenerate keeps a

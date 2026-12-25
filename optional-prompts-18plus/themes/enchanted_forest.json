@@ -1,0 +1,270 @@
+{
+  "format": 1,
+  "theme": "enchanted_forest",
+  "ratings": {
+    "R": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (enchanted forest:1.1), enchanted forest, magic, fairies, glowing plants, magical, fantasy, (nipples:1.1), breasts out, uncensored, explicit",
+        "details": {
+          "regularly": ["ass", "navel", "nipples", "breasts out"],
+          "normal": ["underboob", "wet skin", "wide hips", "tan lines"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "braid", "flowing hair", "wavy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["wanderer", "mage", "elf"]
+        },
+        "outfits": {
+          "normal": ["flowing clothes", "leafy outfit", "elven attire", "magical robes"]
+        },
+        "tops": {
+          "normal": ["tunic", "robe", "leaf top", "silk top"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "leggings", "flowing pants"]
+        },
+        "shoes": {
+          "regularly": ["barefoot", "boots", "sandals"]
+        },
+        "extras": {
+          "normal": ["flower crown", "staff", "cape", "jewelry"]
+        },
+        "colours": {
+          "normal": ["green", "gold", "purple", "white"]
+        },
+        "actions": {
+          "regularly": ["spread legs", "grabbing own breast", "walking", "sitting", "looking at viewer", "adjusting clothes", "open shirt", "skirt lift"],
+          "normal": ["leaning", "hand in hair", "stretching"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["arched back", "on all fours", "twisted torso", "squatting", "sitting", "from below"],
+          "normal": ["lying on back", "kneeling", "bent over"],
+          "rarely": ["sitting with legs spread", "presenting", "dynamic pose", "looking back", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["glowing plants"],
+          "normal": ["magic aura", "trees"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (enchanted forest:1.1), enchanted forest, magic, fairies, glowing plants, magical, fantasy, uncensored, explicit",
+        "details": {
+          "regularly": ["veins", "muscular", "shirtless", "wet skin"],
+          "normal": ["abs", "pecs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "braid", "flowing hair", "wavy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["wanderer", "mage", "elf"]
+        },
+        "outfits": {
+          "normal": ["flowing clothes", "leafy outfit", "elven attire", "magical robes"]
+        },
+        "tops": {
+          "normal": ["tunic", "robe", "leaf top", "silk top"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "leggings", "flowing pants"]
+        },
+        "shoes": {
+          "regularly": ["barefoot", "boots", "sandals"]
+        },
+        "extras": {
+          "normal": ["flower crown", "staff", "cape", "jewelry"]
+        },
+        "colours": {
+          "normal": ["green", "gold", "purple", "white"]
+        },
+        "actions": {
+          "regularly": ["grabbing own penis", "masturbation", "leaning", "stroking penis"],
+          "normal": ["nude", "sitting", "erection", "looking at viewer", "turning", "standing"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["dynamic pose", "standing", "kneeling", "leaning forward", "arched back", "squatting"],
+          "normal": ["on all fours"],
+          "rarely": ["sitting with legs spread", "lying on back", "presenting", "looking back", "twisted torso", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["glowing plants"],
+          "normal": ["magic aura", "trees"]
+        }
+      }
+    },
+    "18+": {
+      "women": {
+        "positive": "(1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude in enchanted forest, magical, glowing plants, (enchanted forest:1.1), enchanted forest, magic, fairies, glowing plants, magical, fantasy, (breasts out:1.1), (pussy:1.2), (nipples:1.1), uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["sheer clothes", "nude", "glossy skin", "breasts out", "pussy", "nipples"],
+          "normal": ["pussy juice", "pubic hair", "clitoris", "bare shoulders", "heavy blush"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "braid", "flowing hair", "wavy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["wanderer", "mage", "elf"]
+        },
+        "outfits": {
+          "normal": ["flowing clothes", "leafy outfit", "elven attire", "magical robes"]
+        },
+        "tops": {
+          "normal": ["tunic", "robe", "leaf top", "silk top"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "leggings", "flowing pants"]
+        },
+        "shoes": {
+          "regularly": ["barefoot", "boots", "sandals"]
+        },
+        "extras": {
+          "normal": ["flower crown", "staff", "cape", "jewelry"]
+        },
+        "colours": {
+          "normal": ["green", "gold", "purple", "white"]
+        },
+        "actions": {
+          "regularly": ["female masturbation", "nude", "standing", "presenting pussy", "adjusting clothes", "fingering", "spread legs"],
+          "normal": ["walking", "looking at viewer", "spreading own pussy", "leaning"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["dynamic pose", "squatting", "contrapposto", "on all fours", "sitting", "spread legs"],
+          "normal": ["twisted torso", "sitting with legs spread"],
+          "rarely": ["lying on back", "presenting", "looking back", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["glowing plants"],
+          "normal": ["magic aura", "trees"]
+        }
+      },
+      "men": {
+        "positive": "(1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude in enchanted forest, magical, glowing plants, (enchanted forest:1.1), enchanted forest, magic, fairies, glowing plants, magical, fantasy, nude, uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["penis", "defined abs", "abs", "veins", "erection"],
+          "normal": ["wet skin", "muscular", "shirtless"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "braid", "flowing hair", "wavy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["wanderer", "mage", "elf"]
+        },
+        "outfits": {
+          "normal": ["flowing clothes", "leafy outfit", "elven attire", "magical robes"]
+        },
+        "tops": {
+          "normal": ["tunic", "robe", "leaf top", "silk top"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "leggings", "flowing pants"]
+        },
+        "shoes": {
+          "regularly": ["barefoot", "boots", "sandals"]
+        },
+        "extras": {
+          "normal": ["flower crown", "staff", "cape", "jewelry"]
+        },
+        "colours": {
+          "normal": ["green", "gold", "purple", "white"]
+        },
+        "actions": {
+          "regularly": ["grabbing own penis", "nude", "walking", "standing", "turning", "looking at viewer", "stroking penis"],
+          "normal": ["hand in hair", "adjusting clothes", "posing"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["dynamic pose", "standing", "spread legs", "arched back", "on all fours", "leaning forward"],
+          "normal": ["sitting with legs spread", "kneeling", "twisted torso", "presenting", "lying on back"],
+          "rarely": ["looking back", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["glowing plants"],
+          "normal": ["magic aura", "trees"]
+        }
+      }
+    }
+  }
+}

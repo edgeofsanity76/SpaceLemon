@@ -4,245 +4,261 @@
   "ratings": {
     "PG": {
       "women": {
-        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nightclub fashion, revealing clothes, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (nightclub:1.1), nightclub, party, dancing, neon lights, music, nightlife, energetic, revealing clothes, sensitive",
         "details": {
+          "regularly": ["collarbone", "revealing clothes", "cleavage", "narrow waist", "midriff"],
+          "normal": ["tan lines", "sideboob", "bare shoulders", "sheer clothes"]
+        },
+        "hair": {
           "rarely_percent": 3.0,
-          "regularly": ["cleavage", "cleavage cutout"],
-          "normal": ["midriff", "sideboob", "midriff peek", "unzipped", "bare shoulders"],
-          "rarely": ["bouncing breasts", "partially unbuttoned", "barefoot", "underboob", "strap slip", "collarbone", "bursting breasts", "taut clothes", "dirty face", "facepaint", "sweater tucked in", "strawberry", "red cross"]
+          "normal": ["long hair", "wavy hair", "styled hair", "ponytail", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
         },
         "roles": {
-          "normal": ["dj", "bartender", "dancer"]
+          "normal": ["clubber", "dancer"]
         },
         "outfits": {
-          "rarely_percent": 3.0,
-          "rarely": ["dress", "sequin dress", "short dress", "silver dress", "bodysuit", "latex bodysuit", "taut dress"]
+          "normal": ["club dress", "party outfit", "mini dress", "bodysuit"]
         },
         "tops": {
-          "rarely_percent": 2.33,
-          "regularly": ["crop top"],
-          "normal": ["jacket", "leather jacket", "shirt", "open jacket"],
-          "rarely": ["taut shirt", "tied shirt", "showing off a glowing jacket"]
+          "normal": ["crop top", "halter top", "tube top", "corset"]
         },
         "bottoms": {
-          "regularly": ["shorts"],
-          "normal": ["miniskirt", "pants", "skirt"]
+          "normal": ["short skirt", "mini skirt", "shorts", "pants"]
         },
         "shoes": {
-          "regularly": ["thigh boots", "high heels"],
-          "normal": ["footwear"]
+          "regularly": ["heels", "platform heels", "boots", "stilettos"]
         },
         "extras": {
-          "rarely_percent": 0.5,
-          "regularly": ["choker"],
-          "normal": ["necktie", "side slit", "off shoulder", "gloves", "hair ribbon"],
-          "rarely": ["hairband", "nodding to headphones"]
+          "normal": ["necklace", "earrings", "choker", "clutch"]
         },
         "colours": {
-          "regularly": ["black"],
-          "normal": ["grey", "purple", "red", "blue", "green", "orange", "white", "yellow", "brown", "pink"]
+          "normal": ["black", "red", "neon", "silver"]
         },
         "actions": {
-          "rarely_percent": 1.86,
-          "normal": ["holding glowstick", "selfie", "holding phone", "singing", "holding headphones", "holding cup", "beckoning"],
-          "rarely": ["blowing smoke", "holding bottle", "holding can", "holding clipboard", "holding coat", "holding drink", "holding microphone", "holding notebook", "holding rope", "pointing forward", "snapping fingers"]
+          "normal": ["sitting", "posing", "stretching", "looking at viewer"]
         },
         "faces": {
           "rarely_percent": 3.0,
-          "regularly": ["happy", "determined", "excited", "surprised", "curious", "smug", "smirk", "kind smile"],
-          "normal": ["seductive smile", "light smile", "smile", "half-closed eyes", "shy", "embarrassed", "light blush", "serious", "pout", "raised eyebrow", "nervous smile", "sparkling eyes", "one eye closed", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "sad", "scared", "frown", "expressionless", "parted lips"],
-          "rarely": ["evil grin", "grin", "laughing", "worried", "evil smile", "biting own lip", "crazy smile", "licking lips"]
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
           "rarely_percent": 3.0,
-          "regularly": ["kneeling", "sitting", "standing"],
-          "normal": ["on stomach", "leaning back"],
-          "rarely": ["lying", "leaning forward", "standing on one leg", "contrapposto", "crossed legs", "feet up", "knees up", "seiza", "squatting", "dancing", "indian style", "jumping", "on back", "running", "walking", "dancing salsa", "doing a freeze pose", "fighting stance", "handing out flyers", "on one knee", "on side", "stool", "twisted torso"]
+          "regularly": ["dynamic pose", "twisted torso", "sitting", "leaning forward", "from below"],
+          "normal": ["standing", "contrapposto"],
+          "rarely": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 2.0,
-          "rarely": ["crossed arms", "dancing with hands up", "hand on own hip", "jumping with arms up"]
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
         },
         "views": {
-          "normal": ["facing viewer", "from below", "from side", "from above", "from behind", "looking back", "profile"]
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
         },
         "props": {
-          "normal": ["cocktail", "headphones", "glowstick", "choker", "earrings", "lipstick", "wristband"]
+          "regularly": ["neon lights"],
+          "normal": ["dance floor", "spotlight"]
         }
       },
       "men": {
-        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nightclub fashion, thick outlines, sensitive, masterpiece, best quality, amazing quality",
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (nightclub:1.1), nightclub, party, dancing, neon lights, music, nightlife, energetic, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["pecs", "muscular", "veins"],
+          "normal": ["wet skin", "defined abs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "wavy hair", "styled hair", "ponytail", "short hair", "medium hair", "very long hair", "twin tails", "chest hair"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
+        },
         "roles": {
-          "normal": ["club dancer", "club guest", "club promoter", "dj", "nightclub doorman", "bartender", "dancer"]
+          "normal": ["clubber", "dancer"]
         },
         "outfits": {
-          "normal": ["black suit"]
+          "normal": ["club dress", "party outfit", "mini dress", "bodysuit"]
         },
         "tops": {
-          "regularly": ["black t-shirt"],
-          "normal": ["black turtleneck", "mesh shirt", "purple blazer", "satin shirt", "silver jacket"]
+          "normal": ["crop top", "halter top", "tube top", "corset"]
         },
         "bottoms": {
-          "normal": ["black jeans", "pants", "silver pants", "trousers"]
+          "normal": ["short skirt", "mini skirt", "shorts", "pants"]
         },
         "shoes": {
-          "normal": ["boots", "high tops", "shoes", "sneakers"]
+          "regularly": ["heels", "platform heels", "boots", "stilettos"]
         },
         "extras": {
-          "normal": ["gold necklace", "silver necklace"]
+          "normal": ["necklace", "earrings", "choker", "clutch"]
         },
         "colours": {
-          "regularly": ["black", "white"],
-          "normal": ["blue", "purple"]
+          "normal": ["black", "red", "neon", "silver"]
         },
         "actions": {
-          "normal": ["pointing at viewer", "holding drink", "holding microphone", "holding glowstick", "selfie", "holding phone", "singing", "holding bottle", "holding headphones", "holding cup", "beckoning"]
+          "normal": ["turning", "posing", "adjusting clothes", "looking at viewer", "leaning on bar", "dancing", "stretching"]
         },
         "faces": {
           "rarely_percent": 3.0,
-          "normal": ["confident smile", "grin", "happy", "light smile", "serious", "smirk"],
-          "rarely": ["curious", "determined", "laughing", "one eye closed", "smile"]
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
         },
         "poses": {
           "rarely_percent": 3.0,
-          "regularly": ["standing"],
-          "rarely": ["crossed legs", "dancing", "fighting stance", "leaning to the side", "on one knee", "sitting", "walking"]
+          "regularly": ["standing", "from below", "dynamic pose", "contrapposto"],
+          "normal": ["sitting", "twisted torso", "kneeling", "leaning forward"],
+          "rarely": ["jumping"]
         },
         "arms": {
           "rarely_percent": 3.0,
-          "normal": ["crossed arms"],
-          "rarely": ["arms on own knee", "hand in pocket", "hand on headphones", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "waving"]
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
         },
         "views": {
           "rarely_percent": 3.0,
-          "rarely": ["from side", "looking back", "looking to the side"]
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
         },
         "props": {
-          "normal": ["headphones around neck", "cocktail", "headphones", "glowstick", "lipstick", "wristband"]
+          "regularly": ["neon lights"],
+          "normal": ["dance floor", "spotlight"]
         }
       }
     },
     "PG13": {
       "women": {
-        "positive": "1girl, (solo:1.3), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nightclub fashion, revealing clothes, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (nightclub:1.1), nightclub, party, dancing, neon lights, music, nightlife, energetic, revealing clothes, nsfw",
         "details": {
-          "rarely_percent": 2.99,
-          "regularly": ["sideboob", "breasts out", "one breast out", "underboob", "clothes lift"],
-          "normal": ["nipples", "areola slip", "bouncing breasts", "breasts squeezed together", "covered nipples", "cleavage", "large areolae", "nipple slip"],
-          "rarely": ["ass", "partially unbuttoned", "shirt lift", "dress pull", "barefoot", "pants pull", "downblouse", "unzipped", "bent over", "breast lift", "arm across chest", "covering breasts", "dress lift", "shorts pull", "strap slip", "skirt lift", "arm support", "leotard pull", "bursting breasts", "clothes pull", "sweater lift", "selfie", "sports bra lift", "yoga", "one-piece swimsuit pull", "strawberry", "v", "finger gun", "hula hoop", "own hands together", "teacup", "torn clothes", "victorian", "bikini pull", "spikes", "dirty face", "facepaint", "medieval", "robot joints", "antennae", "fringe trim", "bandaged arm", "bikini top lift", "kimono pull", "pole dancing", "red cross"]
+          "regularly": ["bare shoulders", "wide hips", "long legs", "cleavage", "nipples"],
+          "normal": ["sheer", "tight clothes", "midriff", "navel", "glossy skin", "revealing clothes"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "wavy hair", "styled hair", "ponytail", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
         },
         "roles": {
-          "normal": ["dj", "bartender", "dancer"]
+          "normal": ["clubber", "dancer"]
         },
         "outfits": {
-          "rarely_percent": 3.0,
-          "rarely": ["dress", "sequin dress", "short dress", "silver dress", "bodysuit", "latex bodysuit", "taut dress", "no bra", "lace panties", "red panties", "black panties", "lace bra", "see-through dress"]
+          "normal": ["club dress", "party outfit", "mini dress", "bodysuit"]
         },
         "tops": {
-          "rarely_percent": 2.33,
-          "regularly": ["crop top"],
-          "normal": ["jacket", "leather jacket", "shirt", "open jacket", "open shirt", "no shirt"],
-          "rarely": ["taut shirt", "tied shirt", "showing off a glowing jacket", "see-through shirt"]
+          "normal": ["crop top", "halter top", "tube top", "corset"]
         },
         "bottoms": {
-          "regularly": ["shorts"],
-          "normal": ["miniskirt", "pants", "skirt"]
+          "normal": ["short skirt", "mini skirt", "shorts", "pants"]
         },
         "shoes": {
-          "regularly": ["thigh boots", "high heels"],
-          "normal": ["footwear"]
+          "regularly": ["heels", "platform heels", "boots", "stilettos"]
         },
         "extras": {
-          "rarely_percent": 0.5,
-          "regularly": ["choker"],
-          "normal": ["necktie", "side slit", "off shoulder", "gloves", "hair ribbon"],
-          "rarely": ["hairband", "nodding to headphones"]
+          "normal": ["necklace", "earrings", "choker", "clutch"]
         },
         "colours": {
-          "regularly": ["black"],
-          "normal": ["grey", "purple", "red", "blue", "green", "orange", "white", "yellow", "brown", "pink"]
+          "normal": ["black", "red", "neon", "silver"]
         },
         "actions": {
-          "rarely_percent": 1.86,
-          "normal": ["holding glowstick", "selfie", "holding phone", "singing", "holding headphones", "holding cup", "beckoning"],
-          "rarely": ["blowing smoke", "holding bottle", "holding can", "holding clipboard", "holding coat", "holding drink", "holding microphone", "holding notebook", "holding rope", "pointing forward", "snapping fingers"]
+          "normal": ["leaning", "stretching", "posing", "looking at viewer"]
         },
         "faces": {
           "rarely_percent": 3.0,
-          "regularly": ["light smile", "seductive smile", "smile", "smug", "excited", "laughing", "curious", "shy", "light blush"],
-          "normal": ["parted lips", "happy", "licking lips", "smirk", "biting own lip", "surprised", "embarrassed", "flustered", "determined", "serious", "pout", "raised eyebrow", "nervous smile", "kind smile", "evil grin", "sparkling eyes", "half-closed eyes", "closed eyes", "tongue out", "thinking", "confused", "annoyed", "bored", "sleepy", "angry", "frown"],
-          "rarely": ["one eye closed", "grin", "evil smile", "crazy smile"]
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
-          "rarely_percent": 2.86,
-          "regularly": ["kneeling", "standing", "on stomach", "squatting"],
-          "normal": ["sitting", "leaning back", "knees up", "stool", "on side", "walking", "running"],
-          "rarely": ["leaning forward", "contrapposto", "indian style", "feet up", "on one knee", "crossed legs", "on back", "standing on one leg", "twisted torso", "leaning to the side", "jumping", "seiza", "legs apart", "fighting stance", "lunging", "dancing", "stretching", "doing a tree pose", "dancing salsa", "doing a freeze pose", "handing out flyers"]
+          "rarely_percent": 3.0,
+          "regularly": ["twisted torso", "dynamic pose", "standing", "from below", "looking back"],
+          "normal": ["sitting", "kneeling", "leaning forward"],
+          "rarely": ["jumping"]
         },
         "arms": {
-          "rarely_percent": 2.92,
-          "regularly": ["hand on own cheek"],
-          "normal": ["hand on own ass", "hand in own hair", "hand on own thigh", "hands on own knees", "hand on own hip"],
-          "rarely": ["arms up", "head rest", "crossed arms", "dancing with hands up", "jumping with arms up"]
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
         },
         "views": {
           "rarely_percent": 3.0,
-          "normal": ["profile", "from side", "from above", "from behind", "looking back"],
-          "rarely": ["from below"]
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
         },
         "props": {
-          "normal": ["cocktail", "headphones", "glowstick", "choker", "earrings", "lipstick", "wristband"]
+          "regularly": ["neon lights"],
+          "normal": ["dance floor", "spotlight"]
         }
       },
       "men": {
-        "positive": "1boy, solo, adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nightclub fashion, thick outlines, nsfw, masterpiece, best quality, amazing quality",
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (nightclub:1.1), nightclub, party, dancing, neon lights, music, nightlife, energetic, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["muscular", "defined abs", "wet skin"],
+          "normal": ["broad shoulders", "sweat", "pecs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "wavy hair", "styled hair", "ponytail", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "straight hair", "curly hair"]
+        },
         "roles": {
-          "normal": ["club dancer", "club guest", "club promoter", "dj", "nightclub doorman", "bartender", "dancer"]
+          "normal": ["clubber", "dancer"]
         },
         "outfits": {
-          "normal": ["black suit"]
+          "normal": ["club dress", "party outfit", "mini dress", "bodysuit"]
         },
         "tops": {
-          "regularly": ["black t-shirt"],
-          "normal": ["black turtleneck", "mesh shirt", "purple blazer", "satin shirt", "silver jacket"]
+          "normal": ["crop top", "halter top", "tube top", "corset"]
         },
         "bottoms": {
-          "normal": ["black jeans", "pants", "silver pants", "trousers"]
+          "normal": ["short skirt", "mini skirt", "shorts", "pants"]
         },
         "shoes": {
-          "normal": ["boots", "high tops", "shoes", "sneakers"]
+          "regularly": ["heels", "platform heels", "boots", "stilettos"]
         },
         "extras": {
-          "normal": ["gold necklace", "silver necklace"]
+          "normal": ["necklace", "earrings", "choker", "clutch"]
         },
         "colours": {
-          "regularly": ["black", "white"],
-          "normal": ["blue", "purple"]
+          "normal": ["black", "red", "neon", "silver"]
         },
         "actions": {
-          "normal": ["pointing at viewer", "holding drink", "holding microphone", "holding glowstick", "selfie", "holding phone", "singing", "holding bottle", "holding headphones", "holding cup", "beckoning"]
+          "normal": ["hand in hair", "looking at viewer", "walking", "turning", "leaning on bar", "posing"]
         },
         "faces": {
           "rarely_percent": 3.0,
-          "normal": ["confident smile", "grin", "happy", "light smile", "serious", "smirk"],
-          "rarely": ["curious", "determined", "laughing", "one eye closed", "smile"]
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
         },
         "poses": {
           "rarely_percent": 3.0,
-          "regularly": ["standing"],
-          "rarely": ["crossed legs", "dancing", "fighting stance", "leaning to the side", "on one knee", "sitting", "walking"]
+          "regularly": ["looking back", "kneeling", "from below", "dynamic pose"],
+          "normal": ["standing", "leaning forward", "twisted torso", "sitting"],
+          "rarely": ["jumping"]
         },
         "arms": {
           "rarely_percent": 3.0,
-          "normal": ["crossed arms"],
-          "rarely": ["arms on own knee", "hand in pocket", "hand on headphones", "hand on own chin", "hand on own head", "hand on own hip", "hands in pockets", "waving"]
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
         },
         "views": {
           "rarely_percent": 3.0,
-          "rarely": ["from side", "looking back", "looking to the side"]
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
         },
         "props": {
-          "normal": ["headphones around neck", "cocktail", "headphones", "glowstick", "lipstick", "wristband"]
+          "regularly": ["neon lights"],
+          "normal": ["dance floor", "spotlight"]
         }
       }
     }

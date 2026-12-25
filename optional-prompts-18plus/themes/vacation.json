@@ -1,0 +1,270 @@
+{
+  "format": 1,
+  "theme": "vacation",
+  "ratings": {
+    "R": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (vacation:1.1), vacation, holiday, travel, relaxed, getaway, relaxed, holiday, (nipples:1.1), breasts out, uncensored, explicit",
+        "details": {
+          "regularly": ["sweat", "nude", "narrow waist", "nipples", "breasts out"],
+          "normal": ["collarbone", "wide hips"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
+          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+        },
+        "roles": {
+          "normal": ["tourist", "vacationer"]
+        },
+        "outfits": {
+          "normal": ["casual clothes", "summer wear", "travel outfit"]
+        },
+        "tops": {
+          "normal": ["t-shirt", "blouse", "tank top"]
+        },
+        "bottoms": {
+          "normal": ["shorts", "skirt", "jeans"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "sneakers", "barefoot"]
+        },
+        "extras": {
+          "normal": ["sunglasses", "hat", "bag"]
+        },
+        "colours": {
+          "normal": ["blue", "white", "yellow", "tropical"]
+        },
+        "actions": {
+          "regularly": ["grabbing own breast", "leaning", "adjusting clothes", "open shirt", "skirt lift"],
+          "normal": ["spread legs", "walking", "looking at viewer", "hand in hair"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing", "arched back", "kneeling", "spread legs"],
+          "normal": ["bent over", "from below", "on all fours", "looking back", "twisted torso", "dynamic pose"],
+          "rarely": ["sitting with legs spread", "lying on back", "presenting", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["suitcase", "camera"],
+          "normal": ["beach", "hotel"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (vacation:1.1), vacation, holiday, travel, relaxed, getaway, relaxed, holiday, uncensored, explicit",
+        "details": {
+          "regularly": ["abs", "defined abs", "shirtless", "muscular"],
+          "normal": ["sweat"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair", "chest hair"],
+          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+        },
+        "roles": {
+          "normal": ["tourist", "vacationer"]
+        },
+        "outfits": {
+          "normal": ["casual clothes", "summer wear", "travel outfit"]
+        },
+        "tops": {
+          "normal": ["t-shirt", "blouse", "tank top"]
+        },
+        "bottoms": {
+          "normal": ["shorts", "skirt", "jeans"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "sneakers", "barefoot"]
+        },
+        "extras": {
+          "normal": ["sunglasses", "hat", "bag"]
+        },
+        "colours": {
+          "normal": ["blue", "white", "yellow", "tropical"]
+        },
+        "actions": {
+          "regularly": ["standing", "grabbing own penis", "hand in hair", "turning", "adjusting clothes", "looking at viewer"],
+          "normal": ["nude", "walking", "posing", "stroking penis"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing", "arched back", "from below", "on all fours", "leaning forward"],
+          "normal": ["squatting", "dynamic pose", "contrapposto", "sitting"],
+          "rarely": ["sitting with legs spread", "lying on back", "presenting", "looking back", "twisted torso", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["suitcase", "camera"],
+          "normal": ["beach", "hotel"]
+        }
+      }
+    },
+    "18+": {
+      "women": {
+        "positive": "(1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (vacation:1.1), vacation, holiday, travel, relaxed, getaway, relaxed, holiday, (breasts out:1.1), (pussy:1.2), (nipples:1.1), uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["clitoris", "ass", "sweat", "long legs", "sideboob", "pussy", "nipples", "breasts out"],
+          "normal": ["pubic hair", "wet skin", "ass focus", "collarbone", "narrow waist", "heavy blush", "pussy juice"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
+          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+        },
+        "roles": {
+          "normal": ["tourist", "vacationer"]
+        },
+        "outfits": {
+          "normal": ["casual clothes", "summer wear", "travel outfit"]
+        },
+        "tops": {
+          "normal": ["t-shirt", "blouse", "tank top"]
+        },
+        "bottoms": {
+          "normal": ["shorts", "skirt", "jeans"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "sneakers", "barefoot"]
+        },
+        "extras": {
+          "normal": ["sunglasses", "hat", "bag"]
+        },
+        "colours": {
+          "normal": ["blue", "white", "yellow", "tropical"]
+        },
+        "actions": {
+          "regularly": ["stretching", "adjusting clothes", "turning", "fingering", "grabbing own breast", "female masturbation", "spread legs", "leaning"],
+          "normal": ["nude", "presenting pussy", "sitting", "standing", "spreading own pussy"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["looking back", "squatting", "arched back", "spread legs"],
+          "normal": ["sitting with legs spread", "dynamic pose", "presenting", "twisted torso", "bent over", "from below", "on all fours"],
+          "rarely": ["lying on back", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["suitcase", "camera"],
+          "normal": ["beach", "hotel"]
+        }
+      },
+      "men": {
+        "positive": "(1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (vacation:1.1), vacation, holiday, travel, relaxed, getaway, relaxed, holiday, nude, uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["wet skin", "sweat", "abs", "shirtless"],
+          "normal": ["broad shoulders", "penis", "erection", "defined abs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
+          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+        },
+        "roles": {
+          "normal": ["tourist", "vacationer"]
+        },
+        "outfits": {
+          "normal": ["casual clothes", "summer wear", "travel outfit"]
+        },
+        "tops": {
+          "normal": ["t-shirt", "blouse", "tank top"]
+        },
+        "bottoms": {
+          "normal": ["shorts", "skirt", "jeans"]
+        },
+        "shoes": {
+          "regularly": ["sandals", "sneakers", "barefoot"]
+        },
+        "extras": {
+          "normal": ["sunglasses", "hat", "bag"]
+        },
+        "colours": {
+          "normal": ["blue", "white", "yellow", "tropical"]
+        },
+        "actions": {
+          "regularly": ["masturbation", "grabbing own penis", "walking", "looking at viewer"],
+          "normal": ["hand in hair", "standing", "erection"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["spread legs", "leaning forward", "dynamic pose", "contrapposto", "twisted torso", "on all fours"],
+          "normal": ["from below", "kneeling", "bent over", "presenting", "standing"],
+          "rarely": ["sitting with legs spread", "lying on back", "looking back", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["suitcase", "camera"],
+          "normal": ["beach", "hotel"]
+        }
+      }
+    }
+  }
+}

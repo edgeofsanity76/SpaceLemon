@@ -252,7 +252,7 @@ partial class Studio : Window
     {
         State s;
         try { s = await Api.Get<State>("/api/state"); } catch (Problem) { s = new State { fetch = -1, engine = "App closed", jobs = Jobs.Concat(Fix).Concat(Costumes).ToList(), dressed = dressed, preview = Preview, review = Review, crop = Crop, play = Play, face = FaceLevel, clothes = SameClothes, notify = Notify, updates = Updates, paused = Paused, until = until, left = left0 }; }
-        Meter.Id = s.gpu ?? Meter.Id; bool changed = Ready != s.ready; Ready = s.ready; Preview = s.preview; Review = s.review; Crop = s.crop; Four = s.four; if (s.pose_weight > 0) PoseBoard.Weight = s.pose_weight; AutoPose = s.auto_pose; Play = s.play; FaceLevel = s.face ?? "normal"; SameClothes = s.clothes; Jobs = s.jobs.Where(j => j.kind != "edit" && j.print == null).ToList(); Costumes = s.jobs.Where(j => j.print != null).ToList(); Fix = s.jobs.Where(j => j.kind == "edit").ToList();
+        Meter.Id = s.gpu ?? Meter.Id; bool changed = Ready != s.ready; Ready = s.ready; Preview = s.preview; Review = s.review; Crop = s.crop; Four = s.four; Mixed = s.mixed; if (s.pose_weight > 0) PoseBoard.Weight = s.pose_weight; AutoPose = s.auto_pose; Play = s.play; FaceLevel = s.face ?? "normal"; SameClothes = s.clothes; Jobs = s.jobs.Where(j => j.kind != "edit" && j.print == null).ToList(); Costumes = s.jobs.Where(j => j.print != null).ToList(); Fix = s.jobs.Where(j => j.kind == "edit").ToList();
         string sig = string.Join(",", Jobs.Select(j => j.id + (j.Live ? "live" : j.status) + j.seed + "." + j.rev)) + Preview;
         foreach (var (k, v) in new[] { ("review", Review), ("preview", Preview) }) switches[k].IsChecked = v;
         Paused = s.paused; left0 = s.left; until = s.until; fetching = s.fetch; int n = s.jobs.Count(j => j.Live); engineStopped = s.engine == "Stopped";
@@ -277,7 +277,7 @@ partial class Studio : Window
     void RegenerateThem(List<string> files)
     {
         var items = files.Select(Item).Where(x => x != null).ToList(); if (items.Count == 0) return; if (items.Count > 50) throw new Problem("Choose at most 50 pictures to draw again in one go."); string many = "1"; bool check = false, face = FaceLevel != "off";
-        new Dialog(items.Count == 1 ? "Draw this picture again" : $"Draw {items.Count} pictures again", d => Col(14, Soft("Each picture is drawn again with its own prompt, rating and theme, and a new seed. The old ones stay in Characters until you choose \"Save and remove old\"."),
+        new Dialog(items.Count == 1 ? "Draw this picture again" : $"Draw {items.Count} pictures again", d => Col(14, Soft("Each picture is drawn again with its own prompt, rating and theme, in another pose. The old ones stay in Characters until you choose \"Save and remove old\"."),
             Field("New versions of each", Box(many, v => many = v)), Tick("Keep the face of the character", face, v => face = v, "The new picture follows the face of the character. Switch it off when the face is what went wrong"), Tick("Show me drafts first", check, v => check = v, "On: you see a quick draft of each and decide whether to finish it. Off: they are finished straight away"),
             Bar(B("Regenerate", async () =>
             {
@@ -287,7 +287,7 @@ partial class Studio : Window
                     foreach (var x in items)
                     {
                         var p = await PromptOf(x.f); if (string.IsNullOrWhiteSpace(p.prompt)) { none.Add(x.name); continue; }
-                        await Api.Post<Started>("/api/generate", new { old = x.f, sheet = "", theme = x.theme, x.rating, p.prompt, p.common, p.negative_how, p.negative_own, mode = "new", p.pose, shape = p.shape ?? "", scene = p.scene ?? "", light = p.light ?? "", shot = p.shot ?? "full", crop = Crop, face = face ? FaceLevel == "off" ? "normal" : FaceLevel : "off", clothes = SameClothes, count = n, review = check }); sent++; if (!string.IsNullOrEmpty(p.scene)) scenic++;
+                        await Api.Post<Started>("/api/generate", new { old = x.f, sheet = "", theme = x.theme, x.rating, p.prompt, p.common, p.negative_how, p.negative_own, mode = "new", stand = "saved", shape = p.shape ?? "", scene = p.scene ?? "", light = p.light ?? "", shot = p.shot ?? "full", crop = Crop, face = face ? FaceLevel == "off" ? "normal" : FaceLevel : "off", clothes = SameClothes, count = n, review = check }); sent++; if (!string.IsNullOrEmpty(p.scene)) scenic++;
                     }
                 }
                 finally { await Poll(); }
@@ -543,7 +543,13 @@ partial class Studio : Window
     /// How closely new pictures follow the face that is already in the library. One setting for the whole app
     public string Shape = "";
     /// Which way up the page is
-    FrameworkElement ShapeField() => Line("Orientation", Pick(new[] { ("", "Automatic: follows the pose"), ("portrait", "Portrait (upright)"), ("landscape", "Landscape (wide)") }, Shape, v => Shape = v, "Orientation of the picture"), "Which way up the picture is. Landscape suits lying, sitting and wide poses. A standing character has to fit the height, so they are drawn smaller. If you set a pose, it is placed on a page of this orientation.");
+    bool Mixed = true;
+    FrameworkElement ShapeField()
+    {
+        var mix = Tick("Mix portrait and landscape", Mixed, on => { Mixed = on; Run(() => Api.Do("/api/option", new { key = "mixed", value = on })); }, "On: about half of the new characters are drawn on a wide page and the others on an upright one, at random. Lying and other wide poses are always on a wide page. Off: the pose decides. A pose you set yourself keeps its own page");
+        void show() => mix.Visibility = Shape == "" && !Scenic ? Visibility.Visible : Visibility.Collapsed; show();
+        return Col(6, Line("Orientation", Pick(new[] { ("", "Automatic"), ("portrait", "Portrait (upright)"), ("landscape", "Landscape (wide)") }, Shape, v => { Shape = v; show(); }, "Orientation of the picture"), "Which way up the picture is. Automatic: the pose decides, or it is mixed at random. Landscape suits lying, sitting and wide poses. A standing character has to fit the height, so they are drawn smaller. If you set a pose, it is placed on a page of this orientation."), mix);
+    }
     // Create: a character alone on white. Scene: with a background. "auto" fits the theme, else the name of one from the list, or "own"
     public List<Scene> Scenes = new List<Scene>(); public string Back = "auto", BackText = "", Light = "", Shot = "full"; bool Scenic => mTab == "scene"; static bool IsScene(Job j) => !string.IsNullOrEmpty(j.scene) && string.IsNullOrEmpty(j.kind);
     public string SceneText() { if (Back == "auto") return Back; if (Back != "own") return Scenes.FirstOrDefault(x => x.name == Back)?.prompt ?? "auto"; if (BackText.Trim() == "") throw new Problem("Describe the background first, or choose another one."); return BackText.Trim(); }
@@ -674,14 +680,14 @@ partial class Studio : Window
     FrameworkElement PromptForm(string key, PromptInfo p, string button, string old, string sheet, string theme, string rating, Func<string> label, bool fresh, string faceName = null, string faceImg = null, MixInfo worn = null, object[] extra = null, Func<object[]> first = null)
     {
         bool isOld = old != null; string text = p.prompt ?? "", at = theme ?? (isOld ? old.Split('/')[0] : "");
-        if (!forms.TryGetValue(key, out var v)) forms[key] = v = new Form { common = p.common ?? "", how = p.negative_how ?? "", own = p.negative_own ?? "", rating = rating ?? "", pose = !isOld && !Scenic && p.pose?.name != null ? null : p.pose }; // a pose that the app chose for a picture is not kept for the next one
+        if (!forms.TryGetValue(key, out var v)) forms[key] = v = new Form { common = p.common ?? "", how = p.negative_how ?? "", own = p.negative_own ?? "", rating = rating ?? "", pose = isOld || mVer != null || !Scenic && p.pose?.name != null ? null : p.pose }; // a pose is never kept with a character: the next picture gets another one
         if (v.cut == null || !v.touched && v.first != text) // nothing was chosen yet, and the clothes are known now
         {
             v.first = text; v.cut = cuts.TryGetValue(CutKey(text, at, rating ?? "", isOld ? "" : gWear), out var got) ? got.Copy() : new Cut(); if (fresh) v.cut.look.Clear(); // the look of a new character has its own box
             if (!isOld) foreach (var x in Words(p.extras)) foreach (var l in new[] { v.cut.look, v.cut.clothes, v.cut.pose, v.cut.actions, v.cut.special, v.cut.intimate, v.cut.always }) l.RemoveAll(y => string.Equals(Bare(x), Bare(y), StringComparison.OrdinalIgnoreCase)); // these have a box of their own
             if (!isOld && mOutfit == "auto") v.cut.actions.Clear(); // every picture gets something else to do from the theme
             if (!isOld && mOutfit == "auto") foreach (var x in mMine.Where(x => x.Key != "clothes" && x.Key != "extras" && x.Key != "body")) { var l = v.cut.Of(x.Key); l.Clear(); l.AddRange(x.Value); }
-            if (!isOld && !Scenic && mOutfit == "picture" && v.pose == null) { v.cut.pose.Clear(); if (mMine.TryGetValue("pose", out var stands)) v.cut.pose.AddRange(stands); } // nobody chose how they stand in that picture: the next one gets another pose
+            if (!isOld && (!Scenic || mVer != null) && mOutfit == "picture" && v.pose == null) { v.cut.pose.Clear(); if (mMine.TryGetValue("pose", out var stands)) v.cut.pose.AddRange(stands); } // nobody chose how they stand in that picture: the next one gets another pose
         }
         var suit = isOld ? null : mMine.TryGetValue("clothes", out var on) ? on : mMine["clothes"] = new List<string>(); // what the person wants worn, together with the clothes of the theme
         var extras = isOld ? null : mMine.TryGetValue("extras", out var ex) ? ex : mMine["extras"] = Words(p.extras); // any other details
@@ -712,7 +718,7 @@ partial class Studio : Window
         string used() // what was chosen under More options, for when it is folded
         {
             bool has(string part) => mMine.TryGetValue(part, out var l) && l.Count > 0;
-            var on = new[] { (gRef != null, "reference picture"), (gWear != "", "outfit"), (gWear == "" && mOutfit == "picture", dealt ? "outfit and actions of the picture" : "outfit, pose and actions of the picture"), (has("clothes"), "clothing"), (!two && has("pose") && mOutfit != "picture", "pose"), (!two && has("actions") && mOutfit != "picture", "actions"), (has("extras"), "extras"), (close && !kept && has("body"), "intimate details"), (mStyle != "", "style"), (!two && v.pose != null, "set pose"), (dealt && v.words && v.pose == null, "pose from the prompt"), (Shape != "", "orientation"), (v.how != "", "negative"), (v.seed.Trim() != "", "seed") }.Where(x => x.Item1).Select(x => x.Item2).ToList();
+            var on = new[] { (gRef != null, "reference picture"), (gWear != "", "outfit"), (gWear == "" && mOutfit == "picture", dealt || mVer != null ? "outfit and actions of the picture" : "outfit, pose and actions of the picture"), (has("clothes"), "clothing"), (!two && has("pose") && mOutfit != "picture", "pose"), (!two && has("actions") && mOutfit != "picture", "actions"), (has("extras"), "extras"), (close && !kept && has("body"), "intimate details"), (mStyle != "", "style"), (!two && v.pose != null, "set pose"), (dealt && v.words && v.pose == null, "pose from the prompt"), (Shape != "", "orientation"), (v.how != "", "negative"), (v.seed.Trim() != "", "seed") }.Where(x => x.Item1).Select(x => x.Item2).ToList();
             return on.Count == 0 ? "Clothing, pose, actions, style and more. All of it is optional." : "In use: " + string.Join(", ", on) + ".";
         }
         // built when it is opened: most pictures don't need it
@@ -738,7 +744,7 @@ partial class Studio : Window
         make = Fit(B(Ready ? button : "Engine is starting", async () =>
             {
                 string s = v.seed.Trim(); string no = lacks(); if (no != "") throw new Problem(no); if (s != "" && !s.All(char.IsDigit)) throw new Problem("The seed is a whole number, or empty for a random one."); if (fresh) await FitTone();
-                var made = await Api.Post<Started>("/api/generate", new { old = old ?? "", sheet, theme, label = label?.Invoke(), man = fresh && mMan, rating, prompt = v.cut.Text(!fresh), v.common, look = fresh ? mLook : "-", negative_how = v.how, negative_own = v.own, garment = isOld ? "" : gWear, clothing = isOld ? "" : string.Join(", ", suit), extras = isOld ? null : string.Join(", ", extras), intimate = close && !kept ? string.Join(", ", body) : null, bio = fresh ? mBio : null, dressed = true, posed = !isOld && mMine.ContainsKey("pose"), reference = isOld ? null : gRef, seed = s, v.mode, v.pose, stand = dealt && !v.words ? "saved" : "", pose_own = !isOld && mMine.TryGetValue("pose", out var own) ? own : null, shape = Shape, scene = isOld ? had : k == 1 ? SceneText() : "", light = isOld ? p.light ?? "" : Light, shot = isOld ? p.shot ?? "full" : Shot, crop = Crop, face = FaceLevel, clothes = SameClothes, amount = Read(v.amount, "How much to change", .1, 1), style = isOld ? null : mStyle, duo = isOld ? null : k == 1 && mDuo != null ? (object)mDuo : "", count = fresh && Four ? 1 : (int)Read(v.count, "How many", 1, 100), four = fresh && Four, vary = fresh && gWear == "" && mOutfit != "picture" && (gRef == null || gRef.use == "style") });
+                var made = await Api.Post<Started>("/api/generate", new { old = old ?? "", sheet, theme, label = label?.Invoke(), man = fresh && mMan, rating, prompt = v.cut.Text(!fresh), v.common, look = fresh ? mLook : "-", negative_how = v.how, negative_own = v.own, garment = isOld ? "" : gWear, clothing = isOld ? "" : string.Join(", ", suit), extras = isOld ? null : string.Join(", ", extras), intimate = close && !kept ? string.Join(", ", body) : null, bio = fresh ? mBio : null, dressed = true, posed = !isOld && mMine.ContainsKey("pose"), reference = isOld ? null : gRef, seed = s, v.mode, v.pose, stand = dealt && !v.words || isOld && v.mode == "new" && v.pose == null ? "saved" : "", pose_own = !isOld ? mMine.TryGetValue("pose", out var own) ? own : null : cuts.TryGetValue(CutKey(v.first, at, rating ?? "", ""), out var first_) && !first_.pose.SequenceEqual(v.cut.pose) ? v.cut.pose : null, shape = Shape, scene = isOld ? had : k == 1 ? SceneText() : "", light = isOld ? p.light ?? "" : Light, shot = isOld ? p.shot ?? "full" : Shot, crop = Crop, face = FaceLevel, clothes = SameClothes, amount = Read(v.amount, "How much to change", .1, 1), style = isOld ? null : mStyle, duo = isOld ? null : k == 1 && mDuo != null ? (object)mDuo : "", count = fresh && Four ? 1 : (int)Read(v.count, "How many", 1, 100), four = fresh && Four, vary = fresh && gWear == "" && mOutfit != "picture" && (gRef == null || gRef.use == "style") });
                 if (!isOld && ForSheet() != null) foreach (var id in made.jobs) placed[id] = mPlace.Value;
                 await Poll(); if (isOld) Render();
             }, "main", null, Ready), button, "Engine is starting");

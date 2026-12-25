@@ -384,6 +384,8 @@ def learn(name, theme, rating, prompt, job="", own="", close=""):
         if not look:
             return False
         _add("characters", theme, f"{name}{', ' + job if job else ''} | {look}", "--- CHARACTERS ---", man=store.man(look))
+        import pick
+        scene = ", ".join(x for x in tags(scene) if pick.sort(x) not in ("pose", "actions"))  # what stays with a character is the look and the body, not how they stood in the first picture
         if scene:
             _add(rating, theme, f"{name} | {scene}", "--- OUTFITS ---", rating, store.man(look))
     if close:

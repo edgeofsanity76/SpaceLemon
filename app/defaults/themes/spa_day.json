@@ -1,0 +1,267 @@
+{
+  "format": 1,
+  "theme": "spa_day",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (spa day:1.1), spa day, relaxation, massage, wellness, calm, relaxation, calm, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["sheer clothes", "cleavage", "bare thighs"],
+          "normal": ["underboob", "bare shoulders", "narrow waist", "wet hair"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["tied hair", "loose hair", "bun", "long hair", "short hair", "medium hair", "very long hair"],
+          "rarely": ["ponytail", "twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair"]
+        },
+        "roles": {
+          "normal": ["spa guest", "relaxing"]
+        },
+        "outfits": {
+          "normal": ["robe", "towel", "swimsuit", "spa attire"]
+        },
+        "tops": {
+          "normal": ["towel wrap", "robe", "bikini top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "none", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["slippers", "barefoot", "spa slippers"]
+        },
+        "extras": {
+          "normal": ["headband", "towel", "spa accessories"]
+        },
+        "colours": {
+          "normal": ["white", "beige", "soft pink"]
+        },
+        "actions": {
+          "normal": ["adjusting clothes", "posing", "stretching", "turning", "sitting", "relaxing"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["sitting", "standing", "looking back", "contrapposto"],
+          "normal": ["twisted torso", "kneeling", "leaning forward"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["candles", "spa"],
+          "normal": ["soft lighting"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (spa day:1.1), spa day, relaxation, massage, wellness, calm, relaxation, calm, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["shirtless", "clothed", "wet hair"],
+          "normal": ["veins"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "regularly": ["chest hair"],
+          "normal": ["tied hair", "loose hair", "bun", "long hair", "short hair", "medium hair", "very long hair"],
+          "rarely": ["ponytail", "twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair"]
+        },
+        "roles": {
+          "normal": ["spa guest", "relaxing"]
+        },
+        "outfits": {
+          "normal": ["robe", "towel", "swimsuit", "spa attire"]
+        },
+        "tops": {
+          "normal": ["towel wrap", "robe", "bikini top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "none", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["slippers", "barefoot", "spa slippers"]
+        },
+        "extras": {
+          "normal": ["headband", "towel", "spa accessories"]
+        },
+        "colours": {
+          "normal": ["white", "beige", "soft pink"]
+        },
+        "actions": {
+          "normal": ["relaxing", "posing", "adjusting clothes", "leaning", "sitting", "hand in hair"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "twisted torso", "from below", "leaning forward"],
+          "normal": ["standing", "looking back", "sitting", "contrapposto"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["candles", "spa"],
+          "normal": ["soft lighting"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (spa day:1.1), spa day, relaxation, massage, wellness, calm, relaxation, calm, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["sideboob", "midriff", "wet skin", "collarbone", "sheer clothes", "cleavage", "nipples"],
+          "normal": ["sheer", "wet hair", "revealing clothes", "wide hips"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["tied hair", "loose hair", "bun", "long hair", "short hair", "medium hair", "very long hair"],
+          "rarely": ["ponytail", "twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair"]
+        },
+        "roles": {
+          "normal": ["spa guest", "relaxing"]
+        },
+        "outfits": {
+          "normal": ["robe", "towel", "swimsuit", "spa attire"]
+        },
+        "tops": {
+          "normal": ["towel wrap", "robe", "bikini top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "none", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["slippers", "barefoot", "spa slippers"]
+        },
+        "extras": {
+          "normal": ["headband", "towel", "spa accessories"]
+        },
+        "colours": {
+          "normal": ["white", "beige", "soft pink"]
+        },
+        "actions": {
+          "normal": ["turning", "relaxing", "stretching", "standing", "posing"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["dynamic pose", "contrapposto", "twisted torso", "leaning forward", "looking back", "standing"],
+          "normal": ["kneeling"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["candles", "spa"],
+          "normal": ["soft lighting"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (spa day:1.1), spa day, relaxation, massage, wellness, calm, relaxation, calm, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["shirtless", "muscular", "sweat", "wet skin", "abs"],
+          "normal": ["veins", "pecs", "wet hair"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["tied hair", "loose hair", "bun", "long hair", "short hair", "medium hair", "very long hair"],
+          "rarely": ["ponytail", "twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair"]
+        },
+        "roles": {
+          "normal": ["spa guest", "relaxing"]
+        },
+        "outfits": {
+          "normal": ["robe", "towel", "swimsuit", "spa attire"]
+        },
+        "tops": {
+          "normal": ["towel wrap", "robe", "bikini top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "none", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["slippers", "barefoot", "spa slippers"]
+        },
+        "extras": {
+          "normal": ["headband", "towel", "spa accessories"]
+        },
+        "colours": {
+          "normal": ["white", "beige", "soft pink"]
+        },
+        "actions": {
+          "normal": ["relaxing", "posing", "hand in hair", "stretching"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["contrapposto", "leaning forward", "looking back", "from below", "twisted torso"],
+          "normal": ["dynamic pose", "kneeling", "sitting"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["candles", "spa"],
+          "normal": ["soft lighting"]
+        }
+      }
+    }
+  }
+}

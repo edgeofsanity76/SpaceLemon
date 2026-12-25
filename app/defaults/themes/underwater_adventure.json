@@ -1,0 +1,266 @@
+{
+  "format": 1,
+  "theme": "underwater_adventure",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (underwater adventure:1.1), underwater adventure, ocean depths, diving, sea, underwater, ocean, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["narrow waist", "bare thighs", "revealing clothes", "bare shoulders"],
+          "normal": ["sideboob", "floating hair", "midriff"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "messy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["diver", "explorer"]
+        },
+        "outfits": {
+          "normal": ["swimsuit", "wetsuit", "bikini", "dive gear"]
+        },
+        "tops": {
+          "normal": ["bikini top", "rash guard", "wetsuit top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "shorts", "wetsuit bottom"]
+        },
+        "shoes": {
+          "regularly": ["fins", "barefoot", "water shoes"]
+        },
+        "extras": {
+          "normal": ["goggles", "oxygen tank", "snorkel"]
+        },
+        "colours": {
+          "normal": ["blue", "teal", "silver"]
+        },
+        "actions": {
+          "normal": ["posing", "swimming", "standing", "floating", "sitting"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["dynamic pose", "sitting", "kneeling", "leaning forward", "from below"],
+          "normal": ["contrapposto", "standing", "looking back", "twisted torso"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["bubbles", "fish"],
+          "normal": ["coral", "light rays"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (underwater adventure:1.1), underwater adventure, ocean depths, diving, sea, underwater, ocean, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["sweat", "wet hair", "pecs"],
+          "normal": ["abs", "broad shoulders", "defined abs", "floating hair"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "messy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["diver", "explorer"]
+        },
+        "outfits": {
+          "normal": ["swimsuit", "wetsuit", "bikini", "dive gear"]
+        },
+        "tops": {
+          "normal": ["bikini top", "rash guard", "wetsuit top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "shorts", "wetsuit bottom"]
+        },
+        "shoes": {
+          "regularly": ["fins", "barefoot", "water shoes"]
+        },
+        "extras": {
+          "normal": ["goggles", "oxygen tank", "snorkel"]
+        },
+        "colours": {
+          "normal": ["blue", "teal", "silver"]
+        },
+        "actions": {
+          "normal": ["floating", "standing", "sitting", "posing", "stretching"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["dynamic pose", "standing", "contrapposto", "sitting"],
+          "normal": ["leaning forward", "kneeling", "from below", "twisted torso"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["bubbles", "fish"],
+          "normal": ["coral", "light rays"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (underwater adventure:1.1), underwater adventure, ocean depths, diving, sea, underwater, ocean, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["midriff", "wide hips", "cleavage", "tan lines", "sideboob", "tight clothes", "nipples"],
+          "normal": ["bare thighs", "sheer"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "messy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["diver", "explorer"]
+        },
+        "outfits": {
+          "normal": ["swimsuit", "wetsuit", "bikini", "dive gear"]
+        },
+        "tops": {
+          "normal": ["bikini top", "rash guard", "wetsuit top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "shorts", "wetsuit bottom"]
+        },
+        "shoes": {
+          "regularly": ["fins", "barefoot", "water shoes"]
+        },
+        "extras": {
+          "normal": ["goggles", "oxygen tank", "snorkel"]
+        },
+        "colours": {
+          "normal": ["blue", "teal", "silver"]
+        },
+        "actions": {
+          "normal": ["posing", "standing", "floating", "swimming"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["twisted torso", "contrapposto", "leaning forward", "standing"],
+          "normal": ["kneeling", "dynamic pose", "looking back", "from below"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["bubbles", "fish"],
+          "normal": ["coral", "light rays"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (underwater adventure:1.1), underwater adventure, ocean depths, diving, sea, underwater, ocean, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["sweat", "abs", "wet skin"],
+          "normal": ["wet hair", "floating hair"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "messy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["diver", "explorer"]
+        },
+        "outfits": {
+          "normal": ["swimsuit", "wetsuit", "bikini", "dive gear"]
+        },
+        "tops": {
+          "normal": ["bikini top", "rash guard", "wetsuit top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "shorts", "wetsuit bottom"]
+        },
+        "shoes": {
+          "regularly": ["fins", "barefoot", "water shoes"]
+        },
+        "extras": {
+          "normal": ["goggles", "oxygen tank", "snorkel"]
+        },
+        "colours": {
+          "normal": ["blue", "teal", "silver"]
+        },
+        "actions": {
+          "normal": ["posing", "walking", "exploring", "swimming"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing", "twisted torso", "dynamic pose", "sitting"],
+          "normal": ["from below", "looking back", "kneeling", "leaning forward"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["bubbles", "fish"],
+          "normal": ["coral", "light rays"]
+        }
+      }
+    }
+  }
+}

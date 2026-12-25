@@ -6,6 +6,8 @@ brings its own, and they can't be changed in the app: whoever wants something el
 defaults/themes/*.json     the themes (rules.py). R and 18+ are not in the app: they come with the optional files (packs.py)
 defaults/negative.txt      the negative prompt of every picture (store.py)
 defaults/negative_first.txt  what every negative prompt starts with (store.py)
+defaults/settings.json, defaults/detailers.json  what the settings and the detailers are until somebody changes them (store.py, detail.py)
+defaults/backgrounds.txt   the backgrounds for scenes and wallpapers (wall.py)
 defaults/poses/*.json      the poses of pictures where nobody chose one (pose.py)"""
 import os
 
@@ -46,3 +48,20 @@ def got_pack(sum_):
 def newer_pack(sum_):
     """Are there newer files for R and 18+ than the ones that are here?"""
     return not here() and store.read_json(_record(), {}).get("pack") != sum_
+
+
+FIRST = {"pose_weight": .5, "tags": {"pose": 2, "actions": 1, "special": 3, "intimate": 2}}  # how the settings started in 1.8. An older app wrote all of them down, also what nobody had changed
+
+
+def follow():
+    """After an update: settings that are still what the last version started with become what this one starts with. What somebody chose stays. The same for the backgrounds."""
+    import wall
+    was, p = store.read_json(_record(), {}), os.path.join(store.DATA, "settings.json")
+    with store.lock:
+        now, first = store.read_json(p, {}), was.get("settings", FIRST)
+        kept = {k: v for k, v in now.items() if here() or k not in store.CAME or k not in first or v != first[k]}
+        if kept != now:
+            store.write_json(p, kept)
+        new = {**was, "settings": store.CAME, "backgrounds": wall.follow(was.get("backgrounds"))}
+        if new != was:
+            store.write_json(_record(), new)

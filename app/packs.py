@@ -148,7 +148,7 @@ def look(paths):
     more = [{"name": r, "files": sum(r in x for x in themes.values()), "prompts": sum(count(x[r]) for x in themes.values() if r in x), "new": r not in here, "themes": True, "there": sum(r in x and r in rules.ratings(t) for t, x in themes.items())}
             for r in rules._order({r for x in themes.values() for r in x})]
     return {"ratings": [*more, *({"name": r, "files": len(fs), "prompts": sum(x[1] for x in fs.values()), "new": r not in here,
-                         "there": sum(_place(r, f)[1] for f in fs) if r else 0} for r, fs in sorted(got.items()))],
+                         "there": sum(_place(r, f)[1] for f in fs) if r else 0} for r, fs in sorted(got.items()) if not any(x["name"] == r for x in more))],  # a rating of the themes can also have lists of outfits: they come along
             "left": left, "choices": list(dict.fromkeys([*store.RATINGS, *here]))}
 
 

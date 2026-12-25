@@ -1,0 +1,271 @@
+{
+  "format": 1,
+  "theme": "haunted_mansion",
+  "ratings": {
+    "R": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (haunted mansion:1.1), haunted mansion, spooky, gothic, mystery, spooky, gothic, (nipples:1.1), breasts out, uncensored, explicit",
+        "details": {
+          "regularly": ["wet skin", "nude", "navel", "ass", "nipples", "breasts out"],
+          "normal": ["wide hips", "sheer clothes"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "wavy hair", "messy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["explorer", "guest"]
+        },
+        "outfits": {
+          "normal": ["gothic dress", "dark clothes", "victorian attire", "spooky outfit"]
+        },
+        "tops": {
+          "normal": ["blouse", "corset", "dark top"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "pants", "dress"]
+        },
+        "shoes": {
+          "regularly": ["boots", "heels", "gothic boots"]
+        },
+        "extras": {
+          "normal": ["choker", "cape", "necklace", "gloves"]
+        },
+        "colours": {
+          "normal": ["black", "purple", "grey", "red"]
+        },
+        "actions": {
+          "regularly": ["looking at viewer", "spread legs", "adjusting clothes", "grabbing own breast", "posing", "open shirt", "skirt lift"],
+          "normal": ["stretching", "sitting", "hand in hair"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["from below", "spread legs", "dynamic pose", "twisted torso", "arched back", "kneeling"],
+          "normal": ["sitting with legs spread", "on all fours", "bent over", "looking back"],
+          "rarely": ["lying on back", "presenting", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["candles", "cobwebs"],
+          "normal": ["old furniture"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (haunted mansion:1.1), haunted mansion, spooky, gothic, mystery, spooky, gothic, uncensored, explicit",
+        "details": {
+          "regularly": ["wet skin", "broad shoulders"],
+          "normal": ["pecs", "dark hair", "abs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "regularly": ["chest hair"],
+          "normal": ["long hair", "wavy hair", "messy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["explorer", "guest"]
+        },
+        "outfits": {
+          "normal": ["gothic dress", "dark clothes", "victorian attire", "spooky outfit"]
+        },
+        "tops": {
+          "normal": ["blouse", "corset", "dark top"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "pants", "dress"]
+        },
+        "shoes": {
+          "regularly": ["boots", "heels", "gothic boots"]
+        },
+        "extras": {
+          "normal": ["choker", "cape", "necklace", "gloves"]
+        },
+        "colours": {
+          "normal": ["black", "purple", "grey", "red"]
+        },
+        "actions": {
+          "regularly": ["masturbation", "looking at viewer", "stroking penis", "erection", "grabbing own penis", "adjusting clothes", "posing"],
+          "normal": ["leaning", "hand in hair"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["looking back", "from below", "leaning forward", "twisted torso", "squatting"],
+          "normal": ["standing", "kneeling", "presenting", "lying on back", "bent over"],
+          "rarely": ["sitting with legs spread", "dynamic pose", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["candles", "cobwebs"],
+          "normal": ["old furniture"]
+        }
+      }
+    },
+    "18+": {
+      "women": {
+        "positive": "(1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude in haunted mansion, gothic, spooky, dark, (haunted mansion:1.1), haunted mansion, spooky, gothic, mystery, spooky, gothic, (breasts out:1.1), (pussy:1.2), (nipples:1.1), uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["tan lines", "pussy", "glossy skin", "bare shoulders", "nipples"],
+          "normal": ["breasts out", "sheer clothes", "spread legs", "dark hair", "wet skin", "pussy juice", "navel", "pubic hair"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "wavy hair", "messy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["explorer", "guest"]
+        },
+        "outfits": {
+          "normal": ["gothic dress", "dark clothes", "victorian attire", "spooky outfit"]
+        },
+        "tops": {
+          "normal": ["blouse", "corset", "dark top"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "pants", "dress"]
+        },
+        "shoes": {
+          "regularly": ["boots", "heels", "gothic boots"]
+        },
+        "extras": {
+          "normal": ["choker", "cape", "necklace", "gloves"]
+        },
+        "colours": {
+          "normal": ["black", "purple", "grey", "red"]
+        },
+        "actions": {
+          "regularly": ["presenting pussy", "female masturbation", "leaning", "hand in hair", "fingering", "grabbing own breast", "spread legs", "spreading own pussy"],
+          "normal": ["stretching", "nude", "adjusting clothes"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["on all fours", "standing", "leaning forward", "spread legs", "dynamic pose", "arched back"],
+          "normal": ["looking back", "sitting with legs spread"],
+          "rarely": ["lying on back", "presenting", "twisted torso", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["candles", "cobwebs"],
+          "normal": ["old furniture"]
+        }
+      },
+      "men": {
+        "positive": "(1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude in haunted mansion, gothic, spooky, dark, (haunted mansion:1.1), haunted mansion, spooky, gothic, mystery, spooky, gothic, nude, uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["veins", "erection", "shirtless", "broad shoulders", "nude"],
+          "normal": ["muscular", "abs", "wet skin"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "wavy hair", "messy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["explorer", "guest"]
+        },
+        "outfits": {
+          "normal": ["gothic dress", "dark clothes", "victorian attire", "spooky outfit"]
+        },
+        "tops": {
+          "normal": ["blouse", "corset", "dark top"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "pants", "dress"]
+        },
+        "shoes": {
+          "regularly": ["boots", "heels", "gothic boots"]
+        },
+        "extras": {
+          "normal": ["choker", "cape", "necklace", "gloves"]
+        },
+        "colours": {
+          "normal": ["black", "purple", "grey", "red"]
+        },
+        "actions": {
+          "regularly": ["grabbing own penis", "leaning", "stroking penis", "stretching", "masturbation"],
+          "normal": ["looking at viewer", "turning", "standing", "adjusting clothes"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["arched back", "leaning forward", "spread legs", "dynamic pose", "kneeling"],
+          "normal": ["presenting", "sitting with legs spread", "on all fours", "sitting"],
+          "rarely": ["lying on back", "looking back", "twisted torso", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["candles", "cobwebs"],
+          "normal": ["old furniture"]
+        }
+      }
+    }
+  }
+}

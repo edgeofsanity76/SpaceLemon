@@ -1,0 +1,272 @@
+{
+  "format": 1,
+  "theme": "space_station",
+  "ratings": {
+    "R": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (space station:1.1), space station, sci-fi, futuristic, zero gravity, sci-fi, futuristic, (nipples:1.1), breasts out, uncensored, explicit",
+        "details": {
+          "regularly": ["sweat", "bare shoulders", "nude", "collarbone", "nipples", "breasts out"],
+          "normal": ["wide hips", "breasts apart"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["short hair", "ponytail", "tied hair", "neat hair", "long hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["astronaut", "scientist"]
+        },
+        "outfits": {
+          "normal": ["space suit", "techwear", "futuristic clothes", "sci-fi outfit"]
+        },
+        "tops": {
+          "normal": ["jacket", "top", "suit top"]
+        },
+        "bottoms": {
+          "normal": ["pants", "leggings", "suit bottom"]
+        },
+        "shoes": {
+          "regularly": ["boots", "space boots", "sneakers"]
+        },
+        "extras": {
+          "normal": ["helmet", "gloves", "utility belt", "visor"]
+        },
+        "colours": {
+          "normal": ["white", "silver", "blue", "black"]
+        },
+        "actions": {
+          "regularly": ["standing", "spread legs", "grabbing own breast", "adjusting clothes", "open shirt", "skirt lift"],
+          "normal": ["nude"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["squatting", "sitting", "kneeling", "standing"],
+          "normal": ["leaning forward", "on all fours", "lying on back"],
+          "rarely": ["sitting with legs spread", "presenting", "dynamic pose", "looking back", "twisted torso", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["windows", "stars"],
+          "normal": ["panels", "lights"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (space station:1.1), space station, sci-fi, futuristic, zero gravity, sci-fi, futuristic, uncensored, explicit",
+        "details": {
+          "regularly": ["defined abs", "muscular"],
+          "normal": ["sweat", "abs", "wet skin"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "regularly": ["chest hair"],
+          "normal": ["short hair", "ponytail", "tied hair", "neat hair", "long hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["astronaut", "scientist"]
+        },
+        "outfits": {
+          "normal": ["space suit", "techwear", "futuristic clothes", "sci-fi outfit"]
+        },
+        "tops": {
+          "normal": ["jacket", "top", "suit top"]
+        },
+        "bottoms": {
+          "normal": ["pants", "leggings", "suit bottom"]
+        },
+        "shoes": {
+          "regularly": ["boots", "space boots", "sneakers"]
+        },
+        "extras": {
+          "normal": ["helmet", "gloves", "utility belt", "visor"]
+        },
+        "colours": {
+          "normal": ["white", "silver", "blue", "black"]
+        },
+        "actions": {
+          "regularly": ["posing", "sitting", "turning", "looking at viewer", "walking", "grabbing own penis"],
+          "normal": ["nude", "stroking penis"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["on all fours", "arched back", "squatting", "spread legs", "dynamic pose", "kneeling"],
+          "normal": ["presenting", "standing", "from below", "lying on back"],
+          "rarely": ["sitting with legs spread", "looking back", "twisted torso", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["windows", "stars"],
+          "normal": ["panels", "lights"]
+        }
+      }
+    },
+    "18+": {
+      "women": {
+        "positive": "(1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude in space station, sci-fi, zero gravity nude, (space station:1.1), space station, sci-fi, futuristic, zero gravity, sci-fi, futuristic, (breasts out:1.1), (pussy:1.2), (nipples:1.1), uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["cleavage", "midriff", "underboob", "pussy", "nipples"],
+          "normal": ["breasts out", "pubic hair", "clitoris", "wet skin", "futuristic", "pussy juice"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["short hair", "ponytail", "tied hair", "neat hair", "long hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["astronaut", "scientist"]
+        },
+        "outfits": {
+          "normal": ["space suit", "techwear", "futuristic clothes", "sci-fi outfit"]
+        },
+        "tops": {
+          "normal": ["jacket", "top", "suit top"]
+        },
+        "bottoms": {
+          "normal": ["pants", "leggings", "suit bottom"]
+        },
+        "shoes": {
+          "regularly": ["boots", "space boots", "sneakers"]
+        },
+        "extras": {
+          "normal": ["helmet", "gloves", "utility belt", "visor"]
+        },
+        "colours": {
+          "normal": ["white", "silver", "blue", "black"]
+        },
+        "actions": {
+          "regularly": ["sitting", "spread legs", "presenting pussy", "female masturbation", "stretching", "grabbing own breast", "fingering"],
+          "normal": ["spreading own pussy", "turning", "adjusting clothes"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["sitting", "spread legs", "standing", "squatting", "looking back", "twisted torso"],
+          "normal": ["lying on back", "bent over", "sitting with legs spread"],
+          "rarely": ["presenting", "dynamic pose", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["windows", "stars"],
+          "normal": ["panels", "lights"]
+        }
+      },
+      "men": {
+        "positive": "(1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude in space station, sci-fi, zero gravity nude, (space station:1.1), space station, sci-fi, futuristic, zero gravity, sci-fi, futuristic, nude, uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["muscular", "erection", "abs"],
+          "normal": ["sweat", "wet skin", "veins"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "regularly": ["chest hair"],
+          "normal": ["short hair", "ponytail", "tied hair", "neat hair", "long hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["astronaut", "scientist"]
+        },
+        "outfits": {
+          "normal": ["space suit", "techwear", "futuristic clothes", "sci-fi outfit"]
+        },
+        "tops": {
+          "normal": ["jacket", "top", "suit top"]
+        },
+        "bottoms": {
+          "normal": ["pants", "leggings", "suit bottom"]
+        },
+        "shoes": {
+          "regularly": ["boots", "space boots", "sneakers"]
+        },
+        "extras": {
+          "normal": ["helmet", "gloves", "utility belt", "visor"]
+        },
+        "colours": {
+          "normal": ["white", "silver", "blue", "black"]
+        },
+        "actions": {
+          "regularly": ["grabbing own penis", "nude", "posing", "hand in hair"],
+          "normal": ["sitting", "standing", "adjusting clothes", "erection"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["squatting", "kneeling", "twisted torso", "contrapposto", "sitting", "arched back"],
+          "normal": ["on all fours", "from below", "dynamic pose"],
+          "rarely": ["sitting with legs spread", "lying on back", "presenting", "looking back", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["windows", "stars"],
+          "normal": ["panels", "lights"]
+        }
+      }
+    }
+  }
+}

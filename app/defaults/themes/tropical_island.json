@@ -1,0 +1,267 @@
+{
+  "format": 1,
+  "theme": "tropical_island",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (tropical island:1.1), tropical island, paradise, palm trees, ocean, paradise, summer, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["revealing clothes", "navel", "sheer clothes", "narrow waist", "long legs", "cleavage"],
+          "normal": ["collarbone", "wet hair", "sideboob", "bare thighs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "messy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["islander", "vacationer"]
+        },
+        "outfits": {
+          "normal": ["bikini", "sarong", "light clothes", "island wear"]
+        },
+        "tops": {
+          "normal": ["bikini top", "crop top", "tank top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "shorts", "sarong"]
+        },
+        "shoes": {
+          "regularly": ["barefoot", "sandals", "flip flops"]
+        },
+        "extras": {
+          "normal": ["flower", "sunglasses", "hat", "lei"]
+        },
+        "colours": {
+          "normal": ["tropical", "blue", "green", "white"]
+        },
+        "actions": {
+          "normal": ["relaxing", "posing", "walking", "swimming", "hand in hair", "sitting", "walking on beach"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["kneeling", "dynamic pose", "standing", "contrapposto"],
+          "normal": ["twisted torso", "looking back", "sitting"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["palm trees", "ocean"],
+          "normal": ["hammock"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (tropical island:1.1), tropical island, paradise, palm trees, ocean, paradise, summer, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["veins", "shirtless", "wet hair"],
+          "normal": ["muscular", "flower in hair"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "regularly": ["chest hair"],
+          "normal": ["long hair", "messy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["islander", "vacationer"]
+        },
+        "outfits": {
+          "normal": ["bikini", "sarong", "light clothes", "island wear"]
+        },
+        "tops": {
+          "normal": ["bikini top", "crop top", "tank top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "shorts", "sarong"]
+        },
+        "shoes": {
+          "regularly": ["barefoot", "sandals", "flip flops"]
+        },
+        "extras": {
+          "normal": ["flower", "sunglasses", "hat", "lei"]
+        },
+        "colours": {
+          "normal": ["tropical", "blue", "green", "white"]
+        },
+        "actions": {
+          "normal": ["posing", "walking", "hand in hair", "looking at viewer", "swimming"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["contrapposto", "leaning forward", "from below", "standing"],
+          "normal": ["dynamic pose", "looking back", "kneeling"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["palm trees", "ocean"],
+          "normal": ["hammock"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (tropical island:1.1), tropical island, paradise, palm trees, ocean, paradise, summer, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["midriff", "tight clothes", "narrow waist", "nipples"],
+          "normal": ["wet hair", "navel", "sheer", "revealing clothes"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "messy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["islander", "vacationer"]
+        },
+        "outfits": {
+          "normal": ["bikini", "sarong", "light clothes", "island wear"]
+        },
+        "tops": {
+          "normal": ["bikini top", "crop top", "tank top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "shorts", "sarong"]
+        },
+        "shoes": {
+          "regularly": ["barefoot", "sandals", "flip flops"]
+        },
+        "extras": {
+          "normal": ["flower", "sunglasses", "hat", "lei"]
+        },
+        "colours": {
+          "normal": ["tropical", "blue", "green", "white"]
+        },
+        "actions": {
+          "normal": ["looking at viewer", "posing", "swimming", "adjusting clothes", "relaxing", "hand in hair"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["leaning forward", "contrapposto", "sitting", "from below"],
+          "normal": ["standing", "kneeling", "twisted torso", "looking back"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["palm trees", "ocean"],
+          "normal": ["hammock"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (tropical island:1.1), tropical island, paradise, palm trees, ocean, paradise, summer, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["sweat", "abs", "veins", "muscular"],
+          "normal": ["wet hair", "flower in hair"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "messy hair", "short hair", "medium hair", "very long hair", "ponytail"],
+          "rarely": ["twin tails", "braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["islander", "vacationer"]
+        },
+        "outfits": {
+          "normal": ["bikini", "sarong", "light clothes", "island wear"]
+        },
+        "tops": {
+          "normal": ["bikini top", "crop top", "tank top"]
+        },
+        "bottoms": {
+          "normal": ["bikini bottom", "shorts", "sarong"]
+        },
+        "shoes": {
+          "regularly": ["barefoot", "sandals", "flip flops"]
+        },
+        "extras": {
+          "normal": ["flower", "sunglasses", "hat", "lei"]
+        },
+        "colours": {
+          "normal": ["tropical", "blue", "green", "white"]
+        },
+        "actions": {
+          "normal": ["sitting", "walking on beach", "relaxing", "swimming", "leaning"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["twisted torso", "kneeling", "leaning forward", "standing", "contrapposto"],
+          "normal": ["dynamic pose", "sitting"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["palm trees", "ocean"],
+          "normal": ["hammock"]
+        }
+      }
+    }
+  }
+}

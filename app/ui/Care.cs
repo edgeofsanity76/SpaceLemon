@@ -90,11 +90,11 @@ partial class Studio
             async Task go(string how)
             {
                 var p = await PromptOf(f); if (string.IsNullOrWhiteSpace(p.prompt)) throw new Problem("The prompt of this picture is not known. Use Create new version and write one."); d.Close();
-                await Api.Post<Started>("/api/generate", new { old = f, sheet = "", theme = x.theme, x.rating, p.prompt, p.common, p.negative_how, p.negative_own, mode = "new", p.pose, shape = p.shape ?? "", scene = p.scene ?? "", light = p.light ?? "", shot = p.shot ?? "full", crop = Crop, face = againFace ? FaceLevel == "off" ? "normal" : FaceLevel : "off", clothes = SameClothes, count = 1, review = false, auto = how }); await Poll(); Render();
+                await Api.Post<Started>("/api/generate", new { old = f, sheet = "", theme = x.theme, x.rating, p.prompt, p.common, p.negative_how, p.negative_own, mode = "new", stand = "saved", shape = p.shape ?? "", scene = p.scene ?? "", light = p.light ?? "", shot = p.shot ?? "full", crop = Crop, face = againFace ? FaceLevel == "off" ? "normal" : FaceLevel : "off", clothes = SameClothes, count = 1, review = false, auto = how }); await Poll(); Render();
             }
             var pic = Pics.Show(Thumb(f), 200, 120, x.name); pic.Margin = new Thickness(0, 0, 14, 0); DockPanel.SetDock(pic, Dock.Left);
             var two = Row(Fat("Save as new", "The old picture stays. You keep both", () => go("new"), true), Fat("Overwrite", "The new one takes its place" + (sheets_ ? ", also on your sheets" : "") + (x.anim > 0 ? ". Its animation goes too" : ""), () => go("replace"), false));
-            return Col(14, new DockPanel { Children = { pic, Col(8, T($"{x.name} is drawn again at once, with the same prompt and a new seed."), Soft("When it is finished it goes straight into Characters."), Tick("Keep the face of the character", againFace, v => againFace = v, "Switch it off when the face is what went wrong")) } }, two, Soft("An overwritten picture moves to Removed pictures, so you can still bring it back."), Bar(B("Cancel", () => d.Close())));
+            return Col(14, new DockPanel { Children = { pic, Col(8, T($"{x.name} is drawn again at once, with the same prompt and in another pose."), Soft("When it is finished it goes straight into Characters."), Tick("Keep the face of the character", againFace, v => againFace = v, "Switch it off when the face is what went wrong")) } }, two, Soft("An overwritten picture moves to Removed pictures, so you can still bring it back."), Bar(B("Cancel", () => d.Close())));
         }, 520).ShowDialog();
     }
     /// A large button with a line about what it does

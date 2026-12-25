@@ -1,0 +1,267 @@
+{
+  "format": 1,
+  "theme": "medieval_tavern",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (medieval tavern:1.1), medieval tavern, fantasy, drinks, rustic, rustic, fantasy, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["midriff", "wet skin", "glossy skin"],
+          "normal": ["narrow waist", "collarbone", "bare shoulders", "revealing clothes", "tan lines", "wide hips", "bare thighs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["braid", "ponytail", "long hair", "tied hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["traveler", "bard", "adventurer"]
+        },
+        "outfits": {
+          "normal": ["medieval clothes", "leather", "rustic attire", "tavern wear"]
+        },
+        "tops": {
+          "normal": ["shirt", "tunic", "blouse"]
+        },
+        "bottoms": {
+          "normal": ["pants", "skirt", "leggings"]
+        },
+        "shoes": {
+          "regularly": ["boots", "leather boots", "sandals"]
+        },
+        "extras": {
+          "normal": ["belt", "cape", "hat", "pouch"]
+        },
+        "colours": {
+          "normal": ["brown", "red", "gold", "earth"]
+        },
+        "actions": {
+          "normal": ["holding mug", "stretching", "talking", "walking", "sitting", "hand in hair", "turning"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["looking back", "from below", "dynamic pose", "contrapposto", "twisted torso", "standing"],
+          "normal": ["sitting"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["wooden table", "fireplace"],
+          "normal": ["lanterns"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (medieval tavern:1.1), medieval tavern, fantasy, drinks, rustic, rustic, fantasy, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["broad shoulders", "abs", "clothed"],
+          "normal": ["pecs", "veins", "muscular"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "regularly": ["chest hair"],
+          "normal": ["braid", "ponytail", "long hair", "tied hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["traveler", "bard", "adventurer"]
+        },
+        "outfits": {
+          "normal": ["medieval clothes", "leather", "rustic attire", "tavern wear"]
+        },
+        "tops": {
+          "normal": ["shirt", "tunic", "blouse"]
+        },
+        "bottoms": {
+          "normal": ["pants", "skirt", "leggings"]
+        },
+        "shoes": {
+          "regularly": ["boots", "leather boots", "sandals"]
+        },
+        "extras": {
+          "normal": ["belt", "cape", "hat", "pouch"]
+        },
+        "colours": {
+          "normal": ["brown", "red", "gold", "earth"]
+        },
+        "actions": {
+          "normal": ["stretching", "posing", "turning", "walking", "holding mug", "sitting", "talking"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["sitting", "contrapposto", "dynamic pose", "leaning forward"],
+          "normal": ["kneeling", "standing", "twisted torso", "from below"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["wooden table", "fireplace"],
+          "normal": ["lanterns"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (medieval tavern:1.1), medieval tavern, fantasy, drinks, rustic, rustic, fantasy, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["sweat", "wet skin", "cleavage", "midriff", "sideboob", "underboob", "nipples"],
+          "normal": ["bare thighs", "sheer", "navel", "bare shoulders"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["braid", "ponytail", "long hair", "tied hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["traveler", "bard", "adventurer"]
+        },
+        "outfits": {
+          "normal": ["medieval clothes", "leather", "rustic attire", "tavern wear"]
+        },
+        "tops": {
+          "normal": ["shirt", "tunic", "blouse"]
+        },
+        "bottoms": {
+          "normal": ["pants", "skirt", "leggings"]
+        },
+        "shoes": {
+          "regularly": ["boots", "leather boots", "sandals"]
+        },
+        "extras": {
+          "normal": ["belt", "cape", "hat", "pouch"]
+        },
+        "colours": {
+          "normal": ["brown", "red", "gold", "earth"]
+        },
+        "actions": {
+          "normal": ["standing", "posing", "walking", "holding mug", "looking at viewer"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["dynamic pose", "contrapposto", "from below", "leaning forward"],
+          "normal": ["sitting", "looking back", "twisted torso", "kneeling"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["wooden table", "fireplace"],
+          "normal": ["lanterns"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (medieval tavern:1.1), medieval tavern, fantasy, drinks, rustic, rustic, fantasy, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["pecs", "sweat", "broad shoulders", "defined abs", "muscular"],
+          "normal": ["shirtless", "abs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["braid", "ponytail", "long hair", "tied hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["traveler", "bard", "adventurer"]
+        },
+        "outfits": {
+          "normal": ["medieval clothes", "leather", "rustic attire", "tavern wear"]
+        },
+        "tops": {
+          "normal": ["shirt", "tunic", "blouse"]
+        },
+        "bottoms": {
+          "normal": ["pants", "skirt", "leggings"]
+        },
+        "shoes": {
+          "regularly": ["boots", "leather boots", "sandals"]
+        },
+        "extras": {
+          "normal": ["belt", "cape", "hat", "pouch"]
+        },
+        "colours": {
+          "normal": ["brown", "red", "gold", "earth"]
+        },
+        "actions": {
+          "normal": ["holding mug", "hand in hair", "sitting", "turning", "stretching", "posing"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["twisted torso", "kneeling", "leaning forward", "contrapposto", "standing", "looking back"],
+          "normal": ["sitting", "dynamic pose"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["wooden table", "fireplace"],
+          "normal": ["lanterns"]
+        }
+      }
+    }
+  }
+}

@@ -335,10 +335,10 @@ def put(g, j, folder):
         return
     if not here():
         raise store.Problem("The model for poses is not here. Open Advanced, press Set up models, and tick Poses. Or take the pose off.")
-    from engine import PAGE, SCENE
+    from engine import PAGE, SCENE, mixed_page
     if j.get("scene"):  # the same page as a scene without a pose
         PAGE = SCENE
-    W, H = PAGE.get(j.get("shape")) or size((p["w"], p["h"]))
+    W, H = PAGE.get(j.get("shape")) or mixed_page(j, size((p["w"], p["h"])))
     if j.get("shape") in PAGE or abs(W / H * p["h"] / p["w"] - 1) > .01:  # drawn on a page of another shape: fitted, not stretched
         p = onto(p, W, H)
     name = j["id"] + "_pose.png"

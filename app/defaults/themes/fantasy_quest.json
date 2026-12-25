@@ -1,0 +1,266 @@
+{
+  "format": 1,
+  "theme": "fantasy_quest",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (fantasy quest:1.1), fantasy quest, epic adventure, magic, medieval, fantasy, epic, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["navel", "underboob", "midriff"],
+          "normal": ["bare shoulders", "revealing clothes", "cleavage", "collarbone", "sideboob"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "braid", "ponytail", "flowing hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["hero", "adventurer", "mage"]
+        },
+        "outfits": {
+          "normal": ["armor", "robes", "leather gear", "adventurer outfit"]
+        },
+        "tops": {
+          "normal": ["breastplate", "robe", "leather top", "tunic"]
+        },
+        "bottoms": {
+          "normal": ["leggings", "skirt", "pants", "armor skirt"]
+        },
+        "shoes": {
+          "regularly": ["boots", "leather boots", "greaves"]
+        },
+        "extras": {
+          "normal": ["cape", "belt", "gauntlets", "cloak"]
+        },
+        "colours": {
+          "normal": ["silver", "gold", "blue", "green"]
+        },
+        "actions": {
+          "normal": ["casting spell", "standing ready", "sitting", "leaning"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["dynamic pose", "contrapposto", "standing", "looking back"],
+          "normal": ["leaning forward", "sitting", "kneeling"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["sword", "staff"],
+          "normal": ["castle", "forest"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (fantasy quest:1.1), fantasy quest, epic adventure, magic, medieval, fantasy, epic, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["shirtless", "wet skin", "broad shoulders", "clothed"],
+          "normal": ["veins", "pecs", "sweat"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "braid", "ponytail", "flowing hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["hero", "adventurer", "mage"]
+        },
+        "outfits": {
+          "normal": ["armor", "robes", "leather gear", "adventurer outfit"]
+        },
+        "tops": {
+          "normal": ["breastplate", "robe", "leather top", "tunic"]
+        },
+        "bottoms": {
+          "normal": ["leggings", "skirt", "pants", "armor skirt"]
+        },
+        "shoes": {
+          "regularly": ["boots", "leather boots", "greaves"]
+        },
+        "extras": {
+          "normal": ["cape", "belt", "gauntlets", "cloak"]
+        },
+        "colours": {
+          "normal": ["silver", "gold", "blue", "green"]
+        },
+        "actions": {
+          "normal": ["stretching", "turning", "sitting", "casting spell", "standing ready", "posing", "walking"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing", "from below", "contrapposto", "twisted torso", "kneeling"],
+          "normal": ["leaning forward", "sitting", "looking back", "dynamic pose"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["sword", "staff"],
+          "normal": ["castle", "forest"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (fantasy quest:1.1), fantasy quest, epic adventure, magic, medieval, fantasy, epic, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["sideboob", "cleavage", "midriff", "sweat", "sheer clothes", "bare thighs", "nipples"],
+          "normal": ["revealing clothes", "sheer"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "braid", "ponytail", "flowing hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["hero", "adventurer", "mage"]
+        },
+        "outfits": {
+          "normal": ["armor", "robes", "leather gear", "adventurer outfit"]
+        },
+        "tops": {
+          "normal": ["breastplate", "robe", "leather top", "tunic"]
+        },
+        "bottoms": {
+          "normal": ["leggings", "skirt", "pants", "armor skirt"]
+        },
+        "shoes": {
+          "regularly": ["boots", "leather boots", "greaves"]
+        },
+        "extras": {
+          "normal": ["cape", "belt", "gauntlets", "cloak"]
+        },
+        "colours": {
+          "normal": ["silver", "gold", "blue", "green"]
+        },
+        "actions": {
+          "normal": ["holding weapon", "stretching", "turning", "casting spell", "leaning", "walking", "standing ready"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["contrapposto", "twisted torso", "standing", "looking back", "leaning forward"],
+          "normal": ["kneeling"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["sword", "staff"],
+          "normal": ["castle", "forest"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (fantasy quest:1.1), fantasy quest, epic adventure, magic, medieval, fantasy, epic, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["veins", "shirtless", "muscular", "pecs"],
+          "normal": ["sweat", "abs", "wet skin", "broad shoulders"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "braid", "ponytail", "flowing hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["hero", "adventurer", "mage"]
+        },
+        "outfits": {
+          "normal": ["armor", "robes", "leather gear", "adventurer outfit"]
+        },
+        "tops": {
+          "normal": ["breastplate", "robe", "leather top", "tunic"]
+        },
+        "bottoms": {
+          "normal": ["leggings", "skirt", "pants", "armor skirt"]
+        },
+        "shoes": {
+          "regularly": ["boots", "leather boots", "greaves"]
+        },
+        "extras": {
+          "normal": ["cape", "belt", "gauntlets", "cloak"]
+        },
+        "colours": {
+          "normal": ["silver", "gold", "blue", "green"]
+        },
+        "actions": {
+          "normal": ["standing", "standing ready", "holding weapon", "walking", "hand in hair", "casting spell"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["leaning forward", "dynamic pose", "contrapposto", "standing", "from below", "twisted torso"],
+          "normal": ["sitting", "kneeling"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["sword", "staff"],
+          "normal": ["castle", "forest"]
+        }
+      }
+    }
+  }
+}

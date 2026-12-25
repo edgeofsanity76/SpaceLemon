@@ -126,6 +126,12 @@ def shape_of(prompt, seed=None, figure=None):
     return "portrait"
 
 
+def mixed_page(j, shape):
+    """The page of a picture in Create. Half of those that would be upright are wide when that is up to the app (mixed). The seed decides, so a draft and its finished picture are the same.
+    A pose that needs another page, such as lying, keeps the one it has."""
+    return SIZES["landscape"] if j.get("mixed") and shape == SIZES["portrait"] and random.Random(f"page{j['seed']}").random() < .5 else shape
+
+
 def other_shape(w, h, sides):
     """The next shape with more room where the figure was cut off: a taller or a wider page."""
     up, across = bool({"top", "bottom"} & set(sides)), bool({"left", "right"} & set(sides))
@@ -798,7 +804,7 @@ class Engine:
         else:
             g["12"]["inputs"]["prompt"] = j["full"] + (", lying" if store.level(j["full"]) else "")  # only the size is taken from it: this node knows 'lying' and 'on back', but not 'lying on stomach' or 'sleeping'
             if j.get("shape") in PAGE or not j.get("scene"):
-                W, H = (SCENE if j.get("scene") else PAGE)[j["shape"]] if j.get("shape") in PAGE else SIZES[shape_of(g["12"]["inputs"]["prompt"], j["seed"], j.get("pose"))]
+                W, H = (SCENE if j.get("scene") else PAGE)[j["shape"]] if j.get("shape") in PAGE else mixed_page(j, SIZES[shape_of(g["12"]["inputs"]["prompt"], j["seed"], j.get("pose"))])
                 g["12"] = {"class_type": "EmptyLatentImage", "inputs": {"width": W, "height": H, "batch_size": 1}}
             pose.put(g, j, INPUT)
             if j["phase"] == "draft":
@@ -1076,11 +1082,11 @@ class Engine:
         both = r.get("duo") if r.get("duo") is not None else store.prompt_of(old).get("duo") if old else None
         both = await off(None, duo.second, both, rating) if both and want_scene else None
         stands = [None] if redraw or clothes_only else [pose.check(x) for x in r.get("poses") or [r.get("pose")]]  # a redrawn picture keeps the pose it has
-        kept = ((store.prompt_of(old).get("pose") or {}).get("tags") if old else None) or []  # the prompt of the old picture has these already, or the person took them out
-        # a new picture follows one of the default poses, unless the person chose something else
+        kept = ((store.prompt_of(old).get("pose") or {}).get("tags") if old and r.get("stand") != "saved" else None) or []  # the prompt of the old picture has these already, or the person took them out
+        # a new picture follows one of the default poses, unless the person chose something else. Also one that is made from a saved picture: a character keeps the look and the body, never the pose
         wordy = r.get("stand") == "saved" and not store.settings()["auto_pose"]  # the app gives no poses: how they stand is only said in words, another way in every picture
-        mine_ = await off(None, {"saved": pose.defaults, "mine": pose.saved}[r["stand"]]) if r.get("stand") in ("saved", "mine") and stands == [None] and not wordy and not (old or both or look == "chibi") and pose.here() else []
-        wordy = wordy and stands == [None] and not (old or both)
+        mine_ = await off(None, {"saved": pose.defaults, "mine": pose.saved}[r["stand"]]) if r.get("stand") in ("saved", "mine") and stands == [None] and not wordy and not (redraw or clothes_only or both or look == "chibi") and pose.here() else []
+        wordy = wordy and stands == [None] and not (redraw or clothes_only or both)
         own_pose = ", ".join(str(x) for x in r.get("pose_own") or [])  # what the person chose under Pose. Only an expression says nothing about how the body stands
         turns, figures, free, asked, said_ = pose.Turns(mine_), [], [], [], []
         idle = not (old or both or r.get("print") and (r.get("pose") or r.get("poses")))
@@ -1158,6 +1164,8 @@ class Engine:
             if four:
                 j.update(four=batch, vary=bool(r.get("vary")), posed=bool(r.get("posed") or (j["pose"] or {}).get("tags")))
             j["stood"] = not free[k]  # the person chose the pose
+            if j["mode"] == "new" and store.settings()["mixed"] and not (j["shape"] or scene or both or r.get("print") or j["stood"] and j["pose"]):
+                j["mixed"] = True
             j["asked"] = asked[k]  # what the prompt said about the pose, before it got one
             if free[k] and not both:
                 j["stand"] = r["stand"]

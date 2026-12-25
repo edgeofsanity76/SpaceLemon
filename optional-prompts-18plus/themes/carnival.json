@@ -1,0 +1,271 @@
+{
+  "format": 1,
+  "theme": "carnival",
+  "ratings": {
+    "R": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (carnival:1.1), carnival, festival, rides, colorful, festive, festive, colorful, (nipples:1.1), breasts out, uncensored, explicit",
+        "details": {
+          "regularly": ["underboob", "glossy skin", "ass", "nude", "wet skin", "nipples", "breasts out"],
+          "normal": ["navel", "wide hips", "breasts apart", "colorful hair", "sheer clothes"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["ponytail", "long hair", "styled hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["carnival guest", "performer"]
+        },
+        "outfits": {
+          "normal": ["colorful clothes", "costume", "festival outfit", "bright wear"]
+        },
+        "tops": {
+          "normal": ["crop top", "shirt", "colorful top"]
+        },
+        "bottoms": {
+          "normal": ["shorts", "skirt", "pants"]
+        },
+        "shoes": {
+          "regularly": ["sneakers", "sandals", "boots"]
+        },
+        "extras": {
+          "normal": ["hat", "face paint", "necklace", "bag"]
+        },
+        "colours": {
+          "normal": ["rainbow", "red", "yellow", "blue"]
+        },
+        "actions": {
+          "regularly": ["turning", "walking", "sitting", "looking at viewer", "grabbing own breast", "adjusting clothes", "open shirt", "skirt lift"],
+          "normal": ["leaning", "nude", "spread legs", "standing"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["spread legs", "standing", "from below", "kneeling", "squatting", "twisted torso"],
+          "normal": ["lying on back", "presenting"],
+          "rarely": ["sitting with legs spread", "dynamic pose", "looking back", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["balloons", "lights"],
+          "normal": ["rides", "confetti"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (carnival:1.1), carnival, festival, rides, colorful, festive, festive, colorful, uncensored, explicit",
+        "details": {
+          "regularly": ["shirtless", "sweat", "abs"],
+          "normal": ["wet skin", "defined abs", "broad shoulders", "colorful hair"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "regularly": ["chest hair"],
+          "normal": ["ponytail", "long hair", "styled hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["carnival guest", "performer"]
+        },
+        "outfits": {
+          "normal": ["colorful clothes", "costume", "festival outfit", "bright wear"]
+        },
+        "tops": {
+          "normal": ["crop top", "shirt", "colorful top"]
+        },
+        "bottoms": {
+          "normal": ["shorts", "skirt", "pants"]
+        },
+        "shoes": {
+          "regularly": ["sneakers", "sandals", "boots"]
+        },
+        "extras": {
+          "normal": ["hat", "face paint", "necklace", "bag"]
+        },
+        "colours": {
+          "normal": ["rainbow", "red", "yellow", "blue"]
+        },
+        "actions": {
+          "regularly": ["sitting", "masturbation", "grabbing own penis", "adjusting clothes", "looking at viewer", "hand in hair"],
+          "normal": ["stroking penis", "erection"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "light blush", "parted lips"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "bedroom eyes", "looking at viewer", "heavy blush"],
+          "rarely": ["open mouth", "ahegao", "tongue out", "heart-shaped pupils"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing", "kneeling", "spread legs", "from below", "squatting", "sitting"],
+          "normal": ["contrapposto", "sitting with legs spread", "leaning forward", "on all fours", "presenting"],
+          "rarely": ["lying on back", "dynamic pose", "looking back", "twisted torso", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["balloons", "lights"],
+          "normal": ["rides", "confetti"]
+        }
+      }
+    },
+    "18+": {
+      "women": {
+        "positive": "(1girl:1.1), (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude at carnival, festive, colorful, celebration nude, (carnival:1.1), carnival, festival, rides, colorful, festive, festive, colorful, (breasts out:1.1), (pussy:1.2), (nipples:1.1), uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["narrow waist", "bare shoulders", "pussy", "navel", "nude", "long legs", "nipples"],
+          "normal": ["confetti", "colorful hair", "breasts out", "pussy juice", "tan lines", "lights", "pubic hair", "ass focus"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["ponytail", "long hair", "styled hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["carnival guest", "performer"]
+        },
+        "outfits": {
+          "normal": ["colorful clothes", "costume", "festival outfit", "bright wear"]
+        },
+        "tops": {
+          "normal": ["crop top", "shirt", "colorful top"]
+        },
+        "bottoms": {
+          "normal": ["shorts", "skirt", "pants"]
+        },
+        "shoes": {
+          "regularly": ["sneakers", "sandals", "boots"]
+        },
+        "extras": {
+          "normal": ["hat", "face paint", "necklace", "bag"]
+        },
+        "colours": {
+          "normal": ["rainbow", "red", "yellow", "blue"]
+        },
+        "actions": {
+          "regularly": ["fingering", "spread legs", "grabbing own breast", "nude", "leaning", "female masturbation", "presenting pussy", "spreading own pussy"],
+          "normal": ["stretching", "sitting", "standing", "turning"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["squatting", "standing", "spread legs", "leaning forward", "on all fours"],
+          "normal": ["bent over", "lying on back", "kneeling", "twisted torso"],
+          "rarely": ["sitting with legs spread", "presenting", "dynamic pose", "looking back", "contrapposto", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["balloons", "lights"],
+          "normal": ["rides", "confetti"]
+        }
+      },
+      "men": {
+        "positive": "(1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, nude at carnival, festive, colorful, celebration nude, (carnival:1.1), carnival, festival, rides, colorful, festive, festive, colorful, nude, uncensored, explicit, (masterpiece:1.2), (best quality:1.2)",
+        "details": {
+          "regularly": ["veins", "broad shoulders", "erection", "penis"],
+          "normal": ["colorful hair", "wet skin", "abs", "muscular"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["ponytail", "long hair", "styled hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braid", "braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair"]
+        },
+        "roles": {
+          "normal": ["carnival guest", "performer"]
+        },
+        "outfits": {
+          "normal": ["colorful clothes", "costume", "festival outfit", "bright wear"]
+        },
+        "tops": {
+          "normal": ["crop top", "shirt", "colorful top"]
+        },
+        "bottoms": {
+          "normal": ["shorts", "skirt", "pants"]
+        },
+        "shoes": {
+          "regularly": ["sneakers", "sandals", "boots"]
+        },
+        "extras": {
+          "normal": ["hat", "face paint", "necklace", "bag"]
+        },
+        "colours": {
+          "normal": ["rainbow", "red", "yellow", "blue"]
+        },
+        "actions": {
+          "regularly": ["looking at viewer", "grabbing own penis", "hand in hair", "erection", "masturbation"],
+          "normal": ["stroking penis", "posing", "nude"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["seductive smile", "smirk", "heavy blush", "parted lips", "bedroom eyes"],
+          "normal": ["half-closed eyes", "biting own lip", "teasing", "open mouth", "looking at viewer", "flustered"],
+          "rarely": ["ahegao", "tongue out", "heart-shaped pupils", "drooling", "fucked silly"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["contrapposto", "twisted torso", "dynamic pose", "on all fours", "sitting", "arched back"],
+          "normal": ["squatting", "kneeling", "presenting", "leaning forward", "bent over"],
+          "rarely": ["sitting with legs spread", "lying on back", "looking back", "legs up", "ass up"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["balloons", "lights"],
+          "normal": ["rides", "confetti"]
+        }
+      }
+    }
+  }
+}

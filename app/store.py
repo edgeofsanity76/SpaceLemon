@@ -25,6 +25,8 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "defaults", "
     NEGATIVE = " ".join(_f.read().split())
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "defaults", "negative_first.txt"), encoding="utf8") as _f:
     FIRST = " ".join(_f.read().split())  # in front of every negative prompt. A file of its own: a release puts what is in Advanced into negative.txt
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "defaults", "settings.json"), encoding="utf8") as _f:
+    CAME = json.load(_f)  # what the settings are until somebody changes them: those of the app where the versions are made, see tools/take_prompts.py
 AGE_NEGATIVE = "(child, loli, shota, teen, aged down, childlike:1.4)"
 YOUNG = re.compile(r"\b(child|children|childlike|kid|kids|loli|lolicon|shota|teen|teenage|teenager|toddler|baby|"
                    r"schoolgirl|school uniform|aged[ -]down|underage|young girl|little girl|preteen|tween|toddlercon|lolidom|shotacon|"
@@ -71,7 +73,7 @@ def write_json(path, value):
 def settings():
     s = {"library": os.path.join(HOME, "library"), "prompts": os.path.join(HOME, "prompts"), "wallpapers": os.path.join(HOME, "wallpapers"),
          "model_folders": [], "own_model": "", "gpu": "", "negative": "", "loras": [],
-         "review": True, "preview": True, "crop": False, "four": True, "pose_weight": .5, "auto_pose": False, "publisher": False, "face": "normal", "clothes": True, "play": True, "notify": True, "updates": True, "tags": {"pose": 2, "actions": 1, "special": 3, "intimate": 2}, "backup": "", "backup_at": 0, "template": TEMPLATE, "template_man": TEMPLATE_MAN, "theme_template": THEME_TEMPLATE}
+         "review": True, "preview": True, "crop": False, "four": True, "mixed": True, "pose_weight": .5, "auto_pose": False, "publisher": False, "face": "normal", "clothes": True, "play": True, "notify": True, "updates": True, "tags": {"pose": 2, "actions": 1, "special": 3, "intimate": 2}, "backup": "", "backup_at": 0, "template": TEMPLATE, "template_man": TEMPLATE_MAN, "theme_template": THEME_TEMPLATE, **CAME}
     s.update(read_json(os.path.join(DATA, "settings.json"), {}))
     for k, own in (("library", os.path.join(HOME, "library")), ("prompts", os.path.join(HOME, "prompts"))):  # folder is gone: use the app's own
         if not os.path.isdir(s[k]):
@@ -124,7 +126,7 @@ def same_file(a, b):
 def save_settings(**change):
     with lock:
         p = os.path.join(DATA, "settings.json")
-        write_json(p, {**settings(), **read_json(p, {}), **change})
+        write_json(p, {**read_json(p, {}), **change})  # only what was changed: the rest stays what a new version makes of it
 
 
 # ---------------------------------------------------------------- libraries

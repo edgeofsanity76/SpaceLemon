@@ -1,0 +1,26 @@
+{
+ "face": {
+  "on": true,
+  "prompt": "",
+  "amount": 0.35,
+  "confidence": 0.2,
+  "room": 3.0,
+  "size": 768
+ },
+ "eyes": {
+  "on": true,
+  "prompt": "",
+  "amount": 0.35,
+  "confidence": 0.25,
+  "room": 2.5,
+  "size": 512
+ },
+ "hands": {
+  "on": true,
+  "prompt": "{prompt}, fingernails, nail polish",
+  "amount": 0.35,
+  "confidence": 0.25,
+  "room": 3.0,
+  "size": 512
+ }
+}

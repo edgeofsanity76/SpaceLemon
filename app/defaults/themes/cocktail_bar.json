@@ -1,0 +1,268 @@
+{
+  "format": 1,
+  "theme": "cocktail_bar",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (cocktail bar:1.1), cocktail bar, drinks, bartender, elegant, nightlife, elegant, drinks, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["midriff", "revealing clothes", "sheer clothes"],
+          "normal": ["wet skin", "tight clothes", "bare shoulders", "bare thighs", "sideboob"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
+          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+        },
+        "roles": {
+          "normal": ["bartender", "patron", "mixologist"]
+        },
+        "outfits": {
+          "normal": ["cocktail dress", "bartender outfit", "elegant wear"]
+        },
+        "tops": {
+          "normal": ["blouse", "shirt", "vest"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "pants", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["heels", "dress shoes", "boots"]
+        },
+        "extras": {
+          "normal": ["apron", "bowtie", "jewelry"]
+        },
+        "colours": {
+          "normal": ["black", "white", "red", "gold"]
+        },
+        "actions": {
+          "normal": ["standing", "leaning on bar", "sitting", "adjusting clothes", "mixing drink"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["from below", "looking back", "contrapposto", "leaning forward", "dynamic pose"],
+          "normal": ["kneeling", "sitting"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["cocktail glass", "shaker"],
+          "normal": ["bar counter", "bottles"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (cocktail bar:1.1), cocktail bar, drinks, bartender, elegant, nightlife, elegant, drinks, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["broad shoulders", "muscular", "clothed"],
+          "normal": ["shirtless", "pecs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "regularly": ["chest hair"],
+          "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
+          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+        },
+        "roles": {
+          "normal": ["bartender", "patron", "mixologist"]
+        },
+        "outfits": {
+          "normal": ["cocktail dress", "bartender outfit", "elegant wear"]
+        },
+        "tops": {
+          "normal": ["blouse", "shirt", "vest"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "pants", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["heels", "dress shoes", "boots"]
+        },
+        "extras": {
+          "normal": ["apron", "bowtie", "jewelry"]
+        },
+        "colours": {
+          "normal": ["black", "white", "red", "gold"]
+        },
+        "actions": {
+          "normal": ["sitting", "holding glass", "mixing drink", "posing", "stretching", "walking", "adjusting clothes"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["leaning forward", "contrapposto", "dynamic pose", "standing", "looking back", "kneeling"],
+          "normal": ["from below", "twisted torso", "sitting"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["cocktail glass", "shaker"],
+          "normal": ["bar counter", "bottles"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (cocktail bar:1.1), cocktail bar, drinks, bartender, elegant, nightlife, elegant, drinks, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["underboob", "cleavage", "midriff", "nipples"],
+          "normal": ["revealing clothes", "sideboob", "sheer", "bare thighs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
+          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+        },
+        "roles": {
+          "normal": ["bartender", "patron", "mixologist"]
+        },
+        "outfits": {
+          "normal": ["cocktail dress", "bartender outfit", "elegant wear"]
+        },
+        "tops": {
+          "normal": ["blouse", "shirt", "vest"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "pants", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["heels", "dress shoes", "boots"]
+        },
+        "extras": {
+          "normal": ["apron", "bowtie", "jewelry"]
+        },
+        "colours": {
+          "normal": ["black", "white", "red", "gold"]
+        },
+        "actions": {
+          "normal": ["standing", "leaning on bar", "mixing drink", "adjusting clothes"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["contrapposto", "dynamic pose", "twisted torso", "leaning forward", "standing"],
+          "normal": ["sitting", "looking back"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["cocktail glass", "shaker"],
+          "normal": ["bar counter", "bottles"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (cocktail bar:1.1), cocktail bar, drinks, bartender, elegant, nightlife, elegant, drinks, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["muscular", "veins", "abs", "pecs"],
+          "normal": ["shirtless", "sweat"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "regularly": ["chest hair"],
+          "normal": ["long hair", "ponytail", "wavy hair", "messy hair", "short hair", "medium hair"],
+          "rarely": ["braid", "twin tails", "bun", "straight hair"]
+        },
+        "roles": {
+          "normal": ["bartender", "patron", "mixologist"]
+        },
+        "outfits": {
+          "normal": ["cocktail dress", "bartender outfit", "elegant wear"]
+        },
+        "tops": {
+          "normal": ["blouse", "shirt", "vest"]
+        },
+        "bottoms": {
+          "normal": ["skirt", "pants", "shorts"]
+        },
+        "shoes": {
+          "regularly": ["heels", "dress shoes", "boots"]
+        },
+        "extras": {
+          "normal": ["apron", "bowtie", "jewelry"]
+        },
+        "colours": {
+          "normal": ["black", "white", "red", "gold"]
+        },
+        "actions": {
+          "normal": ["turning", "holding glass", "leaning on bar", "sitting", "mixing drink", "standing"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["looking back", "leaning forward", "from below", "twisted torso", "dynamic pose", "standing"],
+          "normal": ["kneeling", "contrapposto", "sitting"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["cocktail glass", "shaker"],
+          "normal": ["bar counter", "bottles"]
+        }
+      }
+    }
+  }
+}

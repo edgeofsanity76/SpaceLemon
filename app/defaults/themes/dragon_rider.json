@@ -1,0 +1,267 @@
+{
+  "format": 1,
+  "theme": "dragon_rider",
+  "ratings": {
+    "PG": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (dragon rider:1.1), dragon rider, fantasy, flying, mythical beast, fantasy, epic, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["tight clothes", "sideboob", "long legs", "revealing clothes", "midriff"],
+          "normal": ["collarbone", "bare thighs", "underboob"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["ponytail", "braid", "long hair", "tied hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["dragon rider", "warrior"]
+        },
+        "outfits": {
+          "normal": ["armor", "leather", "cape", "rider gear"]
+        },
+        "tops": {
+          "normal": ["breastplate", "leather top", "tunic"]
+        },
+        "bottoms": {
+          "normal": ["leggings", "pants", "armor pants"]
+        },
+        "shoes": {
+          "regularly": ["boots", "riding boots", "greaves"]
+        },
+        "extras": {
+          "normal": ["helmet", "gauntlets", "cape", "belt"]
+        },
+        "colours": {
+          "normal": ["red", "gold", "black", "silver"]
+        },
+        "actions": {
+          "normal": ["posing", "turning", "confident", "standing", "sitting", "looking out"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["leaning forward", "twisted torso", "dynamic pose", "kneeling", "contrapposto", "standing"],
+          "normal": ["sitting", "from below", "looking back"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["dragon"],
+          "normal": ["sky", "wings"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (dragon rider:1.1), dragon rider, fantasy, flying, mythical beast, fantasy, epic, revealing clothes, sensitive",
+        "details": {
+          "regularly": ["broad shoulders", "wet skin", "sweat", "clothed", "abs"],
+          "normal": ["defined abs", "veins"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["ponytail", "braid", "long hair", "tied hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["dragon rider", "warrior"]
+        },
+        "outfits": {
+          "normal": ["armor", "leather", "cape", "rider gear"]
+        },
+        "tops": {
+          "normal": ["breastplate", "leather top", "tunic"]
+        },
+        "bottoms": {
+          "normal": ["leggings", "pants", "armor pants"]
+        },
+        "shoes": {
+          "regularly": ["boots", "riding boots", "greaves"]
+        },
+        "extras": {
+          "normal": ["helmet", "gauntlets", "cape", "belt"]
+        },
+        "colours": {
+          "normal": ["red", "gold", "black", "silver"]
+        },
+        "actions": {
+          "normal": ["standing", "leaning", "hand in hair", "riding pose", "stretching", "confident", "walking"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "light smile", "gentle smile", "happy"],
+          "normal": ["parted lips", "half-closed eyes", "looking at viewer", "determined", "focused"],
+          "rarely": ["blush", "open mouth", "surprised", "thinking"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["standing", "twisted torso", "contrapposto", "dynamic pose", "leaning forward"],
+          "normal": ["from below"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["dragon"],
+          "normal": ["sky", "wings"]
+        }
+      }
+    },
+    "PG13": {
+      "women": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), 1girl, (solo:1.0), adult woman, (mature female:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (dragon rider:1.1), dragon rider, fantasy, flying, mythical beast, fantasy, epic, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["sideboob", "tight clothes", "midriff", "nipples"],
+          "normal": ["wet skin", "wide hips", "cleavage", "sheer", "bare thighs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "normal": ["ponytail", "braid", "long hair", "tied hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["dragon rider", "warrior"]
+        },
+        "outfits": {
+          "normal": ["armor", "leather", "cape", "rider gear"]
+        },
+        "tops": {
+          "normal": ["breastplate", "leather top", "tunic"]
+        },
+        "bottoms": {
+          "normal": ["leggings", "pants", "armor pants"]
+        },
+        "shoes": {
+          "regularly": ["boots", "riding boots", "greaves"]
+        },
+        "extras": {
+          "normal": ["helmet", "gauntlets", "cape", "belt"]
+        },
+        "colours": {
+          "normal": ["red", "gold", "black", "silver"]
+        },
+        "actions": {
+          "normal": ["standing", "confident", "posing", "stretching", "turning", "leaning", "riding pose"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["twisted torso", "standing", "dynamic pose", "contrapposto"],
+          "normal": ["kneeling", "looking back", "sitting"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["dragon"],
+          "normal": ["sky", "wings"]
+        }
+      },
+      "men": {
+        "positive": "(masterpiece:1.2), (best quality:1.2), (amazing quality:1.2), (1boy:1.2), (solo:1.0), adult man, (mature male:1.2), (full body, wide shot:1.2), (white background, simple background:1.2), {prompt}, (dragon rider:1.1), dragon rider, fantasy, flying, mythical beast, fantasy, epic, revealing clothes, nsfw",
+        "details": {
+          "regularly": ["shirtless", "wet skin", "veins"],
+          "normal": ["broad shoulders", "sweat", "defined abs"]
+        },
+        "hair": {
+          "rarely_percent": 3.0,
+          "regularly": ["chest hair"],
+          "normal": ["ponytail", "braid", "long hair", "tied hair", "short hair", "medium hair", "very long hair", "twin tails"],
+          "rarely": ["braided hair", "side ponytail", "high ponytail", "low ponytail", "messy hair", "wavy hair", "straight hair", "curly hair"]
+        },
+        "roles": {
+          "normal": ["dragon rider", "warrior"]
+        },
+        "outfits": {
+          "normal": ["armor", "leather", "cape", "rider gear"]
+        },
+        "tops": {
+          "normal": ["breastplate", "leather top", "tunic"]
+        },
+        "bottoms": {
+          "normal": ["leggings", "pants", "armor pants"]
+        },
+        "shoes": {
+          "regularly": ["boots", "riding boots", "greaves"]
+        },
+        "extras": {
+          "normal": ["helmet", "gauntlets", "cape", "belt"]
+        },
+        "colours": {
+          "normal": ["red", "gold", "black", "silver"]
+        },
+        "actions": {
+          "normal": ["leaning", "stretching", "riding pose", "confident"]
+        },
+        "faces": {
+          "rarely_percent": 3.0,
+          "regularly": ["smile", "seductive smile", "light blush", "smirk"],
+          "normal": ["parted lips", "half-closed eyes", "biting own lip", "teasing", "flustered", "playful"],
+          "rarely": ["heavy blush", "open mouth", "bedroom eyes", "wink"]
+        },
+        "poses": {
+          "rarely_percent": 3.0,
+          "regularly": ["dynamic pose", "contrapposto", "from below", "standing", "kneeling"],
+          "normal": ["leaning forward", "twisted torso", "sitting"],
+          "rarely": ["jumping"]
+        },
+        "arms": {
+          "rarely_percent": 3.0,
+          "regularly": ["hand on hip"],
+          "normal": ["hand in own hair"],
+          "rarely": ["hand on own thigh"]
+        },
+        "views": {
+          "rarely_percent": 3.0,
+          "regularly": ["facing viewer", "three-quarter view"],
+          "normal": ["from below"],
+          "rarely": ["looking back"]
+        },
+        "props": {
+          "regularly": ["dragon"],
+          "normal": ["sky", "wings"]
+        }
+      }
+    }
+  }
+}

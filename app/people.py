@@ -39,7 +39,8 @@ def several(im, got=None):
     try:
         if read.here():
             got = got or read.scores(im)
-            return max(got.get(x, 0) for x in MANY) >= SURE and got.get("solo", 0) < .5
+            if max(got.get(x, 0) for x in MANY) >= SURE and got.get("solo", 0) < .5:
+                return True  # otherwise the figures are counted too: on a wide page there can be a second one, apart from the first, that the tags don't mention
         return os.path.isfile(pose.READER) and _apart(im) > 1
     except Exception as e:  # the check never stands in the way of a drawing
         print("people were not counted:", e)

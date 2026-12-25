@@ -71,7 +71,9 @@ import wardrobe  # noqa: E402
 import wear  # noqa: E402
 
 
-store.save_settings(publisher=True)  # most tests change prompts, as on the computer where they are made
+# most tests change prompts, as on the computer where they are made. What the themes and settings are that come with the app is up to that computer, so the tests have their own: only Content looks at the real ones
+SHIPPED, published.THEMES = published.THEMES, os.path.join(HOME, "tests", "themes")
+store.save_settings(publisher=True, mixed=False, auto_pose=False, pose_weight=.5, tags={"pose": 2, "actions": 1, "special": 3, "intimate": 2})
 
 
 def part(positive="{prompt}", **groups):
@@ -167,7 +169,8 @@ class Content(unittest.TestCase):
         """An empty prompt is the one of the picture. Another one takes its place, or adds to it with {prompt}."""
         with open(os.path.join(HOME, "app", "graph.json"), encoding="utf8") as f:
             graph = json.load(f)
-        rows = detail.load(graph)
+        with mock.patch.object(detail, "CAME", {}):
+            rows = detail.load(graph)
         self.assertEqual([(r["prompt"], r["amount"], r["confidence"]) for r in rows], [("", .35, .25)] * 3)
         own = dict(rows[0], id="0123456789ab", name="Breasts", built_in=False)
 
@@ -1313,9 +1316,84 @@ class Men(unittest.TestCase):
         self.assertEqual(animate._his("An adult woman. She turns her head and winks with her eyes; it suits her."), "An adult man. He turns his head and winks with his eyes; it suits him.")
 
 
+class CameWith(unittest.TestCase):
+    """What the app starts with: the settings of the one where the versions are made."""
+
+    def test_settings(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(store, "DATA", d), mock.patch.object(published, "_record", lambda: os.path.join(d, "published.json")), mock.patch.object(wall, "follow", lambda was: "x"):
+            now = store.settings()
+            self.assertEqual({k: now[k] for k in store.CAME}, store.CAME)
+            self.assertEqual((now["mixed"], now["publisher"], now["loras"], now["negative"]), (True, False, [], ""))
+            store.save_settings(crop=True)
+            self.assertEqual(store.read_json(os.path.join(d, "settings.json"), {}), {"crop": True})  # nothing that nobody changed
+            old = {"pose_weight": .5, "tags": {"pose": 2, "actions": 1, "special": 3, "intimate": 2}, "crop": True, "four": False}
+            store.write_json(os.path.join(d, "settings.json"), old)  # 1.8 wrote everything down
+            published.follow()
+            self.assertEqual(store.read_json(os.path.join(d, "settings.json"), {}), {"crop": True, "four": False})
+            self.assertEqual(store.settings()["pose_weight"], store.CAME["pose_weight"])
+            store.save_settings(pose_weight=.8)
+            published.follow()
+            self.assertEqual(store.settings()["pose_weight"], .8)  # a choice stays
+            with mock.patch.object(store, "CAME", {**store.CAME, "pose_weight": .6}):
+                published.follow()
+            self.assertEqual(store.settings()["pose_weight"], .8)
+
+    def test_detailers(self):
+        with open(os.path.join(HOME, "app", "graph.json"), encoding="utf8") as f:
+            rows = detail.built_in(json.load(f))
+        self.assertEqual(set(detail.CAME), {x["id"] for x in rows})
+        for x in rows:
+            self.assertTrue(all(a <= x[k] <= b for k, (a, b) in detail.LIMITS.items()), x)
+            self.assertEqual({k: x[k] for k in detail.CAME[x["id"]]}, detail.CAME[x["id"]])
+
+    def test_backgrounds_follow(self):
+        """New ones come into the list, and what somebody changed, wrote or took out stays that way."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(store, "settings", lambda: {"prompts": d}):
+            p = os.path.join(d, "backgrounds.txt")
+            with open(os.path.join(HOME, "app", "older_lists", "backgrounds.txt"), encoding="utf8") as f:
+                old = f.read()
+            names = lambda: {x["name"]: x for x in wall.scenes()}
+            for text, was in ((old.replace("Scene and", "Create and"), None), (old, None)):
+                with open(p, "w", encoding="utf8") as f:
+                    f.write(text)
+                self.assertEqual(wall.follow(was), wall.READY)
+                with open(p, encoding="utf8") as f:
+                    self.assertEqual(f.read(), wall.READY)
+            rows = [x for x in old.splitlines() if not x.startswith("Gym ")]
+            with open(p, "w", encoding="utf8") as f:
+                f.write("\n".join(x.replace("coffee, ", "").replace("cafe, indoors", "cafe, zz") for x in rows) + "\nMine [beach] | zz place\n")
+            wall.follow()
+            got = names()
+            self.assertNotIn("Gym", got)
+            self.assertEqual((got["Mine"]["prompt"], got["Coffee shop"]["prompt"][:8]), ("zz place", "cafe, zz"))
+            self.assertIn("beach_day", got["Beach at sunset"]["themes"])
+            self.assertIn("Coral reef", got)
+            with open(p, encoding="utf8") as f:
+                was = f.read()
+            wall.follow(wall.READY)
+            with open(p, encoding="utf8") as f:
+                self.assertEqual(f.read(), was)
+
+    def test_pages_are_mixed(self):
+        """About half of the upright pages are wide, and the same picture always has the same page. Lying stays wide."""
+        import engine
+        up, wide = engine.SIZES["portrait"], engine.SIZES["landscape"]
+        got = [engine.mixed_page({"mixed": True, "seed": n}, up) for n in range(400)]
+        self.assertTrue(150 < got.count(wide) < 250 and set(got) == {up, wide})
+        self.assertEqual(got, [engine.mixed_page({"mixed": True, "seed": n}, up) for n in range(400)])
+        for n in range(20):
+            self.assertEqual(engine.mixed_page({"seed": n}, up), up)
+            self.assertEqual(engine.mixed_page({"mixed": True, "seed": n}, wide), wide)
+            self.assertEqual(engine.mixed_page({"mixed": True, "seed": n}, engine.SIZES["square"]), engine.SIZES["square"])
+
+
 class BackgroundList(unittest.TestCase):
     def test_every_theme_has_its_own(self):
         rows = wall.scenes()
+        self.assertEqual(len(rows), len([x for x in wall.READY.splitlines() if x.strip() and x[0] != "#"]))  # no name twice
+        self.assertFalse([x for x in rows if store.YOUNG.search(x["prompt"])])
+        for t in (x[:-5] for x in os.listdir(SHIPPED)):
+            self.assertGreaterEqual(sum(t in x["themes"] for x in rows), 5, t)
         for t in store.themes():
             self.assertGreaterEqual(sum(t in x["themes"] for x in rows), 3, t)
         self.assertTrue(all("pirate" in x["themes"] for x in wall.fitting("pirate_queens", rows)))
@@ -1516,6 +1594,25 @@ class PickFromFour(unittest.TestCase):
                 with mock.patch.object(engine.parts, "need", lambda *a: None), mock.patch.object(engine, "INPUT", d), mock.patch.object(E, "send", mock.AsyncMock()):
                     asyncio.run(E.again(j, j["prompt"], None, True))
                 self.assertEqual((bool(body(j["prompt"])), bool(body(j["full"])) or not has), (has, True), (more, j["prompt"]))
+
+    def test_a_character_keeps_no_pose(self):
+        """Only the look and the body stay with somebody. A picture made from a saved one gets another way to stand, and the lists do not remember the first."""
+        import pick
+        import pose
+        body = lambda text: [x for x in pick.words(text) if (pick.alike(x) or ("",))[0] == "body"]
+        was = {"prompt": "adult woman, red hair, blue dress, kneeling, arms up", "negative_how": "", "negative_own": "", "pose": {"tags": ["kneeling", "arms up"]}}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "here", lambda: True), mock.patch.object(store, "prompt_of", lambda f: was), mock.patch.object(store, "sticker_path", lambda f: f):
+            ask = {"four": False, "vary": False, "count": 6, "old": "fantasy/A/sfw/A_sfw_fantasy_00001_.png", "look": "-", "face": "off", "negative_how": "", "prompt": was["prompt"], "stand": "saved"}
+            _, all_ = self.made(d, **ask)
+            self.assertGreater(len({", ".join(body(j["prompt"])) for j in all_}), 1)
+            for j in all_:
+                self.assertTrue({"red hair", "blue dress"} <= set(pick.words(j["prompt"])) and body(j["prompt"]), j["prompt"])
+                self.assertFalse(j["stood"])
+            _, all_ = self.made(d, **{**ask, "prompt": "adult woman, red hair, sitting", "pose_own": ["sitting"]})  # the person chose this one
+            self.assertEqual({tuple(body(j["prompt"])) for j in all_}, {("sitting",)})
+        with mock.patch.object(mix, "_add") as put:
+            mix.learn("Zed Zedson", "fantasy", "sfw", "adult woman, red hair, blue dress, smile, kneeling, arms up, running")
+        self.assertEqual([c.args[2] for c in put.call_args_list][1], "Zed Zedson | adult woman, blue dress")
 
     def test_poses_are_off_until_the_person_wants_them(self):
         import engine
@@ -3253,7 +3350,10 @@ class Rules(unittest.TestCase):
 
     def test_what_comes_with_the_app(self):
         """The files in app/defaults/themes can be read, are for adults, and have only PG and PG13: the rest is an optional download."""
-        self.assertGreater(len(published.shipped()), 30)
+        here = mock.patch.object(published, "THEMES", SHIPPED)
+        here.start()
+        self.addCleanup(here.stop)
+        self.assertGreater(len(published.shipped()), 20)
         for t, x in published.shipped().items():
             self.assertEqual(list(x), ["sfw", "nsfw"], t)
             for r, both in x.items():
@@ -3537,7 +3637,7 @@ class Rules(unittest.TestCase):
                     self.assertEqual(store.whole(*style.put(look, full, neg))[1], want, (text, scene, look))
         other = {"act": "hug", "man": True, "text": "black hair"}
         self.assertEqual(duo.words("adult woman, red hair", "fantasy", "sfw", other, "beach", "", "full", mine)[2], want)
-        self.assertEqual(blend.words({"group": [{"man": False, "text": "red hair"}], "empty": "beach"})[2], f"{store.negative()}, {store.AGE_NEGATIVE}")
+        self.assertEqual(blend.words({"group": [{"man": False, "text": "red hair"}], "empty": "beach"})[2], store.avoided(store.negative()))
         self.assertEqual(store.avoided("zz fog, childlike"), f"{store.FIRST}, zz fog, childlike")
 
     def test_the_same_negative_in_front_of_all(self):
