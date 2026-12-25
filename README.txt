@@ -31,7 +31,8 @@ THE SCREENS
 Create   Make new characters, one or several at once. They go into Characters when you press "Save to Characters".
          A picture is made of three things, in this order: quality words, the character, and one prompt of the theme. The app
          adds a white background, solo and full body by itself.
-         Choose a prompt: "At random" takes one of the theme, another one every time. Or choose one, or write your own.
+         Every picture gets another prompt of the theme. They come from the theme file, so change them there.
+         In 18+ the app does not ask for one person: that is up to the prompt.
          More options has boxes for tags of your own: Clothing (goes together with the clothes in the prompt), Pose, Actions,
          and everything else in Extras. For R and 18+ there is also Intimate details: saved with the character, and then
          they stay the same. If a tag belongs in another box, the app says which.
@@ -80,7 +81,7 @@ Create   Make new characters, one or several at once. They go into Characters wh
          "Pick at random" ticks some for you. New characters can get
          random names. Their look: "Same for all" gives everybody the tags you choose. "Spread across them" shares
          them out: choose red, blonde and black hair, and each gets one. What you don't choose is random.
-         New ones are always made in PG. Intimate details, for R and 18+: for all new ones, or random for each when it is empty. With My characters they
+         New ones get the ratings you tick. Intimate details, for R and 18+: for all new ones, or random for each when it is empty. With My characters they
          only count for those who have none yet. More options: tags for every picture, variations
          (everybody is made once for each line) and poses in turn.
          Face: a new picture of a character who is already in Characters follows their face, so they stay the same

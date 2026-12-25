@@ -1454,8 +1454,8 @@ class PickFromFour(unittest.TestCase):
             self.assertTrue(full.startswith("(white background, simple background:1.1), (1girl, solo:1.1)"), full)
             self.assertNotIn("couple", full)
         for rating in ("nsfw++", "ZZ mine"):
-            self.assertIn("(1girl, solo:1.1)", wall.behind("red hair, coat", common, "", "", rating=rating)[0])  # the theme says solo
-            self.assertNotIn("solo", wall.behind("red hair, coat", common.replace("(solo:1.3), ", ""), "", "", rating=rating)[0])  # it does not
+            self.assertNotIn("solo", wall.behind("red hair, coat", common, "", "", rating=rating)[0])  # nothing asks for one person
+            self.assertNotIn("solo", wall.behind("adult man, coat", rules.positive(), "", "", rating=rating)[0])
             for scene in ("", "forest"):
                 full, neg = wall.behind("red hair, coat, solo, adult woman, 1boy, couple, adult man", common, "blurry", scene, rating=rating)
                 tags = [x.strip(" ()").split(":")[0] for x in full.split(",")]
@@ -1546,14 +1546,17 @@ class PickFromFour(unittest.TestCase):
             _, all_ = self.made(d, **ask, names=["Zora Quill", "Zelda Quill"])
             self.assertEqual([j["intimate"] for j in all_], ["freckled skin"] * 2)
 
-    def test_new_characters_are_always_pg(self):
-        ask = {"label": "", "look": None, "four": False, "man": False, "prompt": "red hair, green eyes", "themes": ["fantasy_quest"], "outfit": "auto", "clothing": "", "names": ["Zora Quill"]}
-        with tempfile.TemporaryDirectory() as d:
-            _, all_ = self.made(d, **ask, ratings=["nsfw+", "nsfw"])
-            self.assertEqual([j["rating"] for j in all_], ["sfw"])
-            with mock.patch.object(store, "ratings", lambda: list(store.RATINGS)), self.assertRaises(store.Problem) as no:
-                self.made(d, rating="nsfw+")
-            self.assertIn("made in PG", str(no.exception))
+    def test_new_characters_get_the_rating_of_the_theme(self):
+        ask = {"label": "", "look": None, "four": False, "man": False, "prompt": "red hair, green eyes", "themes": ["moon"], "says": "", "clothing": "", "names": ["Zora Quill"], "intimate": "small navel"}
+        with themes(moon={r: part(f"coat, standing, smile, holding {n}", f"coat, walking, {n}") for r, n in zip(store.RATINGS, ("cup", "book", "map", "bag"))}), tempfile.TemporaryDirectory() as d:
+            _, all_ = self.made(d, **ask, ratings=list(store.RATINGS))
+            self.assertEqual({j["rating"] for j in all_}, set(store.RATINGS))
+            for rating in store.RATINGS:
+                _, (j, *_) = self.made(d, theme="moon", rating=rating, label=f"Zora Quill, {rating}, moon", prompt="", says="", intimate="small navel")
+                self.assertEqual((j["rating"], j["intimate"], "small navel" in j["full"]), (rating, "small navel", rating in pick.INTIMATE))
+                self.assertEqual("solo" in j["full"], rating != "nsfw++")
+                self.assertTrue(j["told"]["says"] in rules.prompts("moon", rating) and "white background" in j["full"] and "adult woman" in j["full"])
+                self.assertNotIn("navel", j["bio_of"])  # kept apart from the look
 
     def test_the_full_prompt_of_a_draft_can_be_changed(self):
         import asyncio

@@ -11,7 +11,7 @@ How somebody looks is never in this file. It belongs to the character, and the a
 
     positive + the tags of the character + one of the prompts of the theme
 
-and a character picture always has the words that keep somebody alone on a white page: white background, simple background, solo, full body.
+and a character picture always has the words that keep somebody alone on a white page: white background, simple background, solo, full body. Solo is not in 18+ (wall.one).
 
 What must not be in a picture is the same for every theme: the negative prompt in Advanced (store.negative).
 

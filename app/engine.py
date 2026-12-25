@@ -624,7 +624,7 @@ class Engine:
             im.save(os.path.join(folder, name))
         else:  # the missing strip does not bring anybody else
             got = match.seen(im)
-            j["pair"], j["wrong"] = wall.one(j.get("rating"), j.get("common") or "", j.get("prompt") or "") and people.several(im, got), match.wrong(got, j.get("prompt"))
+            j["pair"], j["wrong"] = wall.one(j.get("rating")) and people.several(im, got), match.wrong(got, j.get("prompt"))
         edge = bool(j.get("border"))
         whole = wall.reach(im) if edge and not grown else im  # the rest of the border is always white
         sides = cut_sides(whole) if fits else {}
@@ -931,8 +931,6 @@ class Engine:
             for x in names if fresh else ():
                 self.not_taken(x)
             rates = [x for x in r.get("ratings") or [] if x in store.ratings()]
-            if fresh:  # new characters are always made in PG. The other ratings are for characters who are there already
-                rates = ["sfw"]
             homes = {x: mix.person(x)["theme"] for x in names} if r.get("own_theme") and not fresh else {}
             if gone := [x for x, t in homes.items() if t not in rules.themes()]:  # their own theme was removed: any other that has the rating
                 fits = [t for t, x in rules.themes().items() if any(g in x for g in rates)]
@@ -986,8 +984,6 @@ class Engine:
             person = mix.data().people.get(" ".join(parts[0].split()))
             if r.get("look") not in (None, "-"):  # a new character: how she looks is up to the person. The rest is the outfit and the pose
                 self.not_taken(parts[0])
-                if rating != "sfw" and not r.get("print"):  # somebody new on a playing card has the rating of the cards
-                    raise store.Problem("New characters are made in PG. Save this one first. Then choose them under Existing for another rating.")
                 pick.check_look(r["look"])
                 close[" ".join(parts[0].split())] = ", ".join(pick.only_bodily(r.get("intimate"))) or pick.born(bool(r.get("man")))  # nothing chosen: at random
                 r["look"] = ", ".join([*(["adult man", "male focus"] if r.get("man") else ["adult woman"]), *(x for x in pick.words(r["look"]) if x.lower() not in pick.WHO)])

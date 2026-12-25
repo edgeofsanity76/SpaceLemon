@@ -8,36 +8,13 @@ public class ThemesIn { public List<string> notes, others; public List<ThemeIn> 
 
 partial class Studio
 {
-    // ------------------------------------------------------------ in Create and Scene: which prompt of the theme
-    string mSays = ""; bool mSaysOwn; List<string> says = new List<string>(); // mSays: "" is one at random for every picture
+    // ------------------------------------------------------------ in Create and Scene: the prompt comes from the file, another one for every picture
+    List<string> says = new List<string>();
     string SaysKind => Scenic && mDuo == null ? "scene" : "character";
-    async Task LoadSays(bool man)
-    {
-        says = mTheme == "" ? new List<string>() : (await Api.Get<Named>($"/api/theme?theme={Api.Enc(mTheme)}&rating={Api.Enc(mRating)}&kind={SaysKind}&man={(man ? 1 : 0)}")).names;
-        if (!mSaysOwn && mSays != "" && !says.Contains(mSays)) mSays = "";
-    }
-    /// What goes to the engine: null is everything as in the picture that the form follows
-    string SaysText() { if (mOutfit == "picture") return null; if (mSaysOwn && mSays.Trim() == "") throw new Problem("Write the prompt first, or choose one of the theme."); return mSays.Trim(); }
-    FrameworkElement SaysField()
-    {
-        var box = new ContentControl { Focusable = false }; bool scene = SaysKind == "scene";
-        string brief(string x) => x.Length > 58 ? x.Substring(0, 58).TrimEnd(' ', ',') + "..." : x;
-        void draw()
-        {
-            var all = new List<(string, string)>(); if (mVer != null || mGen != null) all.Add(("picture", "As in this picture")); all.Add(("auto", says.Count > 1 ? $"At random: another one every time ({says.Count})" : "The one of the theme")); all.AddRange(says.Select((x, i) => ("p" + i, brief(x)))); all.Add(("own", "Write my own"));
-            string now = mOutfit == "picture" ? "picture" : mSaysOwn ? "own" : mSays != "" ? "p" + says.IndexOf(mSays) : "auto";
-            var pick = Pick(all, now, v =>
-            {
-                if (v == now) return; string before = now == "own" ? mSays : now == "auto" || now == "picture" ? "" : mSays; bool was = mOutfit == "picture";
-                mOutfit = v == "picture" ? "picture" : "auto"; mSaysOwn = v == "own"; mSays = v == "own" ? before : v.StartsWith("p") && v != "picture" ? says[int.Parse(v.Substring(1))] : ""; if (was) Back = "auto";
-                if (was || v == "picture") Render(); else draw();
-            }, "Prompt");
-            box.Content = Col(6, Field("Prompt", pick, scene ? "What they wear and do, and where they are. These come from the theme. The character's own tags are added by the app" : "What they wear and do. These come from the theme. The character's own tags and the white background are added by the app"),
-                now == "own" ? Field("Your prompt", TagArea(mSays, 4, v => mSays = v, scene ? "For example: red coat, walking, smile, snowy street, night" : "For example: red coat, black boots, walking, smile"), "Only the clothes, what they do" + (scene ? ", the place and the light" : "") + ". How the character looks is added by the app") : now.StartsWith("p") && now != "picture" ? Soft(mSays) : null,
-                says.Count == 0 && now == "auto" ? Note($"This theme has no {(scene ? "scene" : "character")} prompt for {Rated(mRating)}. Write your own, or choose another theme or rating.", "bad") : null);
-        }
-        draw(); return box;
-    }
+    async Task LoadSays(bool man) => says = mTheme == "" ? new List<string>() : (await Api.Get<Named>($"/api/theme?theme={Api.Enc(mTheme)}&rating={Api.Enc(mRating)}&kind={SaysKind}&man={(man ? 1 : 0)}")).names;
+    /// Only when there is something to say: the form follows a picture, or the theme has nothing for this
+    FrameworkElement SaysNote() => mOutfit == "picture" ? Row(Soft("The next one gets the same prompt as the picture you chose."), B("Use the theme", () => { mOutfit = "auto"; Back = "auto"; Render(); }, "", "Takes a prompt of the theme instead, another one for every picture"))
+        : says.Count == 0 && mTheme != "" ? Note($"This theme has no {(SaysKind == "scene" ? "scene" : "character")} prompt for {Rated(mRating)}. Add one to the theme file, or choose another theme or rating.", "bad") : null;
     /// The light, and how much of the picture the character takes, for the scenes of a theme
     FrameworkElement SceneLook() => Row(Field("Light and weather", Pick(Lights, Light, v => Light = v, "Light and weather")), Field("Character", Pick(Shots, Shot, v => Shot = v, "How much of the character"), "How much of the picture the character takes"));
 

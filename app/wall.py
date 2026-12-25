@@ -250,13 +250,9 @@ def words(p, scene, light, shot):
     return person, common, f"(no humans:1.3), {back}, masterpiece, best quality, amazing quality", p["negative"]
 
 
-def one(rating, common="", prompt=""):
-    """Must there be one person in a picture of this rating? Always in PG, PG13 and R. In the others the positive prompt of the theme says who is there: with solo in it
-    there is one, unless the prompt of the character asks for somebody else as well."""
-    import rules
-    if rating in ("", None, "sfw", "nsfw", "nsfw+"):
-        return True
-    return "solo" in rules.said(common) and not any(COMPANY.match(x) or x == ("1girl" if store.man(prompt or "") else "1boy") for x in rules.said(prompt or ""))
+def one(rating):
+    """Must there be one person in a picture of this rating? Always in PG, PG13 and R. In 18+ nothing asks for it: who is there is up to the prompt."""
+    return rating in ("", None, "sfw", "nsfw", "nsfw+")
 
 
 def open_(prompt, common):
@@ -304,7 +300,7 @@ def behind(prompt, common, negative, scene, light="", shot="full", rating=""):
     """(prompt, negative) for the engine: from Create on a white page, from Scene with a background."""
     import pick
     common = pick.give_way(common, prompt)
-    if not one(rating, common, prompt):
+    if not one(rating):
         if not scene:
             full, negative = store.final_prompt(*open_(prompt, common), negative)
             return f"{WHITE}, {full}", negative

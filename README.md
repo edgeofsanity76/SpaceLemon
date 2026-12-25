@@ -133,7 +133,7 @@ Every prompt is made of three parts, and the app puts them together:
 2. **The character**: hair, eyes, build. You choose this once, in Create, and it stays the same.
 3. **One prompt of the theme**: what they wear and do. Every theme has its own ratings, and every rating has two lists. *Character* is for somebody alone on a white page; the app adds the white background itself. *Scene* also has the place and the light.
 
-In Create and Scene, **At random** takes another prompt of the theme every time. You can also choose one, or write your own. What must not be in a picture is the same for all themes: the **negative prompt** in Advanced.
+Every new picture gets another prompt of the theme you choose. What must not be in a picture is the same for all themes: the **negative prompt** in Advanced.
 
 ### Your own themes
 
