@@ -25,12 +25,12 @@ public class Job
     public string face_of, id, status, stage, old, theme, rating, title, mode, sheet, error, warn, phase, batch, kind, prompt, common, negative_how, negative_own, model, shape, scene, light, shot, garment, clothing, extras, intimate, look, style; public RefPick @ref; public Bio bio; public PrintOf print; public Duo duo; public List<Duo> group;
     public double? part; public int? w, h; public long? seed; public double[] step; public int? rev; public int frame;
     public string quality, auto; public double? seconds; public double left; public int place, redoing; public bool redo, better;
-    public Pose pose; public string stand, four; public List<string> pose_own; public bool? chosen; public bool Offered => !string.IsNullOrEmpty(four) && chosen != true; public bool own_face, held, retry, whole; public bool Live => status == "waiting" || status == "working";
+    public Pose pose; public string stand, four; public List<string> pose_own; public bool? chosen, create; public bool Offered => !string.IsNullOrEmpty(four) && chosen != true; public bool own_face, held, retry, whole; public bool Live => status == "waiting" || status == "working";
     public bool Draft => status == "review";
     public bool Done => status == "done";
 }
-public class State { public double pose_weight; public bool auto_pose; public int dressed; public Dictionary<string, int> tags; public bool notify = true, updates = true, paused; public double until, left; public List<KeptNow> saved; public int fetch = -1; public string engine, model, gpu; public string face; public bool clothes; public bool ready, review, preview, crop, play, four = true, mixed = true; public List<Job> jobs; }
-public class PromptInfo { public Duo duo; public List<Duo> group; public string prompt, common, negative_how, negative_own, source, model, shape, scene, light, shot, style, extras; public long? seed; public Pose pose; }
+public class State { public double pose_weight; public bool auto_pose; public int dressed; public Dictionary<string, int> tags; public bool notify = true, updates = true, paused; public double until, left; public List<KeptNow> saved; public int fetch = -1; public string engine, model, gpu; public string face; public bool clothes; public bool ready, review, preview, crop, play, four = true; public List<Job> jobs; }
+public class PromptInfo { public Duo duo; public List<Duo> group; public string prompt, common, negative_how, negative_own, source, model, shape, scene, light, shot, style, extras; public long? seed; public Pose pose; public bool create; }
 public class Person { public string name, theme, job; public bool man; }
 public class Sifted { public List<string> names; public Dictionary<string, string> home; }
 public class MixInfo { public bool locked; public string intimate, clothes, clothes_f, clothes_job; public string prompt, common, outfit, scene, label; public bool own, lent; public List<Person> outfits; }

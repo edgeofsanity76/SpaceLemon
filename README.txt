@@ -121,8 +121,9 @@ Create   Make new characters, one or several at once. They go into Characters wh
          Allow cropping: keeps a character that runs off the picture, with a straight edge on that side. The draft says so.
          Switched off, the app adds "full body, wide shot, very wide shot" to every prompt, leaves out words that ask for less
          (upper body, close-up, portrait), and completes or redraws a character that is still cut off.
-         Orientation: a new character is always upright. For the others, Automatic mixes upright and wide at random, or follows the pose with "Mix portrait and landscape" off. Portrait and Landscape make every new picture upright or wide. Landscape suits lying,
-         sitting and wide poses. "Multi" has it under More options.
+         Orientation: everything in Create is upright. Scene and Wallpaper can be wide.
+         Add a background (off to begin with): the character stands in a place that fits the theme, one from the list, or
+         one you describe. "Multi" has it too. Such a picture is saved whole and can't go on a sheet.
          A character that is cut off a little gets the missing part added, and the rest of the picture stays as it is. If more
          is missing, it is drawn again by itself, up to 5 times, on another shape or a slightly larger page (up to 3 times
          when you chose the shape or a pose). The best one is used, in the normal size. Not while cropping is allowed, and not for "This picture, with changes".

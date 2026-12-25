@@ -234,7 +234,7 @@ In the **Detailers** tab you can:
 4. **Write in tags.** Short words with commas work best: `red hair, green eyes, blue coat, smile, sitting`. Suggestions appear while you type.
 5. **Make one thing stronger.** Click a chosen tag if the app overlooks it, and right-click for less. Small steps are enough.
 6. **Let it surprise you.** The shuffle buttons pick a look, a pose or actions that fit the theme and rating.
-7. **Pick the orientation.** A new character is always drawn in portrait. After that, lying poses are drawn in landscape by themselves. Choose **Landscape** for other wide poses. Standing characters look best in **Portrait**.
+7. **Characters are upright, scenes can be wide.** Everything in Create is drawn in portrait. Tick **Add a background** there to put the character in a place. For a landscape picture, use **Scene** or **Wallpaper**.
 8. **Show the pose.** If words don't give you the pose you want, use **Set a pose**. Copy one from a picture, or bend the stick figure. Or import many at once with **My poses**.
 9. **Repair instead of starting again.** One bad hand? Open the picture in **Edit**, brush over the hand and redraw only that part.
 

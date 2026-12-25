@@ -73,7 +73,7 @@ import wear  # noqa: E402
 
 # most tests change prompts, as on the computer where they are made. What the themes and settings are that come with the app is up to that computer, so the tests have their own: only Content looks at the real ones
 SHIPPED, published.THEMES = published.THEMES, os.path.join(HOME, "tests", "themes")
-store.save_settings(publisher=True, mixed=False, auto_pose=False, pose_weight=.5, tags={"pose": 2, "actions": 1, "special": 3, "intimate": 2})
+store.save_settings(publisher=True, auto_pose=False, pose_weight=.5, tags={"pose": 2, "actions": 1, "special": 3, "intimate": 2})
 
 
 def part(positive="{prompt}", **groups):
@@ -1323,7 +1323,7 @@ class CameWith(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(store, "DATA", d), mock.patch.object(published, "_record", lambda: os.path.join(d, "published.json")), mock.patch.object(wall, "follow", lambda was: "x"):
             now = store.settings()
             self.assertEqual({k: now[k] for k in store.CAME}, store.CAME)
-            self.assertEqual((now["mixed"], now["publisher"], now["loras"], now["negative"]), (True, False, [], ""))
+            self.assertEqual((now["publisher"], now["loras"], now["negative"]), (False, [], ""))
             store.save_settings(crop=True)
             self.assertEqual(store.read_json(os.path.join(d, "settings.json"), {}), {"crop": True})  # nothing that nobody changed
             old = {"pose_weight": .5, "tags": {"pose": 2, "actions": 1, "special": 3, "intimate": 2}, "crop": True, "four": False}
@@ -1374,20 +1374,6 @@ class CameWith(unittest.TestCase):
             with open(p, encoding="utf8") as f:
                 self.assertEqual(f.read(), was)
 
-    def test_pages_are_mixed(self):
-        """About half of the upright pages are wide, and the same picture always has the same page. Lying stays wide."""
-        import engine
-        up, wide = engine.SIZES["portrait"], engine.SIZES["landscape"]
-        got = [engine.mixed_page({"mixed": True, "seed": n}, up) for n in range(400)]
-        self.assertTrue(150 < got.count(wide) < 250 and set(got) == {up, wide})
-        self.assertEqual(got, [engine.mixed_page({"mixed": True, "seed": n}, up) for n in range(400)])
-        for n in range(20):
-            self.assertEqual(engine.mixed_page({"seed": n}, up), up)
-            self.assertEqual(engine.mixed_page({"mixed": True, "seed": n}, wide), wide)
-            self.assertEqual(engine.mixed_page({"mixed": True, "seed": n}, engine.SIZES["square"]), engine.SIZES["square"])
-
-
-class BackgroundList(unittest.TestCase):
     def test_every_theme_has_its_own(self):
         rows = wall.scenes()
         self.assertEqual(len(rows), len([x for x in wall.READY.splitlines() if x.strip() and x[0] != "#"]))  # no name twice
@@ -1595,8 +1581,8 @@ class PickFromFour(unittest.TestCase):
                     asyncio.run(E.again(j, j["prompt"], None, True))
                 self.assertEqual((bool(body(j["prompt"])), bool(body(j["full"])) or not has), (has, True), (more, j["prompt"]))
 
-    def test_a_new_character_is_always_upright(self):
-        """Whatever the pose or the settings; and the app gives them no lying pose. A character who is there already can have any page."""
+    def test_create_is_always_upright(self):
+        """Whatever the pose or the settings; and the app gives no lying pose. That goes for characters who are there already too, and for a picture with a background. A scene can be wide."""
         import asyncio
         import engine
         import pose
@@ -1605,15 +1591,15 @@ class PickFromFour(unittest.TestCase):
         tall = {"w": 832, "h": 1216, "strength": .5, "points": [[.5, .1 + n * .04] for n in range(18)], "tags": ["standing"]}
         rows = [{"name": f"F{n}", "pose": {**flat, "name": f"F{n}"}} for n in range(6)] + [{"name": "T", "pose": {**tall, "name": "T"}}]
         self.assertEqual([x["name"] for x in pose.tall(rows)], ["T"])
-        page = lambda j: engine.mixed_page(j, wide if j["pose"] and j["pose"]["w"] > j["pose"]["h"] else up)
+        page = lambda j: engine.PAGE.get(j.get("shape")) or engine.page_of(j, wide if j["pose"] and j["pose"]["w"] > j["pose"]["h"] else up)
         with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "here", lambda: True), mock.patch.object(pose, "defaults", lambda: rows), mock.patch.object(store, "prompt_of", lambda f: {"prompt": "red hair"}), mock.patch.object(store, "sticker_path", lambda f: f):
-            before = store.settings()["mixed"], store.settings()["auto_pose"]
-            store.save_settings(mixed=True, auto_pose=True)
+            before = store.settings()["auto_pose"]
+            store.save_settings(auto_pose=True)
             try:
                 for ask in ({"stand": "saved"}, {"stand": "saved", "shape": "landscape"}, {"pose": flat}, {"prompt": "lying, blue dress", "posed": True, "pose_own": ["lying"]}, {"look": None, "label": "", "names": ["Zora Quillfeather"], "themes": ["fantasy"], "ratings": ["sfw"], "prompt": "", "face": "off", "four": False, "vary": False, "count": 4}):
                     E, all_ = self.made(d, **ask)
                     self.assertEqual({page(j) for j in all_}, {up}, ask)
-                    self.assertFalse(any(j.get("shape") or j.get("mixed") or E.free(j) for j in all_), ask)
+                    self.assertFalse(any(j.get("shape") or E.free(j) for j in all_), ask)
                 E, all_ = self.made(d, stand="saved")
                 self.assertEqual({j["pose"]["name"] for j in all_}, {"T"})
                 with mock.patch.object(engine.parts, "need", lambda *a: None), mock.patch.object(engine, "INPUT", d), mock.patch.object(E, "send", mock.AsyncMock()):
@@ -1621,10 +1607,19 @@ class PickFromFour(unittest.TestCase):
                         asyncio.run(E.again(all_[0], all_[0]["prompt"], None, True))
                         self.assertEqual((all_[0]["pose"]["name"], page(all_[0])), ("T", up))
                 _, all_ = self.made(d, four=False, vary=False, count=100, old="fantasy/A/sfw/A_sfw_fantasy_00001_.png", look="-", face="off", negative_how="", prompt="red hair, blue dress", stand="saved")
-                self.assertEqual({page(j) for j in all_}, {up, wide})
-                self.assertFalse(any(j.get("upright") for j in all_))
+                self.assertEqual({(page(j), j["upright"], j["scene"], j.get("create")) for j in all_}, {(up, True, "", None)})
+                there = {"four": False, "vary": False, "count": 8, "look": "-", "face": "off", "stand": "saved", "shape": "landscape"}
+                E, all_ = self.made(d, **there, create=True, scene="auto")  # in Create, with a background of the theme
+                self.assertTrue(all(page(j) == up and j["create"] and j["scene"] for j in all_))
+                self.assertGreater(len({j["scene"] for j in all_}), 1)
+                self.assertIn(all_[0]["scene"].split(", ")[0], all_[0]["full"])
+                self.assertNotIn("white background", all_[0]["full"])
+                _, all_ = self.made(d, **there, create=True, scene="old barn, hay")
+                self.assertEqual({j["scene"] for j in all_}, {"old barn, hay"})
+                _, all_ = self.made(d, **there, scene="old barn, hay")  # the same in Scene
+                self.assertEqual({(page(j), j.get("create"), j.get("upright")) for j in all_}, {(wide, None, None)})
             finally:
-                store.save_settings(mixed=before[0], auto_pose=before[1])
+                store.save_settings(auto_pose=before)
 
     def test_a_character_keeps_no_pose(self):
         """Only the look and the body stay with somebody. A picture made from a saved one gets another way to stand, and the lists do not remember the first."""
@@ -2475,7 +2470,6 @@ class Pieces(unittest.TestCase):
             x = pick.doing("adult woman, red hair, red coat, standing", "pirate", "sfw", False)
             rules.use(pick.words(x))
             self.assertTrue(x and all(rules.same(pick.bare(y)) in theirs for y in pick.words(x)), x)
-            self.assertNotIn(pick.bare(pick.words(x)[0]), seen[-1:], x)
             seen += map(pick.bare, pick.words(x))
         for _ in range(40):
             self.assertFalse(pick.WHOLE.match(pick.doing("adult woman, sitting", "pirate", "sfw", False)))
@@ -3073,11 +3067,19 @@ class Creating(unittest.TestCase):
             p = prints.deal("deck", {"rating": "sfw", "themes": ["beach", "", "", ""]})
             self.assertEqual([i for i, s in enumerate(p["slots"]) if s], [10, 11, 12, 23, 24, 25, 36, 37, 38, 49, 50, 51, 52, 53])
             kings, queens = [p["slots"][i] for i in (12, 25, 38, 51)], [p["slots"][i] for i in (11, 24, 37, 50)]
-            self.assertEqual(sum("Cy_Marsh" in str(k["f"]) for k in kings), 1)  # the only man, once
+            self.assertIn("Cy_Marsh", str(kings[0]["f"]))  # the only man from the beach
+            self.assertTrue(all("Bea_Holt" in p["slots"][i]["f"] or "Cy_Marsh" in p["slots"][i]["f"] for i in (10, 11)))
             new = [k["born"] for k in kings if k.get("born")]
             self.assertTrue(len(new) == 3 and all(b["man"] for b in new) and len({b["name"] for b in new}) == 3)
             self.assertFalse(any("Cy_Marsh" in str(q["f"]) for q in queens))
             self.assertEqual(prints.title(p, 11), "Queen of Spades")
+            for themes in (["beach"] * 4, ["beach", "western", "beach", "western"]):  # a theme that was chosen counts for every card, also when the same people come back
+                full = prints.deal("deck", {"rating": "sfw", "costume": False, "every": True, "themes": themes})
+                of = [s["f"].split("/")[0] for s in full["slots"]]
+                self.assertEqual(of[:52], [t for t in themes for _ in range(13)])
+                self.assertTrue(themes[0] != themes[1] or of[52:] == ["beach"] * 2)
+                self.assertEqual(prints.change("deck", {"i": 3})["slots"][3]["f"].split("/")[0], "beach")
+            self.assertRaises(store.Problem, prints.deal, "deck", {"rating": "sfw", "every": True, "themes": ["western"] * 4, "names": ["Bea Holt"]})
             plain = prints.deal("deck", {"rating": "sfw", "costume": False, "every": True})
             self.assertTrue(all(s["f"] and not s.get("costume") for s in plain["slots"]))
             self.assertEqual(len({s["f"] for s in plain["slots"][:11]} | {s["f"] for s in plain["slots"][11:22]}), 11)

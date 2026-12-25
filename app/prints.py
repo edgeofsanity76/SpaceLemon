@@ -126,9 +126,10 @@ class Deal:
     def new(self, x):
         return not self.who.get(x["name"])
 
-    def take(self, *wishes, plain=False):
-        """wishes: tests, the best first. The first one that somebody new fits is used, then the first one that anybody fits. plain: rather a picture without a background"""
-        have = [[x for x in self.pool if w(x)] for w in wishes] + [self.pool]
+    def take(self, *wishes, plain=False, pool=None):
+        """pool: only from these pictures. wishes: tests, the best first. The first one that somebody new fits is used, then the first one that anybody fits. plain: rather a picture without a background"""
+        pool = self.pool if pool is None else pool
+        have = [[x for x in pool if w(x)] for w in wishes] + [pool]
         some = next((h for h in have if any(map(self.new, h))), None) or next(h for h in have if h)
         order = sorted(some, key=lambda x: (self.who.get(x["name"], 0), self.pics.get(x["f"], 0), self.r.random()))
         x = next((x for x in order[:8] if not scenic(x["f"])), order[0]) if plain else order[0]
@@ -140,16 +141,26 @@ def _is_man(x):
     return bool((mix.data().people.get(x["name"]) or {}).get("man"))
 
 
+def _theme(i, plan):
+    """The theme that was chosen for this card, or "". The jokers belong to no suit: they only have one when all suits have the same."""
+    if plan["kind"] != "deck":
+        return plan["theme"]
+    return plan["themes"][i // 13] if i < 52 else plan["themes"][0] if len(set(plan["themes"])) == 1 else ""
+
+
+def _of_theme(i, plan, pool):
+    """A theme that was chosen counts for every card: rather the same people once more than somebody from another theme."""
+    theme = _theme(i, plan)
+    return [x for x in pool if x["theme"] == theme] if theme else pool
+
+
 def _wishes(kind, i, plan):
     """What a place would like to have."""
     if kind == "deck":
-        theme = "" if i >= 52 else plan["themes"][i // 13]
-        fits = lambda x: not theme or x["theme"] == theme
         sex = {11: lambda x: not _is_man(x), 12: _is_man}.get(i % 13 if i < 52 else -1)
-        return ([lambda x: fits(x) and sex(x)] if sex else []) + [fits]
-    theme = plan["theme"]
-    if theme:
-        return [lambda x: x["theme"] == theme]
+        return [sex] if sex else []
+    if plan["theme"]:
+        return []
     return [(lambda t: lambda x: x["theme"] == t)(t) for t in MONTHS[i + 1]] if kind == "year" else []
 
 
@@ -194,13 +205,15 @@ def deal(kind, r):
 
 def _someone(d, kind, i, plan):
     """Who comes on this card. A king is a man and a queen is a woman: when there is nobody left for it, somebody new is made up."""
-    who = rank(i) if kind == "deck" and plan["costume"] else ""
-    if who in ("K", "Q") and not any(_is_man(x) == (who == "K") and d.new(x) for x in d.pool):
+    who, pool = rank(i) if kind == "deck" and plan["costume"] else "", _of_theme(i, plan, d.pool)
+    if who in ("K", "Q") and not any(_is_man(x) == (who == "K") and d.new(x) for x in pool):
         name = store.random_name([*d.born, *((s.get("born") or {}).get("name", "") for s in plan.get("slots", []))], who == "K")
         d.born.add(name)
         look = store.choose(store.LOOK_MAN if who == "K" else store.LOOK)
         return {"f": None, "costume": True, "born": {"name": name, "man": who == "K", "look": pick.in_tone(look, bio.tone(name, "", now=pick.skin(look)))}}
-    return {"f": d.take(*_wishes(kind, i, plan), plain=kind != "year"), **({"costume": True} if who else {})}
+    if not pool:
+        raise store.Problem(f"There is nobody else with a picture in the theme {_theme(i, plan)}. Choose another theme{f' for {SUITS[i // 13][3]}' if kind == 'deck' and i < 52 else ''}, or more characters.")
+    return {"f": d.take(*_wishes(kind, i, plan), plain=kind != "year", pool=pool), **({"costume": True} if who else {})}
 
 
 def rank(i):
@@ -324,8 +337,9 @@ def _from(plan, i):
     lib = store.library()
     if any(x["f"] == f for x in lib):
         return f
-    name = f.split("/")[1].replace("_", " ") if f.count("/") else ""
-    return next((x["f"] for x in lib if x["name"] == name and x["rating"] == plan["rating"]), None)
+    theme, name = f.split("/")[0], f.split("/")[1].replace("_", " ") if f.count("/") else ""
+    same = [x for x in lib if x["name"] == name and x["rating"] == plan["rating"]]
+    return next((x["f"] for x in sorted(same, key=lambda x: x["theme"] != theme)), None)
 
 
 def title(plan, i):

@@ -126,12 +126,9 @@ def shape_of(prompt, seed=None, figure=None):
     return "portrait"
 
 
-def mixed_page(j, shape):
-    """The page of a picture in Create. Half of those that would be upright are wide when that is up to the app (mixed). The seed decides, so a draft and its finished picture are the same.
-    A pose that needs another page, such as lying, keeps the one it has. A new character is always upright."""
-    if j.get("upright"):
-        return SIZES["portrait"]
-    return SIZES["landscape"] if j.get("mixed") and shape == SIZES["portrait"] and random.Random(f"page{j['seed']}").random() < .5 else shape
+def page_of(j, shape):
+    """The page of a picture whose orientation was not chosen: the one of its pose. In Create it is always upright."""
+    return SIZES["portrait"] if j.get("upright") else shape
 
 
 def other_shape(w, h, sides):
@@ -805,8 +802,8 @@ class Engine:
             del g["12"]
         else:
             g["12"]["inputs"]["prompt"] = j["full"] + (", lying" if store.level(j["full"]) else "")  # only the size is taken from it: this node knows 'lying' and 'on back', but not 'lying on stomach' or 'sleeping'
-            if j.get("shape") in PAGE or not j.get("scene"):
-                W, H = (SCENE if j.get("scene") else PAGE)[j["shape"]] if j.get("shape") in PAGE else mixed_page(j, SIZES[shape_of(g["12"]["inputs"]["prompt"], j["seed"], j.get("pose"))])
+            if j.get("shape") in PAGE or not j.get("scene") or j.get("upright"):
+                W, H = (SCENE if j.get("scene") else PAGE)[j["shape"]] if j.get("shape") in PAGE else page_of(j, SIZES[shape_of(g["12"]["inputs"]["prompt"], j["seed"], j.get("pose"))])
                 g["12"] = {"class_type": "EmptyLatentImage", "inputs": {"width": W, "height": H, "batch_size": 1}}
             pose.put(g, j, INPUT)
             if j["phase"] == "draft":
@@ -1090,7 +1087,8 @@ class Engine:
         mine_ = await off(None, {"saved": pose.defaults, "mine": pose.saved}[r["stand"]]) if r.get("stand") in ("saved", "mine") and stands == [None] and not wordy and not (redraw or clothes_only or both or look == "chibi") and pose.here() else []
         wordy = wordy and stands == [None] and not (redraw or clothes_only or both)
         own_pose = ", ".join(str(x) for x in r.get("pose_own") or [])  # what the person chose under Pose. Only an expression says nothing about how the body stands
-        upright = not old and not want_scene and (bool(r.get("names")) and not r.get("people") or r.get("look") not in (None, "-"))  # a new character: always a portrait page, so no pose that needs a wide one
+        inside = bool(want_scene) and bool(r.get("create") or old and store.prompt_of(old).get("create"))  # made in Create, with a background
+        upright = (inside or not want_scene) and not (redraw or clothes_only or both)  # Create: always a portrait page, so no pose that needs a wide one. Scenes can be wide
         turns, figures, free, asked, said_ = pose.Turns(pose.tall(mine_) if upright else mine_), [], [], [], []
         idle = not (old or both or r.get("print") and (r.get("pose") or r.get("poses")))
         for (stem, p, c, n, suit), at in zip(todo, where or [(theme, rating)] * len(todo)):
@@ -1173,8 +1171,8 @@ class Engine:
             j["stood"] = not free[k]  # the person chose the pose
             if upright:
                 j["upright"] = True
-            elif j["mode"] == "new" and store.settings()["mixed"] and not (j["shape"] or scene or both or r.get("print") or j["stood"] and j["pose"]):
-                j["mixed"] = True
+            if inside:
+                j["create"] = True
             j["asked"] = asked[k]  # what the prompt said about the pose, before it got one
             if free[k] and not both:
                 j["stand"] = r["stand"]
@@ -1625,9 +1623,9 @@ class Engine:
             j["seed"] = random.randrange(1, 2 ** 48)
             j.pop("follow", None)  # another movement
             return await self.send(j, "anim")
-        if j.get("mixed") and j.get("look"):  # a draft of a new character from before those were always upright
-            del j["mixed"]
-            j["upright"] = True
+        if j.get("mode") == "new" and not any(j.get(k) for k in ("kind", "scene", "duo", "group", "whole", "upright")):  # a draft from before all pictures in Create were upright
+            j.pop("mixed", None)
+            j["upright"], j["shape"] = True, ""
         edits = j.get("edits")
         if full is not None:
             prompt, edits = await asyncio.get_running_loop().run_in_executor(None, self.rewritten, j, full)
