@@ -150,10 +150,15 @@ def find(im, box=None):
 
 def clean(im, close=False):
     """-> the picture without these patches, or None when there are none. close: also look at every other white patch from close by. It takes a few seconds"""
-    mask = find(im)
+    box, sure = heads.where(im)
+    mask = find(im, box)
     if close and closer.here():
-        more = closer.find(im)
-        mask = more if mask is None else mask if more is None else mask | more
+        model, px = closer._reader(), np.array(im.convert("RGBA"))
+        for look in (lambda x: closer.find(x, model), lambda x: closer.around(x, box, model) if sure > .2 else None):
+            if mask is not None:  # what is gone does not have to be looked at again
+                px[mask, 3] = 0
+            more = look(Image.fromarray(px, "RGBA"))
+            mask = more if mask is None else mask if more is None else mask | more
     if mask is None:
         return None
     px = np.array(im.convert("RGBA"))

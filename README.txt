@@ -171,7 +171,7 @@ Characters  All your characters by name, each with a headshot. Click one to see 
          shows only favourites, or what was made or animated lately, newest first.
          Libraries: "New library" makes one with its own pictures, sheets and characters. It starts with no characters,
          or with the names from another library (not their pictures). Choose one in the list at the top to open
-         it; new pictures are saved in the library that is open. "Manage libraries" renames them, changes their
+         it; new pictures are saved in the library that is open. "Manage libraries" renames or deletes them, changes their
          characters, or adds one from another folder. Themes, ratings and outfits are shared by all libraries.
          A new install has no characters yet: you make them. There are also over 2,000 ready-made ones, in words only. To use
          them: Manage libraries, Characters, "Everybody, with the ready-made characters".
@@ -207,7 +207,7 @@ Animate  (in Characters, and on finished characters in Create) Makes a short mov
          [sfw] | ... is added to every animation of that rating, and [other] | ... to ratings without a line of their own.
 Cards    Playing cards, trading cards and a calendar with your characters. Playing cards: a full deck, with characters dressed as
          jacks, queens, kings and jokers. Trading cards: a rarity, numbers and the bio. Calendar: a character for every month.
-         Click a card to change it. Save set makes a folder in "Cards and calendars", with pictures and a PDF to print.
+         Costumes are drawn when you press "Draw costumes". Click a card to change it. Save set makes a folder in "Cards and calendars", with pictures and a PDF to print.
          Export for Cricut makes pages for Print Then Cut, and tells you which width to set in Design Space. It also makes sheets
          with a back behind every card. Print the cards, turn the sheet over like a page in a book, print the backs, then cut.
 Sheets   Make a character sheet from a theme, then print or export it. Click a character to draw it again, or press "Open in

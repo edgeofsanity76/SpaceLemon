@@ -139,7 +139,7 @@ def graph(g, j, folder, extra, detailers):
         if r["model"] not in files:
             raise store.Problem(f"The detector file {r['model'].split('/')[-1]} of the detailer {r['name']} is missing. Put it back, or switch the detailer off.")
         q = f"9{i:02}"
-        out[q + "0"] = {"class_type": "UltralyticsDetectorProvider", "inputs": {"model_name": r["model"]}}
+        out[q + "0"] = detail.detector(r["model"], "faces" if r["id"] == "face" else "part")
         out[q + "1"] = {"class_type": "BboxDetectorSEGS", "inputs": {"bbox_detector": [q + "0", 0], "image": image, "threshold": r["confidence"], "dilation": 10, "crop_factor": r["room"], "drop_size": 10, "labels": "all"}}
         # what starts in the left part belongs to the first one, the rest to the second
         out[q + "2"] = {"class_type": "ImpactSEGSRangeFilter", "inputs": {"segs": [q + "1", 0], "target": "x1", "mode": True, "min_value": 0, "max_value": round(W * 2 * .46)}}

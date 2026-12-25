@@ -169,7 +169,7 @@ partial class Studio
     }
     int mStart;
     string mVer; // the library picture that a new version is made of
-    Job mGen; // the tile under Image Generation whose settings are in the form
+    Job mGen; // the tile under New pictures whose settings are in the form
     /// A click on a tile: everything it was made with goes into the form on the left
     async Task UseSettings(Job j)
     {
@@ -299,22 +299,23 @@ partial class Studio
         foreach (var g in groups) { var mine = have.Where(x => g.tags.Any(t => string.Equals(Bare(x), t, StringComparison.OrdinalIgnoreCase))).ToList(); foreach (var x in mine.Take(mine.Count - 1)) have.Remove(x); }
     }
     string lastShared = ""; // what the random button filled in: that may be replaced without asking
-    readonly List<string> mExtra = new List<string>(), mWorn = new List<string>(), mBase = new List<string>(), mBody = new List<string>(); readonly List<List<string>> mVary = new List<List<string>>(); string mStand = "", mShare = "same", mNames = "", mHow = "5", mNegHow = "", mNegOwn = ""; bool mFine;
+    readonly List<string> mExtra = new List<string>(), mWorn = new List<string>(), mBase = new List<string>(), mBody = new List<string>(); readonly List<List<string>> mVary = new List<List<string>>(); string mStand = "", mShare = "same", mNames = "", mHow = "5", mNegHow = "", mNegOwn = "", mSeed = ""; readonly Cut mCut = new Cut(); // what is chosen under Pose and Actions
     readonly HashSet<string> mOpen = new HashSet<string>(); string mPick = "5"; readonly HashSet<string> mThemes = new HashSet<string>(), mRatings = new HashSet<string>(), mInto = new HashSet<string>(); bool mOwn = true, mOneTheme; // mOneTheme: a single one of the ticked themes for each character, at random. mMany: names; mThemes: for new characters, mInto: for those from the list
-    /// Many pictures in one go: characters from the lists, or new ones, mixed with the ticked themes and rating folders. Every variation is made for every character
+    /// Many pictures in one go: characters from the lists, or new ones, mixed with the ticked themes and rating folders. Every variation is made for every character.
+    /// The steps and the options are the same as for one character, in the same order: see PromptForm
     FrameworkElement Batch(bool fresh, Action<string> kind)
     {
         mRatings.IntersectWith(Ratings); var count = Soft(""); count.MinHeight = 36; var who = new StackPanel(); var into = fresh ? mThemes : mInto; into.IntersectWith(Themes.Keys); var groups = new List<(string home, List<Person> rows, Expander box)>(); Button go = null; FrameworkElement body = null; List<string> lines(string s) => s.Split('\n').Select(x => x.Trim()).Where(x => x != "").ToList();
         List<string> themes() => Themes.Keys.Where(into.Contains).ToList(); List<string> can() => fresh || !mOwn ? into.Count == 0 ? Ratings : Ratings.Where(r => into.Any(t => RatingsOf(t).Contains(r))).ToList() : Ratings; List<string> ratings() => can().Where(mRatings.Contains).ToList(); int ticked(List<Person> g) => g.Count(r => mMany.Contains(r.name));
         List<string> varied() => mVary.Where(x => x.Count > 0).Select(x => string.Join(", ", x)).ToList(); (string, string, bool) of() => (into.FirstOrDefault() ?? "", can().FirstOrDefault(mRatings.Contains) ?? can().FirstOrDefault() ?? "sfw", fresh && mMan);
         int people() => fresh ? lines(mNames).Distinct(StringComparer.OrdinalIgnoreCase).Count() : groups.Sum(g => ticked(g.rows)); int each() => int.TryParse(mEach, out var n) && n >= 1 ? Math.Min(100, n) : 1;
-        var back = new ContentControl { Focusable = false }; string backFor = null;
+        var back = new ContentControl { Focusable = false }; string backFor = null; bool close() => fresh ? Ratings.Any(Intimate) : ratings().Any(Intimate); // intimate details: only for R and 18+
         void total()
         {
             var of = into.Concat(!fresh && mOwn ? groups.Where(g => ticked(g.rows) > 0).Select(g => g.home) : new string[0]).Distinct().OrderBy(x => x).ToArray(); if (string.Join("|", of) != backFor) { backFor = string.Join("|", of); back.Content = Scenic ? BackField(of) : RoomField(of); } // with several themes only what fits them all
             int p = people(), v = Math.Max(1, varied().Count), t = into.Count + (!fresh && mOwn ? 1 : 0), k = ratings().Count, pairs = fresh ? p * t : groups.Sum(g => ticked(g.rows) * (into.Count + (mOwn && !into.Contains(g.home) ? 1 : 0))), all; bool one = mOneTheme && t > 1; if (one) pairs = p; all = pairs * k * v * each() * (mTurns ? 1 : Math.Max(1, mSuits.Count)); foreach (var g in groups) g.box.Header = $"{g.home}: {ticked(g.rows)} of {g.rows.Count} ticked";
             count.Text = t == 0 ? "Tick at least one theme." : k == 0 ? "Tick at least one rating." : p == 0 ? fresh ? "Add names for the new characters." : "Tick the characters to make." : Many(p, "character") + (one ? ", one theme each" : pairs == p ? "" : pairs == p * t ? $" x {t} themes" : $", {pairs} combinations with themes") + (k > 1 ? $" x {k} ratings" : "") + (v > 1 ? $" x {v} variations" : "") + (each() > 1 ? $" x {each()} of each" : "") + " = " + Many(all, "picture") + (all > 100 ? ". The most is 100." : ""); go.IsEnabled = Ready && all > 0 && all <= 100;
-            if (body != null && !fresh) body.Visibility = ratings().Any(Intimate) ? Visibility.Visible : Visibility.Collapsed;
+            if (body != null) body.Visibility = close() ? Visibility.Visible : Visibility.Collapsed;
         }
         void fill()
         {
@@ -328,7 +329,7 @@ partial class Studio
                 }
                 if (box.IsExpanded) show(); box.Tag = (Action)show;
             }
-            if (groups.Count == 0) who.Children.Add(Soft("There are no characters yet. Press New ones above."));
+            if (groups.Count == 0) who.Children.Add(Soft("There are no characters yet. Press New above."));
             total();
         }
         void load()
@@ -344,12 +345,12 @@ partial class Studio
             go.IsEnabled = false;
             try
             {
-                if (mStand == "mine") { if ((await Api.Get<List<PoseRow>>("/api/poses")).Count == 0) throw new Problem("You have no poses of your own yet. Save one with \"Save pose\" or \"Set a pose\", or choose the default ones."); }
-                await Api.Post<Started>("/api/generate", new { people = fresh ? null : groups.SelectMany(g => g.rows).Where(r => mMany.Contains(r.name)).Select(r => r.name).ToList(), themes = themes(), theme_turns = mOneTheme, ratings = ratings(), own_theme = !fresh && mOwn, outfit = "auto", names = fresh ? lines(mNames) : null, man = fresh && mMan, spread = fresh && mShare == "spread", prompt = fresh ? string.Join(", ", mBase) : "", extra = string.Join(", ", mExtra), clothing = string.Join(", ", mWorn), intimate = body == null || body.Visibility != Visibility.Visible ? "" : string.Join(", ", mBody), negative_how = mNegHow, negative_own = mNegOwn, style = mStyle, garments = mSuits.ToList(), garment_turns = mTurns, reference = gRef, variations = varied(), face = FaceLevel, clothes = SameClothes, shape = Shape, scene = Scenic ? SceneText() : RoomText(), create = !Scenic, light = Scenic ? Light : roomLight, shot = Scenic ? Shot : "full", crop = Crop, pose = standing() == "same" ? mPose : null, poses = poses(), stand = standing() == "default" ? "saved" : standing() == "mine" ? "mine" : "", count = (int)Read(mEach, "How many of each", 1, 100) }); await Poll();
+                if (mSeed.Trim() != "" && !mSeed.Trim().All(char.IsDigit)) throw new Problem("The seed is a whole number, or empty for a random one."); if (mStand == "mine") { if ((await Api.Get<List<PoseRow>>("/api/poses")).Count == 0) throw new Problem("You have no poses of your own yet. Save one with \"Save pose\" or \"Set a pose\", or choose the default ones."); }
+                await Api.Post<Started>("/api/generate", new { people = fresh ? null : groups.SelectMany(g => g.rows).Where(r => mMany.Contains(r.name)).Select(r => r.name).ToList(), themes = themes(), theme_turns = mOneTheme, ratings = ratings(), own_theme = !fresh && mOwn, outfit = "auto", names = fresh ? lines(mNames) : null, man = fresh && mMan, spread = fresh && mShare == "spread", prompt = fresh ? string.Join(", ", mBase) : "", extra = string.Join(", ", mCut.special.Concat(mCut.actions).Concat(mCut.pose)), pose_own = mCut.pose, posed = mCut.pose.Count > 0, extras = string.Join(", ", mExtra), seed = mSeed.Trim(), next = drawNext, clothing = string.Join(", ", mWorn), intimate = close() ? string.Join(", ", mBody) : "", negative_how = mNegHow, negative_own = mNegOwn, style = mStyle, garments = mSuits.ToList(), garment_turns = mTurns, reference = gRef, variations = varied(), face = FaceLevel, clothes = SameClothes, shape = Shape, scene = Scenic ? SceneText() : RoomText(), create = !Scenic, light = Scenic ? Light : roomLight, shot = Scenic ? Shot : "full", crop = Crop, pose = standing() == "same" ? mPose : null, poses = poses(), stand = standing() == "default" ? "saved" : standing() == "mine" ? "mine" : "", count = (int)Read(mEach, "How many of each", 1, 100) }); await Sent();
             }
             finally { total(); }
         });
-        var stand = PoseField(() => mPose, x => mPose = x); stand.Visibility = standing() == "same" ? Visibility.Visible : Visibility.Collapsed; TextBox names = null; FrameworkElement top;
+        TextBox names = null; FrameworkElement top, looks = null;
         FrameworkElement shared() // the look that several new characters have in common, or share out
         {
             var box = new ContentControl { Focusable = false };
@@ -360,16 +361,15 @@ partial class Studio
             }, "", mShare == "same" ? "Picks three things that all of them have in common. Press it again for others" : "Picks a few hair colours, eye colours and builds to share out. Press it again for others") }, () => mShare == "spread");
             box.Content = field(); return box;
         }
-        if (Ratings.Any(Intimate)) body = Field(fresh ? "Intimate details for all (optional)" : "Intimate details", IntimateField(mBody, () => { }, of, fresh), fresh ? "What their bodies are like, for R and 18+ only. Leave it empty for a random choice for each of them. They are saved with the character and can't be changed after that."
-            : "For the characters who have none yet, in R and 18+ only. They are saved with the character and can't be changed after that. Everybody else keeps the ones they have.");
         if (fresh)
         {
             names = Box(mNames, v => { mNames = v; total(); }, "One name per line"); names.AcceptsReturn = true; names.MinHeight = 108; names.MaxHeight = 200; names.VerticalContentAlignment = VerticalAlignment.Top; names.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
             var how = Box(mHow, v => mHow = v); how.Width = 60; AutomationProperties.SetName(how, "How many names");
-            top = Col(10, SexTabs(man => { if (man != mMan) { mBase.Clear(); mBody.Clear(); } mMan = man; Render(); }), Field("Names, one per line", names), Bar(how, B("Random names", async () => names.Text = string.Join("\n", (await Api.Get<Named>($"/api/name?n={(int)Read(mHow, "How many names", 1, 100)}{(mMan ? "&man=1" : "")}")).names), "", "Fills the box with names that are not used yet")), Field("Their look (optional)", Col(8, Tabs(mShare, v => Run(async () => { if (v == mShare) return; mShare = v; bool drawn = string.Join(", ", mBase) == lastShared; if (v == "same") await OneEach(mBase, of); if (drawn) lastShared = string.Join(", ", mBase); Render(); }),
+            top = Col(10, SexTabs(man => { if (man != mMan) { mBase.Clear(); mBody.Clear(); foreach (var p in new[] { "pose", "actions" }) mCut.Of(p).Clear(); } mMan = man; Render(); }), Field("Names, one per line", names), Bar(how, B("Random names", async () => names.Text = string.Join("\n", (await Api.Get<Named>($"/api/name?n={(int)Read(mHow, "How many names", 1, 100)}{(mMan ? "&man=1" : "")}")).names), "", "Fills the box with names that are not used yet")));
+            looks = Col(10, H3("3. How they look"), Field("Their look (optional)", Col(8, Tabs(mShare, v => Run(async () => { if (v == mShare) return; mShare = v; bool drawn = string.Join(", ", mBase) == lastShared; if (v == "same") await OneEach(mBase, of); if (drawn) lastShared = string.Join(", ", mBase); Render(); }),
                     ("same", "Same for all", "Every character gets all the tags you choose"), ("spread", "Spread across them", "The tags are shared out at random: choose red, blonde and black hair, and each character gets one of them. A tag that is alone in its group goes to everybody")),
                     shared()),
-                    "Same for all: what they have in common, such as red hair. Spread across them: each character gets one of the tags you chose in each group. Everything you don't choose is random for each character."), body);
+                    "Same for all: what they have in common, such as red hair. Spread across them: each character gets one of the tags you chose in each group. Everything you don't choose is random for each character."), Soft("Each of them also gets a bio, which you can change after saving."));
         }
         else
         {
@@ -386,19 +386,35 @@ partial class Studio
             vary.Children.Clear(); for (int i = 0; i < mVary.Count; i++) { var l = mVary[i]; int n = i + 1; vary.Children.Add(Field($"Variation {n}", TagField("vary", "Variation " + n, l, total, of, "Choose what is different", false, new object[] { B("Remove variation", () => { mVary.Remove(l); varieties(); total(); }, "", "Takes this variation away") }))); }
             var add = B(T("Add a variation"), () => { mVary.Add(new List<string>()); varieties(); }, "", "Every character is made once for each variation"); add.HorizontalAlignment = HorizontalAlignment.Left; add.Margin = new Thickness(0, mVary.Count > 0 ? 8 : 0, 0, 0); vary.Children.Add(add);
         }
-        varieties();
-        var fine = new Expander { Header = Scenic ? "More options: face, outfit, orientation, poses, variations" : "More options: face, outfit, poses, variations", IsExpanded = mFine, Content = Col(10, FaceField(fresh ? "" : null, null), ClothesField(null, false), Scenic ? ShapeField() : null, Field("In every picture", TagField("every", "In every picture", mExtra, () => { }, of, "Nothing extra"), "Tags that all these pictures get, such as an effect, an animal, a pose or an expression."), Field("Variations", vary, "Every character is made once for each variation. Choose what should differ."),
-            Field("Poses", Pick(new[] { ("default", AutoPose ? "Default poses, chosen by the app" : "From the theme, another one for every picture"), ("mine", "Take turns with my own poses"), ("same", "From the prompt, or one pose for all"), ("ready", "Take turns with the ready-made poses") }, standing(), v => { mStand = v; stand.Visibility = v == "same" ? Visibility.Visible : Visibility.Collapsed; })), stand) }; fine.Expanded += (s, e) => mFine = true; fine.Collapsed += (s, e) => mFine = false;
-        var view = Col(10, H3("1. Choose who"), Scenic ? null : Tabs(fresh ? "fresh" : "several", kind, ("several", "My characters", "Tick characters you already have"), ("fresh", "New ones", "Invent several characters at once")), top, H3("2. Choose themes, ratings and outfits"), sets, Field("How the themes are used", Pick(new[] { ("all", "Every character in every theme"), ("one", "One random theme for each character") }, mOneTheme ? "one" : "all", v => { mOneTheme = v == "one"; total(); }, "How the themes are used"), "Every theme: each character is made once in each ticked theme. One random theme: the ticked themes are shared out, and each has a turn before one comes back." + " Every ticked rating is made either way."), OutfitTicks(total), Field("Clothing for all", TagField("clothes", "Clothing", mWorn, () => { }, of, "Each outfit stays as it is"), "Goes together with each outfit: a piece you choose takes the place of what is worn there, and the rest stays."), fresh ? null : body, StyleField(), Scenic ? H3("3. Choose a background") : null, back, H3(Scenic ? "4. Options" : "3. Options"), Field("Pictures of each", Box(mEach, v => { mEach = v; total(); })), Scenic ? null : CropField(), ReferenceField(), NegativeField(mNegHow, mNegOwn, (h, o) => { mNegHow = h; mNegOwn = o; }), fine); foot = Col(8, count, Bar(go)); if (fresh) total(); else load(); return view;
+        List<string> used() => new[] { (gRef != null, "reference picture"), (mSuits.Any(x => x != ""), "outfits"), (mWorn.Count > 0, "clothing"), (mCut.pose.Count > 0, "pose"), (mCut.actions.Count > 0, "actions"), (mExtra.Count > 0, "extras"), (close() && mBody.Count > 0, "intimate details"), (varied().Count > 0, "variations"), (mStyle != "", "style"), (standing() != "default" && (standing() != "same" || mPose != null), "set poses"), (Scenic && Shape != "", "orientation"), (mNegHow != "", "negative"), (mSeed.Trim() != "", "seed") }.Where(x => x.Item1).Select(x => x.Item2).ToList();
+        FrameworkElement rest()
+        {
+            varieties(); var stand = PoseField(() => mPose, x => mPose = x); stand.Visibility = standing() == "same" ? Visibility.Visible : Visibility.Collapsed;
+            body = !Ratings.Any(Intimate) ? null : Col(10, H3("Intimate details"), Soft(fresh ? "What their bodies are like. It is only used in R and 18+. Leave it empty for a random choice for each of them. Once you save a picture, this can't be changed any more." : "For the characters who have none yet. It is saved with the first R or 18+ picture you keep, and can't be changed after that. Everybody else keeps what they have."), IntimateField(mBody, () => { }, of, fresh));
+            if (body != null) body.Visibility = close() ? Visibility.Visible : Visibility.Collapsed;
+            return Col(10, ReferenceField(), OutfitTicks(total), H3("Clothing"), Soft("What you choose here goes together with the clothes of every outfit: red boots take the place of its shoes, and the rest stays."), TagField("clothes", "Clothing", mWorn, () => { }, of, "Each outfit stays as it is"),
+                Pieces(mCut, p => { }, of, true), H3("Extras"), Soft("Everything that has no box of its own: an animal, a thing, an effect, the light. Type it or choose it."), TagField("extras", "Extras", mExtra, () => { }, of, "Nothing extra"),
+                fresh ? null : Soft("How a saved character looks stays the same in every picture."), body, H3("Variations"), Soft("Every character is made once for each variation. Choose what should differ."), vary,
+                H3("Options"), StyleField(), FaceField(fresh ? "" : null, null), ClothesField(null, false), Scenic ? ShapeField() : CropField(),
+                Line("Poses", Pick(new[] { ("default", AutoPose ? "Default poses, chosen by the app" : "From the theme, another one every time"), ("mine", "Take turns with my own poses"), ("same", "From the prompt, or one pose for all"), ("ready", "Take turns with the ready-made poses") }, standing(), v => { mStand = v; stand.Visibility = v == "same" ? Visibility.Visible : Visibility.Collapsed; }), "How the characters stand when you choose no tags under Pose"), stand,
+                NegativeField(mNegHow, mNegOwn, (h, o) => { mNegHow = h; mNegOwn = o; }), Field("Seed (empty: random)", Box(mSeed, v => mSeed = v), "The number behind the randomness. The same seed and prompt give the same picture. Leave it empty for something new."));
+        }
+        var each_ = Box(mEach, v => { mEach = v; total(); }); each_.ToolTip = "How many pictures of each combination. Each one is different."; AutomationProperties.SetName(each_, "Pictures of each");
+        var reset = B("Reset", () => { if (!Dialog.Sure("Put the tags and options back? What you changed here is lost.", "Reset")) return; foreach (var l in new[] { mExtra, mWorn, mBase, mBody, mCut.pose, mCut.actions, mCut.special }) l.Clear(); mVary.Clear(); mStand = mNegHow = mNegOwn = mSeed = ""; mEach = "1"; mPose = null; Render(); }, "plain", "Puts the tags and options back");
+        var view = Col(10, Scenic ? null : Tabs(fresh ? "fresh" : "several", kind, ("several", "Existing", "Tick characters you already have"), ("fresh", "New", "Invent several characters at once")), H3(fresh ? "1. Name the characters" : "1. Choose characters"), top,
+            H3("2. Choose themes and ratings"), sets, Field("How the themes are used", Pick(new[] { ("all", "Every character in every theme"), ("one", "One random theme for each character") }, mOneTheme ? "one" : "all", v => { mOneTheme = v == "one"; total(); }, "How the themes are used"), "Every theme: each character is made once in each ticked theme. One random theme: the ticked themes are shared out, and each has a turn before one comes back." + " Every ticked rating is made either way."),
+            looks, Scenic ? H3("3. Choose a background") : null, back, Options(used, rest));
+        foot = FootOf(count, null, each_, go, reset); if (fresh) total(); else load(); return view;
     }
     static Border Framed(FrameworkElement inside, double high) => new Border { Background = Brush("raise"), CornerRadius = new CornerRadius(8), Child = new ScrollViewer { MaxHeight = high, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = inside, Padding = new Thickness(10, 6, 4, 6) } };
     /// Pictures that were saved stay on the page until they are closed. job -> where it is now
     readonly Dictionary<string, (Job job, string f)> kept = new Dictionary<string, (Job, string)>(); readonly List<string> cameIn = new List<string>(); readonly HashSet<string> seen = new HashSet<string>();
-    readonly HashSet<string> shownCards = new HashSet<string>();
+    readonly HashSet<string> shownCards = new HashSet<string>(); readonly Shelf shelf = new Shelf(); int jobsShown = 60;
+    /// Everything a tile shows. When this is the same, the tile is too
+    string Looks(Job j) => $"{j.status}{j.seed}.{j.rev}{j.title}{j.theme}{j.rating}{j.old}{j.chosen}{j.four}{j.sheet}{j.error}{j.warn}{j.own_face}{j.prompt?.GetHashCode()}{Item(j.old) != null}{Preview}{Ready}{Scenic}";
     void DrawJobs()
     {
         foreach (var x in kept.ToList()) if (Item(x.Value.f) != null) seen.Add(x.Key); else if (seen.Contains(x.Key)) kept.Remove(x.Key); // just saved: the list may not have it yet
-
         var mine = Jobs.Where(j => !OnSheet(j) && IsScene(j) == Scenic && j.kind != "wall" && j.kind != "wear").Reverse().ToList(); cameIn.AddRange(Enumerable.Reverse(mine).Select(j => j.id).Where(id => !cameIn.Contains(id)).ToList()); var drafts = mine.Where(j => j.Draft && !j.Offered).ToList(); ticks.IntersectWith(drafts.Select(j => j.id)); var ticked = drafts.Where(j => ticks.Contains(j.id)).ToList();
         async Task each(IEnumerable<Job> list, Func<Job, Task> fn) { try { foreach (var j in list) await fn(j); ticks.Clear(); } finally { await Poll(); DrawJobs(); } }
         async Task finish(List<Job> list) { var gone = await Settle(list, "Finishing"); if (gone == null) return; await each(list.Where(j => !gone.Contains(j.id)).ToList(), j => Act(j.id, "finish")); }
@@ -434,24 +450,22 @@ partial class Studio
         object bulk = mine.Count(j => !j.Offered) + kept.Count == 0 ? null : Bar(Fit(T(ticked.Count == 0 ? Many(drafts.Count, "draft") + " to check" : $"{ticked.Count} of {Many(drafts.Count, "draft")} ticked", "text", 14, true), "100 of 100 drafts ticked"),
             Fit(ticked.Count == 0 ? B("Finish all", () => finish(drafts), "main", null, drafts.Count > 0) : B("Finish ticked", () => finish(ticked), "main"), "Finish ticked"), B("Regenerate ticked", () => each(ticked, Redraw), "", "Tick drafts to draw only those again", ticked.Count > 0),
             B("Finish the others", () => finish(drafts.Where(j => !ticks.Contains(j.id)).ToList()), "", "Finishes the drafts that are not ticked", ticked.Count > 0 && ticked.Count < drafts.Count), B("Discard ticked", async () => { if (Dialog.Sure($"Discard {Many(ticked.Count, "draft")}? This can't be undone.", "Discard")) await each(ticked, j => Act(j.id, "discard")); }, "", null, ticked.Count > 0));
-        var loose = mine.Where(j => !j.Live).ToList(); int ready = loose.Count(j => j.Done), live = Jobs.Concat(Fix).Count(j => j.Live);
+        var loose = mine.Where(j => !j.Live).ToList(); int ready = loose.Count(j => j.Done), live = InLine().Count();
         var all = Bar(B("Save all", keepAll, "", null, ready > 0), B("Close saved", () => { kept.Clear(); DrawJobs(); }, "", null, kept.Count > 0), B("Stop all", async () => { if (!Dialog.Sure($"Stop {live} {(live == 1 ? "picture or animation that is" : "pictures and animations that are")} being made or waiting? Drafts and finished pictures stay.", "Stop all")) return; int n = (await Api.Post<Halted>("/api/stop", new { })).stopped; await Poll(); DrawJobs(); Toast($"{n} stopped."); }, "", "Stops everything that is being made or waiting. Drafts and finished pictures stay", live > 0),
             B("Discard all", async () =>
             {
                 string what = string.Join(", ", new[] { (loose.Count(j => j.Draft), loose.Count(j => j.Draft) == 1 ? "draft" : "drafts"), (ready, (ready == 1 ? "finished one" : "finished ones") + " you did not save"), (loose.Count(j => !j.Draft && !j.Done), "that failed or stopped") }.Where(x => x.Item1 > 0).Select(x => $"{x.Item1} {x.Item2}"));
                 if (!Dialog.Sure($"Discard {what}? This can't be undone. Your characters stay as they are.", "Discard all")) return; await each(loose, j => Act(j.id, "discard")); Toast($"{loose.Count} discarded.");
             }, "", "Throws away everything here that is not in Characters yet", loose.Count > 0));
-        var cards = new WrapPanel(); var fours = new HashSet<string>();
-        foreach (var j in mine.Concat(kept.Values.Select(x => x.job).Where(j => IsScene(j) == Scenic).Where(j => mine.All(m => m.id != j.id))).OrderByDescending(j => cameIn.IndexOf(j.id)).ToList())
+        // first what is being drawn, then the rest with the newest in front. What waits has rows above the tiles
+        var cards = new WrapPanel(); var fours = new HashSet<string>(); var here = new HashSet<string>(mine.Select(j => j.id)); var order = cameIn.Select((id, i) => (id, i)).ToDictionary(x => x.id, x => x.i); int at_(Job j) => order.TryGetValue(j.id, out var i) ? i : -1;
+        var tiles = mine.Where(j => HasTile(j, mine)).Concat(kept.Values.Select(x => x.job).Where(j => IsScene(j) == Scenic && !here.Contains(j.id))).Where(j => !j.Offered || fours.Add(j.four)).OrderByDescending(j => j.status == "working" || j.Offered && mine.Any(x => x.four == j.four && x.Offered && x.Live)).ThenByDescending(at_).ToList();
+        FrameworkElement saved(Job j, string f) => Tile(j.id + j.Live, One(j.title, "text", 14, true), TileLine(j), Inside(Look(Full(f), j.title), TilePic, Lines(3, $"Saved to {LibName}.", "good"), B("Show in library", () => ShowInLibrary(f), "main", "Opens Characters with this picture"),
+            Icons(B("Take off the page", () => { kept.Remove(j.id); DrawJobs(); }, "", "The picture stays in Characters"), B("Show file", () => Api.Do("/api/show", new { f }), "", "Opens the folder in Windows with this picture selected"), B("Edit this picture", () => EditFile(f, null), "", "Redraw part of it, crop it, or fix it by hand"), B("Make a wallpaper", () => WallFrom(new List<string> { f }), "", "Opens the Wallpaper tab with this picture chosen"), B("Animate", () => AnimateThem(new List<string> { f }), "", "Brings this character to life"))), edge: "good");
+        FrameworkElement tile(Job j)
         {
-            if (kept.TryGetValue(j.id, out var now) && mine.All(m => m.id != j.id))
-            {
-                var f = now.f; cards.Children.Add(Tile(j.id + j.Live, One(j.title, "text", 14, true), TileLine(j), Inside(Look(Full(f), j.title), TilePic, Lines(3, $"Saved to {LibName}.", "good"), B("Show in library", () => ShowInLibrary(f), "main", "Opens Characters with this picture"),
-                    Icons(B("Take off the page", () => { kept.Remove(j.id); DrawJobs(); }, "", "The picture stays in Characters"), B("Show file", () => Api.Do("/api/show", new { f }), "", "Opens the folder in Windows with this picture selected"), B("Edit this picture", () => EditFile(f, null), "", "Redraw part of it, crop it, or fix it by hand"), B("Make a wallpaper", () => WallFrom(new List<string> { f }), "", "Opens the Wallpaper tab with this picture chosen"), B("Animate", () => AnimateThem(new List<string> { f }), "", "Brings this character to life"))), edge: "good")); continue;
-            }
-            if (j.Offered) { if (fours.Add(j.four)) cards.Children.Add(FourTile(mine.Where(x => x.four == j.four).OrderBy(x => cameIn.IndexOf(x.id)).ToList())); continue; }
-            if (j.kind == "card") { cards.Children.Add(CardTile(j, drop)); continue; }
-            if (j.kind == "anim") { cards.Children.Add(Tile(j.id + j.Live, One(j.title, "text", 14, true), $"{j.theme}, {Rated(j.rating)}, animation", (StackPanel)AnimCard(j))); continue; }
+            if (j.kind == "card") return CardTile(j, drop);
+            if (j.kind == "anim") return Tile(j.id + j.Live, One(j.title, "text", 14, true), $"{j.theme}, {Rated(j.rating)}, animation", (StackPanel)AnimCard(j));
             FrameworkElement title = j.Draft ? Tick(One(j.title, "text", 14, true), ticks.Contains(j.id), on => { if (on) ticks.Add(j.id); else ticks.Remove(j.id); DrawJobs(); }) : (FrameworkElement)One(j.title, "text", 14, true); if (title is CheckBox) AutomationProperties.SetName(title, j.title);
             var inside = j.Done ? Inside(Look(Draft(j), j.title), TilePic, Warned(j, target(j) is Sheet on_ ? $"Finished. Save it to put it on the sheet \"{on_.name}\"." : j.chosen == true && Jobs.Any(x => x.four == j.four && x.Offered) ? $"Finished. Save it, and this is {j.title}. The other drafts go then." : "Finished. Save it to keep it."), B("Save to Characters", () => keep(j, false), "main"),
                     Icons(B("Retry", async () => { await Again(j); DrawJobs(); }, "", "Not good enough? Throws this finished picture away and draws it again, with a new seed"), EditJob(j), PoseButton(Draft(j), j.title), B("Animate", () => AnimateThem(new List<string> { "job:" + j.id }), "", "Brings this new character to life. You do not have to save it first"),
@@ -466,10 +480,18 @@ partial class Studio
                     if (at is System.Windows.Controls.Primitives.ToggleButton || at is TextBox || at is Expander || at is Button b && AutomationProperties.GetName(b) != j.title) return;
                 Run(() => UseSettings(j));
             }), true);
-            cards.Children.Add(card);
+            return card;
         }
+        shelf.Begin();
+        foreach (var j in tiles.Take(jobsShown))
+        {
+            if (!here.Contains(j.id)) { var f = kept[j.id].f; cards.Children.Add(shelf.Take(j.id, "saved" + f + LibName + j.title, () => saved(j, f))); continue; }
+            if (j.Offered) { var four = mine.Where(x => x.four == j.four).OrderBy(at_).ToList(); cards.Children.Add(shelf.Take(j.four, string.Join("|", four.Select(Looks)), () => FourTile(four))); continue; }
+            cards.Children.Add(shelf.Take(j.id, $"{Looks(j)}{ticks.Contains(j.id)}{mGen?.id == j.id}{target(j)?.name}{j.chosen == true && mine.Any(x => x.four == j.four && x.Offered)}", () => tile(j)));
+        }
+        shelf.End(); var rest = tiles.Count <= jobsShown ? null : Bar(B(T($"Show {Math.Min(60, tiles.Count - jobsShown)} more of {tiles.Count}"), () => { jobsShown += 60; DrawJobs(); }, "", "Shows older pictures too. Finish all, Save all and Discard all count for every one"));
         KeepReview(cards); int nth = 0; foreach (FrameworkElement x in cards.Children) if (x.Tag is string key && shownCards.Add(key) && nth < 8) Glide.In(x, 0, 16, 220 + 40 * nth++); // new tiles, one after another
-        jobsBox.Content = Keep(Col(12, Join(H2("Image Generation"), all), cards.Children.Count > 0 ? null : FirstSteps(), bulk, cards.Children.Count > 0 ? Soft(ReviewTip) : null, cards), "jobs");
+        jobsBox.Content = Keep(Col(12, Join(H2("New pictures"), all), mine.Count + kept.Count > 0 ? null : FirstSteps(), Waiting(mine), bulk, cards.Children.Count > 0 ? Soft(ReviewTip) : null, cards, rest), "jobs");
     }
 
     // ------------------------------------------------------------ sheets

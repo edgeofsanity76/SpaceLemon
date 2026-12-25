@@ -109,7 +109,7 @@ Open a picture in **Characters** and press **Character card**. You get one page 
 
 ## Cards and calendars
 
-Open **Cards**, choose **Playing cards**, **Trading cards** or **Calendar**, and press **Make**. For a deck, the app draws your characters dressed as jacks, queens, kings and jokers. Click a card to change it. **Save set** gives you the pictures, and a PDF to print.
+Open **Cards**, choose **Playing cards**, **Trading cards** or **Calendar**, and press **Make**. For a deck, **Draw costumes** dresses your characters as jacks, queens, kings and jokers. Click a card to change it. **Save set** gives you the pictures, and a PDF to print.
 
 Do you have a Cricut? Press **Export for Cricut**. You get pages for Print Then Cut, with 8 cards on A4 or 6 on US Letter, and matching sheets with a back behind every card. Print the cards, turn the sheet over like a page in a book, print the backs, then cut.
 

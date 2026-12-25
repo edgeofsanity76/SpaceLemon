@@ -137,11 +137,11 @@ partial class Studio : Window
     {
         if (waiting != null) { await GetEngine(waiting); waiting = null; header.IsEnabled = nav.IsEnabled = true; centre.Content = new Border { Padding = new Thickness(18), Child = T("Starting SpaceLemon Studio...", "soft") }; await Open(t => { }); }
         if (!Started) return;
-        while (true) { await Task.Delay(Preview && Jobs.Concat(Fix).Any(j => j.Live) ? 500 : 1500); await Poll(); }
+        while (true) { await Task.Delay(Preview && InLine().Any() ? 500 : 1500); await Poll(); }
     }
     void Leave(object o, System.ComponentModel.CancelEventArgs e)
     {
-        string why = fetching >= 0 ? "Model files are still on their way. They stop when you close the app, and continue where they stopped when you press Download again." : Jobs.Any(j => j.Live) ? "Pictures are still being made. They stop when you close the app." : editor?.Unsaved == true ? "Your changes in the Edit screen are not saved." : detailers?.Dirty == true ? "Your changes to the detailer are not saved." : null;
+        string why = fetching >= 0 ? "Model files are still on their way. They stop when you close the app, and continue where they stopped when you press Download again." : InLine().Any() ? "Pictures are still being made. They stop when you close the app." : editor?.Unsaved == true ? "Your changes in the Edit screen are not saved." : detailers?.Dirty == true ? "Your changes to the detailer are not saved." : null;
         if (why != null && !Dialog.Sure(why, "Close anyway")) e.Cancel = true;
     }
 
@@ -253,7 +253,7 @@ partial class Studio : Window
         State s;
         try { s = await Api.Get<State>("/api/state"); } catch (Problem) { s = new State { fetch = -1, engine = "App closed", jobs = Jobs.Concat(Fix).Concat(Costumes).ToList(), dressed = dressed, preview = Preview, review = Review, crop = Crop, play = Play, face = FaceLevel, clothes = SameClothes, notify = Notify, updates = Updates, paused = Paused, until = until, left = left0 }; }
         Meter.Id = s.gpu ?? Meter.Id; bool changed = Ready != s.ready; Ready = s.ready; Preview = s.preview; Review = s.review; Crop = s.crop; Four = s.four; if (s.pose_weight > 0) PoseBoard.Weight = s.pose_weight; AutoPose = s.auto_pose; Play = s.play; FaceLevel = s.face ?? "normal"; SameClothes = s.clothes; Jobs = s.jobs.Where(j => j.kind != "edit" && j.print == null).ToList(); Costumes = s.jobs.Where(j => j.print != null).ToList(); Fix = s.jobs.Where(j => j.kind == "edit").ToList();
-        string sig = string.Join(",", Jobs.Select(j => j.id + (j.Live ? "live" : j.status) + j.seed + "." + j.rev)) + Preview;
+        string sig = WorkSig();
         foreach (var (k, v) in new[] { ("review", Review), ("preview", Preview) }) switches[k].IsChecked = v;
         Paused = s.paused; left0 = s.left; until = s.until; fetching = s.fetch; int n = s.jobs.Count(j => j.Live); engineStopped = s.engine == "Stopped";
         engineButton.Content = engineStopped ? "Restart engine" : fetching >= 0 ? $"Files: {fetching}%" : n > 0 ? Busy1(n) : s.ready ? "Ready" : s.engine; engineButton.Foreground = Brush(Paused && n > 0 ? "lemon" : s.ready ? "good" : s.engine == "Starting" ? "text" : "bad");
@@ -359,11 +359,29 @@ partial class Studio : Window
                     B("Rename", () => { var n = Dialog.Ask("Rename " + x.name, "New name", x.name); if (n != null) then(async () => { await Api.Do("/api/libraries/rename", new { x.id, name = n }); await LoadLibs(); Render(); Toast("Renamed."); }); }, "plain"),
                     B("Characters", () => { var p = AskPeople(x); if (p != null) then(async () => { await Api.Do("/api/libraries/people", new { x.id, people = p }); await LoadLibs(); await LoadFolders(); Render(); Toast($"{x.name} now has {Many(Libs.items.First(y => y.id == x.id).people, "character")}."); }); }, "plain", "Choose who is in this library: nobody, the names from another one, or everybody with the ready-made characters"),
                     B("Show folder", () => Api.Do("/api/libraries/folder", new { x.id }), "plain", null, x.pictures >= 0),
-                    B("Take off the list", () => { if (Dialog.Sure($"Take {x.name} off the list? The pictures stay in their folder, and you can add that folder again.", "Take off the list")) then(async () => { await Api.Do("/api/libraries/forget", new { x.id }); await LoadLibs(); Render(); Toast("Taken off the list. The folder is still there."); }); }, "plain", "The pictures stay in their folder", x.id != "" && !now))) };
+                    B("Delete library", () => { if (AskDelete(x) is bool pics) then(() => DeleteLibrary(x, pics)); }, "plain", null, Libs.items.Count > 1))) };
             }).ToList();
             return Col(12, Soft("Each library has its own pictures, sheets and characters. Themes, ratings and outfits are shared by all of them."), rows, Bar(B("New library", () => then(NewLibrary), "main"), B("Add a folder...", () => then(AddFolder), "", "For a library that is already on this computer or on another drive"), B("Close", () => d.Close())));
         }, 600).ShowDialog();
         if (next != null) await next();
+    }
+    /// null: no. Otherwise whether the pictures go as well
+    bool? AskDelete(LibRow x)
+    {
+        bool? got = null; bool pics = false, any = x.pictures > 0;
+        new Dialog("Delete " + x.name, d =>
+        {
+            var say = T(""); Button go = null;
+            void tell() { say.Text = pics ? $"{Many(x.pictures, "picture")} and their animations go to the recycle bin of Windows, with the sheets and collections of this library. What does not fit in the recycle bin is deleted for good." : any ? $"The library goes, with its sheets and collections. Its {Many(x.pictures, "picture")} stay in the folder below, and you can add that folder again later." : "The library goes, with its sheets and collections."; go.Content = Glyph.With(pics ? "Delete library and pictures" : "Delete library"); }
+            go = B("Delete library", () => { got = pics; d.Close(); }, "main", "Goes ahead"); go.Width = double.NaN; tell(); var where = Soft(x.path);
+            return Col(14, say, any ? Tick($"Also delete all pictures in it ({x.pictures:N0})", false, v => { pics = v; tell(); }) : null, where, Soft("Your other libraries, the themes and the wallpapers stay as they are."), Bar(go, B("Cancel", () => d.Close())));
+        }, 520).ShowDialog(); return got;
+    }
+    async Task DeleteLibrary(LibRow x, bool pictures)
+    {
+        if (x.id == Libs.open) { var other = Libs.items.FirstOrDefault(y => y.id != x.id && y.pictures >= 0) ?? throw new Problem("There is no other library to open. Make a new one first."); await OpenLibrary(other.id); }
+        if (pictures) Toast($"Deleting {Many(x.pictures, "picture")}..."); try { await Api.Do("/api/libraries/delete", new { x.id, pictures }); } finally { await LoadLibs(); await LoadFolders(); Render(); }
+        Toast(pictures ? $"{x.name} and its pictures are in the recycle bin." : $"{x.name} is deleted." + (x.pictures > 0 ? " Its pictures are still in their folder." : ""));
     }
     async Task AddFolder()
     {
@@ -399,12 +417,12 @@ partial class Studio : Window
     {
         double p = j.part ?? 0; if (j.status == "waiting") return 0; if (j.kind == "anim") return j.step != null && j.step.Length > 1 ? Math.Min(99, 100 * (j.step[0] + p * j.step[1])) : 1;
         if (j.step != null && j.step.Length > 1) return 50 + 40 * (j.step[0] + p) / j.step[1];
-        switch (j.stage) { case "Loading the model": return 4; case "Face first": return 4 + 4 * p; case "Drawing": return 8 + 32 * p; case "Enlarging": return 45; case "Cutting out": return 92; case "Saving": return 98; default: return 6; }
+        switch (j.stage) { case "Loading the model": return 4; case "Face first": return 4 + 4 * p; case "Drawing": return 8 + 32 * p; case "Enlarging": return 45; case "Cutting out": return 92; case "Checking": return 96; case "Saving": return 98; default: return 6; }
     }
     public FrameworkElement Progress(Job job, double high = TilePic)
     {
-        var text = One(Stage(job)); var rest = One(" ", "soft", 13); var fill = new Border { Background = Brush("lemon"), CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Left, Height = 8, Width = 0 }; var track = new Border { Background = Brush("raise"), CornerRadius = new CornerRadius(4), Height = 8, Child = fill };
-        var pic = new Image(); var mat = Mat(pic); AutomationProperties.SetName(pic, "Live preview"); int shown = 0; bool loading = false;
+        var text = One(Stage(job)); var rest = One(" ", "soft", 13); var (track, fill) = Track();
+        var pic = new Image(); var mat = Mat(pic); AutomationProperties.SetName(pic, "Live preview"); var frame = Frames(pic);
         var retry = job.kind == "edit" ? null : B("Retry", async () =>
         {
             if (job.kind == "anim" && !Dialog.Sure($"Start the animation of {job.title} again? What is done so far is lost.", "Start again")) return;
@@ -414,11 +432,9 @@ partial class Studio : Window
         Follow(all, async () =>
         {
             var j = Jobs.Concat(Fix).FirstOrDefault(x => x.id == job.id); if (j == null || !j.Live) return;
-            if (retry != null) retry.IsEnabled = j.retry; if (j.frame < shown) { shown = 0; pic.Source = null; }  // it was started again
-            text.Text = Stage(j); text.ToolTip = text.Text; Glide.Width(fill, track.ActualWidth * Part(j) / 100); rest.Text = (j.redoing > 0 ? $"Movement {j.redoing} again. " : "") + (j.held ? " " : (j.left < 50 ? "Under a minute" : $"About {Span(j.left)}") + (j.status == "waiting" ? " of work" : " left"));
-            if (!Preview || j.frame <= shown || loading) return;
-            loading = true; int n = j.frame;
-            try { var p = await Task.Run(async () => Pics.Decode(await Api.Bytes($"/img/live/{j.id}?n={n}"), 0)); shown = n; pic.Source = p; } catch (Exception) { /* the sticker was just finished */ } finally { loading = false; }
+            if (retry != null) retry.IsEnabled = j.retry;
+            text.Text = Stage(j); text.ToolTip = text.Text; Glide.Width(fill, track.ActualWidth * Part(j) / 100); rest.Text = (j.redoing > 0 ? $"Movement {j.redoing} again. " : "") + (j.held ? " " : LeftOf(j.left) + (j.status == "waiting" ? " of work" : " left"));
+            await frame(j);
         });
         return all;
     }
@@ -572,7 +588,7 @@ partial class Studio : Window
             Row(Field("Light and weather", Pick(Lights, Light, v => Light = v, "Light and weather")), Field(many ? "Characters" : "Character", Pick(many ? Shots.Where(x => x.Item1 != "upper" && x.Item1 != "face") : Shots, Shot, v => Shot = v, "How much of the character"), "How much of the picture the character takes")));
     }
     public bool Four = true; // a new character is chosen from four drafts
-    FrameworkElement CropField() => Tick("Allow cropping", Crop, v => { Crop = v; Run(() => Api.Do("/api/option", new { key = "crop", value = v })); }, "On: a character that runs off the picture is kept, with a straight edge where it was cut off. Off: the prompt asks for the whole body, and a character that is still cut off is completed, or drawn again if too much is missing");
+    FrameworkElement CropField() => Tick("Allow cropping", Crop, v => { Crop = v; Run(() => Api.Do("/api/option", new { key = "crop", value = v })); }, "On: a character that runs off the picture is kept, with a straight edge where it was cut off. With a background, the picture may come closer than the whole body. Off: the prompt asks for the whole body, and a character that is still cut off is completed, or drawn again if too much is missing");
     public string FaceLevel = "normal"; public bool SameClothes = true;
     FrameworkElement ClothesField(MixInfo c, bool redraw)
     {
@@ -720,11 +736,10 @@ partial class Studio : Window
         var more = !isOld ? null : new Expander { Header = "More options", IsExpanded = v.open, Content = Col(FaceField(faceName ?? "", faceImg), begin, amount, had == "" ? CropField() : null, shape, stand, number, same, NegativeField(v.how, v.own, (h, o) => { v.how = h; v.own = o; }), extra) };
         if (isOld) { more.Expanded += (s, e) => v.open = true; more.Collapsed += (s, e) => v.open = false; }
         bool held = isOld || worn != null && worn.locked; var wears = !isOld || v.cut.clothes.Count == 0 ? null : Lines(2, "Wears: " + string.Join(", ", v.cut.clothes.Select(TagText))); if (!Develop) wears = null;
-        string used() // what was chosen under More options, for when it is folded
+        List<string> used() // what was chosen under More options, for when it is folded
         {
             bool has(string part) => mMine.TryGetValue(part, out var l) && l.Count > 0;
-            var on = new[] { (gRef != null, "reference picture"), (gWear != "", "outfit"), (gWear == "" && mOutfit == "picture", dealt || mVer != null ? "outfit and actions of the picture" : "outfit, pose and actions of the picture"), (has("clothes"), "clothing"), (!two && has("pose") && mOutfit != "picture", "pose"), (!two && has("actions") && mOutfit != "picture", "actions"), (has("extras"), "extras"), (close && !kept && has("body"), "intimate details"), (mStyle != "", "style"), (!two && v.pose != null, "set pose"), (dealt && v.words && v.pose == null, "pose from the prompt"), (wide && Shape != "", "orientation"), (v.how != "", "negative"), (v.seed.Trim() != "", "seed") }.Where(x => x.Item1).Select(x => x.Item2).ToList();
-            return on.Count == 0 ? "Clothing, pose, actions, style and more. All of it is optional." : "In use: " + string.Join(", ", on) + ".";
+            return new[] { (gRef != null, "reference picture"), (gWear != "", "outfit"), (gWear == "" && mOutfit == "picture", dealt || mVer != null ? "outfit and actions of the picture" : "outfit, pose and actions of the picture"), (has("clothes"), "clothing"), (!two && has("pose") && mOutfit != "picture", "pose"), (!two && has("actions") && mOutfit != "picture", "actions"), (has("extras"), "extras"), (close && !kept && has("body"), "intimate details"), (mStyle != "", "style"), (!two && v.pose != null, "set pose"), (dealt && v.words && v.pose == null, "pose from the prompt"), (wide && Shape != "", "orientation"), (v.how != "", "negative"), (v.seed.Trim() != "", "seed") }.Where(x => x.Item1).Select(x => x.Item2).ToList();
         }
         // built when it is opened: most pictures don't need it
         FrameworkElement rest() => Col(10, ReferenceField(), first?.Invoke(), H3("Clothing"), Soft("What you choose here goes together with the clothes of the theme: red boots take the place of its shoes, and the rest stays."), ClothingField(v.cut, suit, () => v.touched = true, of, gRef != null && gRef.use != "style", !Develop && gWear == "" && (mOutfit == "picture" || !fresh && held)),
@@ -733,15 +748,8 @@ partial class Studio : Window
             !close ? null : H3("Intimate details"), !close ? null : kept ? Develop ? TagField("intimate", "Intimate details", body, () => { }, of, "", true) : null : Soft(fresh ? "What the body is like. It is only used in R and 18+. Leave it empty for a random choice. Once you save a picture, this can't be changed any more." : "Nothing is saved for this character yet. What you choose is saved with the first R or 18+ picture you keep. After that it can't be changed any more."),
             !close ? null : kept ? Soft("Saved with the character, so it stays the same. It is used in R and 18+ only.") : IntimateField(body, () => v.touched = true, of, fresh),
             H3("Options"), StyleField(), FaceField(faceName ?? "", faceImg), gWear != "" ? null : ClothesField(worn, true), k == 1 ? null : CropField(), shape, stand, NegativeField(v.how, v.own, (h, o) => { v.how = h; v.own = o; }), number, same);
-        Expander options = null;
-        if (!isOld)
-        {
-            var say = Soft(used()); say.Margin = new Thickness(0, 2, 0, 0); var head = Col(0, T("More options", "text", 15, true), say); bool open = unfolded.Contains("options");
-            options = new Expander { Header = head, IsExpanded = open, Content = open ? rest() : null }; AutomationProperties.SetName(options, "More options"); say.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
-            options.Expanded += (s, e) => { if (e.OriginalSource != options) return; unfolded.Add("options"); say.Visibility = Visibility.Collapsed; if (options.Content == null) options.Content = rest(); };
-            options.Collapsed += (s, e) => { if (e.OriginalSource != options) return; unfolded.Remove("options"); say.Text = used(); say.Visibility = Visibility.Visible; };
-        }
-        FrameworkElement reset = null;
+        var options = isOld ? null : Options(used, rest);
+        Button reset = null;
         var all = Col(10, p.source == "none" ? Note("The prompt of this picture is not known. Choose tags to make a new version.") : null, wears,
             k == 0 ? null : H3("3. Choose a background"), k == 0 ? null : BackField(theme), fresh ? H3("3. How they look") : null, fresh ? LookBox(() => hint()) : null, fresh ? NewBio() : null, !isOld || !Develop ? null : Field("Look", TagField("look", "Look", v.cut.look, () => { }, of, "Not known", true)), !isOld ? null : Soft("How a saved character looks stays the same in every picture."),
             !isOld ? null : Pieces(v.cut, touched, of, false), !isOld ? null : Line("Pictures", many, "How many to make in one go. Each one is different."), isOld || k == 1 ? null : RoomField(theme), options,
@@ -749,19 +757,17 @@ partial class Studio : Window
         make = Fit(B(Ready ? button : "Engine is starting", async () =>
             {
                 string s = v.seed.Trim(); string no = lacks(); if (no != "") throw new Problem(no); if (s != "" && !s.All(char.IsDigit)) throw new Problem("The seed is a whole number, or empty for a random one."); if (fresh) await FitTone();
-                var made = await Api.Post<Started>("/api/generate", new { old = old ?? "", sheet, theme, label = label?.Invoke(), man = fresh && mMan, rating, prompt = v.cut.Text(!fresh), v.common, look = fresh ? mLook : "-", negative_how = v.how, negative_own = v.own, garment = isOld ? "" : gWear, clothing = isOld ? "" : string.Join(", ", suit), extras = isOld ? null : string.Join(", ", extras), intimate = close && !kept ? string.Join(", ", body) : null, bio = fresh ? mBio : null, dressed = true, posed = !isOld && mMine.ContainsKey("pose"), reference = isOld ? null : gRef, seed = s, v.mode, v.pose, stand = dealt && !v.words || isOld && v.mode == "new" && v.pose == null ? "saved" : "", pose_own = !isOld ? mMine.TryGetValue("pose", out var own) ? own : null : cuts.TryGetValue(CutKey(v.first, at, rating ?? "", ""), out var first_) && !first_.pose.SequenceEqual(v.cut.pose) ? v.cut.pose : null, shape = Shape, scene = isOld ? had : k == 1 ? SceneText() : RoomText(), create = !isOld && k == 0, light = isOld ? p.light ?? "" : k == 1 ? Light : roomLight, shot = isOld ? p.shot ?? "full" : k == 1 ? Shot : "full", crop = Crop, face = FaceLevel, clothes = SameClothes, amount = Read(v.amount, "How much to change", .1, 1), style = isOld ? null : mStyle, duo = isOld ? null : k == 1 && mDuo != null ? (object)mDuo : "", count = fresh && Four ? 1 : (int)Read(v.count, "How many", 1, 100), four = fresh && Four, vary = fresh && gWear == "" && mOutfit != "picture" && (gRef == null || gRef.use == "style") });
+                var made = await Api.Post<Started>("/api/generate", new { old = old ?? "", sheet, theme, label = label?.Invoke(), man = fresh && mMan, rating, prompt = v.cut.Text(!fresh), v.common, look = fresh ? mLook : "-", negative_how = v.how, negative_own = v.own, garment = isOld ? "" : gWear, clothing = isOld ? "" : string.Join(", ", suit), extras = isOld ? null : string.Join(", ", extras), intimate = close && !kept ? string.Join(", ", body) : null, bio = fresh ? mBio : null, dressed = true, posed = !isOld && mMine.ContainsKey("pose"), reference = isOld ? null : gRef, seed = s, v.mode, v.pose, stand = dealt && !v.words || isOld && v.mode == "new" && v.pose == null ? "saved" : "", pose_own = !isOld ? mMine.TryGetValue("pose", out var own) ? own : null : cuts.TryGetValue(CutKey(v.first, at, rating ?? "", ""), out var first_) && !first_.pose.SequenceEqual(v.cut.pose) ? v.cut.pose : null, shape = Shape, scene = isOld ? had : k == 1 ? SceneText() : RoomText(), create = !isOld && k == 0, light = isOld ? p.light ?? "" : k == 1 ? Light : roomLight, shot = isOld ? p.shot ?? "full" : k == 1 ? Shot : "full", crop = Crop, face = FaceLevel, clothes = SameClothes, amount = Read(v.amount, "How much to change", .1, 1), style = isOld ? null : mStyle, duo = isOld ? null : k == 1 && mDuo != null ? (object)mDuo : "", count = fresh && Four ? 1 : (int)Read(v.count, "How many", 1, 100), four = fresh && Four, next = !isOld && drawNext, vary = fresh && gWear == "" && mOutfit != "picture" && (gRef == null || gRef.use == "style") });
                 if (!isOld && ForSheet() != null) foreach (var id in made.jobs) placed[id] = mPlace.Value;
-                await Poll(); if (isOld) Render();
+                await Sent(); if (isOld) Render();
             }, "main", null, Ready), button, "Engine is starting");
         reset = B("Reset", () => { if (!Dialog.Sure("Put the tags and options back? What you changed here is lost.", "Reset")) return; if (fresh) { mLook = ""; mBio = new Bio(); } if (!isOld) mMine.Clear(); forms.Remove(key); Render(); }, "plain", "Puts the tags and options back");
         if (isOld) { all.Children.Add(Gap(Bar(make, reset))); all.Children.Add(Gap(more)); }
         else
         {
-            var label2 = T("Pictures", "soft", 13); label2.VerticalAlignment = VerticalAlignment.Center; many.Margin = new Thickness(8, 0, 10, 0); reset.Margin = new Thickness(8, 0, 0, 0); make.HorizontalAlignment = HorizontalAlignment.Stretch; make.Width = double.NaN; make.Margin = new Thickness(0);
-            foreach (var (e, side) in new (FrameworkElement, Dock)[] { (label2, Dock.Left), (many, Dock.Left), (reset, Dock.Right) }) DockPanel.SetDock(e, side);
-            FrameworkElement four = null; void amounts() { label2.Visibility = many.Visibility = fresh && Four ? Visibility.Collapsed : Visibility.Visible; }
+            FrameworkElement four = null; void amounts() => many.Visibility = fresh && Four ? Visibility.Collapsed : Visibility.Visible;
             if (fresh) four = Tick("Pick from four", Four, on => { Four = on; amounts(); Run(() => Api.Do("/api/option", new { key = "four", value = on })); }, "On: Generate draws four quick drafts, each with another face, outfit and pose. You choose the one that becomes the character. Off: you get as many drafts as you ask for, all with the same face"); amounts();
-            foot = Col(8, missing, four, new DockPanel { Children = { label2, many, reset, make } });
+            foot = FootOf(missing, four, many, make, reset);
         }
         hint(); return all;
     }

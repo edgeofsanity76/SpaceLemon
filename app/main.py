@@ -258,7 +258,7 @@ async def make_wallpapers(request):
     r = await request.json()
     if r.get("into") == "scene":
         r["width"], r["height"] = wall.scene_size(r.get("shape"))
-    return web.json_response({"jobs": await E.wallpaper(r)})
+    return web.json_response({"jobs": await soon(r, await E.wallpaper(r))})
 
 
 @routes.post("/api/wallpapers/remove")
@@ -406,10 +406,13 @@ async def library_people(request):
     return web.json_response({})
 
 
-@routes.post("/api/libraries/forget")
-async def forget_library(request):
-    await work(store.forget_library, (await request.json()).get("id"))
-    return web.json_response({})
+@routes.post("/api/libraries/delete")
+async def delete_library(request):
+    """r: id, pictures (true: its pictures go as well)"""
+    r = await request.json()
+    if E.live() or E.preparing:
+        raise store.Problem("Pictures are still being made. Delete a library when they are ready, or press Stop all.")
+    return web.json_response({"left": await work(store.delete_library, r.get("id"), r.get("pictures") is True)})
 
 
 @routes.post("/api/libraries/folder")
@@ -744,7 +747,7 @@ async def wear_garment(request):
 async def clothes_do(request):
     r, what = await request.json(), request.match_info["what"]
     if what == "make":
-        return web.json_response({"jobs": await E.make_clothes(r)})
+        return web.json_response({"jobs": await soon(r, await E.make_clothes(r))})
     if what == "change":
         return web.json_response(await work(wardrobe.change, r.get("id"), r.get("name"), r.get("words")))
     await work(wardrobe.remove, r.get("id"))
@@ -900,8 +903,10 @@ async def update(request):
 
 @routes.post("/api/queue")
 async def queue(request):
-    """r: order (ids), paused, until (seconds since 1970: goes on by itself then)"""
+    """r: next (ids: these go before the rest), order (ids), paused, until (seconds since 1970: goes on by itself then)"""
     r = await request.json()
+    if r.get("next"):
+        await E.first(r["next"])
     if "order" in r or "paused" in r:
         await E.arrange([str(x) for x in r.get("order") or []], bool(r["paused"]) if "paused" in r else None)
     if E.paused:
@@ -961,38 +966,63 @@ async def print_card(request):
     return web.Response(body=await work(prints.image, m["kind"], int(m["i"]), int(q.get("w", 300)), q.get("v", "")), content_type="image/png", headers={"Cache-Control": "no-cache"})
 
 
-async def dress_cards(kind, cards):
-    """Draws the costumes for these cards. What was being drawn for them stops."""
+async def undress(kind, cards=None):
+    """Stops drawing costumes: for these cards, or for all of them. The cards show what they had."""
+    HALTED[kind] = HALTED.get(kind, 0) + (cards is None)
     for j in [j for j in E.jobs.values() if (j.get("print") or {}).get("kind") == kind and (cards is None or j["print"]["i"] in cards)]:
         await E.cancel(j)
         await work(E.forget, j)
-    plan = await work(prints.get, kind)
-    for i in range(len(plan["slots"])) if cards is None else cards:
-        if plan["slots"][i].get("costume") and not (cards is None and plan["slots"][i].get("art")):
-            await E.generate(await work(prints.costume, kind, i))
+
+
+HALTED = {}  # kind -> how often its drawing was stopped
 
 
 @routes.post("/api/prints/{kind}")
 async def make_prints(request):
+    """Puts a deck, a set or a calendar together from the saved pictures. Nothing is drawn yet: see draw_prints"""
     r, kind = await request.json(), request.match_info["kind"]
-    if kind == "deck" and r.get("costume") is not False:
-        E.need_ready()
     plan = await work(prints.deal, kind, r)
-    if kind == "deck":
-        await dress_cards(kind, None)
+    await undress(kind)
     return web.json_response(await work(prints.show, plan))
 
 
 @routes.post("/api/prints/{kind}/change")
 async def change_prints(request):
-    """r: i with f, rare or nothing (somebody else), or again: the same costume once more; or name, paper, back, year, wide"""
+    """r: i with f, rare or nothing (somebody else); or name, paper, back, year, wide"""
     r, kind = await request.json(), request.match_info["kind"]
-    if r.get("again") or r.get("costume"):
-        E.need_ready()
-    plan = await work(prints.get if r.get("again") else prints.change, *([kind] if r.get("again") else [kind, r]))
+    await work(prints.change, kind, r)
     if r.get("i") is not None and not r.get("rare"):
-        await dress_cards(kind, [int(r["i"])])
+        await undress(kind, [int(r["i"])])
     return web.json_response(await work(prints.show, await work(prints.get, kind)))
+
+
+@routes.post("/api/prints/{kind}/draw")
+async def draw_prints(request):
+    """Draws the costume of one card (i), or all that are not there yet."""
+    r, kind = await request.json(), request.match_info["kind"]
+    E.need_ready()
+    slots = (await work(prints.get, kind))["slots"]
+    busy = {j["print"]["i"] for j in E.live() if (j.get("print") or {}).get("kind") == kind}
+    todo = [int(r["i"])] if r.get("i") is not None else [i for i, s in enumerate(slots) if s.get("costume") and not s.get("art") and i not in busy]
+    if not all(0 <= i < len(slots) and slots[i].get("costume") for i in todo):
+        raise store.Problem("This card has no costume to draw.")
+    await undress(kind, todo)
+    turn, stops, made = HALTED.get(kind, 0), E.stops, []
+    for i in todo:
+        if (HALTED.get(kind, 0), E.stops) != (turn, stops):  # stopped meanwhile
+            break
+        made += await E.generate(await work(prints.costume, kind, i))
+    if (HALTED.get(kind, 0), E.stops) != (turn, stops):  # also the one that was just being sent
+        await undress(kind, todo)
+    return web.json_response({"jobs": made})
+
+
+@routes.post("/api/prints/{kind}/stop")
+async def stop_prints(request):
+    """r: i, or nothing for every card"""
+    r = await request.json()
+    await undress(request.match_info["kind"], None if r.get("i") is None else [int(r["i"])])
+    return web.json_response({})
 
 
 @routes.post("/api/prints/{kind}/save")
@@ -1049,11 +1079,19 @@ async def style_picture(request):
     return web.FileResponse(os.path.join(style.PICTURES, (style.known(request.match_info["id"]) or "none") + ".jpg"), headers={"Cache-Control": "max-age=3600"})
 
 
+async def soon(r, made):
+    """New pictures wait their turn, or go before everything that waits already (next)."""
+    if r.get("next"):
+        await E.first(made)
+    return made
+
+
 @routes.post("/api/generate")
 async def generate(request):
     E.preparing += 1  # no other library is opened meanwhile
     try:
-        return web.json_response({"jobs": await E.generate(await request.json())})
+        r = await request.json()
+        return web.json_response({"jobs": await soon(r, await E.generate(r))})
     finally:
         E.preparing -= 1
 

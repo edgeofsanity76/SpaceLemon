@@ -10,6 +10,7 @@ import store
 FOLDER = os.path.join(store.ENGINE, "models", "ultralytics")
 FILE = os.path.join(store.DATA, "detailers.json")
 # built in: (detector node, prompt node, detailer node) in graph.json
+FACE, EYES = "bbox/face_yolov8m.pt", "bbox/Eyes.pt"
 NODES = {"face": ("24", "49", "25"), "eyes": ("26", "50", "27"), "hands": ("28", "55", "29")}
 AMOUNT, SURE = .35, .25  # the standard: how much a part may change, and how sure the detector has to be
 CAME = store.read_json(os.path.join(os.path.dirname(os.path.abspath(__file__)), "defaults", "detailers.json"), {})  # what those that are built in start with, see tools/take_prompts.py
@@ -125,6 +126,11 @@ def positive(r, now, him=False):
     return store.final_prompt(("adult man, male focus, " if him else "") + own, "{sticker}", "")[0]
 
 
+def detector(model, part="part", other=""):
+    """Finds a part for a detailer: see nodes/studio_detect"""
+    return {"class_type": "StudioDetector", "inputs": {"model": model, "part": part, "other": other}}
+
+
 def apply(g, j, rows):
     """Puts the detailers of this sticker into the engine's work, in order. Returns {node: [name, number, of how many]}."""
     his = store.man(j["prompt"])
@@ -135,12 +141,13 @@ def apply(g, j, rows):
         if r["model"] not in have:
             raise store.Problem(f"The detector file {r['model'].split('/')[-1]} of the detailer {r['name']} is missing. Put it back, or switch the detailer off.")
         if r["built_in"]:
-            _, p, n = NODES[r["id"]]
+            look, p, n = NODES[r["id"]]
+            g[look] = detector(r["model"], r["id"], {"face": EYES, "eyes": FACE}.get(r["id"], ""))
             g[p], g[p + "1"] = ({"class_type": "CLIPTextEncode", "inputs": {"text": x, "clip": ["4", 0]}} for x in (positive(r, now, his), negative()))
             g[n]["inputs"].update(positive=[p, 0], negative=[p + "1", 0], bbox_threshold=1.0 if hidden(r["id"], now) else r["confidence"])  # 1.0: nothing is found, the picture stays as it is
         else:
             n, q = f"9{i:02}0", f"9{i:02}"
-            g[q + "1"] = {"class_type": "UltralyticsDetectorProvider", "inputs": {"model_name": r["model"]}}
+            g[q + "1"] = detector(r["model"])
             g[q + "2"] = {"class_type": "CLIPTextEncode", "inputs": {"text": positive(r, now, his), "clip": ["4", 0]}}
             g[q + "3"] = {"class_type": "CLIPTextEncode", "inputs": {"text": negative(), "clip": ["4", 0]}}
             g[n] = copy.deepcopy(template)

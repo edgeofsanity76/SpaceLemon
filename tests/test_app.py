@@ -243,6 +243,26 @@ class Content(unittest.TestCase):
         self.assertFalse(closer.judge(looks(.02, .97, .1), .8))  # shine on a shoe
         self.assertFalse(closer.judge(looks(1, 1, 0), 1))
 
+    def test_the_head_is_cut_out_again(self):
+        im = Image.new("RGBA", (900, 2000))
+        d = ImageDraw.Draw(im)
+        d.rectangle((200, 100, 700, 1900), fill=(150, 60, 40, 255), outline=(30, 15, 10, 255), width=8)
+        for x, y in ((300, 400), (500, 400), (300, 1400)):  # a gap of a page that is a little grey, teeth, and a button far below
+            d.ellipse((x, y, x + 70, y + 60), fill=(232, 232, 234, 255), outline=(30, 15, 10, 255), width=7)
+        page = lambda self, x, y, m: (np.full((2 * m, 2 * m), .1 if min(abs(x - 335), abs(x - 564)) < 5 and hit(x, self) else .95, np.float32), x - m, y - m)
+        first = []
+
+        def hit(x, looks):  # 335 in the picture is 564 in the mirror, and the other way round for 535
+            if not first:
+                first.append(looks)
+            return (x < 450) == (looks is first[0])
+        with mock.patch.object(closer.Looks, "at", page):
+            mask = closer.around(im, (200, 100, 700, 600), object())
+        self.assertTrue(mask[430, 335])
+        self.assertFalse(mask[430, 535])
+        self.assertFalse(mask[900:].any())
+        self.assertGreater(closer.needed(.1), closer.needed(.6))  # a feather needs more than a gap beside the neck
+
     def test_white_in_loops_at_the_outline_goes_too(self):
         im = Image.new("RGBA", (900, 2000))
         d = ImageDraw.Draw(im)
@@ -1447,6 +1467,167 @@ class Retry(unittest.TestCase):
         self.assertFalse(may({"status": "working", "phase": "edit", "kind": "edit"}))
 
 
+class Running(unittest.TestCase):
+    """What is being drawn, what comes next, and the cards that draw only when they are asked to."""
+    def queue(self, E, running, pending):
+        calls = []
+
+        async def get(path):
+            return {"queue_running": [[0, x] for x in running], "queue_pending": [[n, x] for n, x in enumerate(pending)]}
+
+        async def post(path, data):
+            calls.append((path, data))
+            if path == "/queue":
+                pending[:] = [x for x in pending if x not in data["delete"]]
+                return 200, {}
+            new = data["name"] + "+"
+            pending.insert(0, new)
+            return 200, {"prompt_id": new}
+        E.get, E.post = get, post
+        return calls
+
+    def test_what_is_wanted_next_goes_first(self):
+        import asyncio
+        import engine
+        E, line = engine.Engine(), ["b", "c", "d"]
+        E.ready = True
+        E.jobs = {x: {"id": x, "status": "working" if x == "a" else "waiting", "phase": "draft", "prompt_id": x, "kind": None} for x in "abcd"}
+        E.bodies = {x: {"name": x} for x in "abcd"}
+        E.drawing = "a"
+        self.queue(E, ["a"], line)
+        asyncio.run(E.first(["c", "d", "a", "nobody"]))
+        self.assertEqual(line, ["c+", "d+", "b"])
+        self.assertEqual([E.jobs[x]["prompt_id"] for x in "abcd"], ["a", "b", "c+", "d+"])
+        self.assertEqual(sorted("abcd", key=lambda x: E.place(E.jobs[x])), ["a", "c", "d", "b"])
+
+    def test_a_copy_of_the_clothes_brings_its_first_picture_along(self):
+        import asyncio
+        import engine
+        E, line = engine.Engine(), ["b", "lead"]
+        E.ready = True
+        E.jobs = {"b": {"id": "b", "status": "waiting", "prompt_id": "b"}, "lead": {"id": "lead", "status": "waiting", "prompt_id": "lead"}, "held": {"id": "held", "status": "waiting", "after": "lead"}}
+        E.bodies = {"b": {"name": "b"}, "lead": {"name": "lead"}}
+        self.queue(E, [], line)
+        asyncio.run(E.first(["held"]))
+        self.assertEqual(line, ["lead+", "b"])
+        self.assertTrue(E.jobs["held"]["soon"])
+
+    def test_a_scene_is_drawn_once(self):
+        """The check for a cut-off figure needs a white page, so in a scene it always failed and drew it five times."""
+        from engine import Engine
+        self.assertFalse(Engine.near({"scene": {"tags": "beach"}, "shot": "full"}))
+        self.assertTrue(Engine.near({"scene": {"tags": "beach"}, "shot": "upper"}))
+        self.assertTrue(Engine.near({"scene": {"tags": "beach"}, "create": True, "crop": True}))
+        self.assertFalse(Engine.near({"scene": {"tags": "beach"}, "create": True, "crop": False}))
+        self.assertTrue(Engine.near({"crop": True}))
+        self.assertFalse(Engine.may_check({"mode": "new", "scene": {"tags": "beach"}}))
+
+    def test_cards_draw_when_asked(self):
+        import asyncio
+        import main
+        asks, E = [], mock.Mock(stops=0)
+        plan = {"slots": [{"costume": False}, {"costume": True}, {"costume": True, "art": "x"}, {"costume": True}]}
+
+        class Ask:
+            def __init__(self, **r):
+                self.r, self.match_info = r, {"kind": "deck"}
+
+            async def json(self):
+                return self.r
+
+        async def generate(a):
+            asks.append(a)
+            if stop:
+                main.HALTED["deck"] = main.HALTED.get("deck", 0) + 1
+            return [{"id": str(a)}]
+        E.generate, E.live, E.jobs = generate, lambda: [], {}
+        E.cancel, E.stop_all = mock.AsyncMock(), mock.AsyncMock()
+        stop = False
+        with mock.patch.object(main, "E", E), mock.patch.object(main.prints, "deal", lambda *a: plan), mock.patch.object(main.prints, "change", lambda *a: plan), mock.patch.object(main.prints, "get", lambda k: plan), mock.patch.object(main.prints, "show", lambda p: {}), mock.patch.object(main.prints, "costume", lambda k, i: i):
+            asyncio.run(main.make_prints(Ask()))
+            asyncio.run(main.change_prints(Ask(i=1, f="somebody.png")))
+            self.assertEqual(asks, [])  # choosing never starts the graphics card
+            asyncio.run(main.draw_prints(Ask()))
+            self.assertEqual(asks, [1, 3])
+            asyncio.run(main.draw_prints(Ask(i=2)))
+            self.assertEqual(asks, [1, 3, 2])
+            self.assertRaises(store.Problem, asyncio.run, main.draw_prints(Ask(i=0)))
+            stop = True  # Stop while the first one is being sent
+            asyncio.run(main.draw_prints(Ask()))
+            self.assertEqual(asks, [1, 3, 2, 1])
+
+
+class Detector(unittest.TestCase):
+    """Several looks at a picture are put together."""
+    def setUp(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(store.__file__), "nodes"))
+        import studio_detect
+        self.d = studio_detect
+        self.addCleanup(sys.path.pop, 0)
+
+    def test_looks_agree(self):
+        d, hand, shoe = self.d, (100, 100, 160, 160), (400, 900, 460, 960)
+        got = d.agree([(.4, hand, "hand", 0), (.35, (98, 102, 158, 163), "hand", 1), (.3, shoe, "hand", 2), (.9, (700, 700, 760, 760), "hand", 4)], .25)
+        self.assertEqual(len(got), 1)  # the shoe was seen once, and the last one only from close by
+        self.assertAlmostEqual(got[0][1][0], 99, delta=1)
+        self.assertEqual(d.agree([(.4, hand, "hand", 0), (.35, hand, "hand", 0)], .25), [])  # one look counts once
+        self.assertEqual(len(d.agree([(.8, hand, "hand", 0)], .25)), 1)  # so clear that once is enough
+
+    def test_pieces_cover_the_picture(self):
+        at = self.d._pieces(1536, 2048)
+        seen = np.zeros((2048, 1536), bool)
+        for x0, y0, x1, y1 in at:
+            seen[y0:y1, x0:x1] = True
+        self.assertTrue(seen.all())
+        self.assertLess(len(at), 10)
+
+    def test_every_detailer_uses_it(self):
+        with open(os.path.join(os.path.dirname(store.__file__), "graph.json"), encoding="utf8") as f:
+            g = json.load(f)
+        g["49"]["inputs"]["prompt"] = "red hair"
+        rows = [{**r, "on": True} for r in detail.load(g) if r["built_in"]]
+        with mock.patch.object(detail, "files", lambda: [r["model"] for r in rows]):
+            detail.apply(g, {"prompt": "red hair", "seed": 1}, rows)
+        self.assertEqual({n: (g[n]["class_type"], g[n]["inputs"]["part"]) for n in ("24", "26", "28")}, {"24": ("StudioDetector", "face"), "26": ("StudioDetector", "eyes"), "28": ("StudioDetector", "hands")})
+
+
+class DeleteLibrary(unittest.TestCase):
+    def test_with_and_without_its_pictures(self):
+        gone = []
+
+        def recycle(paths):  # not the real recycle bin
+            for p in paths:
+                if os.path.exists(p):
+                    gone.append(p)
+                    shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+            return []
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(store, "DATA", os.path.join(d, "data")), mock.patch.object(store, "HOME", d), mock.patch.object(store, "recycle", recycle):
+            os.makedirs(os.path.join(d, "data"))
+            rows = [{"id": i, "name": n, "path": os.path.join(d, n)} for i, n in (("", "Mine"), ("aa", "Keep"), ("bb", "Drop"), ("cc", "Inside"))]
+            rows[3]["path"] = os.path.join(d, "Keep", "western")
+            for x in rows[:3]:
+                os.makedirs(os.path.join(x["path"], "western", "Ann_Reed", "sfw"))
+                for n in ("western/Ann_Reed/sfw/a.png", "western/Ann_Reed/sfw/a.webp", "holiday.jpg", "western/notes.txt"):
+                    with open(os.path.join(x["path"], n), "w") as f:
+                        f.write("x")
+            for i in ("aa", "bb"):
+                os.makedirs(os.path.join(d, "data", "libraries", i, "sheets"))
+            store.save_settings(libraries=rows, library=rows[0]["path"])
+            self.assertRaises(store.Problem, store.delete_library, "", True)  # it is open
+            self.assertRaises(store.Problem, store.delete_library, "aa", True)  # another library is inside it
+            store.delete_library("aa")
+            self.assertTrue(os.path.isfile(os.path.join(d, "Keep", "western", "Ann_Reed", "sfw", "a.png")))
+            self.assertFalse(os.path.exists(os.path.join(d, "data", "libraries", "aa")))
+            store.delete_library("bb", True)
+            left = [f for _, _, fs in os.walk(os.path.join(d, "Drop")) for f in fs]
+            self.assertEqual(sorted(left), ["holiday.jpg", "notes.txt"])  # what the app did not make stays
+            self.assertFalse(os.path.exists(os.path.join(d, "Drop", "western", "Ann_Reed")))
+            self.assertTrue(os.path.isfile(os.path.join(d, "Mine", "western", "Ann_Reed", "sfw", "a.png")))
+            store.delete_library("cc")
+            self.assertEqual([x["id"] for x in store.libraries()], [""])
+            self.assertRaises(store.Problem, store.delete_library, "")  # the last one
+
+
 class FullPrompt(unittest.TestCase):
     """The full prompt beside a picture is what the model was given."""
     def job(self, **more):
@@ -1682,7 +1863,8 @@ class PickFromFour(unittest.TestCase):
             E, all_ = self.made(d, stand="saved")
             self.assertGreater(len({j["pose"]["name"] for j in all_}), 1)  # one that fits can come back before one that does not
             for j in all_:
-                self.assertTrue(tags[j["pose"]["name"]] in j["pose"]["tags"] and j["pose"]["strength"] == .5, j["pose"]["tags"])  # beside it is what the theme suggests, such as a view
+                own = pick.alike(tags[j["pose"]["name"]])  # the word of the theme for the same thing may be there instead
+                self.assertTrue(own in [pick.alike(x) for x in j["pose"]["tags"]] and j["pose"]["strength"] == .5, j["pose"]["tags"])  # beside it is what the theme suggests, such as a view
                 self.assertEqual([x for x in pick.words(j["prompt"]) if x in tags.values()], [x for x in j["pose"]["tags"] if x in tags.values()])
                 self.assertTrue(set(j["pose"]["tags"]) <= set(pick.words(j["prompt"])))
                 self.assertNotIn("sitting", pick.words(j["prompt"]))

@@ -19,15 +19,16 @@ partial class Studio
         {
             var words = TagArea(gWords, 5, v => gWords = v, "For example: red kimono, gold obi, black haori, sandals", false);
             var invent = B("Invent an outfit", async () => words.Text = (await Api.Get<Garment>($"/api/wardrobe/invent?theme={Api.Enc(gTheme)}&man={(gMan ? 1 : 0)}&seed={Guid.NewGuid():N}")).words, "", "Fills in an outfit that fits the theme. Press it again for another one. You can change the words");
-            var many = Box(gCount, v => gCount = v); many.Width = 60; many.HorizontalAlignment = HorizontalAlignment.Left; AutomationProperties.SetName(many, "How many drawings");
-            Put(Keep(Col(12, H2("Make outfits"), Soft("Make an outfit here, then dress any character in it."),
+            var many = Box(gCount, v => gCount = v); AutomationProperties.SetName(many, "How many drawings"); many.ToolTip = "How many to make in one go. Keep the one you like best";
+            var make = B(Ready ? "Draw outfit" : "Engine is starting", async () =>
+            {
+                await Api.Post<NewJobs>("/api/wardrobe/make", new { words = gWords, name = gName, count = (int)Read(gCount, "Pictures", 1, 8), next = drawNext }); await Sent(); DrawWear();
+            }, "main", "Draws the outfit with nobody in it", Ready);
+            var reset = B("Reset", () => { if (gWords + gName != "" && !Dialog.Sure("Empty the form?", "Reset")) return; gWords = gName = ""; gCount = "1"; Render(); }, "plain", "Empties the form");
+            Put(Footed(Keep(Col(12, Col(4, Join(H2("Make outfits"), HelpButton("wear")), Soft("Make an outfit here, then dress any character in it.")),
                 H3("1. Describe it"), Field("Ideas from a theme", Join(Pick(Same(Themes.Keys), gTheme, v => gTheme = v, "Ideas from a theme"), invent)), Tabs(gMan ? "man" : "woman", v => { gMan = v == "man"; Render(); }, ("woman", "For women", "Invents outfits from the women's words of the theme"), ("man", "For men", "Invents outfits from the men's words of the theme")),
                 Field("What it looks like", words, "Short words separated by commas, with colours: red kimono, gold obi. These words also go into the prompt of everybody who wears it."),
-                H3("2. Draw it"), Field("Name", Box(gName, v => gName = v, "Empty: named after the first words", 60)), Line("Drawings", many, "How many to make in one go. Keep the one you like best."),
-                Bar(Fit(B(Ready ? "Draw outfit" : "Engine is starting", async () =>
-                {
-                    await Api.Post<NewJobs>("/api/wardrobe/make", new { words = gWords, name = gName, count = (int)Read(gCount, "Drawings", 1, 8) }); await Poll(); DrawWear();
-                }, "main", "Draws the outfit with nobody in it", Ready), "Draw outfit", "Engine is starting"), HelpButton("wear"))), "wear"), 400, wearBox, null, 0, true);
+                H3("2. Draw it"), Field("Name", Box(gName, v => gName = v, "Empty: named after the first words", 60))), "wear"), FootOf(null, null, many, make, reset)), 400, wearBox, null, 0, true);
             DrawWear();
         };
     }
@@ -37,7 +38,7 @@ partial class Studio
         var mine = Jobs.Where(j => j.kind == "wear").Reverse().ToList(); var loose = mine.Where(j => !j.Live).ToList(); async Task after() { await Poll(); DrawWear(); }
         async Task keep(Job j) { await Act(j.id, "keep", new { }); await LoadGarments(); await after(); Toast($"{j.title} is saved. You can choose it in Create, under Outfit."); }
         var now = new WrapPanel();
-        foreach (var j in mine)
+        foreach (var j in mine.Where(j => j.status != "waiting").OrderByDescending(j => j.status == "working"))
             now.Children.Add(Tile(j.id, One(j.title, "text", 14, true), j.Live ? "Being drawn" : j.Done || j.Draft ? "New, not saved yet" : "Not made", j.Live ? (StackPanel)Progress(j) : j.status == "failed" ? Failed(j, TilePic, B("Try again", async () => { await Redraw(j); await after(); }, "main"), B("Discard", async () => { await Act(j.id, "discard"); await after(); }))
                 : Inside(Look(Draft(j), j.title), TilePic, Warned(j, j.prompt), B("Save outfit", () => keep(j), "main", "Keeps it, so you can dress characters in it"),
                     Icons(B("Regenerate", async () => { await Redraw(j); await after(); }, "", "Draws it again"), null, null, TagsButton(j), null, B("Discard", async () => { if (!SureDrop(j)) return; await Act(j.id, "discard"); await after(); })))));
@@ -52,8 +53,10 @@ partial class Studio
             }
         }
         fill(); var find = Box(gFind, v => { gFind = v; fill(); }, "Search outfits"); find.Width = 220;
-        var all = B("Discard all", async () => { if (!Dialog.Sure($"Discard {Many(loose.Count, "drawing")}? This can't be undone. Saved outfits stay.", "Discard all")) return; foreach (var j in loose) await Act(j.id, "discard"); await after(); }, "", "Throws away every new drawing that is not saved", loose.Count > 0);
-        wearBox.Content = Keep(Col(12, Join(H2("New outfits"), all), mine.Count > 0 ? (object)now : Soft("Describe an outfit on the left, or let the app invent one, and press Draw outfit."), Join(H2($"Saved outfits ({garments.Count})"), find), old), "wearlist");
+        async Task keepAll() { var list = mine.Where(j => j.Done).ToList(); try { foreach (var j in list) await Act(j.id, "keep", new { }); } finally { await LoadGarments(); await after(); } Toast($"{Many(list.Count, "outfit")} saved."); }
+        var live = mine.Where(j => j.Live).ToList();
+        var all = Bar(B("Save all", keepAll, "", "Saves every finished outfit", mine.Any(j => j.Done)), B("Stop all", async () => { if (!Dialog.Sure($"Stop {Many(live.Count, "drawing")}? Finished ones stay.", "Stop all")) return; foreach (var j in live) await Act(j.id, "cancel"); await after(); }, "", "Stops the outfits that are being made or waiting", live.Count > 0), B("Discard all", async () => { if (!Dialog.Sure($"Discard {Many(loose.Count, "drawing")}? This can't be undone. Saved outfits stay.", "Discard all")) return; foreach (var j in loose) await Act(j.id, "discard"); await after(); }, "", "Throws away every new drawing that is not saved", loose.Count > 0));
+        wearBox.Content = Keep(Col(12, Join(H2("New outfits"), all), Waiting(mine), mine.Count > 0 ? (object)now : Soft("Describe an outfit on the left, or let the app invent one, and press Draw outfit."), Join(H2($"Saved outfits ({garments.Count})"), find), old), "wearlist");
     }
     void ChangeGarment(Garment x)
     {

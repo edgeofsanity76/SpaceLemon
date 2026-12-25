@@ -332,13 +332,58 @@ def rename_library(i, name):
         save_settings(libraries=[{**x, "name": name} if x["id"] == i else x for x in libraries()])
 
 
-def forget_library(i):
-    """Takes a library off the list. Its pictures, sheets and choices stay on the disk."""
+def recycle(paths):
+    """Files and folders go to the recycle bin of Windows. What does not fit in there is deleted for good."""
+    import ctypes
+    from ctypes import wintypes
+
+    class Op(ctypes.Structure):
+        _fields_ = [("hwnd", wintypes.HWND), ("func", wintypes.UINT), ("src", ctypes.c_void_p), ("dst", ctypes.c_void_p), ("flags", ctypes.c_ushort), ("aborted", wintypes.BOOL), ("names", ctypes.c_void_p), ("title", wintypes.LPCWSTR)]
+    paths = [os.path.abspath(p) for p in paths if os.path.exists(p)]
+    for n in range(0, len(paths), 200):
+        names = ctypes.create_unicode_buffer("\0".join(paths[n:n + 200]) + "\0")  # the buffer ends with a second zero
+        op = Op(func=3, src=ctypes.addressof(names), flags=0x40 | 0x10 | 0x4 | 0x400)  # delete: to the bin, without questions, progress or messages
+        ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
+    return [p for p in paths if os.path.exists(p)]
+
+
+OF_FIRST = ("sheets", "characters.json", "collections.json", "faces.json", "favourites.json", "clothes.json", "upgrade.json")  # what the first library keeps in data, between things of the app itself
+
+
+def _files_of(path):
+    """What the app keeps in the folder of a library: the pictures and animations in its theme folders. Other files there are not the app's."""
+    return [os.path.join(d, f) for t in os.scandir(path) if t.is_dir() for d, _, fs in os.walk(t.path) for f in fs if f.lower().endswith((".png", ".webp"))] if os.path.isdir(path) else []
+
+
+def delete_library(i, pictures=False):
+    """Takes a library away, with its sheets and lists. pictures: the pictures go too. Everything lands in the recycle bin. Returns how many files are still there."""
     with lock:
-        if not i or current()["id"] == i:
-            raise Problem("The first library and the one that is open stay in the list.")
-        library_of(i)
-        save_settings(libraries=[x for x in libraries() if x["id"] != i])
+        x = library_of(i)
+        if len(libraries()) < 2:
+            raise Problem("This is your only library. Make another one first.")
+        if current()["id"] == i:
+            raise Problem("This library is open. Open another one first.")
+        left, top = [], os.path.abspath(x["path"])
+        if pictures and os.path.isdir(top):
+            if any(y["id"] != i and (_same(y["path"], top) or os.path.normcase(os.path.abspath(y["path"]) + os.sep).startswith(os.path.normcase(top + os.sep))) for y in libraries()):
+                raise Problem("Another library is in the same folder, so its pictures can't be deleted here.")
+            left = recycle(_files_of(top))
+            for d, _, _ in sorted(os.walk(top), key=lambda y: -len(y[0])):  # folders that are empty now
+                if not os.listdir(d):
+                    try:
+                        os.rmdir(d)
+                    except OSError:  # it is open in Windows
+                        pass
+        if left:
+            raise Problem(f"{len(left)} pictures could not be deleted. Close them in other programs, and try again. The library is still in the list.")
+        home = os.path.join(DATA, "libraries", i) if i else DATA
+        born = read_json(_people_file(i), {}).get("born") if i else None
+        left = recycle([home] if i else [os.path.join(home, f) for f in OF_FIRST])
+        if born:  # who was made here does not turn up in the first library
+            write_json(_people_file(i), {"names": [], "born": born})
+        save_settings(libraries=[y for y in libraries() if y["id"] != i])
+    library_changed()
+    return len(left)
 
 
 def ratings():

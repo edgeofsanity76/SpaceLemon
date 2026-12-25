@@ -189,6 +189,7 @@ class Engine:
     def __init__(self):
         self.proc, self.ready, self.message, self.jobs, self.http = None, False, "Starting", {}, None
         self.frames = {}  # newest live preview of each sticker: id -> (number, type, picture)
+        self.drawing = None  # the prompt_id of what the engine is busy with now. A picture that is ready is still "working" until it is picked up
         self.stops = 0
         self.client = uuid.uuid4().hex
         self.bodies = {}  # what was sent to the engine for each waiting picture: id -> request
@@ -312,7 +313,7 @@ class Engine:
                 async with self.http.ws_connect(f"ws://127.0.0.1:{PORT}/ws?clientId={self.client}", max_msg_size=0) as ws:
                     async for m in ws:
                         if m.type == aiohttp.WSMsgType.BINARY and m.data[:4] == b"\0\0\0\1":  # a live preview picture
-                            j = next((x for x in self.live() if x["status"] == "working"), None)
+                            j = next((x for x in self.live() if self.drawing and x.get("prompt_id") == self.drawing), None)
                             if j:
                                 n = self.frames.get(j["id"], (0,))[0] + 1
                                 self.frames[j["id"]] = (n, "image/png" if m.data[7] == 2 else "image/jpeg", bytes(m.data[8:]))
@@ -320,6 +321,13 @@ class Engine:
                             e = m.json()
                             d = e.get("data") or {}
                             j = next((x for x in self.live() if x["prompt_id"] and x["prompt_id"] == d.get("prompt_id")), None)
+                            if e.get("type") in ("execution_success", "execution_error", "execution_interrupted") or e.get("type") == "executing" and not d.get("node"):
+                                if self.drawing == d.get("prompt_id"):
+                                    self.drawing = None
+                                    if j and j.get("kind") != "anim":  # the app looks at it now, and the engine goes on with the next one
+                                        j.update(stage="Checking", part=0, step=None)
+                            elif d.get("prompt_id") and e.get("type") in ("execution_start", "executing", "progress"):
+                                self.drawing = d["prompt_id"]
                             if j and e["type"] == "executing" and d.get("node"):
                                 j["status"], j["began"] = "working", j.get("began") or time.time()
                                 step = (j.get("steps") or {}).get(str(d["node"]))
@@ -400,10 +408,10 @@ class Engine:
     def place(self, j):
         """Where it is in the queue: a small number is sooner."""
         if j["status"] == "working":
-            return 0
+            return 0 if j.get("prompt_id") == self.drawing else 1
         if j["id"] in self.parked:
             return 2000 + list(self.parked).index(j["id"])
-        return 1 + self.line.index(j["prompt_id"]) if j.get("prompt_id") in self.line else 1000 if j.get("prompt_id") else 5000
+        return 2 + self.line.index(j["prompt_id"]) if j.get("prompt_id") in self.line else 1000 if j.get("prompt_id") else 5000
 
     # ------------------------------------------------------------ the queue
     async def arrange(self, order=None, paused=None):
@@ -441,6 +449,40 @@ class Engine:
                             self.fail(j, str(e))
                         finally:
                             j.pop("sending", None)
+            q = await self.get("/queue")
+            self.line = [x[1] for x in q["queue_running"]] + [x[1] for x in sorted(q["queue_pending"], key=lambda x: x[0])]
+
+    async def first(self, ids):
+        """These go before everything else that waits, in this order. What is being drawn now is finished first.
+        One that waits for the first picture of the same character, to copy its clothes, brings that one along."""
+        todo = []
+        for j in (self.jobs.get(str(i)) for i in ids):
+            if not j or j["status"] != "waiting":
+                continue
+            lead = self.jobs.get(j.get("after"))
+            if lead:
+                j["soon"] = True
+            for x in (lead, j):
+                if x and x["status"] == "waiting" and not x.get("after") and x not in todo:
+                    todo.append(x)
+        async with self.moving:
+            for j in reversed(todo):
+                body, pid = self.bodies.get(j["id"]), j.get("prompt_id")
+                if j["id"] in self.parked:  # paused: it is the first one when it goes on
+                    self.parked = {j["id"]: self.parked[j["id"]], **{k: v for k, v in self.parked.items() if k != j["id"]}}
+                    continue
+                if not body or not pid or j.get("sending"):
+                    continue
+                j["sending"] = True
+                try:
+                    if any(x[1] == pid for x in (await self.get("/queue"))["queue_pending"]):
+                        await self.post("/queue", {"delete": [pid]})
+                        if not any(x[1] == pid for x in (await self.get("/queue"))["queue_running"]) and j["status"] in LIVE:
+                            await self.hand(j, {**body, "front": True})
+                except store.Problem as e:
+                    self.fail(j, str(e))
+                finally:
+                    j.pop("sending", None)
             q = await self.get("/queue")
             self.line = [x[1] for x in q["queue_running"]] + [x[1] for x in sorted(q["queue_pending"], key=lambda x: x[0])]
 
@@ -609,6 +651,13 @@ class Engine:
         return not any(q and not (0 <= q[0] <= 1 and 0 <= q[1] <= 1) for q in (j.get("pose") or {}).get("points") or [])
 
     @staticmethod
+    def near(j):
+        """May the figure run off the picture? In a scene that is a closer view; in Create it is what the person allowed, with or without a background."""
+        if j.get("scene"):
+            return j.get("shot", "full") != "full" or bool(j.get("create") and j.get("crop"))
+        return j.get("crop", store.settings()["crop"])
+
+    @staticmethod
     def free(j):
         """May the app choose the shape of the page?"""
         return not j.get("pose") and j.get("shape") not in PAGE and not j.get("upright")
@@ -680,7 +729,7 @@ class Engine:
                     x["after"] = j["id"]
         j.pop("after", None)
         try:
-            await self.send(j, j["phase"])
+            await self.send(j, j["phase"], front=j.pop("soon", False))
         except (store.Problem, aiohttp.ClientError, asyncio.TimeoutError, OSError) as e:
             self.fail(j, str(e) or "The engine did not answer. Try again.")
 
@@ -730,7 +779,7 @@ class Engine:
             return {**j["sent"], "exact": True}
         if not j.get("full"):
             raise store.Problem("No prompt is known for this picture.")
-        near = bool(j.get("kind") or j.get("duo") or j.get("whole") or j.get("mode") == "dress") or (j.get("shot", "full") != "full" if j.get("scene") else j.get("crop", store.settings()["crop"]))
+        near = bool(j.get("kind") or j.get("duo") or j.get("whole") or j.get("mode") == "dress") or self.near(j)
         return {**worked_out(j["full"], j.get("full_negative") or "", j.get("style"), near, j), "exact": False}
 
     def plan(self, j):
@@ -788,12 +837,12 @@ class Engine:
                 return g
             g["70"] = {"class_type": "SaveImage", "inputs": {"images": ["14", 0], "filename_prefix": j["id"] + "/draft"}}
             return {k: v for k, v in g.items() if int(k) < 15 or k in ("70", "80", "81", "82", "83", "84", "85", "100", "101", "102", "201", "202", "220", "221")}
-        crop = j.get("shot", "full") != "full" if j.get("scene") else j.get("crop", store.settings()["crop"])  # a closer view of a scene cuts the figure off on purpose
+        crop = self.near(j)
         g["10"]["inputs"]["text"], g["11"]["inputs"]["text"] = (j["full"], j["full_negative"]) if crop else store.whole(j["full"], j["full_negative"])
         if j["phase"] == "draft" and j.get("grow"):
             return edit.extended({k: g[k] for k in ("3", "4", "10", "11")}, j)
         g["13"]["inputs"]["seed"] = j["seed"]
-        if crop:  # keep a character that runs off the picture instead of drawing it again
+        if crop or j.get("scene"):  # keep a character that runs off the picture instead of drawing it again. A background always reaches the edge, so there it says nothing
             g["13"]["inputs"]["extra_tries"] = 0
         if j["mode"] == "redraw":
             g["60"] = {"class_type": "LoadImage", "inputs": {"image": self.page(j)}}
@@ -861,13 +910,13 @@ class Engine:
             raise store.Problem("The drawing engine is still starting. Try again in a moment.")
         parts.need()
 
-    async def send(self, j, phase, again=False):
+    async def send(self, j, phase, again=False, front=False):
         """Puts one step of one sticker in the engine's queue."""
         if j.get("sending"):
             raise store.Problem("This character is already on its way.")
         j["sending"] = True
         try:
-            await self.send_now(j, phase, again)
+            await self.send_now(j, phase, again, front)
         finally:
             j.pop("sending", None)
 
@@ -913,7 +962,7 @@ class Engine:
         how, own = (str(r.get("negative_how") or ""), str(r.get("negative_own") or "")) if "negative_how" in r or not old else (lambda p: (p["negative_how"], p["negative_own"]))(store.prompt_of(old))
         how = how if how in ("add", "replace") else ""
         texts = [r.get("prompt") or "", r.get("common") or "", store.negative(how, own)]
-        bios, base = {}, {}  # name -> who a new character is; name -> the look before the bio added to it
+        bios, base, born = {}, {}, {}  # name -> who a new character is; name -> the look before the bio added to it; name -> the look of each of many new ones
         whose, close = {}, {}  # stem -> whose picture it is; name -> intimate details of a new character
         if old:
             store.sticker_path(old)
@@ -966,6 +1015,7 @@ class Engine:
                     looks[x] = pick.in_tone(looks[x], bio.tone(x, at_, now=tone))
                 bios[x] = bio.fill(None, looks[x], at_, bool(r.get("man")), name=x)
                 looks[x] = bio.refine(looks[x], bios[x], bool(r.get("man")))
+                born[x] = mix.split(looks[x], x)[0]
             for x, t, g in want:
                 his = bool(r.get("man")) or store.man(looks[x]) if fresh else mix.person(x)["man"]
                 c, n = mix.shared(t, g, his)[0], store.negative(how, own)
@@ -1157,9 +1207,9 @@ class Engine:
                 first = random.randrange(1, 2 ** 48) if seed is None else seed
             j = {"id": uuid.uuid4().hex[:12], "batch": batch, "library": store.current()["id"], "old": old, "theme": theme, "rating": rating, "stem": stem,
                  "title": stem.split(f"_{store.slug(rating)}_")[0].replace("_", " "), "prompt": p, "common": c, "negative": n, "negative_how": how, "negative_own": own if how else "",
-                 "full": full, "full_negative": neg, "seed": first + (k if four and seed is not None else i), "mode": "redraw" if redraw else "dress" if clothes_only else "new", "look": str(r.get("look") or "") if r.get("label") and r.get("look") not in (None, "-") else "",
+                 "full": full, "full_negative": neg, "seed": first + (k if four and seed is not None else i), "mode": "redraw" if redraw else "dress" if clothes_only else "new", "look": str(r.get("look") or "") if r.get("label") and r.get("look") not in (None, "-") else born.get(whose.get(stem, ""), ""),
                  "bio": bios.get(whose.get(stem, "")), "bio_of": base.get(whose.get(stem, ""), ""), "intimate": close.get(whose.get(stem, ""), ""), "pose": figures[k], "shape": r["shape"] if r.get("shape") in PAGE and not redraw and not clothes_only and not upright else "",
-                 "style": look, "scene": scene, "crop": bool(r.get("crop", store.settings()["crop"])) and not scene, **({"light": light, "shot": shot} if scene else {}), "clothing": mine, "activity": act, "extras": ", ".join(pick.there(extras, p)),
+                 "style": look, "scene": scene, "crop": bool(r.get("crop", store.settings()["crop"])) and (inside or not scene), **({"light": light, "shot": shot} if scene else {}), "clothing": mine, "activity": act, "extras": ", ".join(pick.there(extras, p)),
                  "amount": min(1.0, max(.1, float(r.get("amount") or .5))), "model": model, "sheet": r.get("sheet") or "", "made": time.time()}
             if both:
                 if both["name"].lower() == j["title"].lower():
@@ -1719,6 +1769,8 @@ class Engine:
             elif j["prompt_id"]:
                 await self.post("/queue", {"delete": [j["prompt_id"]]})
             self.fail(j, "Stopped.")
+        if j.get("print"):  # a costume for a card: nothing to look at, the card shows what it had
+            self.forget(j)
 
     async def stop_all(self):
         """Stops everything that is being made or waiting. Drafts and finished pictures stay. Returns how many were stopped."""
@@ -1734,6 +1786,8 @@ class Engine:
             for j in live:
                 if j["status"] in LIVE:
                     self.fail(j, "Stopped.")
+                if j.get("print"):
+                    self.forget(j)
         return len(live)
 
     def moved(self, j, new):
