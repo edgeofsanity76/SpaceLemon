@@ -65,7 +65,7 @@ FLAT = re.compile(r"lying|on back|on stomach|on side|reclining")
 EITHER = {"spread legs"}  # half of these are drawn wide
 UPRIGHT = re.compile(r"standing.*|walking|running|jumping")
 LOW = re.compile(r"all fours|crawling|top-down bottom-up|jack-o' challenge|bridge")
-STAGE = {"3": "Loading the model", "212": "Face first", "13": "Drawing", "18": "Enlarging", "25": "Face", "27": "Eyes", "29": "Hands", "72": "Adding detail", "73": "Adding detail", "76": "Enlarging", "77": "Saving", "15": "Cutting out", "37": "Saving", "70": "Saving"}
+STAGE = {"3": "Loading the model", "212": "Face first", "13": "Drawing", "18": "Enlarging", "25": "Face", "27": "Eyes", "29": "Hands", "72": "Adding detail", "43": "Adding detail", "73": "Adding detail", "76": "Enlarging", "77": "Saving", "15": "Cutting out", "37": "Saving", "70": "Saving"}
 LIVE = ("waiting", "working")
 TIMES = os.path.join(store.DATA, "times.json")  # how long things took on this computer
 USUAL = {"draft": 8, "finish": 30, "full": 38, "edit": 10, "wall draft": 12, "wear draft": 8, "group draft": 9, "group finish": 7, "group full": 16, "wall finish": 60, "wall full": 70, "anim quick": 36, "anim high": 96, "anim best": 125, "anim high follow": 65, "anim best follow": 90}  # seconds on an RTX 5070 Ti; for a second of animation
@@ -183,6 +183,20 @@ def deal_themes(names, themes, homes, one):
             deck = random.sample(themes, len(themes))
         out[x] = [deck.pop()] if deck else []
     return out
+
+
+LARGER, OVER = 1.5, .35  # the finish: how much larger the draft gets, and how much of it is drawn again then
+
+
+def whole_again(g, j):
+    """The first step of the finish: the draft is enlarged, and the whole picture is drawn over lightly with its own prompt. The detailers go on with that."""
+    how = {k: g["13"]["inputs"][k] for k in ("cfg", "sampler_name", "scheduler")}
+    g["19"]["inputs"].update(image=g["18"]["inputs"]["image"], scale_by=LARGER)  # only resized: the drawing step makes it sharp, so the upscale model is not needed
+    del g["17"], g["18"]
+    g["42"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["19", 0], "vae": ["3", 2]}}
+    g["43"] = {"class_type": "KSampler", "inputs": {"model": ["3", 0], "positive": ["10", 0], "negative": ["11", 0], "latent_image": ["42", 0], **how, "steps": 24, "seed": j["seed"], "denoise": OVER}}
+    g["44"] = {"class_type": "VAEDecode", "inputs": {"samples": ["43", 0], "vae": ["3", 2]}}
+    g["25"]["inputs"]["image"] = ["44", 0]
 
 
 def deal_rating(ratings, used):
@@ -848,7 +862,10 @@ class Engine:
         g["37"]["inputs"].update(folder=j["id"], name=j["stem"])
         for n in ("49", "50", "55"):
             g[n]["inputs"].update(prompt=rewrite.put(j["full"], j["edits"]) if j.get("edits") else j["full"], name=j["stem"], prompt_folder=store.settings()["prompts"])
+        over = j["phase"] != "draft" and j["mode"] != "dress" and not j.get("print")  # another outfit: the rest is a finished picture already. On a card it is too small to see
         if j["phase"] != "draft":
+            if over:
+                whole_again(g, j)
             rows = style.details(j.get("style"), detail.load(GRAPH))
             if j["mode"] == "dress":  # the head comes from the old picture
                 rows = [{**x, "on": x["on"] and x["id"] not in ("face", "eyes")} for x in rows]
@@ -860,9 +877,11 @@ class Engine:
                 dress.head_back(g, j)
         if j["phase"] == "finish":
             g["71"] = {"class_type": "LoadImage", "inputs": {"image": f"{j['id']}/{j['draft']} [output]"}}
-            g["18"]["inputs"]["image"] = ["71", 0]
-            for n in ("10", "11", "12", "13", "203"):
+            g["19" if over else "18"]["inputs"]["image"] = ["71", 0]
+            for n in ("12", "13", "203", *(() if over else ("10", "11"))):
                 g.pop(n, None)
+            if over:
+                g["10"]["inputs"]["text"], g["11"]["inputs"]["text"] = (j["full"], j["full_negative"]) if self.near(j) else store.whole(j["full"], j["full_negative"])
             return self.behind(g, j)
         if j["mode"] == "dress":
             g["10"]["inputs"]["text"], g["11"]["inputs"]["text"] = j["full"], j["full_negative"]
@@ -918,8 +937,9 @@ class Engine:
     def behind(g, j):
         """A picture with a background is not cut out: the whole page is saved."""
         if j.get("scene"):
-            if "13" in g:
-                wall.calm(g, "13")
+            for n in ("13", "43"):
+                if n in g:
+                    wall.calm(g, n)
             if "15" in g:
                 g["37"] = {"class_type": "SaveImage", "inputs": {"images": g.pop("15")["inputs"]["image"], "filename_prefix": f"{j['id']}/{j['stem']}"}}
         return g

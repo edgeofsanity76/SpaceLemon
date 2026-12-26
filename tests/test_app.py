@@ -1685,6 +1685,27 @@ class FullPrompt(unittest.TestCase):
         full, neg = wall.behind("adult woman, red hair, green eyes, (blue dress:1.2)", "1girl, solo, {prompt}", store.negative("", ""), more.get("scene"), "", "full")
         return {"id": "a", "stem": "x", "title": "Zora Quillfeather", "prompt": "red hair", "full": full, "full_negative": neg, "phase": "draft", "mode": "new", "seed": 5, "model": "m.safetensors", "rating": "sfw", "face": "off", "crop": False, **more}
 
+    def test_the_finish_draws_the_whole_picture_over(self):
+        """The draft, resized by 1.5, drawn again at 0.35 with the prompt of the picture. Then the detailers."""
+        import engine
+        E, first = engine.Engine(), []
+        with mock.patch.object(engine.detail, "apply", lambda g, j, rows: first.append(g["25"]["inputs"]["image"]) or {}):
+            for more in ({}, {"scene": "beach"}, {"crop": True}, {"phase": "full"}):
+                j = self.job(**{"phase": "finish", "draft": "x.png", **more})
+                g = E.build(j)
+                self.assertEqual((g["19"]["class_type"], g["19"]["inputs"]["scale_by"], g["19"]["inputs"]["upscale_method"]), ("ImageScaleBy", 1.5, "lanczos"))
+                self.assertEqual(g["19"]["inputs"]["image"], ["13" if more.get("phase") else "71", 0])
+                k = g["43"]["inputs"]
+                self.assertEqual((k["denoise"], k["seed"], k["latent_image"], g["42"]["inputs"]["pixels"], g["44"]["inputs"]["samples"]), (.35, 5, ["42", 0], ["19", 0], ["43", 0]))
+                self.assertEqual(k["cfg"], store.cfg()["scene" if more.get("scene") else "character"])
+                self.assertIn("(blue dress:1.2)", g["10"]["inputs"]["text"])
+                self.assertFalse({"17", "18"} & set(g))
+                self.assertEqual(first.pop(), ["44", 0])
+                self.assertFalse([n for n, x in g.items() for v in x["inputs"].values() if isinstance(v, list) and len(v) == 2 and isinstance(v[0], str) and v[0] not in g])  # nothing asks for a step that is gone
+            g = E.build(self.job(phase="finish", draft="x.png", print={"kind": "deck"}))  # small on a card
+            self.assertNotIn("43", g)
+            self.assertEqual((g["18"]["inputs"]["image"], first.pop()), (["71", 0], ["19", 0]))
+
     def test_what_was_sent_is_kept(self):
         import engine
         E = engine.Engine()
