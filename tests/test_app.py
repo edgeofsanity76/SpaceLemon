@@ -165,6 +165,24 @@ class Content(unittest.TestCase):
             g = json.load(f)
         self.assertEqual([g[n]["inputs"]["cfg"] for n in ("13", "25", "27", "29")], [4.0, 3.0, 3.0, 3.0])
 
+    def test_guidance_is_a_choice(self):
+        """Advanced has a CFG for characters, backgrounds, detailers and inpaint. What is not changed stays usual."""
+        self.assertEqual(store.cfg(), store.usual_cfg())
+        try:
+            store.save_cfg("character", 6)
+            store.save_cfg("scene", "7.5")
+            store.save_cfg("detail", 99)
+            self.assertEqual(store.cfg(), {**store.usual_cfg(), "character": 6.0, "scene": 7.5, "detail": 12.0})
+            g = {"13": {"inputs": {"model": ["3", 0], "cfg": 4.0}}}
+            wall.calm(g, "13")
+            self.assertEqual((g["13"]["inputs"]["cfg"], wall.together()), (7.5, 8.5))
+            store.save_cfg("scene", None)
+            self.assertEqual(store.cfg()["scene"], store.usual_cfg()["scene"])
+            for bad in (("other", 5), ("scene", "x")):
+                self.assertRaises(store.Problem, store.save_cfg, *bad)
+        finally:
+            store.save_settings(cfg={})
+
     def test_detailers_use_the_prompt_of_the_picture(self):
         """An empty prompt is the one of the picture. Another one takes its place, or adds to it with {prompt}."""
         with open(os.path.join(HOME, "app", "graph.json"), encoding="utf8") as f:

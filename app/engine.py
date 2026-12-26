@@ -785,6 +785,9 @@ class Engine:
     def plan(self, j):
         g, j["steps"] = copy.deepcopy(GRAPH), {}
         g["3"]["inputs"]["ckpt_name"] = j["model"]
+        cfg = store.cfg()
+        for n, kind in (("13", "character"), ("25", "detail"), ("27", "detail"), ("29", "detail")):  # the others are made from these. With a background: wall.calm
+            g[n]["inputs"]["cfg"] = cfg[kind]
         if j["phase"] == "edit":
             return edit.graph(g, j)
         if j.get("group"):

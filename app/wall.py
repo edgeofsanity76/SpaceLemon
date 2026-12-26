@@ -439,14 +439,16 @@ def told(rel):
         return im.info.get("background") or ""
 
 
-CFG = 5.5  # the guidance of whole scenes and groups. A character on white has less, see graph.json
+def together():
+    """The CFG of the people in a group and what joins them: 1 more than that of a scene, as it always was"""
+    return store.cfg()["scene"] + 1
 
 
 def calm(g, node):
-    """Keeps the colours of a whole scene natural. Without this, snow and sky turn neon. Measured: guidance 4.5 with a correction of 0.4."""
+    """Keeps the colours of a whole scene natural. Without this, snow and sky turn neon. Measured: CFG 4.5 with a correction of 0.4. The person can choose another CFG in Advanced."""
     n = "6" + node
     g[n] = {"class_type": "RescaleCFG", "inputs": {"model": g[node]["inputs"]["model"], "multiplier": .4}}
-    g[node]["inputs"].update(model=[n, 0], cfg=4.5)
+    g[node]["inputs"].update(model=[n, 0], cfg=store.cfg()["scene"])
 
 
 def apart(g, j, folder, width, height):
@@ -483,7 +485,7 @@ def graph(g, j, folder, clothes):
                 calm(out, n)
         return out, {}
     g["10"]["inputs"]["text"], g["11"]["inputs"]["text"] = j["full"], j["full_negative"]
-    how = {k: v for k, v in g["13"]["inputs"].items() if k in ("steps", "cfg", "sampler_name", "scheduler")} | {"cfg": CFG}
+    how = {k: v for k, v in g["13"]["inputs"].items() if k in ("steps", "cfg", "sampler_name", "scheduler")}  # calm() sets the CFG
 
     def sample(latent, denoise, steps):
         return {"class_type": "KSampler", "inputs": {"model": ["3", 0], "positive": ["10", 0], "negative": ["11", 0], "latent_image": latent, **how, "steps": steps, "seed": j["seed"], "denoise": denoise}}

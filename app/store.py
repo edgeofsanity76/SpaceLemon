@@ -73,7 +73,7 @@ def write_json(path, value):
 def settings():
     s = {"library": os.path.join(HOME, "library"), "prompts": os.path.join(HOME, "prompts"), "wallpapers": os.path.join(HOME, "wallpapers"),
          "model_folders": [], "own_model": "", "gpu": "", "negative": "", "loras": [],
-         "review": True, "preview": True, "crop": False, "four": True, "pose_weight": .5, "auto_pose": False, "turn_detail": True, "publisher": False, "face": "normal", "clothes": True, "play": True, "notify": True, "updates": True, "tags": {"pose": 2, "actions": 1, "special": 3, "intimate": 2}, "backup": "", "backup_at": 0, "template": TEMPLATE, "template_man": TEMPLATE_MAN, "theme_template": THEME_TEMPLATE, **CAME}
+         "review": True, "preview": True, "crop": False, "four": True, "pose_weight": .5, "cfg": {}, "auto_pose": False, "turn_detail": True, "publisher": False, "face": "normal", "clothes": True, "play": True, "notify": True, "updates": True, "tags": {"pose": 2, "actions": 1, "special": 3, "intimate": 2}, "backup": "", "backup_at": 0, "template": TEMPLATE, "template_man": TEMPLATE_MAN, "theme_template": THEME_TEMPLATE, **CAME}
     s.update(read_json(os.path.join(DATA, "settings.json"), {}))
     for k, own in (("library", os.path.join(HOME, "library")), ("prompts", os.path.join(HOME, "prompts"))):  # folder is gone: use the app's own
         if not os.path.isdir(s[k]):
@@ -121,6 +121,30 @@ def same_file(a, b):
         return os.path.samefile(a, b) or (os.path.getsize(a) == os.path.getsize(b) and os.path.basename(a).lower() == os.path.basename(b).lower())
     except OSError:
         return False
+
+
+# CFG: how strictly a drawing follows its prompt. Each kind of work has its own, see Advanced
+CFG = {"character": 4.0, "scene": 4.5, "detail": 3.0, "edit": 5.5}
+
+
+def usual_cfg():
+    return {**CFG, **(CAME.get("cfg") or {})}
+
+
+def cfg():
+    return {**usual_cfg(), **(settings()["cfg"] or {})}
+
+
+def save_cfg(kind, value):
+    """value: None puts back what came with the app"""
+    if kind not in CFG:
+        raise Problem("Unknown setting.")
+    try:
+        value = usual_cfg()[kind] if value is None else round(min(12.0, max(1.5, float(value))), 1)  # below 1.5 the negative prompt hardly counts, and at 1 not at all
+    except (TypeError, ValueError):
+        raise Problem("CFG has to be a number.")
+    with lock:
+        save_settings(cfg={**cfg(), kind: value})
 
 
 def save_settings(**change):

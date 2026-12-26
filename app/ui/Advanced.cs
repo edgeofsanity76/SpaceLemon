@@ -3,7 +3,7 @@ using System; using System.Collections.Generic; using System.IO; using System.Li
 
 public class Lora { public string file, name, use, words, note; public bool on, missing; public double strength; }
 public class GpuCard { public string id, name; public double gb; public bool old; }
-public class AdvInfo { public List<GpuCard> cards; public string gpu, gpu_used; public bool gpu_stopped; public string standard, own, use; public bool found; public List<string> models; public List<Lora> loras; }
+public class AdvInfo { public List<GpuCard> cards; public string gpu, gpu_used; public bool gpu_stopped; public string standard, own, use; public bool found; public List<string> models; public List<Lora> loras; public Dictionary<string, double> cfg, cfg_usual; }
 
 public class IdeaModel { public string file, name; }
 public class IdeaInfo { public string use; public List<IdeaModel> models; public Dictionary<string, string> rules, standard; }
@@ -11,6 +11,20 @@ public class IdeaInfo { public string use; public List<IdeaModel> models; public
 partial class Studio
 {
     AdvInfo adv; NegativeInfo negative; IdeaInfo ideas; bool aOther; string aFind = "";
+    static readonly (string key, string name, string tip)[] Guides = {
+        ("character", "Characters", "Pictures without a background, and character cards"), ("scene", "With a background", "Characters with a background, scenes and wallpapers, and also outfits. The people in a group get 1 more"),
+        ("detail", "Detailers", "Face, eyes, hands and the detailers you added"), ("edit", "Inpaint", "Redrawing a part of a picture in Edit") };
+    /// CFG for each kind of drawing: a slider, and a button that puts the usual value back
+    static FrameworkElement Guide(AdvInfo adv, string key, string name, string tip)
+    {
+        double usual = adv.cfg_usual[key], sent = adv.cfg[key]; var says = T("", "text", 14, true); says.Width = 34; says.VerticalAlignment = VerticalAlignment.Center;
+        var much = new Slider { Minimum = 1.5, Maximum = 12, Value = sent, Width = 260, TickFrequency = .5, IsSnapToTickEnabled = true, SmallChange = .5, LargeChange = 1, VerticalAlignment = VerticalAlignment.Center, ToolTip = tip }; AutomationProperties.SetName(much, "CFG: " + name);
+        var back = B($"Usual: {usual:0.0}", () => much.Value = usual, "", "Puts back the value that came with the app"); void say() { says.Text = $"{much.Value:0.0}"; back.IsEnabled = much.Value != usual; } say();
+        var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        wait.Tick += (s, e) => { wait.Stop(); double v = Math.Round(much.Value, 1); if (v != sent) Run(async () => { await Api.Do("/api/option", new { key = "cfg", kind = key, value = v }); sent = adv.cfg[key] = v; }); };
+        much.ValueChanged += (s, e) => { say(); wait.Stop(); wait.Start(); };
+        var label = T(name); label.Width = 140; label.VerticalAlignment = VerticalAlignment.Center; label.ToolTip = tip; return Bar(label, much, says, back);
+    }
     static string Plainly(string file) => file == "waiIllustriousSDXL_v160.safetensors" ? "WAI Illustrious SDXL v16.0" : Path.GetFileNameWithoutExtension(file);
 
     async Task LoadAdvanced() { adv = await Api.Get<AdvInfo>("/api/advanced"); negative = await Api.Get<NegativeInfo>("/api/negative"); aOther = adv.own != ""; }
@@ -72,6 +86,7 @@ partial class Studio
                 box(H3("Model"), T(adv.use == adv.standard ? $"{Plainly(adv.standard)}, the model this app is designed for" : $"{Plainly(adv.use)}, instead of {Plainly(adv.standard)}"), adv.found ? null : T("The file of this model is missing. Press Set up models to get it, or choose another one.", "bad"), other, choose,
                     Soft("This app is designed for the WAI model: the prompts and settings are tuned for it. Other Illustrious models also work, but pictures can look different. Drafts you already have keep the model they were drawn with.")),
                 box(cardRows()),
+                box(new object[] { H3("CFG"), Soft("How strictly a drawing follows its prompt. Lower: softer and freer. Higher: closer to the words, but too high gives hard colours and too much contrast. New drawings use it, also when you finish or regenerate a draft.") }.Concat(Guides.Select(x => (object)Guide(adv, x.key, x.name, x.tip))).ToArray()),
                 box(H3("Negative prompt"), Soft("What must not be in a picture. Every picture gets it, whatever its theme and rating, and the app never picks these tags. The basic negative prompt of the app, which starts with ai-generated, is always in front of it."), Fold("negative", "Read or change it", "The text of the negative prompt", false, area,
                     Bar(B("Save negative prompt", () => keepNot(not), "main", "New pictures use this text"), B("Standard negative prompt", async () => { if (Dialog.Sure("Put back the negative prompt that came with the app? Your text is replaced.", "Put back")) await keepNot(""); }, "", "Puts back the negative prompt that came with the app", negative.text != negative.standard)))),
                 box(H3("Poses"), Soft(DefaultPoses.develop ? "Develop mode: these are the default poses. They go along with the next version, where they can't be changed or chosen." : $"The app came with {DefaultPoses.count} default poses. Those are fixed. To decide yourself, save poses of your own here and choose one in Create."), Tick("Let the app choose a pose", AutoPose, on => { AutoPose = on; Run(() => Api.Do("/api/option", new { key = "auto_pose", value = on })); }, "On: a new picture without a pose of its own gets the default pose that fits its prompt best. Off: only the words in the prompt say how they stand. A pose you choose yourself is always used"), PoseWeight(), PosePanel(poses, "Click a pose to change its name, tags or figure.", EditPose)),

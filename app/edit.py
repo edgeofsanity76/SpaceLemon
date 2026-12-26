@@ -83,7 +83,7 @@ def graph(base, j):
         "83": {"class_type": "SetLatentNoiseMask", "inputs": {"samples": ["82", 0], "mask": ["81", 0]}},
         "85": {"class_type": "DifferentialDiffusion", "inputs": {"model": ["3", 0], "strength": 1.0}},
         "13": {"class_type": "KSampler", "inputs": {"model": ["85", 0], "positive": ["10", 0], "negative": ["11", 0], "latent_image": ["83", 0],
-                                                    "seed": j["seed"], "steps": 28, "cfg": 5.5, "sampler_name": "euler_ancestral", "scheduler": "beta", "denoise": j["amount"]}},
+                                                    "seed": j["seed"], "steps": 28, "cfg": store.cfg()["edit"], "sampler_name": "euler_ancestral", "scheduler": "beta", "denoise": j["amount"]}},
         "84": {"class_type": "VAEDecode", "inputs": {"samples": ["13", 0], "vae": ["3", 2]}},
         "86": {"class_type": "ImageScale", "inputs": {"image": ["84", 0], "upscale_method": "lanczos", "width": b["w"], "height": b["h"], "crop": "disabled"}},
         "89": {"class_type": "ImageCompositeMasked", "inputs": {"destination": ["87", 0], "source": ["86", 0], "x": b["x"], "y": b["y"], "resize_source": False, "mask": ["88", 0]}},

@@ -198,7 +198,7 @@ async def set_model(request):
 @routes.get("/api/advanced")
 async def advanced(request):
     have = await work(store.models)
-    return web.json_response({"cards": await work(gpu.cards, True), "gpu": store.settings()["gpu"], "gpu_used": E.card, "gpu_stopped": E.message == "Stopped", "use": await work(store.model), "standard": store.DEFAULT_MODEL, "own": store.settings()["own_model"], "found": store.model() in have, "models": have, "loras": await work(loras.load)})
+    return web.json_response({"cards": await work(gpu.cards, True), "gpu": store.settings()["gpu"], "gpu_used": E.card, "gpu_stopped": E.message == "Stopped", "use": await work(store.model), "standard": store.DEFAULT_MODEL, "own": store.settings()["own_model"], "found": store.model() in have, "models": have, "loras": await work(loras.load), "cfg": await work(store.cfg), "cfg_usual": store.usual_cfg()})
 
 
 @routes.post("/api/gpu")
@@ -297,6 +297,9 @@ async def option(request):
         return web.json_response({})
     if r.get("key") == "pose_weight":
         await work(partial(store.save_settings, pose_weight=round(min(1.1, max(.2, float(r.get("value") or .5))), 2)))
+        return web.json_response({})
+    if r.get("key") == "cfg":
+        await work(store.save_cfg, r.get("kind"), r.get("value"))
         return web.json_response({})
     if r.get("key") not in ("review", "preview", "crop", "four", "clothes", "play", "notify", "updates", "auto_pose", "turn_detail"):
         raise store.Problem("Unknown setting.")

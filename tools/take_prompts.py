@@ -24,7 +24,7 @@ APP = os.path.join(TOP, "app")
 NAMES = ("lying", "all fours", "kneeling", "on one knee", "squatting", "crouching", "sitting", "standing on one leg", "leaning forward", "leaning back", "leg up", "arms up", "arm up",
          "arms behind head", "hands on own hips", "hand on own hip", "looking back", "from behind", "from side", "standing")
 
-SETTINGS = ("review", "preview", "crop", "four", "mixed", "pose_weight", "auto_pose", "face", "clothes", "play", "tags")
+SETTINGS = ("review", "preview", "crop", "four", "pose_weight", "cfg", "auto_pose", "face", "clothes", "play", "tags")
 
 
 def generic(tags):
