@@ -165,6 +165,17 @@ def _per(v):
     return _whole(v or 0, 0, 9, "Cards per page")
 
 
+def _arranged(r, own, paper):
+    """How the cards lie on the pages for Cricut. own: the places that this set has already. The last ones that somebody made are there for every set"""
+    if r.get("lie") != "own":
+        return {"lie": _lie(r)}
+    if r.get("own"):
+        own = _own(r["own"], paper)
+        store.save_settings(own_cards=own)
+    own = own or store.settings().get("own_cards")
+    return {"lie": "own", "own": own} if own else {"lie": "side"}
+
+
 def _words(scene):
     """What stands behind a costume: "" a soft colour, "auto" a place that fits the theme of the character, or a place in words"""
     return " ".join(str(scene or "").split()).strip(" ,")[:600]
@@ -209,7 +220,7 @@ def deal(kind, r):
     rating, names = str(r.get("rating") or "sfw"), [str(x) for x in r.get("names") or []]
     known = set(store.themes()) | {x["theme"] for x in store.library()}
     theme = lambda t: t if t in known else ""
-    plan = {"kind": kind, "rating": rating, "theme": theme(r.get("theme")), "names": names, "name": " ".join(str(r.get("name") or "").split())[:60], "paper": r.get("paper") if r.get("paper") in PAPER else "A4", "per": _per(r.get("per")), "lie": _lie(r)}
+    plan = {"kind": kind, "rating": rating, "theme": theme(r.get("theme")), "names": names, "name": " ".join(str(r.get("name") or "").split())[:60], "paper": r.get("paper") if r.get("paper") in PAPER else "A4", "per": _per(r.get("per")), **_arranged(r, None, r.get("paper") if r.get("paper") in PAPER else "A4")}
     if kind == "deck":
         t = (list(r.get("themes") or []) + [""] * 4)[:4]
         plan.update(every=bool(r.get("every")), costume=r.get("costume") is not False, scene=_words(r.get("scene")), themes=[theme(x) or plan["theme"] for x in t], back=_colour(r.get("back"), "#8c1d2f"))
@@ -364,7 +375,7 @@ def change(kind, r):
             plan["per"] = _per(r["per"])
         if "lie" in r:
             plan.pop("upright", None)
-            plan["lie"] = _lie(r)
+            plan.update(_arranged(r, plan.get("own"), plan["paper"]))
         for k, to in (("name", lambda v: " ".join(str(v).split())[:60]), ("paper", lambda v: v if v in PAPER else "A4"), ("back", lambda v: _colour(v, plan.get("back"))), ("wide", bool), ("year", lambda v: _whole(v, 1900, 2200, "The year"))):
             if k in r and k in plan:
                 plan[k] = to(r[k])
@@ -407,7 +418,7 @@ def show(plan):
     """What the window needs. key: changes when the card looks different"""
     if not plan:
         return None
-    names, rest = {x["f"]: x["name"] for x in store.library()}, {k: v for k, v in plan.items() if k not in ("slots", "names", "made", "per", "upright", "lie", *(() if plan["kind"] == "year" else ("paper",)), *(("name",) if plan["kind"] == "deck" else ()))}
+    names, rest = {x["f"]: x["name"] for x in store.library()}, {k: v for k, v in plan.items() if k not in ("slots", "names", "made", "per", "upright", "lie", "own", *(() if plan["kind"] == "year" else ("paper",)), *(("name",) if plan["kind"] == "deck" else ()))}
     cards = []
     for i, s in enumerate(plan["slots"]):
         f, on = _from(plan, i), _where(plan, i)
@@ -416,7 +427,7 @@ def show(plan):
         cards.append({"i": i, "f": f, "name": (s.get("born") or {}).get("name") or names.get(f, ""), "title": title(plan, i), "rare": s.get("rare", ""), "costume": bool(s.get("costume")), "dressed": bool(on and on != f), "gone": bool(s) and not on and not s.get("born"), "key": hashlib.md5(json.dumps([rest, s, on, when, said, len(plan["slots"])]).encode()).hexdigest()[:12]})
     if plan["kind"] != "year":
         cards.append({"i": -1, "f": None, "name": "", "title": "The back", "rare": "", "costume": False, "dressed": False, "gone": False, "key": hashlib.md5(json.dumps(rest).encode()).hexdigest()[:12]})
-    return {**{k: v for k, v in plan.items() if k not in ("slots", "made")}, "lie": _lie(plan), "cards": cards}
+    return {**{k: v for k, v in plan.items() if k not in ("slots", "made")}, "lie": _lie(plan), "own": plan.get("own") or store.settings().get("own_cards"), "cards": cards}
 
 
 # ---------------------------------------------------------------- pictures
@@ -840,20 +851,20 @@ def clean(t):
     return re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", t).strip(" .")
 
 
-def _looks(plan):
+def _looks(plan, how):
     """Changes when an export would look different."""
     seen = []
     for i, s in enumerate(plan["slots"]):
         on, name = _where(plan, i), (_from(plan, i) or "/").split("/")[1].replace("_", " ")
         seen.append([on, os.path.getmtime(path(on)) if on else 0, s.get("rare"), bio.saved(name) if name and plan["kind"] == "trade" else None])
-    return hashlib.md5(json.dumps([seen, *(plan.get(k) for k in ("paper", "back", "year", "wide")), *([plan["per"]] if plan.get("per") else []), *([] if _lie(plan) == "side" else ["upright" if _lie(plan) == "up" else _lie(plan)]), plan["name"] if plan["kind"] == "trade" else ""], default=str).encode()).hexdigest()
+    return hashlib.md5(json.dumps([seen, *(plan.get(k) for k in ("paper", "back", "year", "wide")), *([plan["per"]] if plan.get("per") else []), *(["corners", _how(plan)] if how == "cricut" else []), plan["name"] if plan["kind"] == "trade" else ""], default=str).encode()).hexdigest()
 
 
 def _note(kind, how, got):
     """Remembers an export with its set. how: save or cricut"""
     with lock:
         plan = get(kind)
-        plan["made"] = {**(plan.get("made") or {}), how: {"got": got, "at": time.time(), "looks": _looks(plan), "paper": plan["paper"]}}
+        plan["made"] = {**(plan.get("made") or {}), how: {"got": got, "at": time.time(), "looks": _looks(plan, how), "paper": plan["paper"]}}
         _keep(plan)
     return got
 
@@ -865,9 +876,9 @@ def made(kind, how):
     if x and os.path.isdir(x["got"]["folder"]):
         got, known = x["got"], store.settings().get("cut_at") or {}
         for p in got.get("places") or []:  # measured since
-            if at := known.get(_spot(x["paper"], p["cols"], p["rows"], _lie(p))):
+            if at := known.get(_spot(x["paper"], p)):
                 p.update(left=at[0], top=at[1], known=True)
-        return {"folder": got["folder"], "at": x["at"], "same": True, "changed": x["looks"] != _looks(plan), "got": got}
+        return {"folder": got["folder"], "at": x["at"], "same": True, "changed": x["looks"] != _looks(plan, how), "got": got}
     to = _named(plan, " for Cricut" if how == "cricut" else "")
     have = [p for p in (to, *(f"{to} ({n})" for n in range(2, 100))) if os.path.isdir(p)]
     if not have:
@@ -896,23 +907,81 @@ def _new_folder(plan, end=""):
 
 
 # Print Then Cut: the largest picture inside the cutting marks is 18.29 x 26.97 cm on A4 and 18.90 x 25.25 cm on US Letter
-# (help.cricut.com, "How large can I Print Then Cut?", August 2026). More cards fit when they lie on their side.
-CUT = {"A4": {"side": 4, "up": 3, "diamond": 3}, "Letter": {"side": 3, "up": 2, "diamond": 3}}  # rows of two cards
-LIES = ("side", "up", "diamond")  # on their side, upright, or two on their side with two upright ones below and two on their side again
+# (help.cricut.com, "How large can I Print Then Cut?", August 2026). The marks also take a step out of every corner, as Design Space shows on the page:
+# 3.35 cm along one side and 0.95 cm along the other, both ways. Measured on A4; the marks are the same on US Letter.
+AREA = {"A4": (2160, 3185), "Letter": (2232, 2982)}  # in dots
+LONG, SHORT = 396, 113
+CUT = {"A4": {"side": 6, "up": 4, "diamond": 6}, "Letter": {"side": 4, "up": 4, "diamond": 4}}  # so many cards fit
+LIES = ("side", "up", "diamond")  # on their side, upright, or on their side with one at the top, pairs in the middle and one at the bottom
 
 
 def _lie(x):
-    """How the cards lie on the pages for Cricut, in a plan or in a place."""
-    return x["lie"] if x.get("lie") in LIES else "up" if x.get("upright") else "side"
+    """How the cards lie on the pages for Cricut, in a plan or in a place. own: where the person put them"""
+    return "own" if x.get("lie") == "own" and x.get("own") else x["lie"] if x.get("lie") in LIES else "up" if x.get("upright") else "side"
+
+
+def _how(x):
+    """The same, as _spots wants it: a name, or the places themselves"""
+    return x["own"] if _lie(x) == "own" else _lie(x)
+
+
+def _own(v, paper):
+    """The places that a person chose for the cards of one page, checked: [left, top, upright (1 or 0)] in dots"""
+    try:
+        spots = [[int(x), int(y), int(bool(up))] for x, y, up in v]
+    except (TypeError, ValueError):
+        spots = []
+    if not 1 <= len(spots) <= 12:
+        raise store.Problem("Put at least one card on the page.")
+    for i, a in enumerate(_boxes(spots)):
+        for b in _boxes(spots)[:i]:
+            if max(b[0] - a[2], a[0] - b[2], b[1] - a[3], a[1] - b[3]) < 24:
+                raise store.Problem("Two cards touch each other. Leave at least 2 mm between them, so the machine can cut around each one.")
+    if not _inside(spots, paper):  # made for other paper: in the middle, then
+        x, y = _middle(_spots(spots, len(spots)), paper)
+        spots = [[a + x, b + y, int(up)] for a, b, up in _spots(spots, len(spots))]
+    if not _inside(spots, paper):
+        raise store.Problem(f"Your arrangement does not fit in the part of {'US Letter' if paper == 'Letter' else paper} that Design Space can cut. Press Arrange, and move the cards away from the edges and corners or take one off.")
+    return spots
+
+
+def _boxes(spots):
+    return [(x, y, x + _size(up)[0], y + _size(up)[1]) for x, y, up in spots]
+
+
+def _inside(spots, paper):
+    """Are all cards in the part of the paper that Design Space can cut?"""
+    W, H = AREA[paper]
+    for a, b, c, d in _boxes(spots):
+        x, y = min(a, W - c), min(b, H - d)  # to the nearest side, and to the top or bottom
+        if min(x, y) < 0 or x < LONG and y < SHORT or x < SHORT and y < LONG:
+            return False
+    return True
+
+
+def _middle(spots, paper):
+    """Where cards that start at 0, 0 have to start, to be in the middle of that part"""
+    return tuple((all_ - max(b[k] for b in _boxes(spots))) // 2 for all_, k in zip(AREA[paper], (2, 3)))
+
+
+def _corner(how, n, paper):
+    """Where the picture of n cards starts on the paper, in dots from the left and from the top"""
+    x, y = _middle(_spots(how, n), paper) if isinstance(how, str) else (min(s[k] for s in how[:n]) for k in (0, 1))
+    return (PAPER[paper][0] - AREA[paper][0]) // 2 + x, (PAPER[paper][1] - AREA[paper][1]) // 2 + y
 
 
 def _spots(lie, n):
-    """(left, top, upright) for each of n cards, in dots. The left half is the mirror of the right half, so the backs fit after turning the sheet over"""
-    if lie == "side":
-        return [(k % 2 * 1080, k // 2 * 780, False) for k in range(n)]
+    """(left, top, upright) for each of n cards, in dots. lie: a name, or places that somebody chose"""
+    if not isinstance(lie, str):
+        x0, y0 = min(s[0] for s in lie[:n]), min(s[1] for s in lie[:n])
+        return [(x - x0, y - y0, bool(up)) for x, y, up in lie[:n]]
+    if lie == "side":  # two or three stand above each other
+        return [(0, k * 780, False) for k in range(n)] if n < 4 else [(k % 2 * 1080, k // 2 * 780, False) for k in range(n)]
     if lie == "up":
         return [(k % 2 * (CW + 30), k // 2 * (CH + 30), True) for k in range(n)]
-    return [(0, 0, False), (1080, 0, False), (300, CW + 36, True), (300 + CW + 31, CW + 36, True), (0, CW + CH + 72, False), (1080, CW + CH + 72, False)][:n]
+    left = [540, 0, 1080, *([0, 1080] if n > 4 else []), 540][:n]
+    x0 = min(left)
+    return [(x - x0, y * 780, False) for x, y in zip(left, (0, 1, 1, 2, 2, 3) if n > 4 else (0, 1, 1, 2))]
 
 
 def _size(up):
@@ -957,7 +1026,7 @@ def back_page(plan, n, left, top, lie="side"):
     """The other side of a sheet of cards, turned over like a page in a book: a back behind every card. left, top: where the cards start on the front, in dots.
     Every back goes on a little around its card, for a printer that is not exact."""
     W, H = PAPER[plan["paper"]]
-    im, more = Image.new("RGB", (W, H), "white"), 20 if lie == "side" else 15
+    im, more = Image.new("RGB", (W, H), "white"), 20 if lie == "side" else 15 if isinstance(lie, str) else 12
     one = back(plan)
     for x, y, up in _spots(lie, n):
         b = _turn(one, up)
@@ -967,9 +1036,16 @@ def back_page(plan, n, left, top, lie="side"):
     return im
 
 
-def _spot(paper, cols, rows, lie):
-    """The name of what was measured for pages like this"""
-    return f"{paper} {cols}x{rows}" + {"side": "", "up": " upright"}.get(lie, " " + lie)
+def _spot(paper, x):
+    """The name of what was measured for pages like this place"""
+    if _lie(x) == "own":
+        return f"{paper} own {hashlib.md5(json.dumps(x['own']).encode()).hexdigest()[:8]}"
+    return f"{paper} {_lie(x)} {x.get('n') or 'before'}"
+
+
+# the places in exports from before the corners were kept free: they can still get their backs
+BEFORE = {"side": [[k % 2 * 1080, k // 2 * 780, 0] for k in range(8)], "up": [[k % 2 * (CW + 30), k // 2 * (CH + 30), 1] for k in range(6)],
+          "diamond": [[0, 0, 0], [1080, 0, 0], [300, CW + 36, 1], [300 + CW + 31, CW + 36, 1], [0, CW + CH + 72, 0], [1080, CW + CH + 72, 0]]}
 
 
 MEASURED = "Only when the backs do not line up"  # a folder with the test page, and the backs as a PDF for where the cards really are on the paper
@@ -986,18 +1062,25 @@ def cut_backs(kind, r):
     kept, to = dict(store.settings().get("cut_at") or {}), os.path.join(to, MEASURED)
     os.makedirs(to, exist_ok=True)
     for x in r.get("places") or []:
-        lie = _lie(x)
-        cols, rows = (min(m, max(1, int(x[k]))) for m, k in ((2, "cols"), (CUT[plan["paper"]][lie], "rows")))
-        spots = _spots(lie, cols * rows)
+        how = _how(x)
+        if _lie(x) == "own":
+            x = {**x, "own": _own(x["own"], plan["paper"])}
+            how, n = x["own"], len(x["own"])
+        else:
+            n = min(CUT[plan["paper"]][how], int(x.get("n") or 0))
+            if n < 1:
+                how = BEFORE[how]
+                n = max(1, min(len(how), int(x["cols"]) * int(x["rows"])))
+        spots = _spots(how, n)
         left, top = (float(x[k]) for k in ("left", "top"))
-        a, b = round(left / 2.54 * DPI), round(top / 2.54 * DPI)
+        a, b = round(left / 2.54 * DPI) - spots[0][0], round(top / 2.54 * DPI) - spots[0][1]  # the first card is not always in the corner
         if min(a, b) < 0 or any(a + x_ + _size(up)[0] > W or b + y_ + _size(up)[1] > H for x_, y_, up in spots):
             raise store.Problem("The cards would not fit on the paper like that. Measure from the edge of the paper to the edge of the first card, in cm.")
         try:
-            _pdf([back_page(plan, len(spots), a, b, lie)], os.path.join(to, f"Backs for {clean(str(x['name'])).lower()}.pdf"))
+            _pdf([back_page(plan, n, a, b, how)], os.path.join(to, f"Backs for {clean(str(x['name'])).lower()}.pdf"))
         except PermissionError:
             raise store.Problem("The PDF with the backs is open in another program. Close it there and try again.") from None
-        kept[_spot(plan["paper"], cols, rows, lie)] = [left, top]
+        kept[_spot(plan["paper"], x)] = [left, top]
     if r.get("measured"):
         store.save_settings(cut_at=kept)
     return {"folder": to}
@@ -1009,11 +1092,13 @@ def cricut(kind):
     if kind == "year":
         raise store.Problem("A calendar has nothing to cut out. Save it and print the pages.")
     paper, many = plan["paper"], len(plan["slots"])
-    lie, (W, H), known = _lie(plan), PAPER[paper], store.settings().get("cut_at") or {}
-    most, name_ = 2 * CUT[paper][lie], "US Letter" if paper == "Letter" else paper
-    per = plan.get("per") or most
+    lie, how, (W, H), known = _lie(plan), _how(plan), PAPER[paper], store.settings().get("cut_at") or {}
+    if lie == "own":
+        how = _own(how, paper)  # it can be from other paper
+    most, name_ = len(how) if lie == "own" else CUT[paper][lie], "US Letter" if paper == "Letter" else paper
+    per = most if lie == "own" else plan.get("per") or most
     if per > most:
-        raise store.Problem(f"On {name_}, Design Space can print and cut at most {most} cards of this size on a page{ {'side': '', 'up': ' when they stand upright', 'diamond': ' in a diamond'}[lie]}. Choose {most} or fewer under Cards per page{', or cards on their side' if lie != 'side' and per <= 2 * CUT[paper]['side'] else ''}.")
+        raise store.Problem(f"On {name_}, Design Space can print and cut at most {most} cards of this size on a page{ {'side': '', 'up': ' when they stand upright', 'diamond': ' in a diamond'}[lie]}. Choose {most} or fewer under Cards per page{', or cards on their side' if lie != 'side' and per <= CUT[paper]['side'] else ''}.")
     cm = lambda dots: round(dots / DPI * 2.54, 2)
     with ThreadPoolExecutor(4) as pool:
         cards = list(pool.map(lambda i: draw(plan, i), range(many)))
@@ -1022,24 +1107,23 @@ def cricut(kind):
         cards += [cards[more[k % len(more)]] for k in range(spare)]
         to, files, places = _new_folder(plan, " for Cricut"), [], []
         os.makedirs(to)
-        for n, im in enumerate(pool.map(lambda k: cut_page(cards[k:k + per], lie), range(0, len(cards), per)), 1):
+        for n, im in enumerate(pool.map(lambda k: cut_page(cards[k:k + per], how), range(0, len(cards), per)), 1):
             files.append({"file": f"Page {n:02} - SET WIDTH {im.width / DPI * 2.54:.2f}cm.png", "w": cm(im.width), "h": cm(im.height)})
             im.save(os.path.join(to, files[-1]["file"]), dpi=(DPI, DPI), compress_level=4)
-            size = (min(2, per, many), math.ceil(min(per, many) / 2))  # every page is full, or there is only one
-            if places and (places[-1]["cols"], places[-1]["rows"]) == size:
-                places[-1]["last"] = n
-            else:  # the middle of the paper, until somebody has measured it
-                at = known.get(_spot(paper, *size, lie))
-                places.append({"cols": size[0], "rows": size[1], "lie": lie, "first": n, "last": n, "w": cm(im.width), "h": cm(im.height), "known": bool(at),
-                               "left": at[0] if at else cm((W - im.width) / 2), "top": at[1] if at else cm((H - im.height) / 2)})
+        n = min(per, many)  # every page is full, or there is only one
+        x = {"cols": min(2, n), "rows": math.ceil(n / 2), "n": n, "lie": lie, **({"own": how} if lie == "own" else {}), "first": 1, "last": len(files), "w": files[0]["w"], "h": files[0]["h"]}
+        at, first, (left, top) = known.get(_spot(paper, x)), _spots(how, n)[0], _corner(how, n, paper)
+        for y in files:
+            y.update(x=cm(left), y=cm(top))
+        places.append({**x, "known": bool(at), "left": at[0] if at else cm(left + first[0]), "top": at[1] if at else cm(top + first[1])})
     backs, one, name = [], back(plan), lambda a, b: f"Page {a}" if a == b else f"Pages {a} to {b}"
-    im = cut_page([one] * min(per, many), lie, True)  # every page is full, or there is only one
-    backs.append({"file": f"Backs for {name(1, len(files)).lower()} - SET WIDTH {im.width / DPI * 2.54:.2f}cm.png", "w": cm(im.width), "h": cm(im.height)})
+    im = cut_page([one] * min(per, many), how, True)  # every page is full, or there is only one
+    backs.append({"file": f"Backs for {name(1, len(files)).lower()} - SET WIDTH {im.width / DPI * 2.54:.2f}cm.png", "w": cm(im.width), "h": cm(im.height), "x": cm(W - left - im.width), "y": cm(top)})
     im.save(os.path.join(to, backs[-1]["file"]), dpi=(DPI, DPI), compress_level=4)
     os.makedirs(os.path.join(to, MEASURED))
     for x in places:
         x["name"] = name(x["first"], x["last"])
-        im = test_page(x["cols"] * x["rows"], lie)
+        im = test_page(x["n"], how)
         im.save(os.path.join(to, MEASURED, f"Test for {x['name'].lower()} - SET WIDTH {im.width / DPI * 2.54:.2f}cm.png"), dpi=(DPI, DPI), compress_level=4)
     cut_backs(kind, {"folder": to, "places": places})
     return _note(kind, "cricut", {"folder": to, "cards": many, "spare": spare, "pages": len(files), "files": files, "backs": backs, "places": places, "paper": name_})

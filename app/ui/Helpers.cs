@@ -51,7 +51,7 @@ public class Asked { public string prompt, negative, second; public bool exact, 
 public class Named { public string name, look, tone; public List<string> ratings, names; public string template; }
 public class TagRow { public string tag; public long n; }
 public class FolderRow { public string name, path, about; public int files; }
-public class ExportFile { public string file; public double w, h; }
+public class ExportFile { public string file; public double w, h, x, y; }
 public class Exported { public int tags; public List<ExportFile> files; public List<string> notes; public string folder, size_note; public Page page; }
 public class Det { public string id = "", name = "", model = "", prompt = ""; public bool built_in, on = true; public double amount = .35, confidence = .25, room = 3, size = 512; public Det Copy() => (Det)MemberwiseClone(); }
 public class DetList { public bool turn = true; public List<Det> items, defaults; public List<string> files; }
