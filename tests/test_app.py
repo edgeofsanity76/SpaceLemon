@@ -3571,36 +3571,52 @@ class Creating(unittest.TestCase):
     def test_cards_for_cricut_fit_inside_the_marks(self):
         blank = [Image.new("RGB", (prints.CW, prints.CH), "red")] * 8
         for paper, most in (("A4", (18.29, 26.97)), ("Letter", (18.90, 25.25))):
-            for up in (False, True):
-                c, r = prints.CUT[paper][up]
-                im = prints.cut_page(blank[:c * r], paper, up=up)
+            for lie, rows in prints.CUT[paper].items():
+                im = prints.cut_page(blank[:rows * 2], lie)
                 self.assertLessEqual(im.width / 300 * 2.54, most[0])
                 self.assertLessEqual(im.height / 300 * 2.54, most[1])
                 plan = {"paper": paper, "back": "#8c1d2f"}
-                for cols, rows in ((c, r), (1, 1)):
+                for n in (rows * 2, 1):
                     front = Image.new("L", prints.PAPER[paper])
-                    cards = prints.cut_page(blank[:cols * rows], paper, up=up).getchannel("A")
+                    cards = prints.cut_page(blank[:n], lie).getchannel("A")
                     front.paste(cards, (150, 210))
-                    self.assertEqual(prints.test_page(cols, rows, up).getchannel("A").tobytes(), cards.tobytes())  # the test page has them in the same places
+                    self.assertEqual(prints.test_page(n, lie).getchannel("A").tobytes(), cards.tobytes())  # the test page has them in the same places
+                    self.assertEqual(prints.cut_page(blank[:n], lie, True).getchannel("A").tobytes(), cards.transpose(Image.FLIP_LEFT_RIGHT).tobytes())
                     there = np.asarray(front.transpose(Image.FLIP_LEFT_RIGHT)) > 128  # the sheet, turned over like a page in a book
-                    page = prints.back_page(plan, cols, rows, 150, 210, up)
-                    one = np.asarray(prints._turn(prints.back(plan), up))
+                    page = prints.back_page(plan, n, 150, 210, lie)
                     places = ndi.find_objects(ndi.label(there)[0])
-                    self.assertEqual(len(places), cols * rows)
+                    self.assertEqual(len(places), n)
                     for s in places:
-                        self.assertTrue(np.array_equal(np.asarray(page)[s], one))  # a whole back, exactly behind every card
+                        w, h = s[1].stop - s[1].start, s[0].stop - s[0].start
+                        self.assertEqual({w, h}, {prints.CW, prints.CH})
+                        self.assertTrue(np.array_equal(np.asarray(page)[s], np.asarray(prints._turn(prints.back(plan), h > w))))  # a whole back, exactly behind every card
+
+    def test_a_diamond_for_cricut(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            self._prints(d, [("Ann Reed", "western", False), ("Bea Holt", "beach", False), ("Cy Marsh", "beach", True)])
+            prints.deal("trade", {"rating": "sfw", "count": 7, "lie": "diamond"})
+            got = prints.cricut("trade")
+            self.assertEqual((got["pages"], got["spare"], got["places"][0]["lie"]), (2, 5, "diamond"))
+            for x in got["files"] + got["backs"]:
+                with Image.open(os.path.join(got["folder"], x["file"])) as im:
+                    at = sorted(ndi.find_objects(ndi.label(np.asarray(im.getchannel("A")) > 128)[0]), key=lambda s: (s[0].start, s[1].start))
+                    self.assertEqual(["up" if s[0].stop - s[0].start == prints.CH else "side" for s in at], ["side", "side", "up", "up", "side", "side"])
+            prints.cut_backs("trade", {"folder": got["folder"], "places": [{**got["places"][0], "left": 1.6, "top": 3}], "measured": True})
+            self.assertEqual(store.settings()["cut_at"], {"A4 2x3 diamond": [1.6, 3.0]})
+            self.assertRaises(store.Problem, prints.cut_backs, "trade", {"folder": got["folder"], "places": [{**got["places"][0], "left": 5, "top": 3}]})
+            self.assertEqual(prints._lie({"upright": True}), "up")  # a set from before there was a diamond
 
     def test_upright_cards_for_cricut(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
             self._prints(d, [("Ann Reed", "western", False), ("Bea Holt", "beach", False), ("Cy Marsh", "beach", True)])
             prints.deal("trade", {"rating": "sfw", "count": 7})
             keys = [c["key"] for c in prints.show(prints.get("trade"))["cards"]]
-            shown = prints.show(prints.change("trade", {"upright": True, "per": 0, "paper": "Letter"}))
-            self.assertEqual((shown["upright"], [c["key"] for c in shown["cards"]]), (True, keys))  # no card is drawn again for this
+            shown = prints.show(prints.change("trade", {"lie": "up", "per": 0, "paper": "Letter"}))
+            self.assertEqual((shown["lie"], [c["key"] for c in shown["cards"]]), ("up", keys))  # no card is drawn again for this
             self.assertEqual(prints.cricut("trade")["pages"], 2)  # four on US Letter
             prints.change("trade", {"paper": "A4"})
             got = prints.cricut("trade")
-            self.assertEqual((got["pages"], got["spare"], got["places"][0]["cols"], got["places"][0]["rows"], got["places"][0]["upright"]), (2, 5, 2, 3, True))
+            self.assertEqual((got["pages"], got["spare"], got["places"][0]["cols"], got["places"][0]["rows"], got["places"][0]["lie"]), (2, 5, 2, 3, "up"))
             for x in got["files"] + got["backs"]:
                 with Image.open(os.path.join(got["folder"], x["file"])) as im:
                     at = ndi.find_objects(ndi.label(np.asarray(im.getchannel("A")) > 128)[0])
