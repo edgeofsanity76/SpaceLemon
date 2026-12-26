@@ -36,7 +36,11 @@ partial class Studio
         var all = ReviewAll; if (large) all = all.Where(x => ReviewPicture(x) != null).ToList(); if (all.Count == 0) return; int at = all.FindIndex(x => x.Uid == reviewAt), to;
         if (at < 0) to = Math.Max(0, all.FindIndex(x => Waits(x.Uid)));
         else if (key == Key.Left || key == Key.Right || large) to = at + (key == Key.Left || key == Key.Up ? -1 : 1);
-        else { double top = all[0].TranslatePoint(new Point(), reviewTiles).Y; int cols = Math.Max(1, all.Count(x => Math.Abs(x.TranslatePoint(new Point(), reviewTiles).Y - top) < 2)); to = at + (key == Key.Up ? -cols : cols); if (to >= all.Count && at / cols < (all.Count - 1) / cols) to = all.Count - 1; }
+        else
+        {   // the nearest tile in the row above or below
+            var spots = all.Select(x => x.TranslatePoint(new Point(), reviewTiles)).ToList(); var here = spots[at]; var rows = spots.Select(p => p.Y).Where(y => key == Key.Up ? y < here.Y - 2 : y > here.Y + 2).ToList(); if (rows.Count == 0) return;
+            double row = key == Key.Up ? rows.Max() : rows.Min(); to = Enumerable.Range(0, all.Count).Where(i => Math.Abs(spots[i].Y - row) < 2).OrderBy(i => Math.Abs(spots[i].X - here.X)).First();
+        }
         if (to >= 0 && to < all.Count) ChooseReview(all[to].Uid); if (large) ShowReview();
     }
     /// true = the key was for the tiles

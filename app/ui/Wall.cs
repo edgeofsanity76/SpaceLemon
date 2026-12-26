@@ -102,16 +102,17 @@ partial class Studio
         var mine = Jobs.Where(j => j.kind == "wall").Reverse().ToList(); var drafts = mine.Where(j => j.Draft).ToList(); var live = mine.Where(j => j.Live).ToList(); var loose = mine.Where(j => !j.Live).ToList();
         async Task each(List<Job> list, string what) { try { foreach (var j in list) await Act(j.id, what); } finally { await Poll(); DrawWalls(); } }
         async Task after() { await Poll(); DrawWalls(); }
-        var now = new WrapPanel();
-        foreach (var j in mine.Where(j => j.status != "waiting").OrderByDescending(j => j.status == "working"))
+        var now = new Rows();
+        var desk = DeskOf("wall", 1.5); desk.Begin(live.Count > 0); bool had(Job j) => desk.Has(j.id);
+        foreach (var j in mine.Where(j => !j.Live || had(j)).OrderBy(j => desk.Place(j.id)).ToList())
         {
             Button away(string text) => B(text, async () => { if (j.status != "failed" && !SureDrop(j)) return; await Act(j.id, "discard"); await after(); });
-            var body = j.Live ? (StackPanel)Progress(j, WallPic) : j.status == "failed" ? Failed(j, WallPic, B("Try again", async () => { await Redraw(j); await after(); }, "main"), away("Discard"))
+            var body = j.Live ? (StackPanel)Progress(j, WallPic, true) : j.status == "failed" ? Failed(j, WallPic, B("Try again", async () => { await Redraw(j); await after(); }, "main"), away("Discard"))
                 : j.Done ? Inside(Look(Draft(j), j.title, 190), WallPic, Warned(j, "Finished. Save it to keep it."), B("Save wallpaper", async () => { await Api.Post<Saved>($"/api/jobs/{j.id}/keep", new { }); walls = null; await LoadWalls(); await after(); Toast("Saved with your wallpapers."); }, "main"),
                     Icons(B("Retry", async () => { await Again(j); DrawWalls(); }, "", "Not good enough? Throws this wallpaper away and draws it again, with a new seed"), null, null, null, null, away("Discard")))
                 : Inside(Look(Draft(j), j.title + " (draft)", 190), WallPic, Warned(j, $"Quick draft. Finish adds detail and makes it {j.w} x {j.h}."), B("Finish", async () => { await Act(j.id, "finish"); await after(); }, "main", "Adds detail, improves face, eyes and hands, and makes it the size you chose"),
                     Icons(B("Regenerate", async () => { await Redraw(j); await after(); }, "", "Draws another draft with the same words"), null, null, TagsButton(j), null, away("Discard")));
-            now.Children.Add(Tile(j.id, One(j.title, "text", 14, true), $"{j.theme}, {Rated(j.rating)}, {j.w} x {j.h}", body, WallWide));
+            now.Children.Add(desk.In(j.id, Tile(j.id, One(j.title, "text", 14, true), $"{j.theme}, {Rated(j.rating)}, {j.w} x {j.h}", body, WallWide)));
         }
         var old = new WrapPanel();
         foreach (var x in walls.saved.Take(wShown))
@@ -128,8 +129,8 @@ partial class Studio
         }
         var all = Bar(B("Save all", keepAll, "", "Saves every finished wallpaper", mine.Any(j => j.Done)), B("Finish all", () => each(drafts, "finish"), "", null, drafts.Count > 0), B("Stop all", async () => { if (Dialog.Sure($"Stop {Many(live.Count, "wallpaper")}? Drafts and finished ones stay.", "Stop all")) await each(live, "cancel"); }, "", "Stops the wallpapers that are being made or waiting", live.Count > 0),
             B("Discard all", async () => { if (Dialog.Sure($"Discard {Many(loose.Count, "new wallpaper")}? This can't be undone. Saved wallpapers stay.", "Discard all")) await each(loose, "discard"); }, "", "Throws away every new wallpaper that is not saved", loose.Count > 0));
-        wallBox.Content = Keep(Col(12, Join(H2("New wallpapers"), all), Waiting(mine), mine.Count > 0 ? (object)now : Soft("Choose a character and a background on the left, and press Generate."), Join(H2($"Saved wallpapers ({walls.saved.Count})"), B("Open folder", () => Api.Do("/api/wallpapers/show", new { }), "", "Opens the folder with your wallpapers")),
-            walls.saved.Count > 0 ? (object)old : Soft("Nothing saved yet."), walls.saved.Count > wShown ? Bar(Plain("Show more", () => { wShown += 60; DrawWalls(); }, "Shows older wallpapers too")) : null), "walls");
+        Lay(desk, wallBox, Join(H2("New wallpapers"), all), mine, had, Col(12, mine.Count > 0 ? (object)now : Soft("Choose a character and a background on the left, and press Generate."), Join(H2($"Saved wallpapers ({walls.saved.Count})"), B("Open folder", () => Api.Do("/api/wallpapers/show", new { }), "", "Opens the folder with your wallpapers")),
+            walls.saved.Count > 0 ? (object)old : Soft("Nothing saved yet."), walls.saved.Count > wShown ? Bar(Plain("Show more", () => { wShown += 60; DrawWalls(); }, "Shows older wallpapers too")) : null));
     }
     static Button Plain(string text, Action click, string tip) => B(T(text), click, "", tip);
     Button LookSmall(WallItem x) { var b = B(Pics.Show(WallUrl(x, true), 640, 190, x.name), () => Whole(WallUrl(x, false), $"{x.name}, {x.w} x {x.h}"), "card", "Show the whole wallpaper"); AutomationProperties.SetName(b, x.name); return b; }

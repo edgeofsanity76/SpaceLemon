@@ -18,11 +18,10 @@ class Shelf
 
 partial class Studio
 {
-    /// Everything on this page that waits, in the order it is drawn, in small rows. The one that is being drawn has its own tile
-    FrameworkElement Waiting(IEnumerable<Job> page)
+    /// Everything on this page that waits, in the order it is drawn: (a line above, small rows)
+    (FrameworkElement, FrameworkElement) Waiting(List<Job> mine)
     {
-        var mine = page.ToList(); // four drafts to choose from are one row, until the first one is there
-        var rows = mine.Where(j => j.status == "waiting" && !HasTile(j, mine)).GroupBy(j => j.Offered ? j.four : j.id).Select(g => g.OrderBy(j => j.place).ToList()).OrderBy(g => g[0].place).ToList(); if (rows.Count == 0) return null;
+        var rows = mine.Where(j => j.status == "waiting").GroupBy(j => j.Offered ? j.four : j.id).Select(g => g.OrderBy(j => j.place).ToList()).OrderBy(g => g[0].place).ToList(); if (rows.Count == 0) return (null, null);
         string first = InLine().FirstOrDefault(j => j.status == "waiting")?.id; var all = new WrapPanel(); int n = 0;
         foreach (var g in rows.Take(60))
         {
@@ -33,11 +32,8 @@ partial class Studio
             all.Children.Add(new Border { Width = 268, Margin = new Thickness(0, 0, 8, 8), Background = Brush("raise"), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 4, 5, 4), Child = new DockPanel { Children = { number, stop, next, text } } });
         }
         if (rows.Count > 60) { var more = Soft($"and {rows.Count - 60} more"); more.Margin = new Thickness(6, 8, 0, 8); all.Children.Add(more); }
-        var box = new ScrollViewer { MaxHeight = 132, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = all }; AutomationProperties.SetName(box, "Waiting");
-        return Col(8, Join(T($"Waiting: {rows.Count}" + (Paused ? " (paused)" : ""), "text", 14, true), B(T("Queue"), QueueDialog, "", "Everything that waits, also from other pages: change the order, or pause")), box);
+        var above = Join(T($"Waiting: {rows.Count}" + (Paused ? " (paused)" : ""), "text", 14, true), B(T("Queue"), QueueDialog, "", "Everything that waits, also from other pages: change the order, or pause")); above.Margin = new Thickness(0, 0, 0, 8); return (above, all);
     }
-    /// One that waits is only a row, unless its three brothers are there to choose from
-    static bool HasTile(Job j, List<Job> page) => j.status != "waiting" || j.Offered && page.Any(x => x.four == j.four && x.Offered && x.status != "waiting");
     /// Changes when something on a page with new pictures looks different
     string WorkSig() => string.Join(",", Jobs.Select(j => j.id + j.status + j.held + j.seed + "." + j.rev)) + Preview + Paused + "|" + string.Join(",", InLine().Where(j => j.status == "waiting").Select(j => j.id));
 
@@ -63,7 +59,7 @@ partial class Studio
         Follow(t, () => { bool any = InLine().Any(j => j.status == "waiting"); if (!any) drawNext = false; t.IsChecked = drawNext; t.Visibility = any ? Visibility.Visible : Visibility.Collapsed; }); t.Visibility = Visibility.Collapsed; return t;
     }
     /// After Generate: the page goes to the top, where the new ones are
-    async Task Sent() { drawNext = false; foreach (var k in new[] { "jobs", "walls", "wearlist" }) scrolls.Remove(k); await Poll(); }
+    async Task Sent() { drawNext = false; if (desks.TryGetValue(View, out var d)) d.List.ScrollToTop(); await Poll(); }
 
     /// The options that are folded away, with a line that says which are in use. Built when it is opened: most pictures don't need them
     Expander Options(Func<List<string>> used, Func<FrameworkElement> rest)

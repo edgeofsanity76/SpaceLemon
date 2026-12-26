@@ -457,9 +457,10 @@ partial class Studio
                 string what = string.Join(", ", new[] { (loose.Count(j => j.Draft), loose.Count(j => j.Draft) == 1 ? "draft" : "drafts"), (ready, (ready == 1 ? "finished one" : "finished ones") + " you did not save"), (loose.Count(j => !j.Draft && !j.Done), "that failed or stopped") }.Where(x => x.Item1 > 0).Select(x => $"{x.Item1} {x.Item2}"));
                 if (!Dialog.Sure($"Discard {what}? This can't be undone. Your characters stay as they are.", "Discard all")) return; await each(loose, j => Act(j.id, "discard")); Toast($"{loose.Count} discarded.");
             }, "", "Throws away everything here that is not in Characters yet", loose.Count > 0));
-        // first what is being drawn, then the rest with the newest in front. What waits has rows above the tiles
-        var cards = new WrapPanel(); var fours = new HashSet<string>(); var here = new HashSet<string>(mine.Select(j => j.id)); var order = cameIn.Select((id, i) => (id, i)).ToDictionary(x => x.id, x => x.i); int at_(Job j) => order.TryGetValue(j.id, out var i) ? i : -1;
-        var tiles = mine.Where(j => HasTile(j, mine)).Concat(kept.Values.Select(x => x.job).Where(j => IsScene(j) == Scenic && !here.Contains(j.id))).Where(j => !j.Offered || fours.Add(j.four)).OrderByDescending(j => j.status == "working" || j.Offered && mine.Any(x => x.four == j.four && x.Offered && x.Live)).ThenByDescending(at_).ToList();
+        // a tile has a fixed place: see Desk. What is drawn for the first time is only at the top, and gets its tile when it is ready
+        var desk = DeskOf(View == "scene" ? "scene" : "create", Scenic ? 1.1 : .78); desk.Begin(mine.Any(j => j.Live)); var cards = new Rows(); var fours = new HashSet<string>(); var here = new HashSet<string>(mine.Select(j => j.id)); int at_(Job j) => cameIn.IndexOf(j.id);
+        string slot_(Job j) => j.Offered ? "four" + j.four : j.id; bool old(Job j) => desk.Has(slot_(j)); bool chose(Job j) => j.chosen == true && !string.IsNullOrEmpty(j.four);
+        var tiles = mine.Where(j => !j.Live || old(j) || chose(j) || j.Offered && mine.Any(x => x.four == j.four && x.Offered && !x.Live)).Concat(kept.Values.Select(x => x.job).Where(j => IsScene(j) == Scenic && !here.Contains(j.id))).Where(j => !j.Offered || fours.Add(j.four)).Select(j => (j, at: desk.Place(slot_(j), chose(j) ? "four" + j.four : null))).OrderBy(x => x.at).Select(x => x.j).ToList();
         FrameworkElement saved(Job j, string f) => Tile(j.id + j.Live, One(j.title, "text", 14, true), TileLine(j), Inside(Look(Full(f), j.title), TilePic, Lines(3, $"Saved to {LibName}.", "good"), B("Show in library", () => ShowInLibrary(f), "main", "Opens Characters with this picture"),
             Icons(B("Take off the page", () => { kept.Remove(j.id); DrawJobs(); }, "", "The picture stays in Characters"), B("Show file", () => Api.Do("/api/show", new { f }), "", "Opens the folder in Windows with this picture selected"), B("Edit this picture", () => EditFile(f, null), "", "Redraw part of it, crop it, or fix it by hand"), B("Make a wallpaper", () => WallFrom(new List<string> { f }), "", "Opens the Wallpaper tab with this picture chosen"), B("Animate", () => AnimateThem(new List<string> { f }), "", "Brings this character to life"))), edge: "good");
         FrameworkElement tile(Job j)
@@ -471,7 +472,7 @@ partial class Studio
                     Icons(B("Retry", async () => { await Again(j); DrawJobs(); }, "", "Not good enough? Throws this finished picture away and draws it again, with a new seed"), EditJob(j), PoseButton(Draft(j), j.title), B("Animate", () => AnimateThem(new List<string> { "job:" + j.id }), "", "Brings this new character to life. You do not have to save it first"),
                         string.IsNullOrEmpty(j.old) ? null : B("Save and remove old", async () => { if (Dialog.Sure($"Save the new picture of {j.title} and move the old one to Removed pictures?", "Save and remove old")) await keep(j, true); }), B("Discard", () => drop(j))),
                     string.IsNullOrEmpty(j.old) || Item(j.old) == null ? null : SmallPic(Full(j.old), j.title + " (old)", "The old picture. Click to see it large"))
-                : j.Draft ? Review1(j) : j.status == "failed" ? Failed(j, TilePic, B("Try again", async () => { await Redraw(j); await Poll(); DrawJobs(); }, "main"), B("Discard", () => drop(j))) : (StackPanel)Progress(j);
+                : j.Draft ? Review1(j) : j.status == "failed" ? Failed(j, TilePic, B("Try again", async () => { await Redraw(j); await Poll(); DrawJobs(); }, "main"), B("Discard", () => drop(j))) : (StackPanel)Progress(j, again: true);
             var card = Tile(j.id + j.Live, title, TileLine(j), inside, edge: ticks.Contains(j.id) ? "lemon" : "line", back: mGen?.id == j.id ? "raise" : "panel"); card.ToolTip = mGen?.id == j.id ? null : "Click to load its settings on the left";
             // the picture still opens large; the other buttons, the tick and the prompt box only do their own work
             card.AddHandler(UIElement.MouseUpEvent, new MouseButtonEventHandler((o, e) =>
@@ -490,8 +491,8 @@ partial class Studio
             cards.Children.Add(shelf.Take(j.id, $"{Looks(j)}{ticks.Contains(j.id)}{mGen?.id == j.id}{target(j)?.name}{j.chosen == true && mine.Any(x => x.four == j.four && x.Offered)}", () => tile(j)));
         }
         shelf.End(); var rest = tiles.Count <= jobsShown ? null : Bar(B(T($"Show {Math.Min(60, tiles.Count - jobsShown)} more of {tiles.Count}"), () => { jobsShown += 60; DrawJobs(); }, "", "Shows older pictures too. Finish all, Save all and Discard all count for every one"));
-        KeepReview(cards); int nth = 0; foreach (FrameworkElement x in cards.Children) if (x.Tag is string key && shownCards.Add(key) && nth < 8) Glide.In(x, 0, 16, 220 + 40 * nth++); // new tiles, one after another
-        jobsBox.Content = Keep(Col(12, Join(H2("New pictures"), all), mine.Count + kept.Count > 0 ? null : FirstSteps(), Waiting(mine), bulk, cards.Children.Count > 0 ? Soft(ReviewTip) : null, cards, rest), "jobs");
+        foreach (var (j, i) in tiles.Take(jobsShown).Select((j, i) => (j, i))) desk.In(slot_(j), cards.Children[i]); KeepReview(cards); int nth = 0; foreach (FrameworkElement x in cards.Children) if (x.Tag is string key && shownCards.Add(key) && nth < 8) Glide.In(x, 0, 16, 220 + 40 * nth++); // new tiles, one after another
+        Lay(desk, jobsBox, Join(H2("New pictures"), all), mine, old, Col(12, mine.Count + kept.Count > 0 ? null : FirstSteps(), bulk, cards.Children.Count > 0 ? Soft(ReviewTip) : null, cards, rest));
     }
 
     // ------------------------------------------------------------ sheets

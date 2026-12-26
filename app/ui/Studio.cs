@@ -419,24 +419,12 @@ partial class Studio : Window
         if (j.step != null && j.step.Length > 1) return 50 + 40 * (j.step[0] + p) / j.step[1];
         switch (j.stage) { case "Loading the model": return 4; case "Face first": return 4 + 4 * p; case "Drawing": return 8 + 32 * p; case "Enlarging": return 45; case "Cutting out": return 92; case "Checking": return 96; case "Saving": return 98; default: return 6; }
     }
-    public FrameworkElement Progress(Job job, double high = TilePic)
+    /// The inside of a tile that is being made. One that is drawn again shows its old picture, faint, until the new one is there
+    public FrameworkElement Progress(Job job, double high = TilePic, bool again = false)
     {
-        var text = One(Stage(job)); var rest = One(" ", "soft", 13); var (track, fill) = Track();
-        var pic = new Image(); var mat = Mat(pic); AutomationProperties.SetName(pic, "Live preview"); var frame = Frames(pic);
-        var retry = job.kind == "edit" ? null : B("Retry", async () =>
-        {
-            if (job.kind == "anim" && !Dialog.Sure($"Start the animation of {job.title} again? What is done so far is lost.", "Start again")) return;
-            try { await Api.Do($"/api/jobs/{job.id}/restart"); } finally { await Poll(); }
-        }); if (retry != null) retry.IsEnabled = job.retry;
-        var all = Inside(mat, high, new Grid { Height = 54, Children = { Col(4, text, track, rest) } }, B(Glyph.With("Stop"), async () => { if (!Dialog.Sure($"Stop making {job.title}? What is done so far is lost.", "Stop")) return; await Api.Do($"/api/jobs/{job.id}/cancel"); await Poll(); }, "", "Stops making this one"), Icons(retry, AskedButton(job)));
-        Follow(all, async () =>
-        {
-            var j = Jobs.Concat(Fix).FirstOrDefault(x => x.id == job.id); if (j == null || !j.Live) return;
-            if (retry != null) retry.IsEnabled = j.retry;
-            text.Text = Stage(j); text.ToolTip = text.Text; Glide.Width(fill, track.ActualWidth * Part(j) / 100); rest.Text = (j.redoing > 0 ? $"Movement {j.redoing} again. " : "") + (j.held ? " " : LeftOf(j.left) + (j.status == "waiting" ? " of work" : " left"));
-            await frame(j);
-        });
-        return all;
+        var pic = new Image(); var (say, stop, retry, update) = Work(job, pic); FrameworkElement shown = Mat(pic);
+        if (again) { var old = Look(Draft(job), job.title, high - 14); old.Opacity = .3; old.IsHitTestVisible = false; shown = new Grid { Children = { old, new Border { Padding = new Thickness(7), Child = pic } } }; }
+        var all = Inside(shown, high, say, stop, Icons(retry, AskedButton(job))); Follow(all, async () => { await update(); if (again && pic.Source != null) ((Grid)shown).Children[0].Visibility = Visibility.Hidden; }); return all;
     }
     public Task Act(string id, string what, object body = null) => Api.Do($"/api/jobs/{id}/{what}", body);
     async Task Redraw(Job j) { await Act(j.id, "again", fulls.TryGetValue(j.id, out var f) ? new { full = f } : (object)new { prompt = redo.TryGetValue(j.id, out var t) ? t : j.prompt }); redo.Remove(j.id); fulls.Remove(j.id); ticks.Remove(j.id); }

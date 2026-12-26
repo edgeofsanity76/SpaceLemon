@@ -37,11 +37,12 @@ partial class Studio
     {
         var mine = Jobs.Where(j => j.kind == "wear").Reverse().ToList(); var loose = mine.Where(j => !j.Live).ToList(); async Task after() { await Poll(); DrawWear(); }
         async Task keep(Job j) { await Act(j.id, "keep", new { }); await LoadGarments(); await after(); Toast($"{j.title} is saved. You can choose it in Create, under Outfit."); }
-        var now = new WrapPanel();
-        foreach (var j in mine.Where(j => j.status != "waiting").OrderByDescending(j => j.status == "working"))
-            now.Children.Add(Tile(j.id, One(j.title, "text", 14, true), j.Live ? "Being drawn" : j.Done || j.Draft ? "New, not saved yet" : "Not made", j.Live ? (StackPanel)Progress(j) : j.status == "failed" ? Failed(j, TilePic, B("Try again", async () => { await Redraw(j); await after(); }, "main"), B("Discard", async () => { await Act(j.id, "discard"); await after(); }))
+        var now = new Rows();
+        var desk = DeskOf("wear"); desk.Begin(mine.Any(j => j.Live)); bool had(Job j) => desk.Has(j.id);
+        foreach (var j in mine.Where(j => !j.Live || had(j)).OrderBy(j => desk.Place(j.id)).ToList())
+            now.Children.Add(desk.In(j.id, Tile(j.id, One(j.title, "text", 14, true), j.Live ? "Being drawn" : j.Done || j.Draft ? "New, not saved yet" : "Not made", j.Live ? (StackPanel)Progress(j, again: true) : j.status == "failed" ? Failed(j, TilePic, B("Try again", async () => { await Redraw(j); await after(); }, "main"), B("Discard", async () => { await Act(j.id, "discard"); await after(); }))
                 : Inside(Look(Draft(j), j.title), TilePic, Warned(j, j.prompt), B("Save outfit", () => keep(j), "main", "Keeps it, so you can dress characters in it"),
-                    Icons(B("Regenerate", async () => { await Redraw(j); await after(); }, "", "Draws it again"), null, null, TagsButton(j), null, B("Discard", async () => { if (!SureDrop(j)) return; await Act(j.id, "discard"); await after(); })))));
+                    Icons(B("Regenerate", async () => { await Redraw(j); await after(); }, "", "Draws it again"), null, null, TagsButton(j), null, B("Discard", async () => { if (!SureDrop(j)) return; await Act(j.id, "discard"); await after(); }))))));
         var old = new WrapPanel(); void fill()
         {
             old.Children.Clear(); var rows = garments.Where(x => (x.name + " " + x.words).IndexOf(gFind.Trim(), StringComparison.OrdinalIgnoreCase) >= 0).ToList(); if (rows.Count == 0) old.Children.Add(Soft(garments.Count == 0 ? "Nothing saved yet." : "No outfit fits that search."));
@@ -56,7 +57,7 @@ partial class Studio
         async Task keepAll() { var list = mine.Where(j => j.Done).ToList(); try { foreach (var j in list) await Act(j.id, "keep", new { }); } finally { await LoadGarments(); await after(); } Toast($"{Many(list.Count, "outfit")} saved."); }
         var live = mine.Where(j => j.Live).ToList();
         var all = Bar(B("Save all", keepAll, "", "Saves every finished outfit", mine.Any(j => j.Done)), B("Stop all", async () => { if (!Dialog.Sure($"Stop {Many(live.Count, "drawing")}? Finished ones stay.", "Stop all")) return; foreach (var j in live) await Act(j.id, "cancel"); await after(); }, "", "Stops the outfits that are being made or waiting", live.Count > 0), B("Discard all", async () => { if (!Dialog.Sure($"Discard {Many(loose.Count, "drawing")}? This can't be undone. Saved outfits stay.", "Discard all")) return; foreach (var j in loose) await Act(j.id, "discard"); await after(); }, "", "Throws away every new drawing that is not saved", loose.Count > 0));
-        wearBox.Content = Keep(Col(12, Join(H2("New outfits"), all), Waiting(mine), mine.Count > 0 ? (object)now : Soft("Describe an outfit on the left, or let the app invent one, and press Draw outfit."), Join(H2($"Saved outfits ({garments.Count})"), find), old), "wearlist");
+        Lay(desk, wearBox, Join(H2("New outfits"), all), mine, had, Col(12, mine.Count > 0 ? (object)now : Soft("Describe an outfit on the left, or let the app invent one, and press Draw outfit."), Join(H2($"Saved outfits ({garments.Count})"), find), old));
     }
     void ChangeGarment(Garment x)
     {
