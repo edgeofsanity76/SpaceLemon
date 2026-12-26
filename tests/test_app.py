@@ -3571,21 +3571,44 @@ class Creating(unittest.TestCase):
     def test_cards_for_cricut_fit_inside_the_marks(self):
         blank = [Image.new("RGB", (prints.CW, prints.CH), "red")] * 8
         for paper, most in (("A4", (18.29, 26.97)), ("Letter", (18.90, 25.25))):
-            c, r = prints.CUT[paper]
-            im = prints.cut_page(blank[:c * r], paper)
-            self.assertLessEqual(im.width / 300 * 2.54, most[0])
-            self.assertLessEqual(im.height / 300 * 2.54, most[1])
-            plan = {"paper": paper, "back": "#8c1d2f"}
-            for cols, rows in ((c, r), (1, 1)):
-                front = Image.new("L", prints.PAPER[paper])
-                cards = prints.cut_page(blank[:cols * rows], paper).getchannel("A")
-                front.paste(cards, (150, 210))
-                self.assertEqual(prints.test_page(cols, rows).getchannel("A").tobytes(), cards.tobytes())  # the test page has them in the same places
-                there = np.asarray(front.transpose(Image.FLIP_LEFT_RIGHT)) > 128  # the sheet, turned over like a page in a book
-                page = prints.back_page(plan, cols, rows, 150, 210)
-                one = np.asarray(prints.back(plan).transpose(Image.ROTATE_90))
-                for s in ndi.find_objects(ndi.label(there)[0]):
-                    self.assertTrue(np.array_equal(np.asarray(page)[s], one))  # a whole back, exactly behind every card
+            for up in (False, True):
+                c, r = prints.CUT[paper][up]
+                im = prints.cut_page(blank[:c * r], paper, up=up)
+                self.assertLessEqual(im.width / 300 * 2.54, most[0])
+                self.assertLessEqual(im.height / 300 * 2.54, most[1])
+                plan = {"paper": paper, "back": "#8c1d2f"}
+                for cols, rows in ((c, r), (1, 1)):
+                    front = Image.new("L", prints.PAPER[paper])
+                    cards = prints.cut_page(blank[:cols * rows], paper, up=up).getchannel("A")
+                    front.paste(cards, (150, 210))
+                    self.assertEqual(prints.test_page(cols, rows, up).getchannel("A").tobytes(), cards.tobytes())  # the test page has them in the same places
+                    there = np.asarray(front.transpose(Image.FLIP_LEFT_RIGHT)) > 128  # the sheet, turned over like a page in a book
+                    page = prints.back_page(plan, cols, rows, 150, 210, up)
+                    one = np.asarray(prints._turn(prints.back(plan), up))
+                    places = ndi.find_objects(ndi.label(there)[0])
+                    self.assertEqual(len(places), cols * rows)
+                    for s in places:
+                        self.assertTrue(np.array_equal(np.asarray(page)[s], one))  # a whole back, exactly behind every card
+
+    def test_upright_cards_for_cricut(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            self._prints(d, [("Ann Reed", "western", False), ("Bea Holt", "beach", False), ("Cy Marsh", "beach", True)])
+            prints.deal("trade", {"rating": "sfw", "count": 7})
+            keys = [c["key"] for c in prints.show(prints.get("trade"))["cards"]]
+            shown = prints.show(prints.change("trade", {"upright": True, "per": 0, "paper": "Letter"}))
+            self.assertEqual((shown["upright"], [c["key"] for c in shown["cards"]]), (True, keys))  # no card is drawn again for this
+            self.assertEqual(prints.cricut("trade")["pages"], 2)  # four on US Letter
+            prints.change("trade", {"paper": "A4"})
+            got = prints.cricut("trade")
+            self.assertEqual((got["pages"], got["spare"], got["places"][0]["cols"], got["places"][0]["rows"], got["places"][0]["upright"]), (2, 5, 2, 3, True))
+            for x in got["files"] + got["backs"]:
+                with Image.open(os.path.join(got["folder"], x["file"])) as im:
+                    at = ndi.find_objects(ndi.label(np.asarray(im.getchannel("A")) > 128)[0])
+                    self.assertEqual([(s[1].stop - s[1].start, s[0].stop - s[0].start) for s in at], [(prints.CW, prints.CH)] * 6)
+            prints.cut_backs("trade", {"folder": got["folder"], "places": [{**got["places"][0], "left": 2, "top": 1.5}], "measured": True})
+            self.assertEqual(prints.made("trade", "cricut")["got"]["places"][0]["left"], 2)
+            prints.change("trade", {"per": 8})
+            self.assertRaisesRegex(store.Problem, "on their side", prints.cricut, "trade")
 
     def test_a_character_card_in_another_rating(self):
         x, p = {"f": "western/a/sfw/a.png", "name": "Ann Reed", "theme": "western", "rating": "sfw"}, {"prompt": "adult woman, red hair, green eyes, brown vest, blue jeans", "style": ""}
