@@ -422,9 +422,10 @@ partial class Studio : Window
     /// The inside of a tile that is being made. One that is drawn again shows its old picture, faint, until the new one is there
     public FrameworkElement Progress(Job job, double high = TilePic, bool again = false)
     {
-        var pic = new Image(); var (say, stop, retry, update) = Work(job, pic); FrameworkElement shown = Mat(pic);
-        if (again) { var old = Look(Draft(job), job.title, high - 14); old.Opacity = .3; old.IsHitTestVisible = false; shown = new Grid { Children = { old, new Border { Padding = new Thickness(7), Child = pic } } }; }
-        var all = Inside(shown, high, say, stop, Icons(retry, AskedButton(job))); Follow(all, async () => { await update(); if (again && pic.Source != null) ((Grid)shown).Children[0].Visibility = Visibility.Hidden; }); return all;
+        var pic = new Image(); var (say, stop, retry, update) = Work(job, pic); FrameworkElement shown;
+        if (again) { var old = Look(Draft(job), job.title, high - 14); old.Opacity = .3; old.IsHitTestVisible = false; shown = new Grid { Children = { old, new Border { Margin = new Thickness(2), Padding = new Thickness(5), CornerRadius = new CornerRadius(7), Child = pic } } }; }
+        else shown = Mat(pic);
+        var all = Inside(shown, high, say, stop, Icons(retry, AskedButton(job))); Follow(all, async () => { await update(); if (again && pic.Source != null) { ((Grid)shown).Children[0].Visibility = Visibility.Hidden; ((Border)pic.Parent).Background = Brush("mat"); } }); return all;
     }
     public Task Act(string id, string what, object body = null) => Api.Do($"/api/jobs/{id}/{what}", body);
     async Task Redraw(Job j) { await Act(j.id, "again", fulls.TryGetValue(j.id, out var f) ? new { full = f } : (object)new { prompt = redo.TryGetValue(j.id, out var t) ? t : j.prompt }); redo.Remove(j.id); fulls.Remove(j.id); ticks.Remove(j.id); }
