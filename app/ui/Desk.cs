@@ -26,16 +26,16 @@ class Desk
     public readonly DockPanel All; public readonly Border Head = new Border { Padding = new Thickness(14, 14, 14, 10) }, Room = new Border { Visibility = Visibility.Collapsed, Margin = new Thickness(14, 0, 14, 10), Background = Brush("panel"), BorderBrush = Brush("lemon"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(10) };
     public readonly ScrollViewer List = Scroll(null), Queue = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
     public readonly ContentControl Now = new ContentControl { Focusable = false }, Above = new ContentControl { Focusable = false }; public Image Pic = new Image(); public string On = "";
-    readonly double wide; readonly Dictionary<string, (int run, double n)> places = new Dictionary<string, (int, double)>(); int run; double last; bool busy;
+    readonly Grid inside; readonly double wide; readonly Dictionary<string, (int run, double n)> places = new Dictionary<string, (int, double)>(); int run; double last; bool busy;
     /// wide: how wide the live picture is, compared with how high
     public Desk(double wide)
     {
-        this.wide = wide; var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); g.ColumnDefinitions.Add(new ColumnDefinition()); var line = new DockPanel { Margin = new Thickness(14, 0, 0, 0) }; DockPanel.SetDock(Above, Dock.Top); line.Children.Add(Above); line.Children.Add(Queue); Grid.SetColumn(line, 1); g.Children.Add(Now); g.Children.Add(line); Room.Child = g;
+        this.wide = wide; var g = inside = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); g.ColumnDefinitions.Add(new ColumnDefinition()); var line = new DockPanel { Margin = new Thickness(14, 0, 0, 0) }; DockPanel.SetDock(Above, Dock.Top); line.Children.Add(Above); line.Children.Add(Queue); Grid.SetColumn(line, 1); g.Children.Add(Now); g.Children.Add(line); Room.Child = g;
         DockPanel.SetDock(Head, Dock.Top); DockPanel.SetDock(Room, Dock.Top); All = new DockPanel { Children = { Head, Room, List } }; All.SizeChanged += (s, e) => Size(); Size(); AutomationProperties.SetName(Room, "Being drawn"); AutomationProperties.SetName(Queue, "Waiting");
         ((Border)List.Content).Padding = new Thickness(14, 2, 14, 14);
     }
     public double High { get; private set; } public double Wide => High * wide;
-    void Size() { High = Math.Round(Math.Max(210, Math.Min(400, All.ActualHeight * .4))); if (Now.Content is Grid g) { g.Height = High; if (g.ColumnDefinitions.Count > 1) g.ColumnDefinitions[0].Width = new GridLength(Wide); } }
+    void Size() { High = Math.Round(Math.Max(210, Math.Min(400, All.ActualHeight * .4))); inside.Height = High; /* a long line of waiting pictures scrolls */ if (Now.Content is Grid g) { g.Height = High; if (g.ColumnDefinitions.Count > 1) g.ColumnDefinitions[0].Width = new GridLength(Wide); } }
     public void Fill(UIElement inside) => ((Border)List.Content).Child = inside;
     public void Open(bool on) => Room.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
     /// Every tile and where it is on the screen
