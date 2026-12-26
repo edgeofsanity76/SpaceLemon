@@ -79,10 +79,14 @@ def find(im, model=None):
         return None
     size, places, body = np.bincount(lab.ravel()), ndi.find_objects(lab), (alpha > 200).sum()
     fit = [k for k in np.argsort(-size[1:], kind="stable") + 1 if 60 * u * u <= size[k] <= body * .02]
-    lum, todo = rgb.mean(-1), []
+    r, lum, todo = round(14 * u) + 2, rgb.mean(-1), []
     for k in fit:  # shine on skin and folds of cloth have no line around them: no need to look at those
         sy, sx = places[k - 1]
-        part, me, line = lined(alpha, lum, lab, places[k - 1], k, u)
+        part = np.s_[max(0, sy.start - r):sy.stop + r, max(0, sx.start - r):sx.stop + r]
+        me = lab[part] == k
+        edge = me & ~ndi.binary_erosion(me)
+        dark = ndi.minimum_filter(np.where(me, 255, np.where(alpha[part] > 128, lum[part], 0)), size=2 * max(2, round(5 * u)) + 1)[edge]
+        line = (dark < 120).mean()
         if line >= .6:
             todo.append((k, part, me, line, (sx.start + sx.stop) // 2, (sy.start + sy.stop) // 2, max(sx.stop - sx.start, sy.stop - sy.start)))
     if not todo:
@@ -103,66 +107,4 @@ def find(im, model=None):
             if soft.sum() > me.sum() * (4 if max(view(0), view(1)) < .25 else 1.8):  # a light part of something larger, and half of it would stay
                 continue
             out[part] |= soft
-    return out if out.any() else None
-
-
-def lined(alpha, lum, lab, place, k, u):
-    """How much of the edge of a patch has a drawn line beside it. -> (the part of the picture, the patch in it, 0 to 1)"""
-    r, (sy, sx) = round(14 * u) + 2, place
-    part = np.s_[max(0, sy.start - r):sy.stop + r, max(0, sx.start - r):sx.stop + r]
-    me = lab[part] == k
-    edge = me & ~ndi.binary_erosion(me)
-    dark = ndi.minimum_filter(np.where(me, 255, np.where(alpha[part] > 128, lum[part], 0)), size=2 * max(2, round(5 * u)) + 1)[edge]
-    return part, me, float((dark < 120).mean())
-
-
-def needed(y):
-    """How many of the six looks have to say page. y: 0 is the top of the head, 1 the chin. Feathers and hats are above, collars and shirts below"""
-    return 5 if y < .3 else 3 if y < .95 else 4
-
-
-def around(im, box, model=None):
-    """The head alone, cut out again at three sizes, each also in a mirror. Most of what stays behind is between hair, neck and ears. -> the mask, or None"""
-    px = np.asarray(im.convert("RGBA"))
-    alpha, rgb = px[..., 3], px[..., :3].astype(np.int16)
-    if alpha.min() > 250 or not (model or here()):
-        return None
-    u, (x0, y0, x1, y1), w = max(alpha.shape) / 2400, box, alpha.shape[1]
-    side, low, high, lum = x1 - x0, rgb.min(-1), rgb.max(-1), rgb.mean(-1)
-    lab, n = ndi.label((low >= 222) & (high - low < 16) & (alpha > 200))
-    if not n:
-        return None
-    size, places, todo = np.bincount(lab.ravel()), ndi.find_objects(lab), []
-    for k in np.argsort(-size[1:], kind="stable") + 1:
-        if size[k] < 45 * u * u or len(todo) >= MOST:
-            break
-        sy, sx = places[k - 1]
-        x, y = (sx.start + sx.stop) // 2, (sy.start + sy.stop) // 2
-        if size[k] > side * side * .08 or not (x0 - side * .35 < x < x1 + side * .35 and y0 - side * .2 < y < y1 + side * .5):
-            continue
-        part, me, line = lined(alpha, lum, lab, places[k - 1], k, u)
-        if line >= .6 and np.median(low[part][me]) >= (226 if y < y0 + side else 236):  # a darker page only shows up close to the hair
-            todo.append((k, part, me, x, y))
-    if not todo:
-        return None
-    a = alpha[..., None] / 255
-    page = (px[..., :3] * a + 255 * (1 - a)).round().astype(np.uint8)
-    model = model or _reader()
-    looks, out = (Looks(page, model), Looks(page[:, ::-1].copy(), model)), np.zeros(alpha.shape, bool)
-    for k, part, me, x, y in todo:
-        sy, sx = places[k - 1]
-        yy, xx = np.nonzero(lab[sy, sx] == k)
-        yy, xx, need, votes = yy + sy.start, xx + sx.start, needed((y - y0) / side), []
-        for i in range(6):
-            m, flip = round(side * (.5, .32, .75)[i // 2]), i % 2
-            got, l, t = looks[flip].at(w - 1 - x if flip else x, y, m)
-            ay, ax = yy - t, (w - 1 - xx if flip else xx) - l
-            ok = (ay >= 0) & (ax >= 0) & (ay < got.shape[0]) & (ax < got.shape[1])
-            votes.append(float(got[ay[ok], ax[ok]].mean()) if ok.any() else 1.0)
-            yes = sum(v < .5 for v in votes)
-            if yes >= need or yes + 5 - i < need or i == 1 and min(votes) > .9:
-                break
-        if yes >= need:
-            soft = ndi.binary_propagation(me, mask=(low[part] >= 215) & (high[part] - low[part] < 26) & (alpha[part] > 128))
-            out[part] |= soft if soft.sum() <= me.sum() * 2.5 else me
     return out if out.any() else None

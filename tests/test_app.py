@@ -243,26 +243,6 @@ class Content(unittest.TestCase):
         self.assertFalse(closer.judge(looks(.02, .97, .1), .8))  # shine on a shoe
         self.assertFalse(closer.judge(looks(1, 1, 0), 1))
 
-    def test_the_head_is_cut_out_again(self):
-        im = Image.new("RGBA", (900, 2000))
-        d = ImageDraw.Draw(im)
-        d.rectangle((200, 100, 700, 1900), fill=(150, 60, 40, 255), outline=(30, 15, 10, 255), width=8)
-        for x, y in ((300, 400), (500, 400), (300, 1400)):  # a gap of a page that is a little grey, teeth, and a button far below
-            d.ellipse((x, y, x + 70, y + 60), fill=(232, 232, 234, 255), outline=(30, 15, 10, 255), width=7)
-        page = lambda self, x, y, m: (np.full((2 * m, 2 * m), .1 if min(abs(x - 335), abs(x - 564)) < 5 and hit(x, self) else .95, np.float32), x - m, y - m)
-        first = []
-
-        def hit(x, looks):  # 335 in the picture is 564 in the mirror, and the other way round for 535
-            if not first:
-                first.append(looks)
-            return (x < 450) == (looks is first[0])
-        with mock.patch.object(closer.Looks, "at", page):
-            mask = closer.around(im, (200, 100, 700, 600), object())
-        self.assertTrue(mask[430, 335])
-        self.assertFalse(mask[430, 535])
-        self.assertFalse(mask[900:].any())
-        self.assertGreater(closer.needed(.1), closer.needed(.6))  # a feather needs more than a gap beside the neck
-
     def test_white_in_loops_at_the_outline_goes_too(self):
         im = Image.new("RGBA", (900, 2000))
         d = ImageDraw.Draw(im)
