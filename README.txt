@@ -250,6 +250,7 @@ Wallpaper  Draws a saved character with a complete background, in the size of a 
          decide for which characters it is offered, here and in Create.
 Detailers  The close-up repairs done when a character is finished. Switch them on or off, change their order and strength,
          or add your own with a YOLO detection model (.pt). Only add files from a source you trust.
+         When a detailer finds nothing, it looks again with the picture upside down. Below the list you can switch that off.
 Advanced  Graphics card: with more than one NVIDIA card, which one draws. The engine starts again after a change.
          Another model instead of WAI Illustrious v16.0, which the app is designed for, Set up models, and LoRAs: switch them on, set the strength, the
          trigger words, and whether they are used for characters, wallpapers or both.

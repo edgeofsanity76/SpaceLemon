@@ -25,7 +25,8 @@ class Detailers
                 var line = Join(name, up, down); line.Margin = new Thickness(4, 0, 0, 0); DockPanel.SetDock(on, Dock.Left);
                 return new Border { Background = Brush("panel"), BorderBrush = Brush(sel == x.id ? "lemon" : "line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(9), Padding = new Thickness(12, 6, 10, 6), Child = new DockPanel { Children = { on, line } } };
             }).ToList();
-            var list = Col(12, Join(H2("Detailers"), B("Add detailer", () => { if (!Ok()) return; sel = null; form = new Det(); Dirty = false; S.Render(); }, "main")), Soft("Detailers repair faces, hands and other small parts. Each one finds its part and redraws it up close, after you press Finish on a draft. They work from top to bottom."), Col(8, rows)); list.MaxWidth = 780; list.HorizontalAlignment = HorizontalAlignment.Left;
+            var list = Col(12, Join(H2("Detailers"), B("Add detailer", () => { if (!Ok()) return; sel = null; form = new Det(); Dirty = false; S.Render(); }, "main")), Soft("Detailers repair faces, hands and other small parts. Each one finds its part and redraws it up close, after you press Finish on a draft. They work from top to bottom."), Col(8, rows),
+                Tick("Look again upside down when nothing is found", D.turn, v => Run(async () => { D.turn = v; await Api.Do("/api/option", new { key = "turn_detail", value = v }); }), "When a detailer does not find its part, the picture is turned by 180 degrees and it tries again. Good for somebody who lies down or hangs upside down")); list.MaxWidth = 780; list.HorizontalAlignment = HorizontalAlignment.Left;
             S.ShowParts(Scroll(list), Scroll(form != null ? Form() : Col(H2("Choose a detailer"), T("Switch them on or off with the tick. Click one to change it, or add your own. The standard ones work well for most pictures."), Bar(S.HelpButton("detailers")))), 390);
         };
     }

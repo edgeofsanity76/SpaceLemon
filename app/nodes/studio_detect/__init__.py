@@ -1,6 +1,7 @@
 """Finds faces, eyes, hands and other parts for the detailers.
 One look at the whole picture, made small, misses hands and eyes of a few pixels. So every model looks several times: at the whole picture in two sizes,
-at pieces of it from close by, and in a mirror. What is seen more than once, or very clearly once, counts."""
+at pieces of it from close by, and in a mirror. What is seen more than once, or very clearly once, counts.
+When nothing is found, StudioTurn looks once more with the picture upside down."""
 import numpy as np
 from PIL import Image, ImageOps
 
@@ -131,9 +132,52 @@ def faces_of(model, pil, threshold):
     return agree(see(model, pil, threshold * .5), threshold) or turned(model, pil, threshold)
 
 
+def picture(image):
+    return Image.fromarray((image[0, :, :, :3].clamp(0, 1).cpu().numpy() * 255).round().astype(np.uint8))
+
+
+def upside_down(part, model, faces, pil, threshold):
+    """Another look with the picture turned by 180 degrees. -> (what is found, where it is in the turned picture; is the head upside down too?).
+    A hand can be missed in somebody who stands. Then only the look is turned. When the head is upside down, the repair has to be done in the turned picture as well."""
+    other = pil.transpose(Image.ROTATE_180)
+    found = find(part, model, faces, other, threshold)
+    if not found:
+        return [], False
+    if part in ("face", "faces"):  # no face was found the right way up
+        return found, True
+    if part == "eyes":  # a face is often found either way up, eyes are not: they say how the head is
+        return found, found[0][0] >= CLEAR
+    return found, faces is not None and not faces_of(faces, pil, .3) and bool(faces_of(faces, other, .3))
+
+
 class Detector:
+    kept = None  # (picture, threshold, what is in it), when StudioTurn looked already
+
     def __init__(self, part, model, other):
         self.part, self.model, self.other = part, model, other
+
+    def look(self, image, threshold):
+        """[(how sure, box, name)]"""
+        kept, self.kept = self.kept, None
+        if kept and kept[1] == threshold and kept[0].shape == image.shape and bool((kept[0] == image).all()):
+            return kept[2]
+        found = find(self.part, self.model, self.other, picture(image), threshold)
+        print(f"[Detailer] {self.part}: " + (", ".join(f"{c:.2f}" for c, _, _ in found) or "not found"))
+        return found
+
+    def turn(self, image, threshold):
+        """-> (the picture to repair, is it upside down?)"""
+        found, h, w = self.look(image, threshold), *image.shape[1:3]
+        if not found:
+            found, down = upside_down(self.part, self.model, self.other, picture(image), threshold)
+            print(f"[Detailer] {self.part}, upside down: " + (", ".join(f"{c:.2f}" for c, _, _ in found) or "not found"))
+            if down:
+                image = image.flip((1, 2))
+                self.kept = image, threshold, found
+                return image, True
+            found = [(c, (w - b[2], h - b[3], w - b[0], h - b[1]), n) for c, b, n in found]
+        self.kept = image, threshold, found
+        return image, False
 
     def setAux(self, x):
         pass
@@ -144,10 +188,7 @@ class Detector:
         h, w = image.shape[1:3]
         items = []
         if threshold < 1:
-            pil = Image.fromarray((image[0, :, :, :3].clamp(0, 1).cpu().numpy() * 255).round().astype(np.uint8))
-            found = find(self.part, self.model, self.other, pil, threshold)
-            print(f"[Detailer] {self.part}: " + (", ".join(f"{c:.2f}" for c, _, _ in found) or "not found"))
-            for c, box, name in found:
+            for c, box, name in self.look(image, threshold):
                 x0, y0, x1, y1 = (int(round(min(max(v, 0), m))) for v, m in zip(box, (w, h, w, h)))
                 if min(x1 - x0, y1 - y0) <= max(1, drop_size):
                     continue
@@ -176,4 +217,30 @@ class StudioDetector:
         return (Detector(part, load(model), load(other) if other else None),)
 
 
-NODE_CLASS_MAPPINGS = {"StudioDetector": StudioDetector}
+class StudioTurn:
+    """The picture for a detailer: upside down when its part can only be found that way, because the head is"""
+    RETURN_TYPES, RETURN_NAMES, FUNCTION, CATEGORY = ("IMAGE", "BOOLEAN"), ("image", "upright"), "run", "studio"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"image": ("IMAGE",), "bbox_detector": ("BBOX_DETECTOR",), "threshold": ("FLOAT", {"default": .25, "min": 0.0, "max": 1.0, "step": .01})}}
+
+    def run(self, image, bbox_detector, threshold):
+        if len(image) != 1 or threshold >= 1:
+            return image, True
+        image, down = bbox_detector.turn(image, threshold)
+        return image, not down
+
+
+class StudioTurnBack:
+    RETURN_TYPES, FUNCTION, CATEGORY = ("IMAGE",), "run", "studio"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"image": ("IMAGE",), "upright": ("BOOLEAN", {"default": True})}}
+
+    def run(self, image, upright):
+        return (image if upright else image.flip((1, 2)),)
+
+
+NODE_CLASS_MAPPINGS = {"StudioDetector": StudioDetector, "StudioTurn": StudioTurn, "StudioTurnBack": StudioTurnBack}

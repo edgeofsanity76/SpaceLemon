@@ -139,10 +139,11 @@ def graph(g, j, folder, extra, detailers):
         if r["model"] not in files:
             raise store.Problem(f"The detector file {r['model'].split('/')[-1]} of the detailer {r['name']} is missing. Put it back, or switch the detailer off.")
         q = f"9{i:02}"
-        out[q + "0"] = detail.detector(r["model"], "faces" if r["id"] == "face" else "part")
+        out[q + "0"] = detail.detector(r["model"], "faces" if r["id"] == "face" else "part", detail.FACE if detail.FACE in files else "")
+        image, upright, back = detail.turn(out, q, image, q + "0", r["confidence"])
         out[q + "1"] = {"class_type": "BboxDetectorSEGS", "inputs": {"bbox_detector": [q + "0", 0], "image": image, "threshold": r["confidence"], "dilation": 10, "crop_factor": r["room"], "drop_size": 10, "labels": "all"}}
-        # what starts in the left part belongs to the first one, the rest to the second
-        out[q + "2"] = {"class_type": "ImpactSEGSRangeFilter", "inputs": {"segs": [q + "1", 0], "target": "x1", "mode": True, "min_value": 0, "max_value": round(W * 2 * .46)}}
+        # what starts in the left part belongs to the first one, the rest to the second. In a picture that is upside down it is the other way round
+        out[q + "2"] = {"class_type": "ImpactSEGSRangeFilter", "inputs": {"segs": [q + "1", 0], "target": "x1", "mode": upright, "min_value": 0, "max_value": round(W * 2 * .46)}}
         for k, (prompt, him) in enumerate(((j["prompt"], store.man(j["prompt"])), (d["text"], d["man"]))):
             if him and not r["built_in"] and detail.HERS.search(r["name"] + ", " + r["prompt"]):
                 continue
@@ -154,5 +155,6 @@ def graph(g, j, folder, extra, detailers):
             out[n] = {"class_type": "DetailerForEach", "inputs": {**keep, "image": image, "segs": [q + "2", k], "model": models[k] if r["id"] in ("face", "eyes") else ["3", 0], "clip": ["4", 0], "vae": ["3", 2], "guide_size": float(r["size"]),
                       "max_size": float(max(r["size"], template["max_size"])), "seed": j["seed"], "positive": [n + "1", 0], "negative": [n + "2", 0], "denoise": max(r["amount"], change) if r["id"] == "face" and f"20{6 + k}" in out else r["amount"]}}
             image, steps[n] = [n, 0], [r["name"], i, len(rows)]
+        image = back(image)
     out["37"] = {"class_type": "SaveImage", "inputs": {"images": image, "filename_prefix": f"{j['id']}/{j['stem']}"}}
     return out, steps

@@ -298,7 +298,7 @@ async def option(request):
     if r.get("key") == "pose_weight":
         await work(partial(store.save_settings, pose_weight=round(min(1.1, max(.2, float(r.get("value") or .5))), 2)))
         return web.json_response({})
-    if r.get("key") not in ("review", "preview", "crop", "four", "clothes", "play", "notify", "updates", "auto_pose"):
+    if r.get("key") not in ("review", "preview", "crop", "four", "clothes", "play", "notify", "updates", "auto_pose", "turn_detail"):
         raise store.Problem("Unknown setting.")
     store.save_settings(**{r["key"]: bool(r.get("value"))})
     return web.json_response({})
@@ -1455,7 +1455,7 @@ async def restart(request):
 
 # ---------------------------------------------------------------- detailers
 def detailer_list():
-    return {"items": detail.load(eng.GRAPH), "files": detail.files(), "defaults": detail.built_in(eng.GRAPH)}
+    return {"items": detail.load(eng.GRAPH), "files": detail.files(), "defaults": detail.built_in(eng.GRAPH), "turn": store.settings()["turn_detail"]}
 
 
 @routes.get("/api/detailers")

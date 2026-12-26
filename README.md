@@ -222,6 +222,7 @@ In the **Detailers** tab you can:
 - switch one on or off
 - choose how much it may change. Lower this if a face no longer looks like the draft
 - change the order in which they work
+- let them look again with the picture upside down when they find nothing (on by default)
 - add your own, with a detector file (`.pt`). Only use files from a source you trust
 
 ![The Detailers tab](docs/detailers.png)

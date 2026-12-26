@@ -131,6 +131,20 @@ def detector(model, part="part", other=""):
     return {"class_type": "StudioDetector", "inputs": {"model": model, "part": part, "other": other}}
 
 
+def turn(g, n, image, find, sure):
+    """When a part is not found, look again with the picture upside down. n: the detailer, find: its detector.
+    -> (the picture for the detailer, whether it is upright, a function that gives the picture after it). Without the option nothing changes."""
+    if not store.settings()["turn_detail"] or sure >= 1:
+        return image, True, lambda done: done
+    a, b = f"7{n}1", f"7{n}2"
+    g[a] = {"class_type": "StudioTurn", "inputs": {"image": image, "bbox_detector": [find, 0], "threshold": sure}}
+
+    def back(done):
+        g[b] = {"class_type": "StudioTurnBack", "inputs": {"image": done, "upright": [a, 1]}}
+        return [b, 0]
+    return [a, 0], [a, 1], back
+
+
 def apply(g, j, rows):
     """Puts the detailers of this sticker into the engine's work, in order. Returns {node: [name, number, of how many]}."""
     his = store.man(j["prompt"])
@@ -142,19 +156,21 @@ def apply(g, j, rows):
             raise store.Problem(f"The detector file {r['model'].split('/')[-1]} of the detailer {r['name']} is missing. Put it back, or switch the detailer off.")
         if r["built_in"]:
             look, p, n = NODES[r["id"]]
-            g[look] = detector(r["model"], r["id"], {"face": EYES, "eyes": FACE}.get(r["id"], ""))
+            g[look] = detector(r["model"], r["id"], EYES if r["id"] == "face" else FACE if FACE in have else "")
             g[p], g[p + "1"] = ({"class_type": "CLIPTextEncode", "inputs": {"text": x, "clip": ["4", 0]}} for x in (positive(r, now, his), negative()))
             g[n]["inputs"].update(positive=[p, 0], negative=[p + "1", 0], bbox_threshold=1.0 if hidden(r["id"], now) else r["confidence"])  # 1.0: nothing is found, the picture stays as it is
         else:
             n, q = f"9{i:02}0", f"9{i:02}"
-            g[q + "1"] = detector(r["model"])
+            look = q + "1"
+            g[look] = detector(r["model"], other=FACE if FACE in have else "")
             g[q + "2"] = {"class_type": "CLIPTextEncode", "inputs": {"text": positive(r, now, his), "clip": ["4", 0]}}
             g[q + "3"] = {"class_type": "CLIPTextEncode", "inputs": {"text": negative(), "clip": ["4", 0]}}
             g[n] = copy.deepcopy(template)
             g[n]["inputs"].update(positive=[q + "2", 0], negative=[q + "3", 0], bbox_detector=[q + "1", 0], bbox_threshold=r["confidence"], seed=j["seed"])
+        image, _, back = turn(g, n, image, look, g[n]["inputs"]["bbox_threshold"])
         g[n]["inputs"].update(image=image, denoise=r["amount"], bbox_crop_factor=r["room"], guide_size=float(r["size"]),
                               max_size=float(max(r["size"], g[n]["inputs"]["max_size"])))
-        image, steps[n] = [n, 0], [r["name"], i, len(rows)]
+        image, steps[n] = back([n, 0]), [r["name"], i, len(rows)]
     for k, nodes in NODES.items():
         if not any(r["id"] == k for r in rows):
             for n in (*nodes, nodes[1] + "1"):

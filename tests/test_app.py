@@ -1561,6 +1561,48 @@ class Detector(unittest.TestCase):
         self.assertTrue(seen.all())
         self.assertLess(len(at), 10)
 
+    def test_it_looks_again_upside_down(self):
+        import torch
+        d, box = self.d, (10, 20, 30, 50)
+        image = torch.zeros(1, 200, 100, 3)
+        image[0, 0, 0] = 1  # the corner says which way up it is
+        up = lambda pil: pil.getpixel((0, 0))[0] > 128
+        for part, sees, faces, want in (("part", False, True, (False, (70, 150, 90, 180))),  # a hand of somebody who stands: only the look was turned
+                                        ("part", False, False, (True, box)), ("face", False, False, (True, box)), ("eyes", False, True, (True, box)), ("part", True, True, (False, box))):
+            looks = []
+
+            def find(part, model, other, pil, threshold):
+                looks.append(up(pil))
+                return [(.8, box, "x")] if up(pil) == sees else []
+            with mock.patch.object(d, "find", find), mock.patch.object(d, "faces_of", lambda m, pil, t: [1] if up(pil) == faces else []), mock.patch("builtins.print"):
+                x = d.Detector(part, "model", "other")
+                got, upright = d.StudioTurn().run(image, x, .25)
+                n = len(looks)
+                self.assertEqual((not upright, tuple(x.look(got.clone(), .25)[0][1])), want)
+                self.assertEqual((n, len(looks)), (1 if sees else 2, n))  # the detailer does not look again
+                self.assertTrue(bool((d.StudioTurnBack().run(got, upright)[0] == image).all()))
+        with mock.patch.object(d, "find", lambda *a: []), mock.patch("builtins.print"):
+            self.assertTrue(d.StudioTurn().run(image, d.Detector("face", 1, 2), .25)[1])  # nothing at all: the picture stays
+
+    def test_looking_upside_down_can_be_switched_off(self):
+        with open(os.path.join(os.path.dirname(store.__file__), "graph.json"), encoding="utf8") as f:
+            start = json.load(f)
+        self.assertTrue(store.settings()["turn_detail"])
+        on = {**store.settings()}
+        for turn in (True, False):
+            on["turn_detail"], g = turn, json.loads(json.dumps(start))
+            g["49"]["inputs"]["prompt"] = "red hair, closed eyes"
+            rows = [{**r, "on": True} for r in detail.load(g) if r["built_in"]]
+            rows.append({**rows[-1], "id": "a" * 12, "name": "Shoes", "built_in": False})
+            with mock.patch.object(detail, "files", lambda: [r["model"] for r in rows]), mock.patch.object(store, "settings", lambda: on):
+                steps = detail.apply(g, {"prompt": "red hair", "seed": 1}, rows)
+            self.assertEqual(sum(x["class_type"] == "StudioTurn" for x in g.values()), 3 if turn else 0)  # not for eyes that are closed
+            self.assertEqual(list(steps), ["25", "27", "29", "9030"])
+            links = [v[0] for x in g.values() for v in x["inputs"].values() if isinstance(v, list)]
+            self.assertEqual([x for x in links if x not in g and x not in start and x not in ("9", "56")], [])
+            self.assertEqual(g["15"]["inputs"]["image"], ["790302", 0] if turn else ["9030", 0])
+            self.assertEqual(g["27"]["inputs"]["image"], ["7252", 0] if turn else ["25", 0])
+
     def test_every_detailer_uses_it(self):
         with open(os.path.join(os.path.dirname(store.__file__), "graph.json"), encoding="utf8") as f:
             g = json.load(f)

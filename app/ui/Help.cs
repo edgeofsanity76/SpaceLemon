@@ -160,7 +160,7 @@ partial class Studio
             ("By hand", "Crop, erase, restore or paint with the tools at the top. The mouse wheel zooms, and holding the space bar lets you drag the view."),
             ("Save", "Saving makes a new version. The old picture stays, unless you choose Save and remove old.") }),
         ("detailers", "Detailers", new[] {
-            ("What they do", "When you press Finish, each detailer finds one part, such as the face or the hands, and redraws it up close. That makes small parts sharp. It looks for the part in the whole picture, in pieces from close by and in a mirror, so small hands and eyes are found too."),
+            ("What they do", "When you press Finish, each detailer finds one part, such as the face or the hands, and redraws it up close. That makes small parts sharp. It looks for the part in the whole picture, in pieces from close by and in a mirror, so small hands and eyes are found too. When it finds nothing, it turns the picture upside down and tries again. You can switch that off below the list."),
             ("Change them", "Use the tick to switch one on or off. If a part looks different from the draft, lower How much to change. If a part is missed, lower How sure. A detailer uses the positive prompt of the picture. Write one of your own under Prompt to use that instead, or put {prompt} in it to add to the one of the picture. The negative prompt is the one of all pictures, in Advanced."),
             ("Add one", "You need a detector file: a YOLO model that ends in .pt. Only add files from a source you trust.") }),
         ("setup", "Set up models", new[] {
