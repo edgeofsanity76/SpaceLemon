@@ -3505,6 +3505,39 @@ class Creating(unittest.TestCase):
             for bad in ({"count": "0"}, {"rating": "nsfw"}, {"names": ["Nobody"]}):
                 self.assertRaises(store.Problem, prints.deal, "trade", {"rating": "sfw", **bad})
 
+    def test_every_page_of_an_export_has_the_same_size(self):
+        """Design Space makes a smaller picture larger. And the app knows what was exported already."""
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            self._prints(d, [("Ann Reed", "western", False), ("Bea Holt", "beach", False), ("Cy Marsh", "beach", True)])
+            prints.deal("deck", {"rating": "sfw"})
+            self.assertEqual(prints.made("deck", "cricut"), {})
+            got = prints.cricut("deck")
+            self.assertEqual((got["cards"], got["spare"], got["pages"], len(got["backs"]), len(got["places"])), (54, 2, 7, 1, 1))
+            sizes, full = set(), set()
+            for x in got["files"] + got["backs"]:
+                with Image.open(os.path.join(got["folder"], x["file"])) as im:
+                    sizes.add(im.size)
+                    full.add(ndi.label(np.asarray(im.getchannel("A")) > 128)[1])
+            self.assertEqual((len(sizes), full), (1, {8}))
+            was = prints.made("deck", "cricut")
+            self.assertEqual((was["same"], was["changed"], was["got"]["folder"], len(was["got"]["files"])), (True, False, got["folder"], 7))
+            self.assertNotIn("made", prints.show(prints.get("deck")))
+            prints.change("deck", {"back": "#26315c"})
+            self.assertTrue(prints.made("deck", "cricut")["changed"])
+            prints.deal("deck", {"rating": "sfw"})  # another deck with the same name
+            other = prints.made("deck", "cricut")
+            self.assertEqual((other["same"], other["got"], other["folder"]), (False, None, got["folder"]))
+            saved = prints.save("deck")
+            pages = os.path.join(saved["folder"], "Pages as pictures")
+            self.assertEqual(sorted(os.listdir(pages)), ["Backs.png", *(f"Page {n:02}.png" for n in range(1, 7))])
+            for n in os.listdir(pages):
+                with Image.open(os.path.join(pages, n)) as im:
+                    self.assertEqual((im.size, ndi.label(np.asarray(im.getchannel("A")) > 128)[1]), (prints.PAPER["A4"], 9))
+            shutil.rmtree(got["folder"])
+            self.assertEqual(prints.made("deck", "cricut"), {})
+            t = prints.deal("trade", {"rating": "sfw", "count": 9})
+            self.assertEqual((prints.cricut("trade")["spare"], len(t["slots"])), (7, 9))
+
     def test_cards_for_cricut_fit_inside_the_marks(self):
         blank = [Image.new("RGB", (prints.CW, prints.CH), "red")] * 8
         for paper, most in (("A4", (18.29, 26.97)), ("Letter", (18.90, 25.25))):

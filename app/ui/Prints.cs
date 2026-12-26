@@ -3,7 +3,8 @@ using System; using System.Collections.Generic; using System.Linq; using System.
 
 public class PrintCard { public int i; public string f, name, title, rare, key; public bool costume, dressed, gone; }
 public class PrintSet { public string kind, rating, theme, name, paper, back, scene; public List<string> themes; public bool every, costume, wide; public int year; public List<PrintCard> cards; }
-public class PrintSaved { public string folder, paper; public int cards, pages; public List<ExportFile> files, backs; public List<CutPlace> places; }
+public class PrintMade { public string folder; public double at; public bool same, changed; public PrintSaved got; }
+public class PrintSaved { public string folder, paper; public int cards, pages, spare; public List<ExportFile> files, backs; public List<CutPlace> places; }
 public class CutPlace { public string name; public int cols, rows, first, last; public double w, h, left, top; public bool known; }
 
 partial class Studio
@@ -102,17 +103,32 @@ partial class Studio
             busy > 0 ? CostumesNow(busy + ready, ready) : null, left == 0 ? null : Note(Col(8, T(failed.Count > 0 ? $"{Many(failed.Count, "costume")} could not be drawn: {failed[0].error}" : $"{Many(left, "card")} {(left == 1 ? "is" : "are")} meant to have a costume that is not drawn yet. Click a card to put somebody else on it first.", failed.Count > 0 ? "bad" : "text"), Bar(draw))),
             Soft("Click a card to see it large and to change it."), rows), "prints:" + pKind);
     }
+    /// An export that is there already: true = make a new one. how: save or cricut; show: what the window said after that export
+    async Task<bool> Afresh(string how, Action<PrintSaved> show)
+    {
+        var was = await Api.Get<PrintMade>($"/api/prints/{pKind}/made/{how}"); if (string.IsNullOrEmpty(was?.folder)) return true; bool go = false, see = false, keep = was.same && !was.changed; TextBlock word(string text, bool main) => main ? T(text, "dark", 14, true) : T(text); string kind = how == "cricut" ? "exported" : "saved";
+        var at = DateTimeOffset.FromUnixTimeMilliseconds((long)(was.at * 1000)).LocalDateTime; string when = at.ToString("d MMMM, HH:mm", System.Globalization.CultureInfo.InvariantCulture), set = pKind == "year" ? "calendar" : "cards";
+        new Dialog($"Already {kind}", d => Col(14, T(!was.same ? $"There is an export with this name from {when}. It may be of other {(pKind == "year" ? "pages" : "cards")}, or from an older version of the app." : was.changed ? $"You {kind} this {set} on {when}, and changed something since then." : $"You {kind} {(pKind == "year" ? "this" : "these")} {set} on {when}. Nothing has changed since then."),
+            Soft("Folder: " + System.IO.Path.GetFileName(was.folder) + ". A new export gets a folder of its own, and this one stays."), Bar(B(word(how == "cricut" ? "Show the export" : "Show the folder", keep), () => { see = true; d.Close(); }, keep ? "main" : "", "Shows what is there already"), B(word(how == "cricut" ? "Export again" : "Save again", !keep), () => { go = true; d.Close(); }, keep ? "" : "main", "Makes it anew"), B("Cancel", () => d.Close()))), 520).ShowDialog();
+        if (see) { if (was.got != null && how == "cricut") show(was.got); else await Api.Do("/api/prints-folder", new { was.folder }); } return go;
+    }
     async Task SavePrints(int undrawn)
     {
+        if (!await Afresh("save", null)) return;
         if (undrawn > 0 && !Dialog.Sure($"{Many(undrawn, "costume")} {(undrawn == 1 ? "is" : "are")} not drawn yet. Those cards are saved with the picture they have now, or without one. Save anyway?", "Save")) return;
         Toast("Saving. This takes a few seconds."); var r = await Api.Post<PrintSaved>($"/api/prints/{pKind}/save");
-        new Dialog("Saved", d => Col(12, T(pKind == "year" ? "Every month is a picture, and Pages to print.pdf has all twelve." : $"{Many(r.cards, "card")}, each as a picture with round corners, and as {Many(r.pages, "page")} to print with lines that show where to cut."),
+        new Dialog("Saved", d => Col(12, T(pKind == "year" ? "Every month is a picture, and Pages to print.pdf has all twelve." : $"{Many(r.cards, "card")}, each as a picture with round corners, and as {Many(r.pages, "page")} to print with lines that show where to cut. The pages are also there as pictures without a background."),
             Soft(pKind == "year" ? "Print at 100%, not \"fit to page\", for the best sharpness." : "Print Pages to print.pdf at 100%, not \"fit to page\", so the cards are 63 x 88 mm. For backs, put the pages in again and print Backs to print.pdf on the other side: it is the same for every page."), Bar(B("Open folder", () => Api.Do("/api/prints-folder", new { r.folder }), "main"), B("Close", () => d.Close())))).ShowDialog();
     }
     async Task CutPrints(int undrawn)
     {
+        if (!await Afresh("cricut", ShowCut)) return;
         if (undrawn > 0 && !Dialog.Sure($"{Many(undrawn, "costume")} {(undrawn == 1 ? "is" : "are")} not drawn yet. Those cards are saved with the picture they have now, or without one. Export anyway?", "Export")) return;
-        Toast("Making the pages. This takes a few seconds."); var r = await Api.Post<PrintSaved>($"/api/prints/{pKind}/cricut"); 
+        Toast("Making the pages. This takes a few seconds."); var r = await Api.Post<PrintSaved>($"/api/prints/{pKind}/cricut"); ShowCut(r);
+    }
+    /// What to do in Design Space with the pages
+    void ShowCut(PrintSaved r)
+    {
         var typed = r.places.Select(p => new[] { N(p.left), N(p.top) }).ToList();
         async Task backs()
         {
@@ -124,7 +140,7 @@ partial class Studio
             var left = Box(typed[i][0], v => typed[i][0] = v, "cm"); var top = Box(typed[i][1], v => typed[i][1] = v, "cm"); left.Width = top.Width = 80; AutomationProperties.SetName(left, p.name + ", from the left"); AutomationProperties.SetName(top, p.name + ", from the top");
             var name = T(p.name, "text", 14, true); name.Width = 110; name.VerticalAlignment = VerticalAlignment.Center; return Bar(name, Soft("from the left"), left, Soft("cm, from the top"), top, Soft("cm"));
         }
-        new Dialog("Ready for Design Space", d => Col(12, T($"{Many(r.cards, "card")} on {Many(r.pages, "page")} of {r.paper}. The machine cuts out every card at 63 x 88 mm."),
+        new Dialog("Ready for Design Space", d => Col(12, T($"{Many(r.cards, "card")}{(r.spare == 0 ? "" : pKind == "deck" ? $" and {Many(r.spare, "spare joker")}" : $" and {Many(r.spare, "second copy", "second copies")}")} on {Many(r.pages, "page")} of {r.paper}. {(r.pages > 1 ? "Every page has the same size, so set the same width for all of them. " : "")}The machine cuts out every card at 63 x 88 mm."),
             H3("1. Print the cards"), T($"In Design Space, choose the page size {r.paper} for Print Then Cut. Upload a page as Print Then Cut, set this width and print it. Don't cut yet."), r.places.Select(p => T($"{p.name}: {N(p.w)} cm wide  ({N(p.h)} cm high)", "lemon", 15, true)),
             H3("2. Print the backs"), T("Turn the sheet over like a page in a book, so the top stays at the top. Upload the picture of the backs in the same way, set the same width and print it on the other side."), r.backs.Select(p => T($"{p.file.Split(new[] { " - SET" }, StringSplitOptions.None)[0]}: {N(p.w)} cm wide  ({N(p.h)} cm high)", "lemon", 15, true)),
             H3("3. Cut"), T("Put the sheet on the mat with the cards facing up, and cut it in Design Space."), Soft("Try one sheet first. Hold it against the light to see whether the backs are behind the cards."),

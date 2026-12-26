@@ -12,6 +12,7 @@ import random
 import re
 import shutil
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 
@@ -396,7 +397,7 @@ def show(plan):
     """What the window needs. key: changes when the card looks different"""
     if not plan:
         return None
-    names, rest = {x["f"]: x["name"] for x in store.library()}, {k: v for k, v in plan.items() if k not in ("slots", "names")}
+    names, rest = {x["f"]: x["name"] for x in store.library()}, {k: v for k, v in plan.items() if k not in ("slots", "names", "made")}
     cards = []
     for i, s in enumerate(plan["slots"]):
         f, on = _from(plan, i), _where(plan, i)
@@ -405,7 +406,7 @@ def show(plan):
         cards.append({"i": i, "f": f, "name": (s.get("born") or {}).get("name") or names.get(f, ""), "title": title(plan, i), "rare": s.get("rare", ""), "costume": bool(s.get("costume")), "dressed": bool(on and on != f), "gone": bool(s) and not on and not s.get("born"), "key": hashlib.md5(json.dumps([rest, s, on, when, said, len(plan["slots"])]).encode()).hexdigest()[:12]})
     if plan["kind"] != "year":
         cards.append({"i": -1, "f": None, "name": "", "title": "The back", "rare": "", "costume": False, "dressed": False, "gone": False, "key": hashlib.md5(json.dumps(rest).encode()).hexdigest()[:12]})
-    return {**{k: v for k, v in plan.items() if k != "slots"}, "cards": cards}
+    return {**{k: v for k, v in plan.items() if k not in ("slots", "made")}, "cards": cards}
 
 
 # ---------------------------------------------------------------- pictures
@@ -804,6 +805,16 @@ def _page(cards, paper):
     return im
 
 
+def clear_page(cards, paper):
+    """The same page on nothing: every page is as large as the paper, and every card is a piece of its own, with 3 mm between them."""
+    (W, H), gap = PAPER[paper], 36
+    im = Image.new("RGBA", (W, H))
+    x0, y0 = (W - 3 * CW - 2 * gap) // 2, (H - 3 * CH - 2 * gap) // 2
+    for k, c in enumerate(cards):
+        im.paste(rounded(c), (x0 + k % 3 * (CW + gap), y0 + k // 3 * (CH + gap)))
+    return im
+
+
 def _pdf(pages, path):
     pages[0].save(path + ".part", "PDF", save_all=True, append_images=pages[1:], resolution=DPI, quality=92)
     os.replace(path + ".part", path)
@@ -813,17 +824,58 @@ def clean(t):
     return re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", t).strip(" .")
 
 
-def _new_folder(plan, end=""):
-    """The place for a set that is saved. An earlier one stays."""
+def _looks(plan):
+    """Changes when an export would look different."""
+    seen = []
+    for i, s in enumerate(plan["slots"]):
+        on, name = _where(plan, i), (_from(plan, i) or "/").split("/")[1].replace("_", " ")
+        seen.append([on, os.path.getmtime(path(on)) if on else 0, s.get("rare"), bio.saved(name) if name and plan["kind"] == "trade" else None])
+    return hashlib.md5(json.dumps([seen, *(plan.get(k) for k in ("paper", "back", "year", "wide")), plan["name"] if plan["kind"] == "trade" else ""], default=str).encode()).hexdigest()
+
+
+def _note(kind, how, got):
+    """Remembers an export with its set. how: save or cricut"""
+    with lock:
+        plan = get(kind)
+        plan["made"] = {**(plan.get("made") or {}), how: {"got": got, "at": time.time(), "looks": _looks(plan), "paper": plan["paper"]}}
+        _keep(plan)
+    return got
+
+
+def made(kind, how):
+    """The export that is there already, or nothing. same: it is of this set; otherwise it only has the same name. changed: the cards look different by now"""
+    plan = get(kind)
+    x = (plan.get("made") or {}).get(how)
+    if x and os.path.isdir(x["got"]["folder"]):
+        got, known = x["got"], store.settings().get("cut_at") or {}
+        for p in got.get("places") or []:  # measured since
+            if at := known.get(f"{x['paper']} {p['cols']}x{p['rows']}"):
+                p.update(left=at[0], top=at[1], known=True)
+        return {"folder": got["folder"], "at": x["at"], "same": True, "changed": x["looks"] != _looks(plan), "got": got}
+    to = _named(plan, " for Cricut" if how == "cricut" else "")
+    have = [p for p in (to, *(f"{to} ({n})" for n in range(2, 100))) if os.path.isdir(p)]
+    if not have:
+        return {}
+    last = max(have, key=os.path.getmtime)
+    return {"folder": last, "at": os.path.getmtime(last), "same": False, "changed": False, "got": None}
+
+
+def _named(plan, end=""):
     name = clean(plan["name"]) or (f"Calendar {plan['year']}" if plan["kind"] == "year" else KINDS[plan["kind"]])
     if len(_ratings(plan)) > 1:
         name += " - Mixed ratings"
     elif (only := _ratings(plan)[0]) != "sfw":
         name += f" - {card.SHOWN.get(only, store.slug(only))}"
-    to, n = os.path.join(TO, name + end), 1
+    return os.path.join(TO, name + end)
+
+
+def _new_folder(plan, end=""):
+    """The place for a set that is saved. An earlier one stays."""
+    first, n = _named(plan, end), 1
+    to = first
     while os.path.exists(to):
         n += 1
-        to = os.path.join(TO, f"{name}{end} ({n})")
+        to = f"{first} ({n})"
     return to
 
 
@@ -876,6 +928,9 @@ def cut_backs(kind, r):
     """The backs as a PDF, for sheets that Design Space prints somewhere else than in the middle of the paper. r: folder, and the places: cols, rows, name, left and top (cm from the edges of the paper to the
     first card, measured on a printed sheet). What was measured is kept for the next time."""
     plan, to = get(kind), folder(r.get("folder"))
+    was = (plan.get("made") or {}).get("cricut")
+    if was and os.path.normcase(os.path.realpath(was["got"]["folder"])) == os.path.normcase(to):  # an export from before other paper was chosen
+        plan = {**plan, "paper": was["paper"]}
     W, H = PAPER[plan["paper"]]
     kept, to = dict(store.settings().get("cut_at") or {}), os.path.join(to, MEASURED)
     os.makedirs(to, exist_ok=True)
@@ -906,9 +961,12 @@ def cricut(kind):
     cm = lambda dots: round(dots / DPI * 2.54, 2)
     with ThreadPoolExecutor(4) as pool:
         cards = list(pool.map(lambda i: draw(plan, i), range(many)))
+        spare = -many % per if many > per else 0  # Design Space takes empty edges off and makes a smaller picture larger, so every page has to be full. A deck gets its jokers twice
+        more = [*range(52, many), *range(many)] if kind == "deck" else range(many)
+        cards += [cards[more[k % len(more)]] for k in range(spare)]
         to, files, places = _new_folder(plan, " for Cricut"), [], []
         os.makedirs(to)
-        for n, im in enumerate(pool.map(lambda k: cut_page(cards[k:k + per], paper), range(0, many, per)), 1):
+        for n, im in enumerate(pool.map(lambda k: cut_page(cards[k:k + per], paper), range(0, len(cards), per)), 1):
             files.append({"file": f"Page {n:02} - SET WIDTH {im.width / DPI * 2.54:.2f}cm.png", "w": cm(im.width), "h": cm(im.height)})
             im.save(os.path.join(to, files[-1]["file"]), dpi=(DPI, DPI), compress_level=4)
             size = (1 if im.width < RIGHT else cols, (im.height - CW) // DOWN + 1)
@@ -919,19 +977,16 @@ def cricut(kind):
                 places.append({"cols": size[0], "rows": size[1], "first": n, "last": n, "w": cm(im.width), "h": cm(im.height), "known": bool(at),
                                "left": at[0] if at else cm((W - im.width) / 2), "top": at[1] if at else cm((H - im.height) / 2)})
     backs, one, name = [], back(plan), lambda a, b: f"Page {a}" if a == b else f"Pages {a} to {b}"
-    whole = many // per  # so many pages are full. The last one can have fewer cards
-    for a, b, n in ((1, whole, per), (whole + 1, whole + 1, many % per)):
-        if n and b >= a:
-            im = cut_page([one] * n, paper, True)
-            backs.append({"file": f"Backs for {name(a, b).lower()} - SET WIDTH {im.width / DPI * 2.54:.2f}cm.png", "w": cm(im.width), "h": cm(im.height)})
-            im.save(os.path.join(to, backs[-1]["file"]), dpi=(DPI, DPI), compress_level=4)
+    im = cut_page([one] * min(per, many), paper, True)  # every page is full, or there is only one
+    backs.append({"file": f"Backs for {name(1, len(files)).lower()} - SET WIDTH {im.width / DPI * 2.54:.2f}cm.png", "w": cm(im.width), "h": cm(im.height)})
+    im.save(os.path.join(to, backs[-1]["file"]), dpi=(DPI, DPI), compress_level=4)
     os.makedirs(os.path.join(to, MEASURED))
     for x in places:
         x["name"] = name(x["first"], x["last"])
         im = test_page(x["cols"], x["rows"])
         im.save(os.path.join(to, MEASURED, f"Test for {x['name'].lower()} - SET WIDTH {im.width / DPI * 2.54:.2f}cm.png"), dpi=(DPI, DPI), compress_level=4)
     cut_backs(kind, {"folder": to, "places": places})
-    return {"folder": to, "cards": many, "pages": len(files), "files": files, "backs": backs, "places": places, "paper": "US Letter" if paper == "Letter" else paper}
+    return _note(kind, "cricut", {"folder": to, "cards": many, "spare": spare, "pages": len(files), "files": files, "backs": backs, "places": places, "paper": "US Letter" if paper == "Letter" else paper})
 
 
 def save(kind):
@@ -952,8 +1007,12 @@ def save(kind):
     else:
         pages = [_page(cards[k:k + 9], plan["paper"]) for k in range(0, many, 9)]
         _pdf([_page([back(plan)] * 9, plan["paper"])], os.path.join(to, "Backs to print.pdf"))
+        os.makedirs(os.path.join(to, "Pages as pictures"))
+        with ThreadPoolExecutor(4) as pool:
+            list(pool.map(lambda x: clear_page(x[1], plan["paper"]).save(os.path.join(to, "Pages as pictures", x[0] + ".png"), dpi=(DPI, DPI), compress_level=4),
+                          [("Backs", [back(plan)] * 9), *((f"Page {k // 9 + 1:02}", cards[k:k + 9]) for k in range(0, many, 9))]))
     _pdf(pages, os.path.join(to, "Pages to print.pdf"))
-    return {"folder": to, "cards": many, "pages": len(pages)}
+    return _note(kind, "save", {"folder": to, "cards": many, "pages": len(pages)})
 
 
 def folder(p):

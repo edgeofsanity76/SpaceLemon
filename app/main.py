@@ -1019,6 +1019,11 @@ async def stop_prints(request):
     return web.json_response({})
 
 
+@routes.get("/api/prints/{kind}/made/{how}")
+async def made_prints(request):
+    return web.json_response(await work(prints.made, request.match_info["kind"], request.match_info["how"]))
+
+
 @routes.post("/api/prints/{kind}/save")
 async def save_prints(request):
     return web.json_response(await work(prints.save, request.match_info["kind"]))
