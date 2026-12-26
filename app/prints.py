@@ -833,12 +833,12 @@ CUT = {"A4": (2, 4), "Letter": (2, 3)}
 RIGHT, DOWN = 1080, 780  # from one card to the next
 
 
-def cut_page(cards, paper):
-    """Cards with round corners and room around each of them, on nothing: Design Space then cuts along every card."""
+def cut_page(cards, paper, turned=False):
+    """Cards with round corners and room around each of them, on nothing: Design Space then cuts along every card. turned: the other side of that sheet, so what was left is right"""
     cols, rows = CUT[paper]
     im = Image.new("RGBA", ((cols - 1) * RIGHT + CH, (rows - 1) * DOWN + CW))
     for k, c in enumerate(cards):
-        im.paste(rounded(c).transpose(Image.ROTATE_90), (k % cols * RIGHT, k // cols * DOWN))
+        im.paste(rounded(c).transpose(Image.ROTATE_90), ((cols - 1 - k % cols if turned else k % cols) * RIGHT, k // cols * DOWN))
     return im.crop(im.getchannel("A").getbbox())  # Design Space takes empty edges off, and the width that is set has to be right
 
 
@@ -869,12 +869,16 @@ def back_page(plan, cols, rows, left, top):
     return im
 
 
+MEASURED = "Only when the backs do not line up"  # a folder with the test page, and the backs as a PDF for where the cards really are on the paper
+
+
 def cut_backs(kind, r):
-    """The backs for sheets that Design Space prints. r: folder, and the places: cols, rows, name, left and top (cm from the edges of the paper to the
+    """The backs as a PDF, for sheets that Design Space prints somewhere else than in the middle of the paper. r: folder, and the places: cols, rows, name, left and top (cm from the edges of the paper to the
     first card, measured on a printed sheet). What was measured is kept for the next time."""
     plan, to = get(kind), folder(r.get("folder"))
     W, H = PAPER[plan["paper"]]
-    kept = dict(store.settings().get("cut_at") or {})
+    kept, to = dict(store.settings().get("cut_at") or {}), os.path.join(to, MEASURED)
+    os.makedirs(to, exist_ok=True)
     for x in r.get("places") or []:
         cols, rows = min(CUT[plan["paper"]][0], max(1, int(x["cols"]))), min(CUT[plan["paper"]][1], max(1, int(x["rows"])))
         left, top = (float(x[k]) for k in ("left", "top"))
@@ -892,7 +896,7 @@ def cut_backs(kind, r):
 
 
 def cricut(kind):
-    """The cards as pages for Print Then Cut, and sheets with their backs for the other side of the paper."""
+    """The cards as pages for Print Then Cut, and the backs in the same way: pictures of the same size, with a back in the place of every card."""
     plan = get(kind)
     if kind == "year":
         raise store.Problem("A calendar has nothing to cut out. Save it and print the pages.")
@@ -914,12 +918,20 @@ def cricut(kind):
                 at = known.get(f"{paper} {size[0]}x{size[1]}")
                 places.append({"cols": size[0], "rows": size[1], "first": n, "last": n, "w": cm(im.width), "h": cm(im.height), "known": bool(at),
                                "left": at[0] if at else cm((W - im.width) / 2), "top": at[1] if at else cm((H - im.height) / 2)})
+    backs, one, name = [], back(plan), lambda a, b: f"Page {a}" if a == b else f"Pages {a} to {b}"
+    whole = many // per  # so many pages are full. The last one can have fewer cards
+    for a, b, n in ((1, whole, per), (whole + 1, whole + 1, many % per)):
+        if n and b >= a:
+            im = cut_page([one] * n, paper, True)
+            backs.append({"file": f"Backs for {name(a, b).lower()} - SET WIDTH {im.width / DPI * 2.54:.2f}cm.png", "w": cm(im.width), "h": cm(im.height)})
+            im.save(os.path.join(to, backs[-1]["file"]), dpi=(DPI, DPI), compress_level=4)
+    os.makedirs(os.path.join(to, MEASURED))
     for x in places:
-        x["name"] = f"Page {x['first']}" if x["first"] == x["last"] else f"Pages {x['first']} to {x['last']}"
+        x["name"] = name(x["first"], x["last"])
         im = test_page(x["cols"], x["rows"])
-        im.save(os.path.join(to, f"Test for {x['name'].lower()} - SET WIDTH {im.width / DPI * 2.54:.2f}cm.png"), dpi=(DPI, DPI), compress_level=4)
+        im.save(os.path.join(to, MEASURED, f"Test for {x['name'].lower()} - SET WIDTH {im.width / DPI * 2.54:.2f}cm.png"), dpi=(DPI, DPI), compress_level=4)
     cut_backs(kind, {"folder": to, "places": places})
-    return {"folder": to, "cards": many, "pages": len(files), "files": files, "places": places, "paper": "US Letter" if paper == "Letter" else paper}
+    return {"folder": to, "cards": many, "pages": len(files), "files": files, "backs": backs, "places": places, "paper": "US Letter" if paper == "Letter" else paper}
 
 
 def save(kind):

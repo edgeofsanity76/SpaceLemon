@@ -3,7 +3,7 @@ using System; using System.Collections.Generic; using System.Linq; using System.
 
 public class PrintCard { public int i; public string f, name, title, rare, key; public bool costume, dressed, gone; }
 public class PrintSet { public string kind, rating, theme, name, paper, back, scene; public List<string> themes; public bool every, costume, wide; public int year; public List<PrintCard> cards; }
-public class PrintSaved { public string folder, paper; public int cards, pages; public List<ExportFile> files; public List<CutPlace> places; }
+public class PrintSaved { public string folder, paper; public int cards, pages; public List<ExportFile> files, backs; public List<CutPlace> places; }
 public class CutPlace { public string name; public int cols, rows, first, last; public double w, h, left, top; public bool known; }
 
 partial class Studio
@@ -125,11 +125,11 @@ partial class Studio
             var name = T(p.name, "text", 14, true); name.Width = 110; name.VerticalAlignment = VerticalAlignment.Center; return Bar(name, Soft("from the left"), left, Soft("cm, from the top"), top, Soft("cm"));
         }
         new Dialog("Ready for Design Space", d => Col(12, T($"{Many(r.cards, "card")} on {Many(r.pages, "page")} of {r.paper}. The machine cuts out every card at 63 x 88 mm."),
-            H3("First time: see where Design Space prints"), T(r.places.All(p => p.known) ? "The app remembers where the cards start on your paper. Measure again only when the backs are not behind the cards." : "Print the picture that starts with Test on plain paper, in the same way as the cards below. Measure from the edges of the paper to the first frame, type it here and press Make the backs. The app remembers it."),
-            r.places.Select(place), Bar(B("Make the backs", backs, "", "Makes the sheets with the backs again, with a back behind every card")),
             H3("1. Print the cards"), T($"In Design Space, choose the page size {r.paper} for Print Then Cut. Upload a page as Print Then Cut, set this width and print it. Don't cut yet."), r.places.Select(p => T($"{p.name}: {N(p.w)} cm wide  ({N(p.h)} cm high)", "lemon", 15, true)),
-            H3("2. Print the backs"), T("Turn the sheet over like a page in a book, so the top stays at the top. Print the PDF with the backs for that page on it, at 100%."),
+            H3("2. Print the backs"), T("Turn the sheet over like a page in a book, so the top stays at the top. Upload the picture of the backs in the same way, set the same width and print it on the other side."), r.backs.Select(p => T($"{p.file.Split(new[] { " - SET" }, StringSplitOptions.None)[0]}: {N(p.w)} cm wide  ({N(p.h)} cm high)", "lemon", 15, true)),
             H3("3. Cut"), T("Put the sheet on the mat with the cards facing up, and cut it in Design Space."), Soft("Try one sheet first. Hold it against the light to see whether the backs are behind the cards."),
+            Fold("cutmeasure", "The backs are not behind the cards?", "Then Design Space does not print in the middle of your paper. The app can make backs that fit", false, T(r.places.All(p => p.known) ? "The app remembers where the cards start on your paper. Measure again when it still does not fit." : "Print the picture that starts with Test on plain paper, in the same way as the cards. Measure from the edges of the paper to the first frame, type it here and press Make the backs. The app remembers it."),
+                r.places.Select(place), Bar(B("Make the backs", backs, "", "Makes PDFs with a back behind every card, for where the cards are on your paper")), Soft($"The test page and these PDFs are in the folder \"Only when the backs do not line up\". Print the PDF at 100%, instead of the picture of the backs.")),
             Bar(B("Open folder", () => Api.Do("/api/prints-folder", new { r.folder }), "main"), B("Close", () => d.Close()))), 640).ShowDialog();
     }
     /// One card, large, with what can be changed about it

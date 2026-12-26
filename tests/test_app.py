@@ -3489,7 +3489,12 @@ class Creating(unittest.TestCase):
             place = cut["places"][0]
             self.assertEqual((place["name"], place["cols"], place["rows"], place["known"]), ("Page 1", 2, 3, False))
             self.assertAlmostEqual(place["left"] * 2 + place["w"], 21, delta=.05)
-            made = os.path.join(cut["folder"], "Backs for page 1.pdf")
+            self.assertEqual((len(cut["backs"]), cut["backs"][0]["w"], cut["backs"][0]["h"]), (1, cut["files"][0]["w"], cut["files"][0]["h"]))
+            with Image.open(os.path.join(cut["folder"], cut["files"][0]["file"])) as im, Image.open(os.path.join(cut["folder"], cut["backs"][0]["file"])) as other:
+                self.assertTrue(cut["backs"][0]["file"].startswith("Backs for page 1 - SET WIDTH"))
+                self.assertEqual((other.size, other.mode, other.info["dpi"]), (im.size, im.mode, im.info["dpi"]))
+                self.assertEqual(other.getchannel("A").tobytes(), im.getchannel("A").transpose(Image.FLIP_LEFT_RIGHT).tobytes())  # five cards: turned over, a back is behind every one
+            made = os.path.join(cut["folder"], prints.MEASURED, "Backs for page 1.pdf")
             os.remove(made)
             prints.cut_backs("trade", {"folder": cut["folder"], "places": [{**place, "left": 1.2, "top": 1.7}], "measured": True})
             self.assertTrue(os.path.isfile(made))
