@@ -1113,7 +1113,8 @@ class Engine:
                 if r.get("duo"):  # what the other one wears is worked out once
                     deal = deal[:1] * len(deal)
                 elif not some:
-                    deal.sort(key=wear.rank)  # the mildest goes first, so it can guide the others
+                    deal.sort(key=wear.rank)  # the mildest goes first, so it can guide the others, which come in any order
+                    deal[1:] = random.sample(deal[1:], len(deal) - 1)
                 made_, todo = {}, []
                 for g in deal:
                     if g not in made_:
@@ -1150,7 +1151,11 @@ class Engine:
         same = r.get("clothes", store.settings()["clothes"]) and not (r.get("mode") in ("redraw", "dress") and old) and not four
         leads = {}  # (character, theme) -> the pictures that show the clothes; [] when the first one is still to be made
         if same and where:  # a batch: everybody gets one set of clothes for each theme
-            at_ = sorted(range(len(todo)), key=lambda i: wear.rank(where[i][1]))  # the mildest rating goes first, so it can guide the others
+            turn_ = {}
+            for x, t, _ in want:
+                turn_.setdefault((x, t), len(turn_))
+            # the mildest rating goes first, so it can guide the others. With random ratings only among the pictures of one character: otherwise a batch starts with PG for everybody
+            at_ = sorted(range(len(todo)), key=lambda i: (turn_[want[i][:2]] if turned else 0, wear.rank(where[i][1])))
             todo, where, people_ = [todo[i] for i in at_], [where[i] for i in at_], [want[i][0] for i in at_]
             suits = {}
             for i, (x, (t, g)) in enumerate(zip(people_, where)):

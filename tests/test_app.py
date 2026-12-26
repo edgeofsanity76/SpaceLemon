@@ -1772,7 +1772,7 @@ class PickFromFour(unittest.TestCase):
             _, all_ = self.made(d, **ask, four=False, count=5, seed="70", posed=True, pose_own=["sitting"], chosen={"pose": ["sitting"], "actions": []}, clothing="yellow scarf")
             self.assertEqual((len(all_), [j["seed"] for j in all_]), (5, [70, 71, 72, 73, 74]))
             self.assertLessEqual(abs(sum(1 if j["rating"] == "sfw" else -1 for j in all_)), 1)
-            self.assertEqual([j["rating"] for j in all_], sorted((j["rating"] for j in all_), key=lambda g: g != "sfw"))  # the mildest guides the others
+            self.assertEqual(all_[0]["rating"], "sfw")  # the mildest guides the others
             for j in all_:
                 self.assertTrue({"sitting", "yellow scarf"} <= {pick.bare(x) for x in pick.words(j["prompt"])}, j["prompt"])
             _, all_ = self.made(d, **{**ask, "ratings": ["nsfw"]}, four=False, count=2)
@@ -1782,6 +1782,12 @@ class PickFromFour(unittest.TestCase):
             # many at once: one of the ticked ratings for each picture
             _, all_ = self.made(d, label="", four=False, names=["Ada Reed", "Bo Finch", "Cy Marsh"], themes=["fantasy", "beach"], ratings=["sfw", "nsfw"], rating_turns=True, count=2, prompt="")
             self.assertEqual((len(all_), sum(j["rating"] == "sfw" for j in all_)), (12, 6))
+            self.assertEqual(len([1 for a, b in zip(all_, all_[1:]) if (a["title"], a["theme"]) != (b["title"], b["theme"])]), 5)  # one after the other
+            many = [f"{a} {b}" for a in ("Ada", "Bea", "Cleo", "Dana") for b in ("Reed", "Finch", "Marsh", "Holt", "Lane")]
+            for same in (True, False):
+                _, all_ = self.made(d, label="", four=False, names=many, themes=["fantasy"], ratings=["sfw", "nsfw"], rating_turns=True, prompt="", clothes=same)
+                self.assertEqual([j["title"] for j in all_], many)
+                self.assertTrue(all({a["rating"], b["rating"]} == {"sfw", "nsfw"} for a, b in zip(all_[::2], all_[1::2])))  # mixed from the start
             _, all_ = self.made(d, label="", four=False, names=["Ada Reed"], themes=["fantasy"], ratings=["sfw", "nsfw"], count=2, prompt="")
             self.assertEqual(len(all_), 4)  # every ticked rating
 

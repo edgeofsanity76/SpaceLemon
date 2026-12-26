@@ -237,7 +237,7 @@ partial class Studio
             // which kind of character: one that exists, a new one, or many in one go
             void kind(string v)
             {
-                if (v == mLabel || v == "one" && !fresh && !batch) return; if (v == "fresh" && mThemes.Count <= 1 && mTheme != "") { mThemes.Clear(); mThemes.Add(mTheme); } if (!batch && mRatings.Count <= 1) { mRatings.Clear(); mRatings.Add(mRating); }
+                if (v == mLabel || v == "one" && !fresh && !batch) return; if (v == "fresh" && mThemes.Count <= 1 && mTheme != "") { mThemes.Clear(); mThemes.Add(mTheme); } if (!batch && mRandom) { mRatings.Clear(); mRatings.UnionWith(Dice()); mOneRating = true; } else if (!batch && mRatings.Count <= 1) { mRatings.Clear(); mRatings.Add(mRating); } // a random rating stays random
                 mVer = null; mGen = null; mPlace = null; mGot = ""; mOutfit = "auto"; mMine.Clear(); mLabel = v == "one" ? mLast : v; Render();
             }
             void choose()
@@ -423,7 +423,7 @@ partial class Studio
         var reset = B("Reset", () => { if (!Dialog.Sure("Put the tags and options back? What you changed here is lost.", "Reset")) return; foreach (var l in new[] { mExtra, mWorn, mBase, mBody, mCut.pose, mCut.actions, mCut.special }) l.Clear(); mVary.Clear(); mStand = mNegHow = mNegOwn = mSeed = ""; mEach = "1"; mPose = null; Render(); }, "plain", "Puts the tags and options back");
         var view = Col(10, Scenic ? null : Tabs(fresh ? "fresh" : "several", kind, ("several", "Existing", "Tick characters you already have"), ("fresh", "New", "Invent several characters at once")), H3(fresh ? "1. Name the characters" : "1. Choose characters"), top,
             H3("2. Choose themes and ratings"), sets, Field("How the themes are used", Pick(new[] { ("all", "Every character in every theme"), ("one", "One random theme for each character") }, mOneTheme ? "one" : "all", v => { mOneTheme = v == "one"; total(); }, "How the themes are used"), "Every theme: each character is made once in each ticked theme. One random theme: the ticked themes are shared out, and each has a turn before one comes back."),
-            Field("How the ratings are used", Pick(new[] { ("all", "Every ticked rating"), ("one", "One random rating for each picture") }, mOneRating ? "one" : "all", v => { mOneRating = v == "one"; total(); }, "How the ratings are used"), "Every ticked rating: each picture is made once in each of them. One random rating: every picture gets one of the ticked ratings that its theme has, and each has a turn before one comes back."),
+            Field("How the ratings are used", Pick(new[] { ("all", "Every ticked rating"), ("one", "One random rating for each picture") }, mOneRating ? "one" : "all", v => { mOneRating = v == "one"; if (mOneRating && ratings().Count < 2) { mRatings.UnionWith(can()); tickR.Tag = null; } changed(); }, "How the ratings are used"), "Every ticked rating: each picture is made once in each of them. One random rating: every picture gets one of the ticked ratings that its theme has, and each has a turn before one comes back."),
             looks, Scenic ? H3("3. Choose a background") : null, back, Options(used, rest));
         foot = FootOf(count, null, each_, go, reset); if (fresh) total(); else load(); return view;
     }
