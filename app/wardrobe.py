@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw
 
 import face
 import heads
+import mix
 import rules
 import store
 import wall
@@ -73,7 +74,7 @@ def invent(theme, man, seed):
         raise store.Problem("Choose a theme first.")
     for k in range(8):
         worn = wear.parts(rules.make(theme, "sfw", f"{seed}/{k}", man)[1])[0]
-        worn = [x for x in worn if not wear.NO_SHIRT.match(x)]
+        worn = [y for y in map(mix.bare, worn) if not wear.NO_SHIRT.match(y)]  # an outfit counts as a whole: see stress
         if len(worn) > 1:
             break
     if not worn:
@@ -222,7 +223,7 @@ def take(r):
     for old in sorted((os.path.join(SEEN, x) for x in os.listdir(SEEN)), key=os.path.getmtime, reverse=True)[KEEP_SEEN:]:
         os.remove(old)
     worn = wear.parts(store.prompt_of(r["f"])["prompt"])[0] if r.get("f") else []
-    return {"id": i, "words": ", ".join(x for x in worn if not wear.NO_SHIRT.match(x))}
+    return {"id": i, "words": ", ".join(y for y in map(mix.bare, worn) if not wear.NO_SHIRT.match(y))}
 
 
 def check(r):

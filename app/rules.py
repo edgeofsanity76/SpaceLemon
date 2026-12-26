@@ -147,6 +147,13 @@ def _heavy(x):
     return (m[1].strip(), float(m[2])) if m else (x.strip(), 1.0)
 
 
+LOUD = (1, 1.05, 1.1, 1.15, 1.2)  # the influence of a tag that was picked at random, so that no two pictures stress the same things
+
+
+def loud(x):
+    return weigh(x, random.choice(LOUD))
+
+
 def weigh(x, v):
     return x if abs(v - 1) < .001 or not v else f"({x}:{v:g})"
 
@@ -835,9 +842,12 @@ class Draw:
         if not self.pg:
             self.no |= {same(x) for g in self.g.values() for x in g["terms"] if PUPIL.search(x)}
         self.force = {same(x): v for g in self.g.values() for x, v in g["force"].items()}
+        self.name, self.varies = f"{theme}|{rating}|{seed}", True
 
     def heavy(self, x):
-        return weigh(x, self.force.get(same(x), 1))
+        """The tag with its influence: the one it has in the theme, or else one at random. The same seed gives the same."""
+        own = self.force.get(same(x), 1)
+        return weigh(x, random.Random(f"{self.name}|{x.lower()}").choice(LOUD) if own == 1 and self.varies else own)
 
     @staticmethod
     def likely(g):

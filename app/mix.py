@@ -252,7 +252,7 @@ def join(look, scene):
     look, scene = tags(look), tags(scene)
     seen = []
     for x in [*scene[:1], *look, *scene[1:]]:  # the role comes first, such as 'fantasy elf'
-        if x not in seen:
+        if bare(x) not in map(bare, seen):
             seen.append(x)
     return ", ".join(seen)
 

@@ -42,9 +42,10 @@ def colour(clothes, seed):
     """Pieces without a colour get one, always the same for this character and theme: otherwise every picture has another."""
     out = []
     for x in clothes:
-        if PLAIN.match(x) and not TONE.search(x):
-            pool = BASE if re.search(r"(?:boots|shoes|sneakers|sandals|heels|loafers|footwear|gloves|belt|choker|pantyhose|tights|thighhighs)$", x, re.I) else BASE + BRIGHT
-            x = f"{pool[zlib.crc32(f'{seed}|{x}'.lower().encode()) % len(pool)]} {x}"
+        y = mix.bare(x)
+        if PLAIN.match(y) and not TONE.search(y):
+            pool = BASE if re.search(r"(?:boots|shoes|sneakers|sandals|heels|loafers|footwear|gloves|belt|choker|pantyhose|tights|thighhighs)$", y, re.I) else BASE + BRIGHT
+            x = x.replace(y, f"{pool[zlib.crc32(f'{seed}|{y}'.lower().encode()) % len(pool)]} {y}", 1)
         out.append(x)
     return out
 
@@ -60,7 +61,7 @@ def parts(prompt):
 def dress(prompt, clothes):
     """The same prompt, in other clothes."""
     worn, rest = parts(prompt)
-    if not clothes or any(BARE.match(x) for x in rest):
+    if not clothes or any(BARE.match(mix.bare(x)) for x in rest):
         return prompt
     return ", ".join([*rest, *clothes])
 

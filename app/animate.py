@@ -202,7 +202,7 @@ HAIR = re.compile(r"\b(hair|ponytail|twintails|braids?|bun|bob cut)\b", re.I)
 def ask(f, r):
     """What the writer (wan.py) needs to know."""
     x, p = _item(f), _prompt(f)
-    tags, sure = mix.tags(store.booru(store.choose(p["prompt"]))), p["source"] in ("picture", "list")
+    tags, sure = [mix.bare(x) for x in mix.tags(store.booru(store.choose(p["prompt"])))], p["source"] in ("picture", "list")
     known = ", ".join(tags if sure else [t for t in tags if HAIR.search(t)] if p["source"] == "look" else [])  # look: only the character is known, not this outfit
     out = {"known": known, "loop": r.get("loop") is True, "room": max(40, wan.MOST - len((adds(x["rating"])).split())),
            "clothes": _worn(p) if sure else [], "seconds": _seconds(r), "pick": random.randrange(1, 10 ** 6) if r.get("auto") == "other" else 0}
@@ -212,7 +212,7 @@ def ask(f, r):
 
 
 def _worn(p):
-    return [x for x in wear.parts(p["prompt"])[0] if not wear.NO_SHIRT.match(x)]
+    return [y for y in map(mix.bare, wear.parts(p["prompt"])[0]) if not wear.NO_SHIRT.match(y)]
 
 
 def _seconds(r):
@@ -295,7 +295,7 @@ def _acts(scene):
     """The expression and the pose: what is left of a scene without the clothes."""
     d = mix.data()
     themes = {t.replace("_", " ").lower() for t in {*store.themes(), *(t for t, _ in d.scenes)}}
-    return [w for w in wear.parts(scene)[1] if not wear.BARE.match(w) and not STILL.search(w) and w.lower().replace("_", " ") not in themes]
+    return [w for w in map(mix.bare, wear.parts(scene)[1]) if not wear.BARE.match(w) and not STILL.search(w) and w.lower().replace("_", " ") not in themes]
 
 
 def job(f, r):

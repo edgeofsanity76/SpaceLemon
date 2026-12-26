@@ -1180,14 +1180,14 @@ class Engine:
                         one, stand["tags"] = await off(None, pick.follow, one, says, act, stand["tags"], *at)
                         says, followed = "", True
                     if says and not (stand and not stand["tags"]):  # the figure of a pose without tags says enough
-                        one = f"{one}, {', '.join(x for x in pick.words(says) if x not in pick.words(one))}".strip(", ")
+                        one = pick.added(one, pick.words(says))
                     figures.append(stand)
                     if stand and stand["tags"] and stand["tags"] != kept and not both and not followed:
                         one = await off(None, pick.with_pose, one, stand["tags"], at[0], at[1], bool(r.get("posed")) and not free[-1])
                     if not redraw and not clothes_only:  # every picture says what the body does
                         one = await off(None, pick.with_body, one, *at, store.man(one), pose.body(stand) if stand else "", upright)
                     act = pick.still(act, one)
-                    if not old:  # a picture that is there keeps the one it has
+                    if not redraw and not clothes_only:  # every picture has an expression
                         one = await off(None, pick.with_face, one, *at, store.man(one), all_)
                     if not redraw and not clothes_only:
                         rules.use(rules.stood(one, *at))
@@ -1574,6 +1574,7 @@ class Engine:
         """The prompt with another pose. It always says what the body does."""
         text = self.turned(j, text, rows)
         text = pick.with_body(text, j["theme"], j["rating"], store.man(text), pose.body(j["pose"]) if j.get("pose") else "", bool(j.get("upright")))
+        text = pick.with_face(text, j["theme"], j["rating"], store.man(text), j.get("common") or "")
         rules.use(rules.stood(text, j["theme"], j["rating"]))
         return text
 
@@ -1595,7 +1596,7 @@ class Engine:
                 rows = pick.stances(j["theme"], j["rating"], store.man(text), 12, bool(j.get("upright")))
                 says = pick.one_way(pick.suits([x for x in rows if pick.words(x) != j.get("says")] or rows, j.get("activity") or "")[0], j.get("activity") or "", j["theme"], j["rating"])
                 j["says"] = pick.words(says)
-                text = ", ".join([text, *(x for x in j["says"] if x not in pick.words(text))])
+                text = pick.added(text, j["says"])
             j["edits"] = {k: x for k, x in (j.get("edits") or {}).items() if k not in had}
             j["pose"], j["stand"], j["stood"] = None, "words", False
             return text
@@ -1606,7 +1607,7 @@ class Engine:
         rest = text
         for t in was.get("tags") or []:
             rest = pick.without(rest, t)
-        rest = ", ".join([rest, *(x for x in j.get("asked") or [] if x not in pick.words(rest))])
+        rest = pick.added(rest, j.get("asked") or [])
         tried = [x for x in j.get("tried") or [] if x != was.get("name")][-4:] + ([was["name"]] if was.get("name") else [])
         rest, offers = pick.bared(rest, j["theme"], j["rating"], ("pose",), [*(j.get("asked") or []), *(j.get("pose_own") or [])]), []
         if not j.get("asked") and j["rating"] in rules.ratings(j["theme"]):
@@ -1617,7 +1618,7 @@ class Engine:
             j["tried"] = tried
             for t in was.get("tags") or []:
                 text = pick.without(text, t)
-            text, got["tags"] = pick.follow(text, says, ", ".join(x for x in pick.words(does) if x in pick.words(text)), got["tags"], j["theme"], j["rating"])
+            text, got["tags"] = pick.follow(text, says, pick.still(does, text), got["tags"], j["theme"], j["rating"])
             j["edits"] = {k: x for k, x in (j.get("edits") or {}).items() if k not in had}  # what was changed about the old pose
             j["pose"], j["stand"], j["stood"] = got, "mine" if j.get("stand") == "mine" else "saved", False
             j.pop("says", None)

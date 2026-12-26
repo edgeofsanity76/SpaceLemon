@@ -1864,9 +1864,9 @@ class PickFromFour(unittest.TestCase):
             self.assertGreater(len({j["pose"]["name"] for j in all_}), 1)  # one that fits can come back before one that does not
             for j in all_:
                 own = pick.alike(tags[j["pose"]["name"]])  # the word of the theme for the same thing may be there instead
-                self.assertTrue(own in [pick.alike(x) for x in j["pose"]["tags"]] and j["pose"]["strength"] == .5, j["pose"]["tags"])  # beside it is what the theme suggests, such as a view
+                self.assertTrue(own in [pick.alike(x) for x in pick.words(j["prompt"])] and j["pose"]["strength"] == .5, j["pose"]["tags"])  # beside it is what the theme suggests, such as a view
                 self.assertEqual([x for x in pick.words(j["prompt"]) if x in tags.values()], [x for x in j["pose"]["tags"] if x in tags.values()])
-                self.assertTrue(set(j["pose"]["tags"]) <= set(pick.words(j["prompt"])))
+                self.assertTrue(set(j["pose"]["tags"]) <= set(pick.words(j["prompt"])), (j["pose"]["tags"], j["prompt"]))
                 self.assertNotIn("sitting", pick.words(j["prompt"]))
                 j["status"] = "review"
             with mock.patch.object(engine.parts, "need", lambda: None), mock.patch.object(engine, "INPUT", d), mock.patch.object(E, "again", mock.AsyncMock()) as again:
@@ -1965,7 +1965,7 @@ class PickFromFour(unittest.TestCase):
             self.assertLessEqual(len(pick.draw("actions", "pirate", "sfw", False, seed=i)), 2)
         self.assertTrue(pick.at_once("holding cup", "singing"))
         self.assertFalse(pick.at_once("holding cup", "holding sword") or pick.at_once("sitting", "walking"))
-        self.assertEqual(pick.still("(singing:1.1), holding cup", "red hat, singing"), "(singing:1.1)")
+        self.assertEqual(pick.still("singing, holding cup", "red hat, (singing:1.1)"), "(singing:1.1)")  # as it is in the prompt
 
     def test_the_pose_fits_the_prompt(self):
         import pick
@@ -2504,7 +2504,8 @@ class Pieces(unittest.TestCase):
                 seen, now = set(), ""
                 for i in range(25):
                     got = pick.draw(part, theme, "sfw", man, now, seed=i)
-                    self.assertTrue(got and set(got) <= mine, (part, got))
+                    self.assertTrue(got and {mix.bare(x) for x in got} <= mine, (part, got))
+                    self.assertTrue(part != "pose" or pick.has_face(", ".join(got), theme, "sfw"), got)
                     now = ", ".join(got)
                     seen.add(now)
                 self.assertGreater(len(seen), 3)
@@ -2763,11 +2764,9 @@ class Pieces(unittest.TestCase):
                     for i in range(6):
                         got = pick.draw(part, theme, "sfw", man, seed=i, many=many)
                         self.assertEqual(len({rules.same(x) for x in got}), len(got))
-                        self.assertTrue(1 <= len(got) <= min(many, most), (part, many, got))
-                        if many <= 3 or part != "pose":
-                            self.assertTrue(1 <= len(got) <= min(many, most), (theme, part, many, got))  # fewer when the theme has no more that fit
+                        self.assertTrue(1 <= len(got) <= min(max(many, 2) if part == "pose" else many, most), (theme, part, many, got))  # the expression is always there  # fewer when the theme has no more that fit
                         roles = set(rules.groups(theme, "sfw", man)["roles"]["terms"])
-                        self.assertLessEqual(len(roles & set(got)), 1)
+                        self.assertLessEqual(len(roles & {mix.bare(x) for x in got}), 1)
         self.assertFalse(pick._beside("faces", "light smile", [("faces", "grin")]))
         self.assertTrue(pick._beside("faces", "closed eyes", [("faces", "grin")]))
         self.assertFalse(pick._beside("arms", "hand on own hip", [("arms", "hugging own legs")]))
@@ -3796,7 +3795,7 @@ class Rules(unittest.TestCase):
         for _ in range(150):  # as a batch does it
             says = pick.stances("fantasy", "sfw", False)[0]
             rules.use(pick.words(says))
-            got += pick.words(says)
+            got += map(pick.bare, pick.words(says))
         moods = [x for x in got if x.startswith("zz")]
         self.assertEqual(len(moods), 150)
         for part, n in (("zz mood", 3), ("zz rare", 12)):  # each list has its own rounds
@@ -3823,7 +3822,7 @@ class Rules(unittest.TestCase):
             seeds.append(rules.varied("fantasy", "sfw", False))
             rows.append(rules.make("fantasy", "sfw", seeds[-1])[1])
         for k, n, many in (("shirt", 7, 70), ("skirt", 5, 70), ("boots", 4, 35)):
-            seen = [x for r in rows for x in pick.words(r) if x.startswith(f"zz {k}")]
+            seen = [x for r in rows for x in map(pick.bare, pick.words(r)) if x.startswith(f"zz {k}")]
             self.assertTrue(many <= len(seen) <= 70, (k, len(seen)))
             for i in range(0, len(seen) - n, n):
                 self.assertEqual(len(set(seen[i:i + n])), n, (k, i, seen[i:i + n]))
@@ -3866,7 +3865,7 @@ class Rules(unittest.TestCase):
         import pick
         self.change("fantasy", actions={"terms": {"sitting on barrel": 3}}, poses={"terms": {"standing": 3, "sitting on barrel": 1}})
         self.assertEqual(pick.sort("sitting on barrel", pick._own("fantasy", "sfw")), "pose")
-        self.assertEqual(pick.doing("adult woman, red coat", "fantasy", "sfw", False), "sitting on barrel")
+        self.assertEqual(pick.bare(pick.doing("adult woman, red coat", "fantasy", "sfw", False)), "sitting on barrel")
         self.assertEqual(pick.one_way("standing, smile, from side", "sitting on barrel", "fantasy", "sfw"), "smile, from side")
         self.assertEqual(pick.one_way("standing, smile", "waving", "fantasy", "sfw"), "standing, smile")
 
@@ -3991,6 +3990,38 @@ class Rules(unittest.TestCase):
         sent = store.whole(*store.final_prompt("red hair", "", store.negative()))[1].split(", ")
         self.assertEqual([x for x in store.NEGATIVE.split(", ") if x not in sent], [])  # every word reaches the engine
 
+    def test_random_tags_get_a_random_influence(self):
+        import wardrobe
+        import wear
+        force = lambda x: rules._heavy(x)[1]
+        got = [x for i in range(40) for x in pick.words(rules.make("fantasy", "sfw", i)[1])]
+        self.assertEqual({force(x) for x in got}, set(rules.LOUD))
+        self.assertTrue(min(rules.LOUD) == 1 and max(rules.LOUD) == 1.2)
+        self.assertEqual(rules.make("fantasy", "sfw", 7), rules.make("fantasy", "sfw", 7))
+        for part in ("pose", "actions", "special"):
+            self.assertGreater(len({force(x) for i in range(30) for x in pick.draw(part, "fantasy", "sfw", False, seed=i)}), 2)
+        for i in range(20):  # a tag is there once, whatever its influence
+            text = pick.with_face(pick.with_body(rules.make("fantasy", "sfw", i)[1], "fantasy", "sfw"), "fantasy", "sfw", False)
+            names = [rules.same(x) for x in pick.words(text)]
+            self.assertEqual(len(set(names)), len(names), text)
+        self.change("fantasy", tops={"terms": {"zz shirt": 3}, "force": {"zz shirt": 1.35}}, outfits={"terms": {}}, bottoms={"terms": {"zz skirt": 3}})
+        text = ", ".join(rules.make("fantasy", "sfw", i)[1] for i in range(20))
+        self.assertIn("zz shirt:1.35)", text)  # the influence that was set in the theme stays
+        self.assertNotIn("zz shirt", text.replace("zz shirt:1.35)", ""))
+        for i in range(10):  # the look is saved with the character
+            self.assertNotIn(":", pick.new_look("beach", False))
+        self.assertNotIn(":", wardrobe.invent("beach", False, "3"))
+        self.assertRegex(wear.colour(["(boots:1.1)"], "a|b")[0], r"^\([a-z]+ boots:1\.1\)$")
+        self.assertEqual(wear.colour(["(boots:1.1)"], "a|b")[0], f"({wear.colour(['boots'], 'a|b')[0]}:1.1)")
+        self.assertEqual(mix.join("red hair, smile", "coat, (red hair:1.1), (boots:1.2)"), "coat, red hair, smile, (boots:1.2)")
+
+    def test_every_picture_has_an_expression(self):
+        for theme, rating in (("fantasy", "sfw"), ("not there", "sfw")):
+            self.assertTrue(pick.has_face(pick.with_face("red hair, standing", theme, rating, False), theme, rating))
+        self.change("fantasy", faces={"on": False})
+        self.assertTrue(pick.has_face(pick.with_face("red hair, standing", "fantasy", "sfw", False)))
+        self.assertEqual(pick.with_face("red hair, (smile:1.1)", "fantasy", "sfw", False), "red hair, (smile:1.1)")  # the one that was chosen stays
+
     def test_two_tags_for_the_pose_at_most(self):
         for theme, man in (("fantasy", False), ("pirate", True)):
             for rating in store.ratings():
@@ -4000,7 +4031,9 @@ class Rules(unittest.TestCase):
                     self.assertGreaterEqual(len(got["faces"]), 1)  # the expression comes on top, and is always there
                 for i in range(15):
                     for many in (None, 1, 2, 6):
-                        self.assertLessEqual(len(pick.draw("pose", theme, rating, man, seed=i, many=many)), min(2, many or 2))
+                        got = pick.draw("pose", theme, rating, man, seed=i, many=many)
+                        self.assertTrue(len(got) <= min(3, max(2, many or 3)) and pick.has_face(", ".join(got), theme, rating))
+                        self.assertLessEqual(len([x for x in got if not pick.has_face(x, theme, rating)]), 2)
 
     def test_hair_styles_of_a_theme(self):
         import pick

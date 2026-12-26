@@ -297,7 +297,7 @@ def groups(theme, rating, man):
 
 NOTHING = .25  # so often nobody has anything to do: just a pose. With what does not go with the pose it is about a third
 SECOND = .35  # so often somebody does a second thing, when there is one that goes with the first
-MOST = {"pose": rules.POSES, "actions": 3, "special": 6}  # tags from one press of the random button. Nobody can do more than three things at once
+MOST = {"pose": rules.POSES + 1, "actions": 3, "special": 6}  # tags from one press of the random button. Nobody can do more than three things at once
 # which lists the tags of a piece come from, in this order, until there are enough
 ORDER = {"pose": rules.STANCE, "actions": ("actions",) * 3, "special": ("props", "roles", "details", "props", "details", "props")}
 ONCE = ("poses", "views", "roles")  # a second one works against the first
@@ -365,8 +365,8 @@ def draw(part, theme, rating, man, now="", others="", seed=None, many=None):
             more = {x: v for x, v in hers[k]["terms"].items() if not store.NOT_HIS.match(x)}
             d.g = {**d.g, k: {**d.g[k], "terms": {**more, **d.g[k]["terms"]}}}
     if many or part == "pose":
-        many = max(1, min(MOST[part], int(many or MOST[part])))
-        order = ("poses", *d.r.sample(["faces", "views", "arms"], 3)) if part == "pose" else ORDER[part]  # the pose first, then one of the others
+        many = max(2 if part == "pose" else 1, min(MOST[part], int(many or MOST[part])))
+        order = ("poses", "faces", *d.r.sample(["views", "arms"], 2)) if part == "pose" else ORDER[part]  # the pose and the expression first, then one of the others
         for k in order * 2:  # the second time round for what another list did not have
             most = 1 if k in ONCE else 2 if k == "details" and part == "special" else MOST[part]  # special attributes are mostly of the theme: what the rating shows is at most two of them
             if len(got_) < many and sum(g == k for g, _ in got_) < most:
@@ -444,15 +444,21 @@ def one_way(says, act, theme, rating):
     return ", ".join(x for x in words(says) if rules.same(bare(x)) not in poses)
 
 
+def added(text, more):
+    """The prompt with these tags behind it, without the ones that are there already, also with another influence"""
+    have = {rules.same(bare(x)) for x in words(text)}
+    return ", ".join([*words(text), *(x for x in more if rules.same(bare(x)) not in have)])
+
+
 def with_doing(text, x, posed=False):
     """The prompt with something to do in front. posed: the person chose the pose, so a plain 'standing' stays."""
-    return ", ".join([x, *(y for y in words(text) if posed or y.lower() != "standing")])
+    return ", ".join([x, *(y for y in words(text) if posed or bare(y).lower() != "standing")])
 
 
 def still(act, text):
     """What of the things to do is in the prompt"""
-    has = {bare(x) for x in words(text)}
-    return ", ".join(x for x in words(act) if bare(x) in has)
+    has = {bare(x): x for x in words(text)}
+    return ", ".join(has[bare(x)] for x in words(act) if bare(x) in has)
 
 
 def bared(text, theme, rating, parts, keep=()):
@@ -649,13 +655,17 @@ def fits(text, tags):
     return much - .3 * sum(k in kinds and k != "view" and not any(alike(x) == (k, n) for x in asked) for k, n in set(has))
 
 
+def _mild(tags, rating):
+    """The tags of a pose that a picture of this rating can have"""
+    import read
+    return [x for x in tags if rating not in ("sfw", "nsfw") or not read.SPICY.search(bare(x))]
+
+
 def with_pose(text, tags, theme="", rating="", posed=False, keep=()):
     """The prompt with the tags of the pose it follows. Where the two say something different, the pose counts: its tags take the place of how the body is placed there,
     and what can't be done in that pose goes. Where we look from only changes when the pose says something about it. posed: the person chose tags for the pose; those
     that say something the pose does not say stay. keep: tags that stay in any case"""
-    if rating in ("sfw", "nsfw"):
-        import read
-        tags = [x for x in tags if not read.SPICY.search(bare(x))]
+    tags = _mild(tags, rating)
     if not tags:
         return text
     places, names = _placing(theme, rating), {rules.same(bare(x)) for x in tags}
@@ -704,8 +714,7 @@ def follow(text, says, act, tags, theme, rating, posed=False):
     places, acts = _placing(theme, rating), words(act)
     stance_ = [x for x in words(says) if places(x)]
     mine, left = _merged((*acts, *stance_), tuple(tags))
-    both, mood = [*(x for x in mine if x not in acts), *left] or list(tags), [x for x in words(says) if x not in stance_ and x not in words(text)]
-    text = ", ".join([*words(text), *mood])
+    both, text = _mild([*(x for x in mine if x not in acts), *left] or tags, rating), added(text, [x for x in words(says) if x not in stance_])
     gone = [x for x in acts if x not in mine]
     text = ", ".join(x for x in words(text) if x not in gone)
     return with_pose(text, both, theme, rating, posed, [x for x in acts if x in mine]), both
@@ -735,17 +744,29 @@ def give_way(common, prompt):
     return wall.drop(common, _Not(prompt))
 
 
-def with_face(text, theme, rating, man, also=""):
-    """The prompt with an expression from the lists, when it has none. also: what else goes with it, such as the prompt that all pictures share"""
-    if rating not in rules.ratings(theme):
-        return text
+def has_face(text, theme="", rating=""):
+    """Does the text have an expression?"""
     known = {rules.same(x) for g in POSES if g[0] == "faces" for x in g[-1].split("|")}
-    known |= {rules.same(x) for m in (False, True) for x in rules.groups(theme, rating, m)["faces"]["terms"]}
-    if any(not rules.VIEW.match(x) and (rules.same(x) in known or invent.FACE.match(x)) for x in map(bare, (*words(text), *words(also)))):
+    if rating in rules.ratings(theme):
+        known |= {rules.same(x) for m in (False, True) for x in rules.groups(theme, rating, m)["faces"]["terms"]}
+    return any(not rules.VIEW.match(x) and (rules.same(x) in known or invent.FACE.match(x)) for x in map(bare, words(text)))
+
+
+def with_face(text, theme, rating, man, also=""):
+    """The prompt with an expression: every picture has one. It comes from the theme, or from the general list when the theme has none.
+    also: what else goes with it, such as the prompt that all pictures share"""
+    if has_face(f"{text}, {also}", theme, rating):
         return text
-    d = rules.Draw(theme, rating, random.random(), bool(man), rules.spent())
-    d.have += [rules.same(bare(x)) for x in words(text)]
-    return ", ".join([*words(text), *map(d.heavy, d.face())])
+    got = []
+    if rating in rules.ratings(theme):
+        d = rules.Draw(theme, rating, random.random(), bool(man), rules.spent())
+        d.have += [rules.same(bare(x)) for x in words(text)]
+        got = [d.heavy(x) for x in d.face()]
+    if not got:
+        no = rules.never()
+        rows = next(g[-1] for g in POSES if g[0] == "faces").split("|")
+        got = [rules.loud(rules.turn([x for x in rows if rules.same(x) not in no] or rows, lambda x: f"face {x}"))]
+    return ", ".join([*words(text), *got])
 
 
 def placed(text, theme="", rating=""):
@@ -832,6 +853,7 @@ def hairdo(theme, man, look):
     d = r and rules.Draw(theme, r, random.random(), bool(man), rules.spent())
     if not d or not d.g["hair"]["on"] or not (got := d.hair()):
         return look
+    d.varies = False  # how somebody looks is saved with them and is the same in every picture
     rules.use(got.values())
     new = [d.heavy(x) if (y := rules.AS_KNOWN.get(x.lower(), x)) == x else rules.weigh(y, d.force.get(rules.same(x), 1)) for k in ("length", "style", "fringe") if (x := got.get(k))]
     left = [x for x in words(look) if rules.hair_part(x) not in got]
