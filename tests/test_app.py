@@ -3538,6 +3538,36 @@ class Creating(unittest.TestCase):
             t = prints.deal("trade", {"rating": "sfw", "count": 9})
             self.assertEqual((prints.cricut("trade")["spare"], len(t["slots"])), (7, 9))
 
+    def test_so_many_cards_on_a_page(self):
+        """The person says how many. A card is always 63 x 88 mm at 300 dpi, on every page."""
+        cards = lambda im: [tuple(sorted((s[1].stop - s[1].start, s[0].stop - s[0].start))) for s in ndi.find_objects(ndi.label(np.asarray(im.getchannel("A")) > 128)[0])]
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            self._prints(d, [("Ann Reed", "western", False), ("Bea Holt", "beach", False), ("Cy Marsh", "beach", True)])
+            for bad in (10, -1, "x"):
+                self.assertRaises(store.Problem, prints.deal, "trade", {"rating": "sfw", "count": 5, "per": bad})
+            prints.deal("trade", {"rating": "sfw", "count": 7})
+            for per in (1, 2, 3, 5, 6):
+                self.assertEqual(prints.show(prints.change("trade", {"per": per}))["per"], per)
+                got, sizes = prints.cricut("trade"), set()
+                self.assertEqual(got["pages"], -(-7 // per))
+                for x in got["files"] + got["backs"]:
+                    with Image.open(os.path.join(got["folder"], x["file"])) as im:
+                        self.assertEqual((cards(im), round(im.info["dpi"][0])), ([(prints.CW, prints.CH)] * per, 300))
+                        sizes.add(im.size)
+                self.assertEqual(len(sizes), 1)
+            prints.change("trade", {"per": 4})
+            got = prints.save("trade")
+            self.assertEqual(got["pages"], 2)
+            for n, many in (("Page 01", 4), ("Page 02", 3), ("Backs", 4)):
+                with Image.open(os.path.join(got["folder"], "Pages as pictures", n + ".png")) as im:
+                    self.assertEqual((im.size, cards(im)), (prints.PAPER["A4"], [(prints.CW, prints.CH)] * many))
+            prints.change("trade", {"per": 8, "paper": "Letter"})
+            self.assertRaises(store.Problem, prints.cricut, "trade")  # more than fit
+            for per in range(1, 10):
+                c, r = prints._grid(per)
+                self.assertTrue(per <= c * r <= 9 and c <= 3 and r <= 3)
+                self.assertEqual(prints._page([Image.new("RGB", (prints.CW, prints.CH), "red")] * per, "Letter", per).size, prints.PAPER["Letter"])
+
     def test_cards_for_cricut_fit_inside_the_marks(self):
         blank = [Image.new("RGB", (prints.CW, prints.CH), "red")] * 8
         for paper, most in (("A4", (18.29, 26.97)), ("Letter", (18.90, 25.25))):

@@ -160,6 +160,11 @@ def _is_man(x):
     return bool((mix.data().people.get(x["name"]) or {}).get("man"))
 
 
+def _per(v):
+    """How many cards go on a page. 0: as many as fit"""
+    return _whole(v or 0, 0, 9, "Cards per page")
+
+
 def _words(scene):
     """What stands behind a costume: "" a soft colour, "auto" a place that fits the theme of the character, or a place in words"""
     return " ".join(str(scene or "").split()).strip(" ,")[:600]
@@ -204,7 +209,7 @@ def deal(kind, r):
     rating, names = str(r.get("rating") or "sfw"), [str(x) for x in r.get("names") or []]
     known = set(store.themes()) | {x["theme"] for x in store.library()}
     theme = lambda t: t if t in known else ""
-    plan = {"kind": kind, "rating": rating, "theme": theme(r.get("theme")), "names": names, "name": " ".join(str(r.get("name") or "").split())[:60], "paper": r.get("paper") if r.get("paper") in PAPER else "A4"}
+    plan = {"kind": kind, "rating": rating, "theme": theme(r.get("theme")), "names": names, "name": " ".join(str(r.get("name") or "").split())[:60], "paper": r.get("paper") if r.get("paper") in PAPER else "A4", "per": _per(r.get("per"))}
     if kind == "deck":
         t = (list(r.get("themes") or []) + [""] * 4)[:4]
         plan.update(every=bool(r.get("every")), costume=r.get("costume") is not False, scene=_words(r.get("scene")), themes=[theme(x) or plan["theme"] for x in t], back=_colour(r.get("back"), "#8c1d2f"))
@@ -355,6 +360,8 @@ def change(kind, r):
                 s = plan["slots"][i] = _someone(Deal(pool, plan["slots"]), kind, i, plan)
                 if rare:
                     s["rare"] = rare
+        if "per" in r:
+            plan["per"] = _per(r["per"])
         for k, to in (("name", lambda v: " ".join(str(v).split())[:60]), ("paper", lambda v: v if v in PAPER else "A4"), ("back", lambda v: _colour(v, plan.get("back"))), ("wide", bool), ("year", lambda v: _whole(v, 1900, 2200, "The year"))):
             if k in r and k in plan:
                 plan[k] = to(r[k])
@@ -787,31 +794,37 @@ def image(kind, i, wide, key):
     return _shown(kind, i, min(1240, max(80, wide)), key)
 
 
-def _page(cards, paper):
-    """Nine cards on a page, with lines at the edge that show where to cut."""
-    W, H = PAPER[paper]
+def _grid(per):
+    """(cards beside each other, rows) for so many upright cards on a page"""
+    cols = per if per < 4 else 2 if per == 4 else 3
+    return cols, math.ceil(per / cols)
+
+
+def _page(cards, paper, per=9):
+    """Up to nine cards in the middle of a page, with lines at the edge that show where to cut."""
+    (W, H), (cols, rows) = PAPER[paper], _grid(per)
     im = Image.new("RGB", (W, H), "white")
-    d, x0, y0 = ImageDraw.Draw(im), (W - 3 * CW) // 2, (H - 3 * CH) // 2
+    d, x0, y0 = ImageDraw.Draw(im), (W - cols * CW) // 2, (H - rows * CH) // 2
     for k, c in enumerate(cards):
         if c is not None:
-            x, y = x0 + k % 3 * CW, y0 + k // 3 * CH
+            x, y = x0 + k % cols * CW, y0 + k // cols * CH
             im.paste(c, (x, y))
             d.rectangle((x, y, x + CW - 1, y + CH - 1), outline=(205, 205, 210), width=1)
-    n = min(y0, x0) - 20
-    for k in range(4):
-        x, y = min(x0 + k * CW, W - 1), min(y0 + k * CH, H - 1)
-        for a in ((x, y0 - n, x, y0 - 12), (x, H - y0 + 12, x, H - y0 + n), (x0 - n, y, x0 - 12, y), (W - x0 + 12, y, W - x0 + n, y)):
-            d.line(a, fill=(120, 120, 126), width=2)
+    n = min(y0, x0, 125) - 20
+    lines = [a for x in (x0 + k * CW for k in range(cols + 1)) for a in ((x, y0 - n, x, y0 - 12), (x, H - y0 + 12, x, H - y0 + n))]
+    lines += [a for y in (y0 + k * CH for k in range(rows + 1)) for a in ((x0 - n, y, x0 - 12, y), (W - x0 + 12, y, W - x0 + n, y))]
+    for a in lines:
+        d.line(a, fill=(120, 120, 126), width=2)
     return im
 
 
-def clear_page(cards, paper):
+def clear_page(cards, paper, per=9):
     """The same page on nothing: every page is as large as the paper, and every card is a piece of its own, with 3 mm between them."""
-    (W, H), gap = PAPER[paper], 36
+    (W, H), gap, (cols, rows) = PAPER[paper], 36, _grid(per)
     im = Image.new("RGBA", (W, H))
-    x0, y0 = (W - 3 * CW - 2 * gap) // 2, (H - 3 * CH - 2 * gap) // 2
+    x0, y0 = (W - cols * CW - (cols - 1) * gap) // 2, (H - rows * CH - (rows - 1) * gap) // 2
     for k, c in enumerate(cards):
-        im.paste(rounded(c), (x0 + k % 3 * (CW + gap), y0 + k // 3 * (CH + gap)))
+        im.paste(rounded(c), (x0 + k % cols * (CW + gap), y0 + k // cols * (CH + gap)))
     return im
 
 
@@ -830,7 +843,7 @@ def _looks(plan):
     for i, s in enumerate(plan["slots"]):
         on, name = _where(plan, i), (_from(plan, i) or "/").split("/")[1].replace("_", " ")
         seen.append([on, os.path.getmtime(path(on)) if on else 0, s.get("rare"), bio.saved(name) if name and plan["kind"] == "trade" else None])
-    return hashlib.md5(json.dumps([seen, *(plan.get(k) for k in ("paper", "back", "year", "wide")), plan["name"] if plan["kind"] == "trade" else ""], default=str).encode()).hexdigest()
+    return hashlib.md5(json.dumps([seen, *(plan.get(k) for k in ("paper", "back", "year", "wide")), *([plan["per"]] if plan.get("per") else []), plan["name"] if plan["kind"] == "trade" else ""], default=str).encode()).hexdigest()
 
 
 def _note(kind, how, got):
@@ -957,7 +970,10 @@ def cricut(kind):
         raise store.Problem("A calendar has nothing to cut out. Save it and print the pages.")
     paper, many = plan["paper"], len(plan["slots"])
     (cols, rows), (W, H), known = CUT[paper], PAPER[paper], store.settings().get("cut_at") or {}
-    per = cols * rows
+    most, name_ = cols * rows, "US Letter" if paper == "Letter" else paper
+    per = plan.get("per") or most
+    if per > most:
+        raise store.Problem(f"On {name_}, Design Space can print and cut at most {most} cards of this size on a page. Choose {most} or fewer under Cards per page.")
     cm = lambda dots: round(dots / DPI * 2.54, 2)
     with ThreadPoolExecutor(4) as pool:
         cards = list(pool.map(lambda i: draw(plan, i), range(many)))
@@ -986,7 +1002,7 @@ def cricut(kind):
         im = test_page(x["cols"], x["rows"])
         im.save(os.path.join(to, MEASURED, f"Test for {x['name'].lower()} - SET WIDTH {im.width / DPI * 2.54:.2f}cm.png"), dpi=(DPI, DPI), compress_level=4)
     cut_backs(kind, {"folder": to, "places": places})
-    return _note(kind, "cricut", {"folder": to, "cards": many, "spare": spare, "pages": len(files), "files": files, "backs": backs, "places": places, "paper": "US Letter" if paper == "Letter" else paper})
+    return _note(kind, "cricut", {"folder": to, "cards": many, "spare": spare, "pages": len(files), "files": files, "backs": backs, "places": places, "paper": name_})
 
 
 def save(kind):
@@ -1005,12 +1021,14 @@ def save(kind):
     if kind == "year":
         pages = cards
     else:
-        pages = [_page(cards[k:k + 9], plan["paper"]) for k in range(0, many, 9)]
-        _pdf([_page([back(plan)] * 9, plan["paper"])], os.path.join(to, "Backs to print.pdf"))
+        per = plan.get("per") or 9
+        full = [back(plan)] * math.prod(_grid(per))
+        pages = [_page(cards[k:k + per], plan["paper"], per) for k in range(0, many, per)]
+        _pdf([_page(full, plan["paper"], per)], os.path.join(to, "Backs to print.pdf"))
         os.makedirs(os.path.join(to, "Pages as pictures"))
         with ThreadPoolExecutor(4) as pool:
-            list(pool.map(lambda x: clear_page(x[1], plan["paper"]).save(os.path.join(to, "Pages as pictures", x[0] + ".png"), dpi=(DPI, DPI), compress_level=4),
-                          [("Backs", [back(plan)] * 9), *((f"Page {k // 9 + 1:02}", cards[k:k + 9]) for k in range(0, many, 9))]))
+            list(pool.map(lambda x: clear_page(x[1], plan["paper"], per).save(os.path.join(to, "Pages as pictures", x[0] + ".png"), dpi=(DPI, DPI), compress_level=4),
+                          [("Backs", full), *((f"Page {k // per + 1:02}", cards[k:k + per]) for k in range(0, many, per))]))
     _pdf(pages, os.path.join(to, "Pages to print.pdf"))
     return _note(kind, "save", {"folder": to, "cards": many, "pages": len(pages)})
 
