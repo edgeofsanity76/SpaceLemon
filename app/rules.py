@@ -850,6 +850,16 @@ class Draw:
         return weigh(x, random.Random(f"{self.name}|{x.lower()}").choice(LOUD) if own == 1 and self.varies else own)
 
     @staticmethod
+    def even(rows):
+        """How much each list counts when a picture has room for one more tag: high most, low least. A list counts for less when it is short, so that a tag under normal
+        never comes up more often than one under high. rows: {level: its tags}"""
+        out = {}
+        for v in (HIGH, NORMAL, LOW):
+            if n := len(rows[v]):
+                out[v] = min([SHARE[v], *(w * n / len(rows[u]) * SHARE[v] / SHARE[u] for u, w in out.items())])
+        return out
+
+    @staticmethod
     def likely(g):
         """How likely it is that this group is used: that at least one of its lists gives a tag."""
         none = 1
@@ -858,25 +868,22 @@ class Draw:
         return 1 - none if g["on"] else 0
 
     def pick(self, g, most=1, need=False, want=None, keep=True, again=True):
-        """Words of one group. Each of its lists gives one or not, going by its chance; when there are more than fit, the lists with a higher chance win more often.
+        """Words of one group. Each of its lists has its chance to add one, and that says how many there are. Which list they come from goes by even().
         In a list, the words that were not used yet go first, and of these those that go with the rest. need: at least so many, if there are any. again: False when nothing is
         better than one that was used already."""
         if not g["on"]:
             return []
         r, ok = self.r, {x: v for x, v in g["terms"].items() if same(x) not in self.no and (not want or want(x))}
         rows = {v: [x for x in ok if ok[x] == v] for v in (HIGH, NORMAL, LOW)}
-        turns, out = [v for v in rows if rows[v] and r.random() < SHARE[v]], []
-        n = max(min(most, len(turns)), int(need))
+        count, much, out = sum(r.random() < SHARE[v] for v in rows if rows[v]), self.even(rows), []
+        n = max(min(most, count), int(need))
         while n > 0:
             free = {v: [x for x in rows[v] if x not in out] for v in rows}
             new = {v: [x for x in free[v] if self.spent is None or same(x) not in self.spent and same(x) not in self.mine] for v in rows}
             can = [v for v in rows if (free if again else new)[v]]
             if not can:
                 break
-            some = [v for v in turns if v in can] or can
-            v = r.choices(some, [SHARE[x] for x in some])[0]
-            if v in turns:
-                turns.remove(v)
+            v = r.choices(can, [much[x] for x in can])[0]
             rest = new[v]
             if not rest:  # all of this list were used: they start again
                 self.spent.difference_update(map(same, rows[v]))
@@ -901,10 +908,11 @@ class Draw:
         return self.pick(self.g["faces"], need=True)
 
     def hair(self):
-        """How somebody new wears their hair: {length, style, fringe: a tag}. What the list has none of is not in it."""
+        """How somebody new wears their hair: {length, style, fringe: a tag}. What the list has none of is not in it. One length is a hint: then not everybody has it"""
+        lengths = sum(hair_part(x) == "length" for x in self.g["hair"]["terms"])
         out = {}
         for part in ("style", "length", "fringe"):
-            if got := self.pick(self.g["hair"], need=part != "fringe", want=lambda x: hair_part(x) == part, keep=False):
+            if got := self.pick(self.g["hair"], need=part == "style" or part == "length" and lengths > 1, want=lambda x: hair_part(x) == part, keep=False):
                 out[part] = got[0]
         if CROPPED.search(_heavy(out.get("style", ""))[0]) and "length" in out:
             out["length"] = "short hair"
@@ -1016,18 +1024,20 @@ def varied(theme, rating, man):
 
 
 def shares(theme, rating, man, n=100):
-    """How often every word really comes up, out of 100 pictures: {word: percent}. 100: the positive prompt has it. -1: the negative prompt has it. -2: something that stands around somebody, which a
+    """({word: percent}, {group: {level: percent}}): how often every word really comes up, out of 100 pictures, and how often any word of that column does. 100: the positive prompt has it. -1: the negative prompt has it. -2: something that stands around somebody, which a
     character does not get"""
     no, sure = never(), said(of(theme, rating, man)["positive"])
-    seen, had = Counter(), set()
+    seen, had, all_, cols = Counter(), set(), groups(theme, rating, man), Counter()
+    lists = [((k, v), {same(x) for x, y in g["terms"].items() if y == v}) for k, g in all_.items() for v in (HIGH, NORMAL, LOW)]
     for i in range(n):  # one picture after the other, as they are really made
         d = Draw(theme, rating, f"share{i}", man, had)
         d.make()
         has = {same(w) for w in (*d.took["worn"], *d.took["stood"], *d.hair().values())}
         seen.update(has)
+        cols.update(at for at, tags in lists if has & tags)
         had |= has
     known = lambda k, x: -1 if same(x) in no else 100 if same(x) in sure else -2 if k == "props" and (store.PLACE.match(x) or SETTING.search(x)) else round(100 * seen[same(x)] / n)
-    return {x: known(k, x) for k, g in groups(theme, rating, man).items() for x in g["terms"]}
+    return {x: known(k, x) for k, g in all_.items() for x in g["terms"]}, {k: {v: round(100 * cols[k, v] / n) for v in (HIGH, NORMAL, LOW)} for k in all_}
 
 
 def listing():

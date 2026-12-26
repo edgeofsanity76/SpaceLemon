@@ -512,7 +512,8 @@ async def one_rules(request):
 async def rule_shares(request):
     """In how many of 100 pictures each word of a theme and rating is."""
     q = request.query
-    return web.json_response({"shares": await work(rules.shares, q.get("theme", ""), q.get("rating", ""), q.get("man") == "1")})
+    words, columns = await work(rules.shares, q.get("theme", ""), q.get("rating", ""), q.get("man") == "1")
+    return web.json_response({"shares": words, "columns": columns})
 
 
 @routes.get("/api/rules/file")

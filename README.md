@@ -137,7 +137,7 @@ Every picture is a mix of three things:
 - **The theme**: what they wear and do, such as boots, a cape and casting a spell.
 - **The rating**: how much is shown. Every theme has its own ratings. When you choose a theme in Create, you see the ratings it has.
 
-Every rating of a theme has a **positive prompt**, for what is in every picture. What must not be there is the same for all themes: the **negative prompt** in Advanced. The other words are in groups, such as tops and poses, and in one of three columns: **High** (75%), **Normal** (50%) or **Low** (25%). That is the chance that a picture gets a word from this column. The small number shows in how many of 100 pictures a word comes up. Women and men have their own.
+Every rating of a theme has a **positive prompt**, for what is in every picture. What must not be there is the same for all themes: the **negative prompt** in Advanced. The other words are in groups, such as tops and poses, and in one of three columns: **High** (75%), **Normal** (50%) or **Low** (25%). That is the chance that a picture gets a word from this column. The words of a column take turns, so a long column gives every word a small number, and the pictures differ more. The small number shows in how many of 100 pictures a word comes up; the top of the column shows it for all its words together. Women and men have their own.
 
 The themes that come with the app are read-only, and every new version brings the newest ones. Press **Make a copy** to get one of your own. In a copy you can:
 

@@ -3801,12 +3801,34 @@ class Rules(unittest.TestCase):
                 self.assertTrue(abs(n - want) < 32, (level, many, n))
         self.change("fantasy", extras={"terms": {"moon brooch": 3, **{f"zz star brooch {i}": 1 for i in range(9)}}, "force": {"moon brooch": 1.3}})
         self.assertIn("(moon brooch:1.3)", ", ".join(rules.make("fantasy", "sfw", i)[1] for i in range(20)))
-        shares = rules.shares("fantasy", "sfw", False, 300)
+        shares = rules.shares("fantasy", "sfw", False, 300)[0]
         low = [v for x, v in shares.items() if "star brooch" in x]
         self.assertTrue(shares["moon brooch"] > 50 and 8 < sum(low) < 35 and max(low) - min(low) <= 1, shares)  # a long list under low does not push the others out
         with open(rules._path("fantasy"), encoding="utf-8-sig") as file:
             kept = json.load(file)["ratings"]["PG"]["women"]["extras"]
         self.assertEqual((list(kept), len(kept["low"])), (["high", "low"], 9))
+
+    def test_a_short_list_does_not_win(self):
+        """Two tags under normal beside forty under high: none of the two comes up more often than one of the forty"""
+        import pick
+        self.change("fantasy", faces={"terms": {**{f"zz mood {i}": 3 for i in range(40)}, "zz calm": 2, "zz gaze": 2}}, poses={"terms": {"zz playful pose": 3, "jumping": 3}}, hair={"terms": {"long hair": 2, "ponytail": 2, "braid": 2}})
+        rules.spent().clear()
+        seen = []
+        for _ in range(160):
+            says = pick.stances("fantasy", "sfw", False)[0]
+            rules.use(pick.words(says))
+            seen += map(pick.bare, pick.words(says))
+        self.assertLess(seen.count("zz calm") + seen.count("zz gaze"), 20)
+        self.assertGreater(len({x for x in seen if x.startswith("zz mood")}), 38)
+        even = rules.Draw.even({3: "a", 2: "b" * 20, 1: ""})
+        self.assertEqual(even, {3: .75, 2: .5})  # a long list under normal does not push the high one out
+        body = [pick.bare(pick.words(pick.with_body("adult woman, zz playful pose", "fantasy", "sfw"))[-1]) for _ in range(40)]
+        self.assertGreater(len(set(body)), 9)  # not only the one the theme has
+        long = sum("long hair" in pick.new_look("fantasy", False) for _ in range(90))
+        self.assertTrue(30 < long < 85, long)  # one length in the theme is a hint
+        words, columns = rules.shares("fantasy", "sfw", False)
+        self.assertGreater(columns["faces"][3], 85)
+        self.assertLess(words["zz calm"], 12)
 
     def test_regular_tags_come_up_most(self):
         import pick
@@ -3825,11 +3847,11 @@ class Rules(unittest.TestCase):
             self.assertTrue(all(len(set(mine[i:i + n])) == n for i in range(0, len(mine) - n, n)))
         self.assertGreater(sum(x.startswith("zz mood") for x in moods), 75)
         self.assertGreater(got.count("hand on own hip"), 20)
-        shares = rules.shares("fantasy", "sfw", False)
+        shares = rules.shares("fantasy", "sfw", False)[0]
         self.assertEqual(shares["wooden table"], -2)  # characters are drawn on a white page
         self.assertGreater(shares["moon brooch"], 25)
         with mock.patch.object(rules, "never", lambda: {rules.same("moon brooch")}):
-            self.assertEqual(rules.shares("fantasy", "sfw", False)["moon brooch"], -1)
+            self.assertEqual(rules.shares("fantasy", "sfw", False)[0]["moon brooch"], -1)
         text = "adult woman, red coat, moon brooch, zz glow"
         self.assertEqual(pick.bared(pick.idle(text, "fantasy", False, "sfw"), "fantasy", "sfw", ("actions",)), text)  # what is shown and the other details stay in a picture
 
@@ -4067,10 +4089,11 @@ class Rules(unittest.TestCase):
         self.assertEqual((sorted(got["details"]["terms"]), got["hair"]["terms"], got["hair"]["force"]), (["midriff", "wet hair"], {"ponytail": 3, "twin tails": 1}, {"ponytail": 1.2}))  # they were in what is shown
         part = rules._from_text(raw({"hair": {"normal": ["very long hair", "twin tails"]}}))["zz_hair"]["sfw"]
         with mock.patch.object(rules, "of", lambda *a: part["women"]), mock.patch.object(rules, "ratings", lambda *a: ["sfw"]):
-            self.assertEqual(pick.hairdo("zz hair", False, "adult woman, red hair, short hair, bob cut, green eyes"), "adult woman, red hair, very long hair, twintails, green eyes")
+            got = {pick.hairdo("zz hair", False, "adult woman, red hair, short hair, bob cut, green eyes") for _ in range(40)}
+            self.assertEqual({frozenset(pick.words(x)) for x in got}, {frozenset(("adult woman", "green eyes", "red hair", x, "twintails")) for x in ("short hair", "very long hair")})  # the only length of a theme is a hint
             for _ in range(20):
                 look = pick.words(pick.complete("blue eyes", False, "zz hair"))
-                self.assertTrue({"very long hair", "twintails", "blue eyes"} <= set(look), look)
+                self.assertTrue({"twintails", "blue eyes"} <= set(look) and sum(rules.hair_part(x) == "length" for x in look) == 1, look)
                 self.assertEqual(len([x for x in look if rules.hair_part(x) == "style"]), 1, look)
                 look = pick.words(pick.complete("short hair, hime cut", False, "zz hair"))  # what the person chose stays
                 self.assertEqual([x for x in look if rules.hair_part(x)], ["short hair", "hime cut"])

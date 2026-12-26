@@ -362,7 +362,7 @@ def draw(part, theme, rating, man, now="", others="", seed=None, many=None):
     if man:  # the lists for men are short: what anybody can do or hold in this theme goes too
         hers = rules.groups(theme, rating, False)
         for k in ("actions", "props"):
-            more = {x: v for x, v in hers[k]["terms"].items() if not store.NOT_HIS.match(x)}
+            more = {x: v for x, v in hers[k]["terms"].items() if not store.NOT_HIS.match(x) and x not in d.g["roles"]["terms"]}
             d.g = {**d.g, k: {**d.g[k], "terms": {**more, **d.g[k]["terms"]}}}
     if many or part == "pose":
         many = max(2 if part == "pose" else 1, min(MOST[part], int(many or MOST[part])))
@@ -477,6 +477,9 @@ def stances(theme, rating, man, n=12, upright=False):
 _BUSY = re.compile(r"^(?:reading|typing|writing|steering|driving|playing|dancing|sleeping)", re.I)  # things to do. They suggest a pose and don't name one
 
 
+BODIES = 10
+
+
 def with_body(text, theme="", rating="", man=False, figure="", upright=False):
     """The prompt, with a tag for what the body does if there is none: standing, sitting, kneeling. Every picture has one. It comes from the theme and goes with the rest of the
     prompt. figure: what the stick figure does that this picture follows"""
@@ -488,10 +491,11 @@ def with_body(text, theme="", rating="", man=False, figure="", upright=False):
         d, looks = rules.Draw(theme, rating, random.random(), bool(man), rules.spent()), [*({b for k, b in x if k == "body"} for x in hints(text)), *({b} for b, _ in says if b != "leap")]
         d.have += [rules.same(bare(x)) for x in words(text)]
         good = lambda x: (a := alike(x)) and a[0] == "body" and not _BUSY.match(bare(x)) and not ODD.match(bare(x)) and not any(clash(y, [bare(x)]) for y in words(text)) and not (upright and store.level(bare(x)))
-        for want in (lambda x: good(x) and all(alike(x)[1] in y for y in looks if y), good):
-            if got := d.pick(d.g["poses"], need=True, want=want):
-                tag = d.heavy(got[0])
-                break
+        rows = {rules.same(x): x for x in d.g["poses"]["terms"] if good(x) and rules.same(x) not in d.no} if d.g["poses"]["on"] else {}
+        if d.g["poses"]["on"] and len(rows) < BODIES:  # a theme with few of them would have the same ones all the time
+            rows = {**{rules.same(x): x for x in POSES[0][-1].split("|") if good(x) and rules.same(x) not in d.no}, **rows}
+        if rows := [x for x in rows.values() if all(alike(x)[1] in y for y in looks if y)] or [*rows.values()]:
+            tag = d.heavy(rules.turn(rows))
     if not tag:
         tag = {"sit": "sitting", "lie": "lying"}.get(says[0][0] if says else "", "standing")
     return ", ".join([*words(text), tag])

@@ -9,12 +9,12 @@ public class RuleGroup { public string key, name, tip; public bool on = true; pu
 public class RuleSet { public List<RuleGroup> groups; public string positive; public bool own, @fixed, publisher; }
 public class ThemeChange { public string name, rating, part, what; public List<string> added, gone, moved, prompts; public bool other; }
 public class ThemeFile { public string text; public List<ThemeChange> rows; public List<string> left, names, others, twice; }
-public class RuleShares { public Dictionary<string, int> shares; }
+public class RuleShares { public Dictionary<string, int> shares; public Dictionary<string, Dictionary<string, int>> columns; }
 
 partial class Studio
 {
     static readonly string[] Often = { "", "Low", "Normal", "High" };
-    static readonly string[] OftenTip = { "", "25%: 1 of 4 pictures gets a tag from this column. Its tags take turns", "50%: half of the pictures get a tag from this column. Its tags take turns", "75%: 3 of 4 pictures get a tag from this column. Its tags take turns" };
+    static readonly string[] OftenTip = { "", "The column has a chance of 25%. Its tags take turns, so with many of them each one has a small number", "The column has a chance of 50%. Its tags take turns, so with many of them each one has a small number", "The column has a chance of 75%. Its tags take turns, so with many of them each one has a small number" };
     string rName = "", rGroup = "", rRating = "sfw", rFind = "", rKey = ""; bool rMan; RuleSet rules; RuleShares shown; RuleList ruleList;
     readonly Dictionary<string, Stack<string>> ruleUndo = new Dictionary<string, Stack<string>>(); Task ruleSaving = Task.CompletedTask; int shareTurn;
     readonly ContentControl ruleBoard = new ContentControl { Focusable = false }, ruleHead = new ContentControl { Focusable = false };
@@ -149,7 +149,13 @@ partial class Studio
     void FillColumns()
     {
         if (ruleChips.Skip(1).Any(x => x == null)) return; // the columns are still being made
-        for (int i = 1; i < 4; i++) { var words = WordsAt(i); int all = words.Count; string find = ruleFind[i]?.Text.Trim() ?? ""; if (find != "") words.RemoveAll(x => x.t.text.IndexOf(find, StringComparison.OrdinalIgnoreCase) < 0); ruleCounts[i].Text = find == "" ? all.ToString() : $"{words.Count} of {all}"; ruleChips[i].Children.Clear(); foreach (var (g, t) in words) ruleChips[i].Children.Add(Chip(g, t)); }
+        for (int i = 1; i < 4; i++) { var words = WordsAt(i); int all = words.Count; string find = ruleFind[i]?.Text.Trim() ?? ""; if (find != "") words.RemoveAll(x => x.t.text.IndexOf(find, StringComparison.OrdinalIgnoreCase) < 0); Counted(i, words.Count, all); ruleChips[i].Children.Clear(); foreach (var (g, t) in words) ruleChips[i].Children.Add(Chip(g, t)); }
+    }
+    /// Beside the name of a column: how many tags it has, and in how many of 100 pictures there is one of them
+    void Counted(int i, int here, int all)
+    {
+        if (ruleCounts[i] == null) return; int n = 0; bool known = rFind == "" && all > 0 && shown?.columns != null && shown.columns.TryGetValue(rGroup, out var c) && c.TryGetValue(i.ToString(), out n);
+        ruleCounts[i].Text = (here == all ? Many(all, "tag") : $"{here} of {all}") + (known ? $", in {n}% of pictures" : ""); ruleCounts[i].Tag = (here, all);
     }
     /// At the top of a column: what is typed there goes into that column
     TextBox AddBox(int level)
@@ -281,6 +287,7 @@ partial class Studio
     {
         if (rName == "" || rRating == "") return; int mine = ++shareTurn; var got = await Api.Get<RuleShares>($"/api/rules/shares?theme={Api.Enc(rName)}&rating={Api.Enc(rRating)}&man={(rMan ? 1 : 0)}");
         if (mine != shareTurn || View != "rules") return; shown = got;
+        for (int i = 1; i < 4; i++) if (ruleCounts[i]?.Tag is ValueTuple<int, int> c) Counted(i, c.Item1, c.Item2);
         foreach (var x in Under(ruleBoard).OfType<TextBlock>().Where(x => x.Tag is RuleTerm)) { var t = (RuleTerm)x.Tag; if (got.shares.TryGetValue(t.text, out int n)) Often100(x, n); else x.Text = ""; }
     }
 }
