@@ -24,6 +24,7 @@ import card
 import heads
 import mix
 import pick
+import rules
 import store
 import wear
 
@@ -102,26 +103,40 @@ def renamed(library, places):
             store.write_json(_file(), every)
 
 
-def _pool(rating, names=None):
+def _ratings(plan):
+    """The ratings its pictures come from: one, or several when every card has a random one"""
+    return plan.get("ratings") or [plan["rating"]]
+
+
+def _pool(ratings, names=None):
     want = {store._plain(n) for n in names or []}
-    out = [x for x in store.library() if x["rating"] == rating and (not want or store._plain(x["name"]) in want)]
+    out = [x for x in store.library() if x["rating"] in ratings and (not want or store._plain(x["name"]) in want)]
     if not out:
         raise store.Problem("There are no pictures for this. Choose another rating, theme or character.")
     return out
 
 
 class Deal:
-    """Gives out pictures at random. Everybody gets a turn before anybody comes back, and then it is another picture of them if there is one."""
+    """Gives out pictures at random. Everybody gets a turn before anybody comes back, and then it is another picture of them if there is one. The ratings take turns as well."""
     def __init__(self, pool, slots=(), r=random):
-        self.pool, self.r, self.who, self.pics, self.born = pool, r, {}, {}, set()
+        self.pool, self.r, self.who, self.pics, self.born, self.rated = pool, r, {}, {}, set(), {}
         at = {x["f"]: x for x in pool}
         for s in slots:
             if x := at.get(s.get("f")):
                 self.count(x)
+            elif g := (s.get("born") or {}).get("rating"):
+                self.rated[g] = self.rated.get(g, 0) + 1
 
     def count(self, x):
         self.who[x["name"]] = self.who.get(x["name"], 0) + 1
         self.pics[x["f"]] = self.pics.get(x["f"], 0) + 1
+        self.rated[x["rating"]] = self.rated.get(x["rating"], 0) + 1
+
+    def rating(self, ratings):
+        """For somebody without a picture: the rating that had the fewest cards"""
+        got = min(ratings, key=lambda g: (self.rated.get(g, 0), self.r.random()))
+        self.rated[got] = self.rated.get(got, 0) + 1
+        return got
 
     def new(self, x):
         return not self.who.get(x["name"])
@@ -131,7 +146,7 @@ class Deal:
         pool = self.pool if pool is None else pool
         have = [[x for x in pool if w(x)] for w in wishes] + [pool]
         some = next((h for h in have if any(map(self.new, h))), None) or next(h for h in have if h)
-        order = sorted(some, key=lambda x: (self.who.get(x["name"], 0), self.pics.get(x["f"], 0), self.r.random()))
+        order = sorted(some, key=lambda x: (self.who.get(x["name"], 0), self.rated.get(x["rating"], 0), self.pics.get(x["f"], 0), self.r.random()))
         x = next((x for x in order[:8] if not scenic(x["f"])), order[0]) if plain else order[0]
         self.count(x)
         return x["f"]
@@ -165,7 +180,7 @@ def _wishes(kind, i, plan):
 
 
 def deal(kind, r):
-    """A new deck, set or calendar. r: rating, theme, names, and what belongs to the kind"""
+    """A new deck, set or calendar. r: rating, theme, names, and what belongs to the kind. rating can be random: every card gets a picture with one of ratings"""
     if kind not in KINDS:
         raise store.Problem("Choose playing cards, trading cards or a calendar.")
     rating, names = str(r.get("rating") or "sfw"), [str(x) for x in r.get("names") or []]
@@ -182,7 +197,11 @@ def deal(kind, r):
     else:
         n = 12
         plan.update(year=_whole(r.get("year") or _next_year(), 1900, 2200, "The year"), wide=bool(r.get("wide")))
-    pool = _pool(rating, names)
+    if rating == "random":
+        plan["ratings"] = [x for x in store.known() if x in (r.get("ratings") or [])]
+        if not plan["ratings"]:
+            raise store.Problem("Tick at least one rating.")
+    pool = _pool(_ratings(plan), names)
     if plan["theme"] and kind != "deck":
         pool = [x for x in pool if x["theme"] == plan["theme"]]
         if not pool:
@@ -210,7 +229,7 @@ def _someone(d, kind, i, plan):
         name = store.random_name([*d.born, *((s.get("born") or {}).get("name", "") for s in plan.get("slots", []))], who == "K")
         d.born.add(name)
         look = store.choose(store.LOOK_MAN if who == "K" else store.LOOK)
-        return {"f": None, "costume": True, "born": {"name": name, "man": who == "K", "look": pick.in_tone(look, bio.tone(name, "", now=pick.skin(look)))}}
+        return {"f": None, "costume": True, "born": {"name": name, "man": who == "K", "rating": d.rating(_ratings(plan)), "look": pick.in_tone(look, bio.tone(name, "", now=pick.skin(look)))}}
     if not pool:
         raise store.Problem(f"There is nobody else with a picture in the theme {_theme(i, plan)}. Choose another theme{f' for {SUITS[i // 13][3]}' if kind == 'deck' and i < 52 else ''}, or more characters.")
     return {"f": d.take(*_wishes(kind, i, plan), plain=kind != "year", pool=pool), **({"costume": True} if who else {})}
@@ -225,12 +244,14 @@ def costume(kind, i):
     """What the engine is asked for: the character of this card, dressed as a king, queen, jack or joker."""
     plan = get(kind)
     s, dye = plan["slots"][i], ("red and black", "purple and green")[i - 52] if i >= 52 else DYE[i // 13]
-    same = {"rating": plan["rating"], "outfit": "mine", "posed": True, "clothes": False, "count": 1, "review": False, "crop": False, "shape": "portrait", **({"negative_how": "add", "negative_own": COVERED} if plan["rating"] == "sfw" else {}), "print": {"kind": kind, "i": i, "who": _who(s)}}
+    x = next((x for x in store.library() if x["f"] == s["f"]), None) if s.get("f") else None
+    rating = plan["rating"] if plan["rating"] != "random" else x["rating"] if x else (s.get("born") or {}).get("rating") or _ratings(plan)[0]
+    same = {"rating": rating, "outfit": "mine", "posed": True, "clothes": False, "count": 1, "review": False, "crop": False, "shape": "portrait", **({"negative_how": "add", "negative_own": COVERED} if rating == "sfw" else {}), "print": {"kind": kind, "i": i, "who": _who(s)}}
     end = ", standing, looking at viewer"
     if b := s.get("born"):
-        theme = next((t for t in (plan["themes"][i // 13], "medieval", *store.themes()) if t in store.themes()), "")
-        return {"label": f"{b['name']}, {plan['rating']}, {theme}, ", "theme": theme, "man": b["man"], "look": b["look"], "prompt": DRESS[rank(i)][0 if b["man"] else 1].format(dye) + end, "common": mix.shared(theme, plan["rating"], b["man"])[0], **same}
-    x = next((x for x in store.library() if x["f"] == s["f"]), None)
+        some = [t for t in (plan["themes"][i // 13], "medieval", *store.themes()) if t in store.themes()]
+        theme = next((t for t in some if rating in rules.ratings(t)), some[0] if some else "")
+        return {"label": f"{b['name']}, {rating}, {theme}, ", "theme": theme, "man": b["man"], "look": b["look"], "prompt": DRESS[rank(i)][0 if b["man"] else 1].format(dye) + end, "common": mix.shared(theme, rating, b["man"])[0], **same}
     if not x:
         raise store.Problem("The picture of this character is gone. Choose somebody else for this card.")
     p, had = mix.data().people.get(x["name"]), {}
@@ -240,7 +261,7 @@ def costume(kind, i):
     man = p["man"] if p else store.man(had.get("prompt") or "")
     words = mix.join(look, DRESS[rank(i)][0 if man else 1].format(dye))
     # simple and fixed: a crown should not depend on what a theme likes
-    return {"label": f"{x['name']}, {plan['rating']}, {x['theme']}, ", "theme": x["theme"], "man": man, "prompt": words + end, "common": mix.shared(x["theme"], plan["rating"], man)[0], **same}
+    return {"label": f"{x['name']}, {rating}, {x['theme']}, ", "theme": x["theme"], "man": man, "prompt": words + end, "common": mix.shared(x["theme"], rating, man)[0], **same}
 
 
 def _who(s):
@@ -305,7 +326,7 @@ def change(kind, r):
             elif r.get("rare") in RARE:
                 s["rare"] = r["rare"]
             else:
-                pool = [x for x in _pool(plan["rating"], plan["names"]) if x["f"] != s["f"]]
+                pool = [x for x in _pool(_ratings(plan), plan["names"]) if x["f"] != s["f"]]
                 if not pool:
                     raise store.Problem("There is no other picture for this card.")
                 rare = s.get("rare")
@@ -338,7 +359,7 @@ def _from(plan, i):
     if any(x["f"] == f for x in lib):
         return f
     theme, name = f.split("/")[0], f.split("/")[1].replace("_", " ") if f.count("/") else ""
-    same = [x for x in lib if x["name"] == name and x["rating"] == plan["rating"]]
+    same = [x for x in lib if x["name"] == name and x["rating"] in _ratings(plan)]
     return next((x["f"] for x in sorted(same, key=lambda x: x["theme"] != theme)), None)
 
 
@@ -774,8 +795,10 @@ def clean(t):
 def _new_folder(plan, end=""):
     """The place for a set that is saved. An earlier one stays."""
     name = clean(plan["name"]) or (f"Calendar {plan['year']}" if plan["kind"] == "year" else KINDS[plan["kind"]])
-    if plan["rating"] != "sfw":
-        name += f" - {card.SHOWN.get(plan['rating'], store.slug(plan['rating']))}"
+    if len(_ratings(plan)) > 1:
+        name += " - Mixed ratings"
+    elif (only := _ratings(plan)[0]) != "sfw":
+        name += f" - {card.SHOWN.get(only, store.slug(only))}"
     to, n = os.path.join(TO, name + end), 1
     while os.path.exists(to):
         n += 1

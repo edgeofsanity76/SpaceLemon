@@ -3377,6 +3377,34 @@ class Creating(unittest.TestCase):
             for i in (-1, 0, 9, 12, 53):
                 self.assertEqual(prints.draw(plain, i).size, (prints.CW, prints.CH))
 
+    def test_a_random_rating_for_every_card(self):
+        """The ratings take turns, everybody still comes before anybody comes back, and a costume has the rating of its card."""
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            folks = [(f"Dot {c}", "western", c in "ab") for c in "abcdefghijkl"]
+            self._prints(d, folks)
+            every = [{**x, "f": x["f"].replace("/sfw/", f"/{g}/"), "rating": g} for x in prints.store.library() for g in ("sfw", "nsfw", "nsfw+")]
+            with mock.patch.object(prints.store, "library", lambda: [dict(x) for x in every]), mock.patch.object(prints.store, "sticker_path", lambda f: os.path.join(d, "lib", f.split("/")[-1])):
+                ask = {"rating": "random", "ratings": ["sfw", "nsfw", "nsfw+"]}
+                for _ in range(5):
+                    t = prints.deal("trade", {**ask, "count": 24})
+                    of = [s["f"].split("/")[2] for s in t["slots"]]
+                    self.assertEqual({of.count(g) for g in ask["ratings"]}, {8})
+                    self.assertGreater(len(set(of[:8])), 1)
+                    self.assertEqual(len({s["f"].split("/")[1] for s in t["slots"][:12]}), 12)
+                two = prints.deal("trade", {**ask, "ratings": ["sfw", "nsfw"], "count": 12})
+                self.assertEqual({s["f"].split("/")[2] for s in two["slots"]}, {"sfw", "nsfw"})
+                self.assertNotIn("/nsfw+/", prints.change("trade", {"i": 3})["slots"][3]["f"])
+                self.assertTrue(prints._new_folder(two).endswith("Mixed ratings"))
+                self.assertFalse(prints._new_folder(prints.deal("trade", {**ask, "ratings": ["sfw"], "count": 2})).endswith("ratings"))
+                p = prints.deal("deck", ask)
+                self.assertTrue([s for s in p["slots"] if s.get("born")])
+                with mock.patch.object(prints.mix, "shared", lambda *a: ("{prompt}", "")):
+                    for i, s in enumerate(p["slots"]):
+                        if s:
+                            a, g = prints.costume("deck", i), s["born"]["rating"] if s.get("born") else s["f"].split("/")[2]
+                            self.assertEqual((a["rating"], f", {g}, " in a["label"], "negative_own" in a), (g, True, g == "sfw"))
+                self.assertRaises(store.Problem, prints.deal, "deck", {"rating": "random", "ratings": []})
+
     def test_a_figure_fills_its_card(self):
         def look(size, face, w, h, near=.5, thin=0):
             im = Image.new("RGBA", size)

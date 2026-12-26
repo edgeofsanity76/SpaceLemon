@@ -8,7 +8,7 @@ public class CutPlace { public string name; public int cols, rows, first, last; 
 
 partial class Studio
 {
-    Dictionary<string, PrintSet> prints = new Dictionary<string, PrintSet>(); string pKind = "deck", pRating, pTheme = "", pCount = "9", pYear = "", pName = "", lastCostumes = ""; string[] pSuits = { "", "", "", "" }; bool pApart; // each suit has a theme of its own
+    Dictionary<string, PrintSet> prints = new Dictionary<string, PrintSet>(); bool pRandom; readonly HashSet<string> pNot = new HashSet<string>(); string pKind = "deck", pRating, pTheme = "", pCount = "9", pYear = "", pName = "", lastCostumes = ""; string[] pSuits = { "", "", "", "" }; bool pApart; // each suit has a theme of its own
     bool pChance = true, pEvery, pCostume = true, pWide; readonly HashSet<string> pOn = new HashSet<string>(); readonly ContentControl printBox = new ContentControl { Focusable = false };
     static readonly (string, string)[] Backs = { ("#8c1d2f", "Dark red"), ("#26315c", "Navy"), ("#1f5a46", "Green"), ("#5a2f78", "Purple"), ("#2b2b33", "Black"), ("#b8892b", "Gold"), ("#b84a78", "Pink"), ("#2f7f9a", "Teal") };
     static string PrintUrl(PrintSet p, PrintCard c, int wide) => $"/img/print/{p.kind}/{c.i}?w={wide}&v={c.key}";
@@ -19,8 +19,11 @@ partial class Studio
         await LoadPrints(); if (pRating == null) pRating = Ratings.FirstOrDefault() ?? "sfw"; if (pYear == "") pYear = (DateTime.Today.Year + (DateTime.Today.Month > 6 ? 1 : 0)).ToString();
         return () =>
         {
-            var themes = new[] { ("", "All themes") }.Concat(Same(Lib.Where(x => x.rating == pRating).Select(x => x.theme).Distinct().OrderBy(x => x))).ToArray(); if (themes.All(x => x.Item1 != pTheme)) pTheme = "";
-            var names = Lib.Where(x => x.rating == pRating && (pTheme == "" || pKind == "deck" || x.theme == pTheme)).Select(x => x.name).Distinct().OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).ToList(); pOn.IntersectWith(names);
+            const string any = "random"; var have = Ratings.Where(r => Lib.Any(x => x.rating == r)).ToList(); // a rating without pictures has nothing for a card
+            var dice = have.Where(r => !pNot.Contains(r)).ToList(); if (dice.Count == 0) dice = have; if (have.Count < 2) pRandom = false; var from = new HashSet<string>(pRandom ? dice : new List<string> { pRating });
+            var pickFrom = new WrapPanel(); foreach (var n in have) { var r = n; var t = Tick(Rated(r), dice.Contains(r), on => { if (on) pNot.Remove(r); else if (dice.Count > 1) pNot.Add(r); else Toast("At least one rating is needed."); Render(); }); AutomationProperties.SetName(t, "Card rating " + r); t.Margin = new Thickness(0, 3, 16, 3); pickFrom.Children.Add(t); }
+            var themes = new[] { ("", "All themes") }.Concat(Same(Lib.Where(x => from.Contains(x.rating)).Select(x => x.theme).Distinct().OrderBy(x => x))).ToArray(); if (themes.All(x => x.Item1 != pTheme)) pTheme = "";
+            var names = Lib.Where(x => from.Contains(x.rating) && (pTheme == "" || pKind == "deck" || x.theme == pTheme)).Select(x => x.name).Distinct().OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).ToList(); pOn.IntersectWith(names);
             var count = Soft(""); Button go = null;
             void total()
             {
@@ -30,7 +33,7 @@ partial class Studio
             go = B("Make", async () =>
             {
                 string kind = pKind; var old = prints.TryGetValue(kind, out var o) ? o : null; if (old != null && !Dialog.Sure(pKind == "deck" ? "Make a new deck? The one you see goes. A deck you saved stays in its folder." : pKind == "trade" ? "Make new trading cards? The ones you see go. What you saved stays in its folder." : "Make a new calendar? The one you see goes. What you saved stays in its folder.", "Make")) return;
-                prints[kind] = await Api.Post<PrintSet>("/api/prints/" + kind, new { rating = pRating, theme = pKind == "deck" ? "" : pTheme, themes = pApart ? pSuits : Enumerable.Repeat(pSuits[0], 4).ToArray(), names = pChance ? null : pOn.ToList(), every = pEvery, costume = pCostume, count = pCount, year = pYear, wide = pWide, name = pName, paper = old?.paper ?? "A4", back = old?.back }); await Poll(); DrawPrints();
+                prints[kind] = await Api.Post<PrintSet>("/api/prints/" + kind, new { rating = pRandom ? any : pRating, ratings = pRandom ? dice : null, theme = pKind == "deck" ? "" : pTheme, themes = pApart ? pSuits : Enumerable.Repeat(pSuits[0], 4).ToArray(), names = pChance ? null : pOn.ToList(), every = pEvery, costume = pCostume, count = pCount, year = pYear, wide = pWide, name = pName, paper = old?.paper ?? "A4", back = old?.back }); await Poll(); DrawPrints();
             }, "main", "Puts it together from your saved pictures. You can change every card after that");
             var who = new WrapPanel(); if (!pChance) foreach (var n in names) { var t = HeadTick(Face(n), n, pOn.Contains(n), on => { if (on) pOn.Add(n); else pOn.Remove(n); total(); }); t.Width = 158; t.Margin = new Thickness(0, 3, 4, 3); who.Children.Add(t); }
             FrameworkElement suit(int i, string name) => Field(name, Pick(themes, themes.Any(x => x.Item1 == pSuits[i]) ? pSuits[i] : pSuits[i] = "", v => pSuits[i] = v, "Theme of " + name), "Every card of this suit has a character from this theme. When there are not enough, they come back in other pictures");
@@ -41,7 +44,8 @@ partial class Studio
                 : pKind == "trade" ? Row(Field("How many cards", Box(pCount, v => pCount = v), "From 1 to 60. Nine fit on a page"), Field("Name of the set", Box(pName, v => pName = v, "For example: First series", 60), "Stands small at the bottom of every card"))
                 : Row(Field("Year", Box(pYear, v => pYear = v, "", 4)), Field("Page", Pick(new[] { ("", "Upright"), ("wide", "Wide") }, pWide ? "wide" : "", v => pWide = v == "wide", "Page")));
             Put(Keep(Col(12, Join(H2("Cards and calendars"), HelpButton("prints")), Tabs(pKind, v => { pKind = v; Render(); }, ("deck", "Playing cards", "A full deck: 52 cards, two jokers and a back"), ("trade", "Trading cards", "One card for each character, with a rarity, numbers and the bio"), ("year", "Calendar", "Twelve months, with a character for each")),
-                H3("1. Choose who"), Row(Field("Rating", Pick(Same(Ratings), pRating, v => { pRating = v; Render(); }, "Rating")), pKind == "deck" ? null : Field("Theme", Pick(themes, pTheme, v => { pTheme = v; Render(); }, "Theme"))),
+                H3("1. Choose who"), Row(Field("Rating", Pick(Same(Ratings).Concat(have.Count > 1 ? new[] { (any, "Random") } : new (string, string)[0]), pRandom ? any : pRating, v => { pRandom = v == any; if (!pRandom) pRating = v; Render(); }, "Rating"), "Which of your saved pictures are used. Random mixes the ratings: every card gets one of its own"), pKind == "deck" ? null : Field("Theme", Pick(themes, pTheme, v => { pTheme = v; Render(); }, "Theme"))),
+                pRandom ? Field("Pick from", pickFrom, "Every card gets a picture with one of these ratings, and a costume that fits it. They take turns. Only ratings that you have pictures with are shown") : null,
                 Tabs(pChance ? "chance" : "tick", v => { pChance = v == "chance"; Render(); }, ("chance", "At random", "Everybody gets a turn before anybody comes back"), ("tick", "Choose characters", "Only the characters you tick")),
                 pChance ? null : Col(8, Bar(B("All", () => { pOn.UnionWith(names); Render(); }), B("None", () => { pOn.Clear(); Render(); })), new Border { Background = Brush("raise"), CornerRadius = new CornerRadius(8), Child = new ScrollViewer { MaxHeight = 260, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(10, 6, 4, 6), Content = who } }),
                 H3("2. Choose what it is like"), own, count, go), "prints"), 380, printBox, null, 0, true);
