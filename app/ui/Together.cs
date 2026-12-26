@@ -33,7 +33,7 @@ partial class Studio
         {
             var w = new WrapPanel(); foreach (var y in new[] { new StyleRow { id = "", name = "Standard", about = "The usual clean anime look of the app" } }.Concat(styles))
             {
-                var x = y; bool no = x.id == "chibi" && (mLabel == "several" || mLabel == "fresh" ? mRatings.Any(r => r != "sfw") : mRating != "sfw"); var name = T(x.name, "text", 13, true); name.TextAlignment = TextAlignment.Center; name.Margin = new Thickness(0, 5, 0, 0);
+                var x = y; bool no = x.id == "chibi" && (mLabel == "several" || mLabel == "fresh" ? mRatings.Any(r => r != "sfw") : mRandom ? Dice().Any(r => r != "sfw") : mRating != "sfw"); var name = T(x.name, "text", 13, true); name.TextAlignment = TextAlignment.Center; name.Margin = new Thickness(0, 5, 0, 0);
                 var pic = Pics.Show(StyleUrl(x.id), 260, 168, x.name); pic.HorizontalAlignment = HorizontalAlignment.Center; var b = B(Col(0, pic, name), () => { got = x.id; d.Close(); }, "card", no ? "Chibi is only for PG pictures. Choose the rating PG first" : x.about, !no);
                 ToolTipService.SetShowOnDisabled(b, true); b.Width = 138; b.Height = 212; b.Margin = new Thickness(0, 0, 8, 8); if (x.id == now) b.BorderBrush = Brush("lemon"); AutomationProperties.SetName(b, "Style " + x.name); w.Children.Add(b);
             }

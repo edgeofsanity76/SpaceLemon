@@ -1752,6 +1752,39 @@ class PickFromFour(unittest.TestCase):
             _, all_ = self.made(d, four=False, count=2)
             self.assertEqual((len(all_), {j.get("four") for j in all_}, len({j["face_new"]["seed"] for j in all_})), (2, {None}, 1))
 
+    def test_a_random_rating_for_every_picture(self):
+        import engine
+        import pick
+        import rules
+        used = {}
+        got = [engine.deal_rating(["a", "b", "c"], used) for _ in range(9)]
+        self.assertTrue(all(set(got[i:i + 3]) == {"a", "b", "c"} for i in (0, 3, 6)))
+        ask = {"rating": "random", "ratings": ["sfw", "nsfw"], "prompt": "zz of the form", "outfit": "auto"}
+        with tempfile.TemporaryDirectory() as d:
+            _, all_ = self.made(d, **ask)
+            self.assertEqual((sorted(j["rating"] for j in all_), len({j["four"] for j in all_})), (["nsfw", "nsfw", "sfw", "sfw"], 1))
+            for j in all_:
+                self.assertEqual(j["title"], "Zora Quillfeather")
+                self.assertIn(f"_{store.slug(j['rating'])}_fantasy", j["stem"])
+                self.assertEqual(j["common"], store.choose(mix.shared("fantasy", j["rating"], False)[0]))  # the positive prompt of its own rating
+                self.assertTrue({"red hair", "long hair", "green eyes", "fair skin"} <= set(pick.cut(j["prompt"], "fantasy", j["rating"])["look"]), j["prompt"])
+                self.assertNotIn("zz of the form", j["prompt"])
+            _, all_ = self.made(d, **ask, four=False, count=5, seed="70", posed=True, pose_own=["sitting"], chosen={"pose": ["sitting"], "actions": []}, clothing="yellow scarf")
+            self.assertEqual((len(all_), [j["seed"] for j in all_]), (5, [70, 71, 72, 73, 74]))
+            self.assertLessEqual(abs(sum(1 if j["rating"] == "sfw" else -1 for j in all_)), 1)
+            self.assertEqual([j["rating"] for j in all_], sorted((j["rating"] for j in all_), key=lambda g: g != "sfw"))  # the mildest guides the others
+            for j in all_:
+                self.assertTrue({"sitting", "yellow scarf"} <= {pick.bare(x) for x in pick.words(j["prompt"])}, j["prompt"])
+            _, all_ = self.made(d, **{**ask, "ratings": ["nsfw"]}, four=False, count=2)
+            self.assertEqual({j["rating"] for j in all_}, {"nsfw"})
+            with self.assertRaises(store.Problem):
+                self.made(d, **{**ask, "ratings": ["other"]})
+            # many at once: one of the ticked ratings for each picture
+            _, all_ = self.made(d, label="", four=False, names=["Ada Reed", "Bo Finch", "Cy Marsh"], themes=["fantasy", "beach"], ratings=["sfw", "nsfw"], rating_turns=True, count=2, prompt="")
+            self.assertEqual((len(all_), sum(j["rating"] == "sfw" for j in all_)), (12, 6))
+            _, all_ = self.made(d, label="", four=False, names=["Ada Reed"], themes=["fantasy"], ratings=["sfw", "nsfw"], count=2, prompt="")
+            self.assertEqual(len(all_), 4)  # every ticked rating
+
     def test_every_pose_is_used_once_before_one_comes_back(self):
         import collections
         import random

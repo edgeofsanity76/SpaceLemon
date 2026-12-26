@@ -663,23 +663,11 @@ async def look_of(request):
 async def mixed(request):
     """The prompt of a character in a theme and a rating."""
     q = request.query
-    out = await work(mix.mix, q.get("name", ""), q.get("theme", ""), q.get("rating", "sfw"), q.get("outfit", ""), q.get("text", ""), q.get("whole") == "1")
-    if q.get("outfit", "") in ("", "auto") and out["outfit"].startswith("auto:"):  # a new one, that the person sees now: Another gives other tags
-        rules.use(await work(rules.stood, out["scene"], q.get("theme", ""), q.get("rating", "sfw")))
+    out, fresh = await work(E.mixed, q.get("name", ""), q.get("theme", ""), q.get("rating", "sfw"), q.get("outfit", ""), q.get("text", ""), q.get("whole") == "1", q.get("garment", ""), q.get("called", ""))
+    if fresh:  # a new outfit, that the person sees now: Another gives other tags
+        rules.use(await work(rules.stood, fresh, q.get("theme", ""), q.get("rating", "sfw")))
     out["intimate"] = ", ".join(await work(mix.intimate, q["name"])) if q.get("name") else ""
     out["locked"] = bool(q.get("name")) and await work(pick.locked, q["name"])
-    who = q.get("name") or q.get("called") or ""
-    if q.get("garment"):
-        words = (await work(wardrobe.find, q["garment"]))["words"]
-        out.update(prompt=wardrobe.put_on(out["prompt"], words), scene=wardrobe.put_on(out["scene"], words))
-        return web.json_response(out)
-    got = await work(E.guide, who, q.get("theme", "")) if who and store.settings()["clothes"] else []
-    if got:  # the clothes of the first picture; the rest of the outfit gives expression and pose
-        g = got[0]
-        out.update(prompt=wear.dress(out["prompt"], g["clothes"]), scene=wear.dress(out["scene"], g["clothes"]) if out["scene"] else "", clothes=", ".join(g["clothes"]), clothes_f=g["f"], clothes_job=g["job"])
-    elif store.settings()["clothes"] and out["scene"]:
-        worn = wear.colour(wear.parts(out["prompt"])[0], wear.key(who, q.get("theme", "")))
-        out.update(prompt=wear.dress(out["prompt"], worn), scene=wear.dress(out["scene"], worn))
     return web.json_response(out)
 
 

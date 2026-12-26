@@ -22,7 +22,7 @@ Everything is drawn on your own computer. There is no subscription, and your pic
 - **Choose the pose.** Bend a stick figure, or import poses from your own pictures. Or let the app pick the default pose that fits your prompt: switch that on in Advanced.
 - **Dress them.** Describe an outfit, let a theme invent one, or follow a reference picture. You can also change only the clothes on a finished picture.
 - **Change the style.** Switch the whole look with one click: 90s anime, chibi, watercolour, bold comic lines and more.
-- **Make many at once.** Up to 100 pictures in one go. Every character can get a random theme of their own.
+- **Make many at once.** Up to 100 pictures in one go. Every character can get a random theme of their own, and every picture a random rating.
 
 **Put them in a picture**
 
@@ -135,7 +135,7 @@ Every picture is a mix of three things:
 
 - **The character**: how somebody looks, such as hair, eyes and build. You choose this in Create.
 - **The theme**: what they wear and do, such as boots, a cape and casting a spell.
-- **The rating**: how much is shown. Every theme has its own ratings. When you choose a theme in Create, you see the ratings it has.
+- **The rating**: how much is shown. Every theme has its own ratings. When you choose a theme in Create, you see the ratings it has. Choose **Random** to give every picture one of the ratings you tick.
 
 Every rating of a theme has a **positive prompt**, for what is in every picture. What must not be there is the same for all themes: the **negative prompt** in Advanced. The other words are in groups, such as tops and poses, and in one of three columns: **High** (75%), **Normal** (50%) or **Low** (25%). That is the chance that a picture gets a word from this column. The words of a column take turns, so a long column gives every word a small number, and the pictures differ more. The small number shows in how many of 100 pictures a word comes up; the top of the column shows it for all its words together. Women and men have their own.
 

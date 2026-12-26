@@ -240,6 +240,7 @@ partial class Studio
         async Task show()
         {
             if (hidden && !pic) { says.Text = "Wears the clothes they have already" + (mine.Count == 0 ? "." : ", with: " + string.Join(", ", mine.Select(TagText))); return; }
+            if (mRandom && !pic && gWear == "") { says.Text = "Wears an outfit that fits the rating of each picture" + (mine.Count == 0 ? "." : ", with: " + string.Join(", ", mine.Select(TagText))); return; }
             int me = ++turn; var (theme, rating, man) = of(); var all = pic ? mine.ToList() : mine.Count == 0 ? c.clothes.ToList() : (await Api.Post<Named>("/api/pieces/worn", new { text = string.Join(", ", c.clothes), mine = string.Join(", ", mine), theme, rating, man })).names;
             if (me == turn) says.Text = pic ? "Wears the outfit of the reference picture" + (all.Count == 0 ? "." : ", with: " + string.Join(", ", all.Select(TagText))) : all.Count == 0 ? "Wears: nothing chosen" : "Wears: " + string.Join(", ", all.Select(TagText));
         }

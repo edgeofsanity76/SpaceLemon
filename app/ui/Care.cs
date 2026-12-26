@@ -64,7 +64,7 @@ partial class Studio
     {
         if (!Notify || IsActive && WindowState != WindowState.Minimized) return; string icon = Path.Combine(Program.Home, "app", "icon.ico"); bell?.Dispose();
         var mine = bell = new System.Windows.Forms.NotifyIcon { Text = "SpaceLemon Studio", Icon = File.Exists(icon) ? new System.Drawing.Icon(icon) : System.Drawing.SystemIcons.Information, Visible = true }; void go() { if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal; Activate(); Go("create"); }
-        mine.BalloonTipClicked += (s, e) => go(); mine.Click += (s, e) => go(); mine.ShowBalloonTip(8000, "SpaceLemon Studio", text, System.Windows.Forms.ToolTipIcon.None); Rang = text; Run(async () => { await Task.Delay(20000); mine.Visible = false; mine.Dispose(); });
+        mine.BalloonTipClicked += (s, e) => go(); mine.Click += (s, e) => go(); mine.ShowBalloonTip(8000, "SpaceLemon Studio", text, System.Windows.Forms.ToolTipIcon.None); Rang = text; Run(async () => { await Task.Delay(20000); if (bell != mine) return; mine.Visible = false; mine.Dispose(); bell = null; }); // a newer one has already put this one away
     }
     public string Rang;
     /// After every look at the engine
