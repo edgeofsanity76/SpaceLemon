@@ -990,9 +990,11 @@ async def change_prints(request):
 
 @routes.post("/api/prints/{kind}/draw")
 async def draw_prints(request):
-    """Draws the costume of one card (i), or all that are not there yet."""
+    """Draws the costume of one card (i), or all that are not there yet. scene: the background of the costumes"""
     r, kind = await request.json(), request.match_info["kind"]
     E.need_ready()
+    if r.get("scene") is not None:
+        await work(prints.behind, kind, r["scene"])
     slots = (await work(prints.get, kind))["slots"]
     busy = {j["print"]["i"] for j in E.live() if (j.get("print") or {}).get("kind") == kind}
     todo = [int(r["i"])] if r.get("i") is not None else [i for i, s in enumerate(slots) if s.get("costume") and not s.get("art") and i not in busy]

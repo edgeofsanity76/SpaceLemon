@@ -2,21 +2,24 @@
 using System; using System.Collections.Generic; using System.Linq; using System.Threading.Tasks; using System.Windows; using System.Windows.Automation; using System.Windows.Controls; using System.Windows.Media; using static U;
 
 public class PrintCard { public int i; public string f, name, title, rare, key; public bool costume, dressed, gone; }
-public class PrintSet { public string kind, rating, theme, name, paper, back; public List<string> themes; public bool every, costume, wide; public int year; public List<PrintCard> cards; }
+public class PrintSet { public string kind, rating, theme, name, paper, back, scene; public List<string> themes; public bool every, costume, wide; public int year; public List<PrintCard> cards; }
 public class PrintSaved { public string folder, paper; public int cards, pages; public List<ExportFile> files; public List<CutPlace> places; }
 public class CutPlace { public string name; public int cols, rows, first, last; public double w, h, left, top; public bool known; }
 
 partial class Studio
 {
-    Dictionary<string, PrintSet> prints = new Dictionary<string, PrintSet>(); bool pRandom; readonly HashSet<string> pNot = new HashSet<string>(); string pKind = "deck", pRating, pTheme = "", pCount = "9", pYear = "", pName = "", lastCostumes = ""; string[] pSuits = { "", "", "", "" }; bool pApart; // each suit has a theme of its own
+    Dictionary<string, PrintSet> prints = new Dictionary<string, PrintSet>(); string pAt, pPlace = ""; bool pRandom; readonly HashSet<string> pNot = new HashSet<string>(); string pKind = "deck", pRating, pTheme = "", pCount = "9", pYear = "", pName = "", lastCostumes = ""; string[] pSuits = { "", "", "", "" }; bool pApart; // each suit has a theme of its own
     bool pChance = true, pEvery, pCostume = true, pWide; readonly HashSet<string> pOn = new HashSet<string>(); readonly ContentControl printBox = new ContentControl { Focusable = false };
     static readonly (string, string)[] Backs = { ("#8c1d2f", "Dark red"), ("#26315c", "Navy"), ("#1f5a46", "Green"), ("#5a2f78", "Purple"), ("#2b2b33", "Black"), ("#b8892b", "Gold"), ("#b84a78", "Pink"), ("#2f7f9a", "Teal") };
     static string PrintUrl(PrintSet p, PrintCard c, int wide) => $"/img/print/{p.kind}/{c.i}?w={wide}&v={c.key}";
+    /// What stands behind the costumes, for the server
+    string CardScene() => string.IsNullOrEmpty(pAt) ? "" : PlaceText(pAt, pPlace);
     async Task LoadPrints() => prints = await Api.Get<Dictionary<string, PrintSet>>("/api/prints") ?? new Dictionary<string, PrintSet>();
 
     async Task<Action> PrintsView()
     {
-        await LoadPrints(); if (pRating == null) pRating = Ratings.FirstOrDefault() ?? "sfw"; if (pYear == "") pYear = (DateTime.Today.Year + (DateTime.Today.Month > 6 ? 1 : 0)).ToString();
+        await LoadPrints(); if (pAt == null) { string was = prints.TryGetValue("deck", out var d_) ? d_?.scene ?? "" : ""; pAt = was == "" || was == "auto" ? was : Scenes.FirstOrDefault(x => x.prompt == was)?.name ?? "own"; if (pAt == "own") pPlace = was; } // as it was the last time
+        if (pRating == null) pRating = Ratings.FirstOrDefault() ?? "sfw"; if (pYear == "") pYear = (DateTime.Today.Year + (DateTime.Today.Month > 6 ? 1 : 0)).ToString();
         return () =>
         {
             const string any = "random"; var have = Ratings.Where(r => Lib.Any(x => x.rating == r)).ToList(); // a rating without pictures has nothing for a card
@@ -33,12 +36,18 @@ partial class Studio
             go = B("Make", async () =>
             {
                 string kind = pKind; var old = prints.TryGetValue(kind, out var o) ? o : null; if (old != null && !Dialog.Sure(pKind == "deck" ? "Make a new deck? The one you see goes. A deck you saved stays in its folder." : pKind == "trade" ? "Make new trading cards? The ones you see go. What you saved stays in its folder." : "Make a new calendar? The one you see goes. What you saved stays in its folder.", "Make")) return;
-                prints[kind] = await Api.Post<PrintSet>("/api/prints/" + kind, new { rating = pRandom ? any : pRating, ratings = pRandom ? dice : null, theme = pKind == "deck" ? "" : pTheme, themes = pApart ? pSuits : Enumerable.Repeat(pSuits[0], 4).ToArray(), names = pChance ? null : pOn.ToList(), every = pEvery, costume = pCostume, count = pCount, year = pYear, wide = pWide, name = pName, paper = old?.paper ?? "A4", back = old?.back }); await Poll(); DrawPrints();
+                prints[kind] = await Api.Post<PrintSet>("/api/prints/" + kind, new { rating = pRandom ? any : pRating, ratings = pRandom ? dice : null, theme = pKind == "deck" ? "" : pTheme, themes = pApart ? pSuits : Enumerable.Repeat(pSuits[0], 4).ToArray(), names = pChance ? null : pOn.ToList(), every = pEvery, costume = pCostume, scene = pKind == "deck" && pCostume ? CardScene() : "", count = pCount, year = pYear, wide = pWide, name = pName, paper = old?.paper ?? "A4", back = old?.back }); await Poll(); DrawPrints();
             }, "main", "Puts it together from your saved pictures. You can change every card after that");
             var who = new WrapPanel(); if (!pChance) foreach (var n in names) { var t = HeadTick(Face(n), n, pOn.Contains(n), on => { if (on) pOn.Add(n); else pOn.Remove(n); total(); }); t.Width = 158; t.Margin = new Thickness(0, 3, 4, 3); who.Children.Add(t); }
             FrameworkElement suit(int i, string name) => Field(name, Pick(themes, themes.Any(x => x.Item1 == pSuits[i]) ? pSuits[i] : pSuits[i] = "", v => pSuits[i] = v, "Theme of " + name), "Every card of this suit has a character from this theme. When there are not enough, they come back in other pictures");
             for (int i = 0; i < 4; i++) if (themes.All(x => x.Item1 != pSuits[i])) pSuits[i] = "";
-            FrameworkElement own = pKind == "deck" ? (FrameworkElement)Col(12, Tick("Draw court cards in costume", pCostume, v => { pCostume = v; Render(); }, "Your characters dressed as jacks, queens, kings and jokers. Kings are men and queens are women: when you have nobody left for one, the app makes somebody up. Off: your pictures as they are"),
+            FrameworkElement room()
+            {
+                var themed = (pApart ? pSuits : pSuits.Take(1)).Where(x => x != "").Distinct().ToList(); var fit = (themed.Count == 0 ? Scenes : Scenes.Where(x => x.themes.Intersect(themed).Any())).Where(x => x.name != "").GroupBy(x => x.name).Select(g => g.First()).ToList(); if (pAt != "" && pAt != "auto" && pAt != "own" && !fit.Any(x => x.name == pAt)) pAt = "auto";
+                return Col(10, Field("Background of the costumes", Pick(new[] { ("", "None, a soft colour"), ("auto", "Fits the theme") }.Concat(fit.Select(x => (x.name, x.name))).Concat(new[] { ("own", "Write my own") }), pAt, v => { pAt = v; Render(); }, "Background of the costumes"), "What is behind the characters on the court cards and jokers. Fits the theme: every card gets a place from the theme of its character. It counts for the costumes you draw from now on. For one that is there already, click the card and press Draw again"),
+                    pAt != "own" ? null : Field("Background in words", TagArea(pPlace, 2, v => pPlace = v, "For example: throne room, candles, red curtains"), "Short words separated by commas. {throne room|castle garden} picks one at random"));
+            }
+            FrameworkElement own = pKind == "deck" ? (FrameworkElement)Col(12, Tick("Draw court cards in costume", pCostume, v => { pCostume = v; Render(); }, "Your characters dressed as jacks, queens, kings and jokers. Kings are men and queens are women: when you have nobody left for one, the app makes somebody up. Off: your pictures as they are"), pCostume ? room() : null,
                     Tick("A character on every card", pEvery, v => pEvery = v, "Off: characters on the jacks, queens, kings and jokers, and the signs of the suit on the other cards"), Tick("Another theme for each suit", pApart, v => { pApart = v; if (v) for (int i = 1; i < 4; i++) pSuits[i] = pSuits[0]; Render(); }, "Off: one theme for the whole deck"),
                     pApart ? Col(12, Row(suit(0, "Spades"), suit(1, "Hearts")), Row(suit(2, "Clubs"), suit(3, "Diamonds"))) : suit(0, "Theme"))
                 : pKind == "trade" ? Row(Field("How many cards", Box(pCount, v => pCount = v), "From 1 to 60. Nine fit on a page"), Field("Name of the set", Box(pName, v => pName = v, "For example: First series", 60), "Stands small at the bottom of every card"))
@@ -55,7 +64,7 @@ partial class Studio
     /// Nothing is drawn by a change: that is up to the person
     async Task ChangePrint(object what) { string kind = pKind; prints[kind] = await Api.Post<PrintSet>($"/api/prints/{kind}/change", what); await Poll(); DrawPrints(); }
     /// The costume of one card, or all that are not there yet (null)
-    async Task DrawCostumes(int? i = null) { string kind = pKind; var work = Api.Post<Started>($"/api/prints/{kind}/draw", i == null ? new { } : (object)new { i }); await Task.WhenAny(work, Task.Delay(600)); await Poll(); await work; await Poll(); DrawPrints(); }
+    async Task DrawCostumes(int? i = null) { string kind = pKind; var work = Api.Post<Started>($"/api/prints/{kind}/draw", i == null ? new { scene = CardScene() } : (object)new { i, scene = CardScene() }); await Task.WhenAny(work, Task.Delay(600)); await Poll(); await work; await Poll(); DrawPrints(); }
     async Task StopCostumes(int? i = null) { await Api.Do($"/api/prints/{pKind}/stop", i == null ? new { } : (object)new { i }); await Poll(); DrawPrints(); }
     Job Drawing(PrintCard c) => Costumes.FirstOrDefault(j => j.print.kind == pKind && j.print.i == c.i);
     /// How far the costumes are, with the one that is being drawn now

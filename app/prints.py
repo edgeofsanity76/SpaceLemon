@@ -26,6 +26,7 @@ import mix
 import pick
 import rules
 import store
+import wall
 import wear
 
 TO = os.path.join(store.DATA if os.environ.get("STUDIO_DATA") else store.HOME, "Cards and calendars")
@@ -55,7 +56,9 @@ DRESS = {"K": ("king, gold crown, {0} royal robe, fur-trimmed cape, gold trim, b
          "Q": ("royal consort, gold circlet, {0} royal robe, long cape, gold trim, boots, holding rose", "queen, gold crown, {0} royal gown, long dress, long puffy sleeves, gold trim, necklace, holding rose"),
          "J": ("medieval squire, {0} beret, hat feather, {0} jacket, buttoned jacket, (closed clothes, fully covered chest:1.2), high collar, long sleeves, gold trim, belt, black pants, knee boots, holding sword", "medieval squire, {0} beret, hat feather, {0} jacket, buttoned jacket, (closed clothes, fully covered chest:1.2), high collar, long sleeves, gold trim, belt, black pants, knee boots, holding sword"),
          "*": ("jester, jester cap, bells, {0} harlequin costume, diamond pattern, ruff collar, long sleeves, striped pants, pointy shoes, juggling", "jester, jester cap, bells, {0} harlequin costume, diamond pattern, ruff collar, long sleeves, striped pants, pointy shoes, juggling")}
-COVERED = "nsfw, (cleavage, cleavage cutout, open clothes, plunging neckline:1.4), bare legs, bare shoulders, midriff, navel, underboob, sideboob, highleg, leotard, revealing clothes, skirt lift, underwear"  # not in the costumes of a PG deck
+COVERED = "nsfw, (cleavage, cleavage cutout, open clothes, plunging neckline, see-through:1.4), bare legs, bare shoulders, midriff, navel, underboob, sideboob, highleg, leotard, revealing clothes, skirt lift, underwear"  # not in the costumes of a PG deck
+MODEST = "(closed clothes, fully covered chest:1.2), high collar"  # the queen of a PG deck. The others wear enough already
+BARE = re.compile(r"^(?:revealing clothes|sensitive|nsfw|cleavage)$", re.I)  # in the fixed words of some themes, also in PG
 DYE = ("black", "red", "dark blue", "white")
 MOST = 60  # trading cards in one go
 lock = threading.RLock()
@@ -156,6 +159,20 @@ def _is_man(x):
     return bool((mix.data().people.get(x["name"]) or {}).get("man"))
 
 
+def _words(scene):
+    """What stands behind a costume: "" a soft colour, "auto" a place that fits the theme of the character, or a place in words"""
+    return " ".join(str(scene or "").split()).strip(" ,")[:600]
+
+
+def behind(kind, scene):
+    """The background of the costumes that are drawn from now on. What is drawn already stays."""
+    with lock:
+        plan = get(kind)
+        if plan.get("scene", "") != _words(scene):
+            plan["scene"] = _words(scene)
+            _keep(plan)
+
+
 def _theme(i, plan):
     """The theme that was chosen for this card, or "". The jokers belong to no suit: they only have one when all suits have the same."""
     if plan["kind"] != "deck":
@@ -189,7 +206,7 @@ def deal(kind, r):
     plan = {"kind": kind, "rating": rating, "theme": theme(r.get("theme")), "names": names, "name": " ".join(str(r.get("name") or "").split())[:60], "paper": r.get("paper") if r.get("paper") in PAPER else "A4"}
     if kind == "deck":
         t = (list(r.get("themes") or []) + [""] * 4)[:4]
-        plan.update(every=bool(r.get("every")), costume=r.get("costume") is not False, themes=[theme(x) or plan["theme"] for x in t], back=_colour(r.get("back"), "#8c1d2f"))
+        plan.update(every=bool(r.get("every")), costume=r.get("costume") is not False, scene=_words(r.get("scene")), themes=[theme(x) or plan["theme"] for x in t], back=_colour(r.get("back"), "#8c1d2f"))
         n = 54
     elif kind == "trade":
         n = _whole(r.get("count") or 9, 1, MOST, "How many cards")
@@ -246,12 +263,16 @@ def costume(kind, i):
     s, dye = plan["slots"][i], ("red and black", "purple and green")[i - 52] if i >= 52 else DYE[i // 13]
     x = next((x for x in store.library() if x["f"] == s["f"]), None) if s.get("f") else None
     rating = plan["rating"] if plan["rating"] != "random" else x["rating"] if x else (s.get("born") or {}).get("rating") or _ratings(plan)[0]
-    same = {"rating": rating, "outfit": "mine", "posed": True, "clothes": False, "count": 1, "review": False, "crop": False, "shape": "portrait", **({"negative_how": "add", "negative_own": COVERED} if rating == "sfw" else {}), "print": {"kind": kind, "i": i, "who": _who(s)}}
-    end = ", standing, looking at viewer"
+    same = {"rating": rating, "outfit": "mine", "posed": True, "clothes": False, "count": 1, "review": False, "crop": False, "shape": "portrait", **({"negative_how": "add", "negative_own": COVERED} if rating == "sfw" else {}), "print": {"kind": kind, "i": i, "who": _who(s)},
+            **({"scene": plan["scene"], "create": True, "shot": "thigh"} if plan.get("scene") else {})}  # a place fills the card, so they are drawn from closer by. Without one, the figure is cut out and made to fit
+    end, bare = ", standing, looking at viewer", rating != "sfw"
+    if rank(i) == "Q" and not bare and not (s["born"]["man"] if s.get("born") else x and _is_man(x)):
+        end = f", {MODEST}{end}"
+    common = lambda *at: (lambda text: text if bare else wall.drop(text, BARE))(mix.shared(*at)[0])
     if b := s.get("born"):
         some = [t for t in (plan["themes"][i // 13], "medieval", *store.themes()) if t in store.themes()]
         theme = next((t for t in some if rating in rules.ratings(t)), some[0] if some else "")
-        return {"label": f"{b['name']}, {rating}, {theme}, ", "theme": theme, "man": b["man"], "look": b["look"], "prompt": DRESS[rank(i)][0 if b["man"] else 1].format(dye) + end, "common": mix.shared(theme, rating, b["man"])[0], **same}
+        return {"label": f"{b['name']}, {rating}, {theme}, ", "theme": theme, "man": b["man"], "look": b["look"], "prompt": DRESS[rank(i)][0 if b["man"] else 1].format(dye) + end, "common": common(theme, rating, b["man"]), **same}
     if not x:
         raise store.Problem("The picture of this character is gone. Choose somebody else for this card.")
     p, had = mix.data().people.get(x["name"]), {}
@@ -261,7 +282,7 @@ def costume(kind, i):
     man = p["man"] if p else store.man(had.get("prompt") or "")
     words = mix.join(look, DRESS[rank(i)][0 if man else 1].format(dye))
     # simple and fixed: a crown should not depend on what a theme likes
-    return {"label": f"{x['name']}, {rating}, {x['theme']}, ", "theme": x["theme"], "man": man, "prompt": words + end, "common": mix.shared(x["theme"], rating, man)[0], **same}
+    return {"label": f"{x['name']}, {rating}, {x['theme']}, ", "theme": x["theme"], "man": man, "prompt": words + end, "common": common(x["theme"], rating, man), **same}
 
 
 def _who(s):

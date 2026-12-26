@@ -3377,6 +3377,24 @@ class Creating(unittest.TestCase):
             for i in (-1, 0, 9, 12, 53):
                 self.assertEqual(prints.draw(plain, i).size, (prints.CW, prints.CH))
 
+    def test_a_costume_can_have_a_background(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d, mock.patch.object(prints.mix, "shared", lambda *a: ("{prompt}", "")):
+            self._prints(d, [("Ann Reed", "western", False), ("Bea Holt", "beach", False)])
+            prints.deal("deck", {"rating": "sfw"})
+            self.assertNotIn("scene", prints.costume("deck", 11))
+            prints.behind("deck", " auto ")
+            a = prints.costume("deck", 11)
+            self.assertEqual((a["scene"], a["create"], a["shape"], a["rating"]), ("auto", True, "portrait", "sfw"))
+            self.assertIn("cleavage", a["negative_own"])
+            with mock.patch.object(prints.mix, "shared", lambda *a: ("1girl, revealing clothes, sensitive, {prompt}, best quality", "")):
+                queen = prints.costume("deck", 11)
+                self.assertEqual(queen["common"], "1girl, {prompt}, best quality")  # nothing revealing on a PG card
+                self.assertIn("fully covered chest", queen["prompt"])
+            prints.behind("deck", "")
+            self.assertNotIn("scene", prints.costume("deck", 11))
+            self.assertEqual(prints.show(prints.deal("deck", {"rating": "sfw", "scene": "throne room, candles"}))["scene"], "throne room, candles")
+            self.assertEqual(prints.costume("deck", 12)["scene"], "throne room, candles")
+
     def test_a_random_rating_for_every_card(self):
         """The ratings take turns, everybody still comes before anybody comes back, and a costume has the rating of its card."""
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
