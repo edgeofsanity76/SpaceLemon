@@ -148,9 +148,9 @@ def base(w, h):
 
 
 def drop(text, *what):
-    """Takes tags out, also out of a group with a weight."""
+    """Takes tags out, also out of a group with a weight. A theme from a file can say white_background."""
     def gone(x):
-        return not x or any(p.match(x) for p in what)
+        return not x or any(p.match(x.replace("_", " ")) for p in what)
 
     def group(m):
         kept = [x.strip() for x in m[1].split(",") if not gone(x.strip())]

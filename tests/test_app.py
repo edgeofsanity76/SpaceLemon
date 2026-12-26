@@ -1096,6 +1096,16 @@ class Shapes(unittest.TestCase):
         out = wall.frame(im, *page, True)
         self.assertEqual((out.size, out.getpixel((b - 2, 500)), out.getpixel((b + 2, 500))), (wall.framed(*page), (255, 255, 255), (0, 0, 128)))
 
+    def test_background_never_asks_for_a_white_page(self):
+        common = "1girl, (solo:1.0), adult_woman, (full_body, wide_shot:1.2), (white_background, simple_background:1.2), {prompt}, elf, masterpiece"
+        with_, _ = wall.behind("red hair, green dress", common, "", "forest glade, flowers", rating="sfw")
+        self.assertIn("forest glade", with_)
+        for x in ("white background", "simple background", "white_background"):
+            self.assertNotIn(x, with_)
+        without, _ = wall.behind("red hair, green dress", common, "", "", rating="sfw")
+        self.assertTrue(without.startswith(wall.WHITE))
+        self.assertEqual(without.replace("_", " ").count("white background"), 1)
+
     def test_one_person_only(self):
         """Two people: drawn again up to three times, with another seed. One person who is cut off is still better than two."""
         import engine
