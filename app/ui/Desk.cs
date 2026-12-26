@@ -98,7 +98,7 @@ partial class Studio
             if (job.kind == "anim" && !Dialog.Sure($"Start the animation of {job.title} again? What is done so far is lost.", "Start again")) return;
             try { await Api.Do($"/api/jobs/{job.id}/restart"); } finally { await Poll(); }
         }); if (retry != null) retry.IsEnabled = job.retry;
-        var stop = B(Glyph.With("Stop"), async () => { if (!Dialog.Sure($"Stop making {job.title}? What is done so far is lost.", "Stop")) return; await Api.Do($"/api/jobs/{job.id}/cancel"); await Poll(); }, "", "Stops making this one");
+        var stop = B(Glyph.With("Stop"), async () => { if (!Dialog.Sure($"Stop making {job.title}? What is done so far is lost.", "Stop")) return; await Api.Do($"/api/jobs/{job.id}/cancel"); await Poll(); }, "", "Stops making this one"); AutomationProperties.SetName(stop, "Stop");
         return (new Grid { Height = 54, Children = { Col(4, text, track, rest) } }, stop, retry, async () =>
         {
             var j = Jobs.Concat(Fix).FirstOrDefault(x => x.id == job.id); if (j == null || !j.Live) return;

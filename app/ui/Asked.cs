@@ -7,6 +7,29 @@ partial class Studio
     readonly Border wholeAsk = new Border { Cursor = Cursors.Arrow }; bool askOpen = true; // open: the prompt is beside the picture, until it is hidden
     static readonly Regex OfJob = new Regex(@"^/img/draft/([^?]+)"), OfFile = new Regex(@"^/img/full\?f=(.+)$");
 
+    Grid wholeBox; readonly ContentControl wholeWork = new ContentControl { Focusable = false, Margin = new Thickness(0, 8, 0, 6), Visibility = Visibility.Collapsed }; Image watched; // what is being drawn, in the place of the large picture
+    void Unwatch()
+    {
+        wholePic.Opacity = 1; if (watched == null) return; wholeBox.Children.Remove(watched); watched = null; wholeWork.Content = null; wholeWork.Visibility = Visibility.Collapsed; wholeText.Visibility = Visibility.Visible;
+    }
+    /// The large picture is drawn again: it shows that here, and then the new one. The old picture stays, faint, until the first look at the new one
+    void Watch(string id)
+    {
+        Unwatch(); var job = Jobs.FirstOrDefault(x => x.id == id); if (job == null) { CloseWhole(); return; }
+        var pic = watched = new Image { Stretch = Stretch.Uniform }; RenderOptions.SetBitmapScalingMode(pic, BitmapScalingMode.HighQuality); pic.SetBinding(RenderTransformProperty, new System.Windows.Data.Binding("RenderTransform") { Source = wholePic }); wholeBox.Children.Add(pic); wholePic.Opacity = .3;
+        var (say, stop, retry, update) = Work(job, pic); say.Width = 380; foreach (var b in new[] { stop, retry }) if (b != null) { b.VerticalAlignment = VerticalAlignment.Top; b.Margin = new Thickness(12, 0, 0, 0); }
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Children = { say, stop } }; if (retry != null) row.Children.Add(retry); wholeText.Visibility = Visibility.Collapsed; wholeWork.Visibility = Visibility.Visible; ShowAsked(Draft(job)); whole.Focus(); bool ready = false;
+        Follow(row, async () =>
+        {
+            if (watched != pic || ready) return; var j = Jobs.FirstOrDefault(x => x.id == id); if (j == null) { CloseWhole(); return; }
+            if (j.Live) { await update(); if (watched == pic && pic.Source != null) wholePic.Opacity = 0; return; }
+            ready = true; if (!j.Draft && !j.Done) { Unwatch(); wholePic.Opacity = .3; wholeText.Text = $"{j.title}: {(string.IsNullOrEmpty(j.error) ? "this did not work." : j.error)} Click to close"; return; }
+            var was = wholePic.Source; ShowAsked(Draft(j)); Pics.Fill(wholePic, Draft(j), 0); for (int n = 0; n < 200 && watched == pic && wholePic.Source == was; n++) await Task.Delay(40); // the last look stays until the picture itself is here
+            if (watched == pic) Unwatch();
+        });
+        wholeWork.Content = row;
+    }
+
     /// The prompt that goes with the picture at this address, if it is a drawing
     void ShowAsked(string url)
     {
@@ -16,7 +39,10 @@ partial class Studio
         var j = job.Success ? Jobs.FirstOrDefault(x => x.id == job.Groups[1].Value) : null; var inside = new ContentControl { Focusable = false };
         var hide = B("Hide the prompt", () => { askOpen = false; ShowAsked(url); }, "", "Leaves only the picture"); DockPanel.SetDock(hide, Dock.Right); var head = new DockPanel { Margin = new Thickness(0, 0, 0, 10), Children = { hide, H3("Full prompt") } }; DockPanel.SetDock(head, Dock.Top);
         var pane = new Border { Width = 380, Background = Brush("panel"), BorderBrush = Brush("line"), BorderThickness = new Thickness(1, 0, 0, 0), Padding = new Thickness(14), Child = new DockPanel { Children = { head, new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = inside } } } };
-        wholeAsk.Child = pane; FillAsked(inside, query, j, CloseWhole);
+        wholeAsk.Child = pane; FillAsked(inside, query, j, async () =>
+        {   // it is drawn right here, before everything else that waits
+            await Api.Do("/api/queue", new { next = new[] { j.id } }); await Refresh(); if (wholeAsk.Child == pane) Watch(j.id);
+        });
     }
     /// Without the prompt: who a new character is
     void ShowBio(string url, Job j)
@@ -55,7 +81,7 @@ partial class Studio
     void SetFull(Job j, string was, string text) { redo[j.id] = Carry(redo.TryGetValue(j.id, out var own) ? own : j.prompt, fulls.TryGetValue(j.id, out var f) ? f : was, text); fulls[j.id] = text; }
 
     /// j: a draft whose prompt can be changed here. drawn: what happens when it is drawn again
-    async void FillAsked(ContentControl inside, string query, Job j, Action drawn)
+    async void FillAsked(ContentControl inside, string query, Job j, Func<Task> drawn)
     {
         Asked a; inside.Content = T("Looking it up", "soft", 13);
         try { a = await Api.Get<Asked>("/api/asked?" + query); } catch (Problem e) { inside.Content = T(e.Message, "soft", 13); return; }
@@ -64,7 +90,7 @@ partial class Studio
         {
             string start() => fulls.TryGetValue(j.id, out var f) ? f : redo.TryGetValue(j.id, out var own) ? Carry(a.prompt, j.prompt, own) : a.prompt; string now = start(); TagPrompt box = null;
             void state() { bool other = string.Join(", ", PromptWords(now)) != string.Join(", ", PromptWords(a.prompt)); reset.IsEnabled = other; again.Content = T(other ? "Regenerate with this" : "Regenerate", "dark", 14, true); }
-            again = B(T("Regenerate", "dark", 14, true), async () => { await Redraw(j); drawn?.Invoke(); await Refresh(); }, "main", "Draws it again with this prompt");
+            again = B(T("Regenerate", "dark", 14, true), async () => { await Redraw(j); if (drawn != null) await drawn(); else await Refresh(); }, "main", "Draws it again with this prompt. You see it here while it is drawn");
             reset = B("Reset", () => { fulls.Remove(j.id); redo.Remove(j.id); now = a.prompt; FillAsked(inside, query, j, drawn); }, "", "Puts the prompt back as it was drawn");
             box = TagArea(now, 9, v => { SetFull(j, now, v); now = v; state(); }); box.Tall = 460; AutomationProperties.SetName(box, "Full prompt"); tags = box; state();
         }
