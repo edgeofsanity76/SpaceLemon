@@ -1753,6 +1753,7 @@ class PickFromFour(unittest.TestCase):
             asyncio.run(E.generate({**self.ASK, **more}))
         return E, list(E.jobs.values())
 
+    @mock.patch("face.FIRST", True)
     def test_four_different_ones(self):
         import pick
         with tempfile.TemporaryDirectory() as d:
@@ -2203,6 +2204,7 @@ class PickFromFour(unittest.TestCase):
                         with self.assertRaisesRegex(store.Problem, "stays the same"):
                             asyncio.run(E.again(j, full=bad))
 
+    @mock.patch("face.FIRST", True)
     def test_choosing_one(self):
         import asyncio
         import engine
@@ -2273,7 +2275,7 @@ class Backgrounds(unittest.TestCase):
         self.assertEqual(neg, f"{store.led(self.N)}, {store.AGE_NEGATIVE}")
         plain, no = store.final_prompt(self.P, self.C, self.N)
         alone, never = wall.behind(self.P, self.C, self.N, "")
-        self.assertEqual(alone, "(white background, simple background:1.1), (1girl, solo:1.1), " + plain.replace("1girl, solo, ", "", 1).replace("(white background, simple background:1.2), ", ""))
+        self.assertEqual(alone, "(white background, simple background:1.1), (1girl, solo:1.1), thick outlines, " + plain.replace("1girl, solo, ", "", 1).replace("(white background, simple background:1.2), ", ""))
         self.assertEqual(never, no)
         near, _ = wall.behind(self.P, self.C, self.N, "beach", "night", "upper")
         self.assertIn("upper body", near)
@@ -4343,6 +4345,35 @@ class Rules(unittest.TestCase):
         sent = store.whole(*store.final_prompt("red hair", "", store.negative()))[1].split(", ")
         self.assertEqual([x for x in store.NEGATIVE.split(", ") if x not in sent], [])  # every word reaches the engine
 
+    def test_the_app_draws_like_the_workflow(self):
+        self.assertEqual(rules.LOUD, (1,))  # no tag shouts because of chance
+        self.assertEqual({k: store.CFG[k] for k in ("character", "detail")}, {"character": 5.5, "detail": 5.0})
+        self.assertIn("(full body, wide shot:1.2)", store.whole("1girl, adult woman, red hair", "")[0])
+        import wall
+        self.assertEqual(wall.behind("red hair", "1girl, solo, adult woman, {prompt}", "", "")[0].count("thick outlines"), 1)
+        self.assertEqual(wall.lined("red hair, thick outlines"), "red hair, thick outlines")
+
+    def test_a_prompt_fits_together(self):
+        self.change("fantasy", roles={"terms": {"zz knight": 3}}, tops={"terms": {"linen shirt": 3}}, outfits={"terms": {}}, faces={"terms": {"zz brave": 3, "smile": 3}})
+        fit = lambda text, common="{prompt}", keep=(), rating="sfw": pick.settled(text, common, "fantasy", rating, keep)
+        one = lambda *a, **k: fit(*a, **k)[0]
+        self.assertEqual(one("holding map, red hair, sitting, waving, standing, looking back, looking at viewer, smile, zz brave"), "holding map, red hair, sitting, looking back, smile")
+        self.assertEqual(one("casual stance, sitting"), "sitting")
+        self.assertEqual(one("casual stance, standing"), "casual stance, standing")
+        self.assertEqual(one("holding map, sitting, smile, zz brave", keep=["zz brave"]), "holding map, sitting, zz brave")  # what the person chose stays
+        self.assertEqual(one("sitting, standing, waving, hand on hip", keep=["sitting", "standing", "waving", "hand on hip"]), "sitting, standing, waving, hand on hip")
+        # the clothes that the theme always has, and the others around them
+        self.assertEqual(one("beige shirt, brown jacket, brown skirt, boots", "{prompt}, trench coat, fedora"), "beige shirt, brown skirt, boots")
+        self.assertEqual(one("blue shirt, blue skirt, boots, smile", "{prompt}, (plate armor:1.3)"), "boots, smile")
+        self.assertEqual(fit("blue shirt, blue skirt", "a, {prompt}, (plate armor:1.3), sword", ["blue shirt", "blue skirt"]), ("blue shirt, blue skirt", "a, {prompt}, sword"))
+        self.assertEqual(one("zz knight, red hair", "{prompt}, zz knight"), "red hair")
+        # in PG nobody wears only a skirt
+        self.assertEqual(one("red hair, blue skirt"), "red hair, linen shirt, blue skirt")
+        self.assertEqual(one("red hair, blue dress"), "red hair, blue dress")
+        self.assertEqual(one("adult man, blue shorts"), "adult man, blue shorts")
+        self.assertEqual(one("sitting, standing", rating="no such rating"), "sitting, standing")
+
+    @mock.patch.object(rules, "LOUD", (1, 1.05, 1.1, 1.15, 1.2))
     def test_random_tags_get_a_random_influence(self):
         import wardrobe
         import wear

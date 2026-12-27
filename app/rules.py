@@ -147,7 +147,7 @@ def _heavy(x):
     return (m[1].strip(), float(m[2])) if m else (x.strip(), 1.0)
 
 
-LOUD = (1, 1.05, 1.1, 1.15, 1.2)  # the influence of a tag that was picked at random, so that no two pictures stress the same things
+LOUD = (1,)  # the influence of a tag that was picked at random. It was 1 to 1.2 before, at random: with a dozen tags that all shout, the model listens to another one every time
 
 
 def loud(x):

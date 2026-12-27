@@ -124,7 +124,7 @@ def same_file(a, b):
 
 
 # CFG: how strictly a drawing follows its prompt. Each kind of work has its own, see Advanced
-CFG = {"character": 4.0, "scene": 4.5, "detail": 3.0, "edit": 5.5}
+CFG = {"character": 5.5, "scene": 4.5, "detail": 5.0, "edit": 5.5}
 
 
 def usual_cfg():
@@ -857,7 +857,7 @@ def folders():
 
 
 # with "Allow cropping" off, the whole character has to be in the picture
-WHOLE = "full body, (wide shot, very wide shot:1.2)"  # measured: leaves the most room around the figure; more weight did not help
+WHOLE = "(full body, wide shot:1.2)"  # with "very wide shot" as well, some figures were only half as high as the page
 FRAMING = re.compile(r"^(?:(?:very )?wide shot|full[ -]body(?: shot)?|upper body|lower body|cowboy shot|close-up|portrait|(?:head|feet|hand|hands|foot|legs|arm|arms) out of frame|out of frame|cropped(?: (?:legs|head|torso|arms|shoulders))?)$", re.I)
 
 

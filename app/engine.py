@@ -1237,6 +1237,7 @@ class Engine:
         upright = (inside or not want_scene) and not (redraw or clothes_only or both)  # Create: always a portrait page, so no pose that needs a wide one. Scenes can be wide
         turns, figures, free, asked, said_ = pose.Turns(pose.tall(mine_) if upright else mine_), [], [], [], []
         idle = not (old or both or r.get("print") and (r.get("pose") or r.get("poses")))
+        theirs = [str(x) for x in r.get("own_words") or []]  # what the person typed in the boxes of the prompt
         for (stem, p, c, n, suit), at in zip(todo, where or spots or [(theme, rating)] * len(todo)):
             who = whose.get(stem) or stem.split(f"_{store.slug(at[1])}_")[0].replace("_", " ")
             p = await off(None, mix.with_intimate, p, who, at[1], close.get(whose.get(stem, ""), ""))  # above PG the character's intimate details are in it, as far as the rating allows
@@ -1282,9 +1283,12 @@ class Engine:
                         one = await off(None, pick.with_pose, one, stand["tags"], at[0], at[1], bool(r.get("posed")) and not free[-1])
                     if not redraw and not clothes_only:  # every picture says what the body does
                         one = await off(None, pick.with_body, one, *at, store.man(one), pose.body(stand) if stand else "", upright)
-                    act = pick.still(act, one)
                     if not redraw and not clothes_only:  # every picture has an expression
                         one = await off(None, pick.with_face, one, *at, store.man(one), all_)
+                    if not redraw and not clothes_only and not (old and r.get("auto")):  # one outfit, one way to stand, one mood
+                        one, all_ = await off(None, pick.settled, one, all_, *at, [*pick.words(chose), *pick.words(mine), *theirs, *pick.words(act), *((stand or {}).get("tags") or []), *(pick.words(suit["words"]) if suit else [])])
+                        said_[-1] = said_[-1] and [x for x in said_[-1] if x in pick.words(one)]
+                    act = pick.still(act, one)
                     if not redraw and not clothes_only:
                         rules.use(rules.stood(one, *at))
                     scene = wall.scene_for(at[0], rows) if rows is not None else want_scene
@@ -1322,8 +1326,10 @@ class Engine:
             j["asked"] = asked[k]  # what the prompt said about the pose, before it got one
             if free[k] and not both:
                 j["stand"] = r["stand"]
-            if said_[k]:
+            if said_[k] is not None:
                 j.update(stand="words", says=said_[k], stood=False)
+            if theirs:
+                j["own_words"] = theirs
             if own_pose:
                 j["pose_own"] = [str(x) for x in r["pose_own"]]
             if r.get("print"):
@@ -1332,10 +1338,11 @@ class Engine:
                 j["auto"] = r["auto"]
             if follow != face.OFF:
                 if four:
-                    of[j["title"]] = "", face.first(p, random.randrange(1, 2 ** 48)), None
+                    of[j["title"]] = "", face.first(p, random.randrange(1, 2 ** 48)) if face.FIRST else None, None
                 if j["title"] not in of:
                     src = await asyncio.get_running_loop().run_in_executor(None, face.source, j["title"], old_face)
-                    draw = None if src or old else face.first(p, random.randrange(1, 2 ** 48))
+                    several = len({x[2] for x in ready if x[4].split(f"_{store.slug(x[2][1])}_")[0].replace("_", " ") == j["title"]}) > 1  # in other themes or ratings: they have to be one person
+                    draw = None if src or old or not (face.FIRST or several) else face.first(p, random.randrange(1, 2 ** 48))
                     # drafts of the same character that are still here: the new ones follow the same face
                     twin = draw and next((x for x in reversed(list(self.jobs.values())) if x.get("title") == j["title"] and not self.offered(x) and (x.get("face_new") or {}).get("look") == draw["look"]), None)
                     of[j["title"]] = src, twin["face_new"] if twin else draw, twin
@@ -1699,9 +1706,13 @@ class Engine:
 
     def other_pose(self, j, text, rows=None):
         """The prompt with another pose. It always says what the body does."""
+        typed = [x for x in pick.words(text) if x not in pick.words(j["prompt"])]  # by the person, just now
         text = self.turned(j, text, rows)
         text = pick.with_body(text, j["theme"], j["rating"], store.man(text), pose.body(j["pose"]) if j.get("pose") else "", bool(j.get("upright")))
         text = pick.with_face(text, j["theme"], j["rating"], store.man(text), j.get("common") or "")
+        text = pick.settled(text, j.get("common") or "", j["theme"], j["rating"], [*typed, *pick.words(j.get("clothing") or ""), *pick.words(j.get("extras") or ""), *(j.get("own_words") or []), *(j.get("pose_own") or []), *(j.get("asked") or []), *pick.words(j.get("activity") or ""), *((j.get("pose") or {}).get("tags") or [])])[0]
+        if j.get("says"):
+            j["says"] = [x for x in j["says"] if x in pick.words(text)]
         rules.use(rules.stood(text, j["theme"], j["rating"]))
         return text
 

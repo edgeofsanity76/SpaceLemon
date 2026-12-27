@@ -756,6 +756,94 @@ def has_face(text, theme="", rating=""):
     return any(not rules.VIEW.match(x) and (rules.same(x) in known or invent.FACE.match(x)) for x in map(bare, words(text)))
 
 
+HOLDS = re.compile(r"^(?:holding|carrying|adjusting|studying|looking (?:through|at (?!viewer|another|camera))|using|playing|clenched hands|cupping|examining|inspecting|polishing|pouring|stirring|typing|reading|writing|taking (?:notes|picture)|blowing kiss|hands? (?:on|in|near|up)|own hands?|arms? (?:up|crossed|behind|support))\b", re.I)
+POSTURE = re.compile(r"\b(?:stance|pose)$|^mid-step$", re.I)
+GAZE = re.compile(r"^(?:looking (?:at (?:viewer|another|camera)|back|away|up|down|to the side|afar|around)|smiling at viewer|facing (?:viewer|away)|(?:looking )?over (?:own )?shoulder|eye contact)$", re.I)
+SMILES = re.compile(r"\b(?:smil(?:e|ing)|grin|smirk|wink(?:ing)?|laughing|expressionless|serious|frown|pout)\b|^one eye closed$", re.I)
+
+
+def says_what(x, moods=frozenset()):
+    """{kind: what a tag says about it}: how the body is, what the hands do, where they look, the mood"""
+    b = bare(x)
+    if wear.is_wear(b):
+        return {}
+    a, out = alike(x), {}
+    if a and a[0] == "body" and not _BUSY.match(b):  # somebody who reads still sits or stands
+        out["body"] = a[1]
+    elif POSTURE.search(b):
+        out["body"] = "stand"
+    if HOLDS.match(b) or a and a[0] == "arms":
+        out["hands"] = b.lower()
+    if GAZE.match(b):
+        out["gaze"] = b.lower()
+    elif a and a[0] == "view":
+        out["from"] = a[1]
+    if SMILES.search(b) or not GAZE.match(b) and rules.same(b) in moods:
+        out["mood"] = b.lower()
+    return out
+
+
+HAT = re.compile(r"\b(?:hat|cap|fedora|helmet|crown|tiara|beret|headband)$", re.I)
+
+
+def piece(x):
+    """Which part of an outfit this is: full, outer, top, bottom, feet, under, head, or \"\""""
+    b = bare(x)
+    if re.search(r"\barmor$", b, re.I):
+        return "full"
+    return "outer" if rules.OPEN.search(b) else "head" if HAT.search(b) else invent._slot(b).replace("neck", "")
+
+
+def settled(text, common, theme, rating, keep=()):
+    """(prompt, common) that fit together, as if one person had written them: one way to stand, one thing for the hands, one look, one mood and one outfit. What comes first in the
+    prompt stays, and that is what they do. keep: what the person chose stays in any case, and then the rest makes way for it. A picture of two people can have two of everything."""
+    if rating in mix.PAIR or rating not in rules.ratings(theme):
+        return text, common
+    got, keep = [rules.groups(theme, rating, m) for m in (False, True)], {rules.same(bare(x)) for x in keep}
+    moods, roles = ({rules.same(x) for g in got for x in g[k]["terms"]} for k in ("faces", "roles"))
+    rows, always, mild = words(text), words(common.replace(store.MARK, "")), rating in ("sfw", "nsfw")
+    mine = lambda x: rules.same(bare(x)) in keep
+    # ---- how they stand and look
+    seen, out = {}, set()
+    for x in sorted(rows, key=lambda x: (not mine(x), bool(POSTURE.search(bare(x))))):  # what the person chose goes first, and a word such as casual stance last
+        what = says_what(x, moods)
+        if not mine(x) and any(k in seen and (k != "body" or seen[k] != v) for k, v in what.items()):
+            out.add(x)
+            continue
+        seen = {**what, **seen}
+    # ---- who they are: the theme says it already
+    if any(rules.same(bare(x)) in roles for x in always):
+        out |= {x for x in rows if rules.same(bare(x)) in roles and not mine(x)}
+    # ---- what they wear: the clothes the theme always has go first in PG and PG13. Above that those of the rating do
+    fixed, worn = {p for x in always if (p := piece(x))}, {p for x in rows if (p := piece(x))}
+    chosen = {p for x in rows if mine(x) and (p := piece(x))}
+    over = lambda parts: parts | ({"full", "outer", "top", "bottom"} if "full" in parts else {"full"} if parts & {"top", "bottom"} else set())
+    if mild and not chosen:
+        out |= {x for x in rows if piece(x) in over(fixed) - {"under", ""}}
+    elif gone := over(chosen or worn) - {"under", ""}:
+        a, mark, b = common.partition(store.MARK)
+        less = lambda part: ", ".join(x for x in words(part) if piece(x) not in gone)
+        common = ", ".join(x for x in (less(a), mark, less(b)) if x)
+    left = [x for x in rows if x not in out]
+    if mild and not store.man(text):
+        left = covered(left, words(common), theme, rating)
+    return ", ".join(left), common
+
+
+def covered(rows, always, theme, rating):
+    """In PG and PG13 a woman with a skirt or trousers wears something above it as well"""
+    parts = [piece(x) for x in [*rows, *always]]
+    if "bottom" not in parts or {"full", "top"} & set(parts):
+        return rows
+    g = rules.groups(theme, rating)
+    known = [rules.same(x) for k in ("tops", "outfits") for x in g[k]["terms"] if piece(x) not in ("bottom", "feet", "head", "outer") and not re.search(r"harness|topless|bare|casual|sleek|cape|cloak|apron|sleeves|accents|pads|collar|scarf|jewel", x, re.I)]
+    if any(rules.same(bare(x)).endswith(y) for x in rows for y in known):  # a jersey or a crop top
+        return rows
+    tops = [x for x in g["tops"]["terms"] if piece(x) == "top"] or ["shirt"]
+    at = next((i for i, x in enumerate(rows) if piece(x) == "bottom"), len(rows))
+    return [*rows[:at], random.choice(tops), *rows[at:]]
+
+
 def with_face(text, theme, rating, man, also=""):
     """The prompt with an expression: every picture has one. It comes from the theme, or from the general list when the theme has none.
     also: what else goes with it, such as the prompt that all pictures share"""

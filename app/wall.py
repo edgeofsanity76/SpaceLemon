@@ -219,7 +219,13 @@ def single(full, him, weight=1.5):
 
 # the very first words of every picture from Create. The page is white to begin with, so they need little weight: the person chose 1.1. More than 1.3 washes the colours out
 STRESS = 1.1
+LINES = "thick outlines"  # in every picture on white, so that they all look like one hand drew them
 WHITE = f"(white background, simple background:{STRESS})"
+
+
+def lined(full):
+    """With the outlines that every picture on white has. Some styles take them out again, see style.put"""
+    return full if re.search(r"\b(?:thick|white|no) outlines?\b", full, re.I) else f"{LINES}, {full}"
 
 
 def behind(prompt, common, negative, scene, light="", shot="full", rating=""):
@@ -229,11 +235,11 @@ def behind(prompt, common, negative, scene, light="", shot="full", rating=""):
     if not one(rating, common, prompt):
         if not scene:
             full, negative = store.final_prompt(*open_(prompt, common), negative)
-            return f"{WHITE}, {full}", negative
+            return f"{WHITE}, {lined(full)}", negative
         prompt, common = (drop(x, re.compile(r"^solo$", re.I)) for x in (prompt, common))
     if not scene:
         full, negative = store.final_prompt(*alone(prompt, common), negative)
-        return f"{WHITE}, {single(full, store.man(prompt), STRESS)}", negative
+        return f"{WHITE}, {single(lined(full), store.man(prompt), STRESS)}", negative
     person, common, _, negative = words({"prompt": prompt, "common": common, "negative": negative}, scene, light if light in LIGHTS else "", shot if shot in SHOTS else "full")
     return store.final_prompt(person, common, negative)
 

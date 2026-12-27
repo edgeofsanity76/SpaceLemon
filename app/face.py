@@ -142,6 +142,9 @@ def keep_file(j, folder):
         return False
 
 
+FIRST = False  # Does a new character start with a portrait that the first picture follows? It took the strong colours and lines out of the drawing, so only when there are several pictures of somebody new
+
+
 def put(g, j, folder):
     """Adds the face to the engine's work."""
     if level(j.get("face")) == OFF or not (j.get("face_of") or j.get("face_new")) or not ready(j["model"]):
