@@ -473,6 +473,25 @@ async def asked(request):
     return web.json_response({**got, "yours": got["negative"].endswith(store.AGE_NEGATIVE)})  # nothing but those words was added
 
 
+@routes.post("/api/heat")
+async def heat_of(request):
+    """Where on a picture each tag of its full prompt has its influence. r: job or f, and tags, the prompt cut up by the window"""
+    if not published.here():
+        raise store.Problem("The prompt of a picture is not shown.")
+    r = await request.json()
+    tags = [str(x) for x in r.get("tags") or []][:200]
+    if r.get("job"):
+        j = E.jobs.get(r["job"])
+        if not j or not os.path.isfile(E.draft(j)):
+            raise store.Problem("This picture is not here any more.")
+        path, text, model, rows = E.draft(j), (await work(E.asked, j))["prompt"], j.get("model"), j.get("loras")
+    else:
+        p, text = await work(store.prompt_of, r["f"]), (await work(full_of, r["f"]))["prompt"]
+        path, model, rows = store.sticker_path(r["f"]), p.get("model"), p.get("loras")
+    have = {x["file"] for x in rows or []} <= set(await work(loras.files))  # a LoRA can be gone by now
+    return web.json_response(await E.heat(path, text, tags, model if model in await work(store.models) else await work(store.model), rows if have else []))
+
+
 @routes.get("/api/themes")
 async def themes(request):
     """The themes, each with the ratings it can be drawn in."""

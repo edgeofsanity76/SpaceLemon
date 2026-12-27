@@ -33,13 +33,15 @@ partial class Studio
     /// The prompt that goes with the picture at this address, if it is a drawing
     void ShowAsked(string url)
     {
-        wholeAsk.Child = null; var job = OfJob.Match(url); var file = OfFile.Match(url); if (!job.Success && !file.Success) return; string query = job.Success ? "job=" + job.Groups[1].Value : "f=" + file.Groups[1].Value;
+        ClearHeat(); wholeAsk.Child = null; var job = OfJob.Match(url); var file = OfFile.Match(url); if (!job.Success && !file.Success) return; string query = job.Success ? "job=" + job.Groups[1].Value : "f=" + file.Groups[1].Value;
         if (!Develop) { ShowBio(url, job.Success ? Jobs.FirstOrDefault(x => x.id == job.Groups[1].Value) : null); return; }
         if (!askOpen) { var open = B("Full prompt", () => { askOpen = true; ShowAsked(url); }, "", "Shows everything the model was told for this picture"); open.Margin = new Thickness(0, 14, 14, 0); open.VerticalAlignment = VerticalAlignment.Top; wholeAsk.Child = open; return; }
         var j = job.Success ? Jobs.FirstOrDefault(x => x.id == job.Groups[1].Value) : null; var inside = new ContentControl { Focusable = false };
-        var hide = B("Hide the prompt", () => { askOpen = false; ShowAsked(url); }, "", "Leaves only the picture"); DockPanel.SetDock(hide, Dock.Right); var head = new DockPanel { Margin = new Thickness(0, 0, 0, 10), Children = { hide, H3("Full prompt") } }; DockPanel.SetDock(head, Dock.Top);
+        var hide = B("Hide the prompt", () => { askOpen = false; ShowAsked(url); }, "", "Leaves only the picture"); DockPanel.SetDock(hide, Dock.Right); bool can = j == null || !j.Live && j.kind != "anim", heat = askHeat && can; var other = B(T(heat ? "Prompt" : "Heatmap"), () => { askHeat = !heat; ShowAsked(url); whole.Focus(); }, "", heat ? "Back to the full prompt" : "Shows where on the picture each tag has its influence"); other.Margin = new Thickness(0, 0, 8, 0); other.Visibility = can ? Visibility.Visible : Visibility.Collapsed; DockPanel.SetDock(other, Dock.Right);
+        var head = new DockPanel { Margin = new Thickness(0, 0, 0, 10), Children = { hide, other, H3(heat ? "Heatmap" : "Full prompt") } }; DockPanel.SetDock(head, Dock.Top);
         var pane = new Border { Width = 380, Background = Brush("panel"), BorderBrush = Brush("line"), BorderThickness = new Thickness(1, 0, 0, 0), Padding = new Thickness(14), Child = new DockPanel { Children = { head, new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = inside } } } };
-        wholeAsk.Child = pane; FillAsked(inside, query, j, async () =>
+        wholeAsk.Child = pane; if (heat) { FillHeat(inside, query, () => wholeAsk.Child == pane); return; }
+        FillAsked(inside, query, j, async () =>
         {   // it is drawn right here, before everything else that waits
             await Api.Do("/api/queue", new { next = new[] { j.id } }); await Refresh(); if (wholeAsk.Child == pane) Watch(j.id);
         });

@@ -26,6 +26,7 @@ import duo
 import edit
 import face
 import group
+import heat
 import gaps
 import gpu
 import loras
@@ -214,6 +215,7 @@ class Engine:
         self.stops = 0
         self.client = uuid.uuid4().hex
         self.bodies = {}  # what was sent to the engine for each waiting picture: id -> request
+        self.heats = {}  # the last heatmaps
         self.parked = {}  # the same for those that are held back while the queue is paused, in their order
         self.paused, self.until, self.line, self.moving = False, None, [], asyncio.Lock()  # until: goes on by itself at this time; line: the order in the engine
         self.rest = None  # since when nothing is drawn. False: the graphics card was cleared
@@ -1482,6 +1484,37 @@ class Engine:
                         raise store.Problem("Looking at the picture did not work. If the graphics card is short of memory, close other programs and try again.")
                     return h["outputs"]["4"]["text"][0]
                 await asyncio.sleep(1)
+            raise store.Problem("The engine is busy. Try again when the other pictures are finished.")
+        finally:
+            if pid:
+                await self.post("/queue", {"delete": [pid]})
+            if os.path.isfile(os.path.join(INPUT, name)):
+                os.remove(os.path.join(INPUT, name))
+
+    async def heat(self, path, text, tags, model, rows):
+        """Where on this picture each tag has its influence (heat.py). It goes before what is waiting, but not before what is being drawn. The last ones are remembered"""
+        self.need_ready()
+        off, name, pid = asyncio.get_running_loop().run_in_executor, f"look_{uuid.uuid4().hex[:12]}.png", None
+        key = (path, os.path.getmtime(path), text, tuple(tags), model)
+        if key in self.heats:
+            return self.heats[key]
+        try:
+            code, a = await self.post("/prompt", {"prompt": await off(None, heat.graph, path, name, INPUT, text, tags, model, rows), "client_id": self.client, "front": True})
+            if code != 200:
+                raise store.Problem("The engine could not look at this picture.")
+            pid = a["prompt_id"]
+            for _ in range(1200):
+                h = (await self.get("/history/" + pid)).get(pid)
+                if h:
+                    pid = None
+                    if h["status"]["status_str"] != "success":
+                        raise store.Problem("The heatmap could not be made. If the graphics card is short of memory, close other programs and try again.")
+                    got = await off(None, heat.shown, h["outputs"]["6"]["text"][0], tags)
+                    self.heats[key] = got
+                    while len(self.heats) > 12:
+                        self.heats.pop(next(iter(self.heats)))
+                    return got
+                await asyncio.sleep(.25)
             raise store.Problem("The engine is busy. Try again when the other pictures are finished.")
         finally:
             if pid:

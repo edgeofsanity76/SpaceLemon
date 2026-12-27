@@ -50,6 +50,7 @@ import group  # noqa: E402
 import detail  # noqa: E402
 import face  # noqa: E402
 import gaps  # noqa: E402
+import heat  # noqa: E402
 import main  # noqa: E402
 import mix  # noqa: E402
 import names  # noqa: E402
@@ -3645,6 +3646,24 @@ class Creating(unittest.TestCase):
             before = {"name": "Page 1", "cols": 2, "rows": 4, "lie": None, "upright": False, "n": 0, "own": None, "left": 1.5, "top": 1.8}
             prints.cut_backs("trade", {"folder": got["folder"], "places": [before]})  # an export from before the corners were kept free
             self.assertEqual(prints._lie({"upright": True}), "up")
+
+    def test_where_a_tag_has_its_influence(self):
+        import types
+        fake = {n: types.ModuleType(n) for n in ("torch", "comfy", "comfy.model_management", "comfy.samplers")}
+        with mock.patch.dict(sys.modules, fake):
+            fake["comfy"].model_management, fake["comfy"].samplers = fake["comfy.model_management"], fake["comfy.samplers"]
+            spec = importlib.util.spec_from_file_location("studio_heat", os.path.join(os.path.dirname(heat.__file__), "nodes", "studio_heat", "__init__.py"))
+            node = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(node)
+        words = ["", "1", "girl", ",", "long", "hair", ",", "mini", "skirt", ",", "hair", "ribbon", "", ""]
+        self.assertEqual(node.places(words, ["1girl", "long hair", "miniskirt", "hair ribbon", "blue sky"]), [[1, 2], [4, 5], [7, 8], [10, 11], []])
+        flat, spot = np.ones((8, 6), np.float32), np.full((8, 6), .5, np.float32)
+        spot[5:8, 1:4] = 6
+        answer = json.dumps({"w": 6, "h": 8, "maps": base64.b64encode(np.stack([flat, spot, flat]).tobytes()).decode(), "found": [True, True, False]})
+        got = heat.shown(answer, ["masterpiece", "brown boots", "nothing"])
+        self.assertEqual([(x["tag"], x["place"], bool(x["map"])) for x in got["tags"]], [("masterpiece", False, True), ("brown boots", True, True), ("nothing", False, False)])
+        seen = np.frombuffer(base64.b64decode(got["tags"][1]["map"]), np.uint8).reshape(8, 6)
+        self.assertTrue(seen[6, 2] > 200 and seen[0, 5] == 0)
 
     def test_upright_cards_for_cricut(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
