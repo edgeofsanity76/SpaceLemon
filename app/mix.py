@@ -211,9 +211,27 @@ def data():
 
 
 # ---------------------------------------------------------------- mixing
+COUNT = re.compile(r"^(?:solo|[1-6]\+?(?:girls?|boys?)|multiple (?:girls|boys)|1other|couple|hetero|yuri|yaoi|group|crowd)$", re.I)
+PAIR = ("18++",)  # the ratings that are about two people
+
+
+def people(positive, rating, man=False):
+    """The positive prompt of a theme says what the theme is, not who is in the picture: that is put in here, before the character. A theme that does say how many there are is left alone."""
+    said = rules.said(positive)
+    if any(COUNT.match(x) for x in said):
+        return positive
+    if rating in PAIR:
+        who = ["1boy", "couple", "hetero", "adult man", "1girl", "adult woman"] if man else ["1girl", "1boy", "couple", "hetero", "adult woman", "adult man"]
+    else:
+        who = ["1boy" if man else "1girl", *(["solo"] if rating in store.RATINGS else []), *(["adult man", "(mature male:1.2)"] if man else ["adult woman", "(mature female:1.2)"])]
+    who = ", ".join(x for x in who if not said & rules.said(x))
+    a, mark, b = positive.replace("{sticker}", store.MARK).partition(store.MARK)
+    return ", ".join(x for x in (a.strip(" ,"), who, mark, b.strip(" ,")) if x)
+
+
 def shared(theme, rating, man=False):
     """(positive, negative) of a picture. The positive prompt is the one of the theme in this rating; the negative one is the same for all."""
-    return rules.of(theme, rating, man)["positive"], store.negative()
+    return people(rules.of(theme, rating, man)["positive"], rating, man), store.negative()
 
 
 def own_outfits(theme, rating, man=False):

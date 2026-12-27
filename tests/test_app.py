@@ -3647,6 +3647,15 @@ class Creating(unittest.TestCase):
             prints.cut_backs("trade", {"folder": got["folder"], "places": [before]})  # an export from before the corners were kept free
             self.assertEqual(prints._lie({"upright": True}), "up")
 
+    def test_a_theme_need_not_say_who_is_there(self):
+        said = lambda *at: mix.people("masterpiece, newest, {prompt}, ballet dancer", *at)
+        self.assertEqual(said("sfw"), "masterpiece, newest, 1girl, solo, adult woman, (mature female:1.2), {prompt}, ballet dancer")
+        self.assertEqual(said("nsfw", True), "masterpiece, newest, 1boy, solo, adult man, (mature male:1.2), {prompt}, ballet dancer")
+        self.assertNotIn("solo", said("my own"))
+        for man in (False, True):
+            self.assertLessEqual({"1girl", "1boy", "adult woman", "adult man"}, rules.said(said("18++", man)))
+        self.assertEqual(mix.people("1girl, {prompt}, ballet", "sfw"), "1girl, {prompt}, ballet")
+
     def test_where_a_tag_has_its_influence(self):
         import types
         fake = {n: types.ModuleType(n) for n in ("torch", "comfy", "comfy.model_management", "comfy.samplers")}
