@@ -128,7 +128,7 @@ def shape_of(prompt, seed=None, figure=None):
 
 
 def page_of(j, shape):
-    """The page of a picture whose orientation was not chosen: the one of its pose. In Create it is always upright."""
+    """The page of a picture whose orientation was not chosen: the one of its pose. upright: portrait was chosen in Create"""
     return SIZES["portrait"] if j.get("upright") else shape
 
 
@@ -1234,8 +1234,10 @@ class Engine:
         wordy = wordy and stands == [None] and not (redraw or clothes_only or both)
         own_pose = ", ".join(str(x) for x in r.get("pose_own") or [])  # what the person chose under Pose. Only an expression says nothing about how the body stands
         inside = bool(want_scene) and bool(r.get("create") or old and store.prompt_of(old).get("create"))  # made in Create, with a background
-        upright = (inside or not want_scene) and not (redraw or clothes_only or both)  # Create: always a portrait page, so no pose that needs a wide one. Scenes can be wide
-        turns, figures, free, asked, said_ = pose.Turns(pose.tall(mine_) if upright else mine_), [], [], [], []
+        fits = not (redraw or clothes_only or both)
+        upright = fits and (inside or not want_scene) and r.get("shape") == "portrait"  # chosen in Create: no pose that needs a wide page
+        wide = fits and r.get("shape") == "landscape"  # poses that fill a wide page go first
+        turns, figures, free, asked, said_ = pose.Turns(pose.tall(mine_) if upright else pose.wide(mine_) if wide else mine_), [], [], [], []
         idle = not (old or both or r.get("print") and (r.get("pose") or r.get("poses")))
         theirs = [str(x) for x in r.get("own_words") or []]  # what the person typed in the boxes of the prompt
         for (stem, p, c, n, suit), at in zip(todo, where or spots or [(theme, rating)] * len(todo)):
@@ -1257,14 +1259,14 @@ class Engine:
                     offers, says = [], ""
                     if loose and at[1] in rules.ratings(at[0]):  # how they stand was picked at random with the outfit: every picture gets a way of its own
                         one = await off(None, pick.bared, one, *at, ("pose",), pick.words(chose))
-                        offers = await off(None, pick.stances, *at, store.man(one), 12, upright)
+                        offers = await off(None, pick.stances, *at, store.man(one), 12, upright, wide)
                     able = turns.able() if free[-1] else None
                     if stand and stand.get("tags"):  # the person chose a pose: something that is possible in it
                         able = lambda x, tags=stand["tags"]: pick.doable(x, tags)
                     act = await off(None, pick.doing, one, *at, store.man(one), able, upright) if idle and random.random() >= pick.NOTHING else ""
                     whole_ = pick.with_doing(one, act, True) if act else one
                     if free[-1]:  # the prompt is there: now the pose that goes with it best
-                        stand, says = await off(None, turns.choose, f"{whole_}, {all_}".replace(store.MARK, ""), offers, None, lambda one=one, at=at: pick.stances(*at, store.man(one), 12, upright), act)
+                        stand, says = await off(None, turns.choose, f"{whole_}, {all_}".replace(store.MARK, ""), offers, None, lambda one=one, at=at: pick.stances(*at, store.man(one), 12, upright, wide), act)
                     elif offers:
                         says = pick.one_way(pick.suits(offers, act)[0], act, *at)
                     said_.append(pick.words(says) if wordy and says else None)
@@ -1338,11 +1340,10 @@ class Engine:
                 j["auto"] = r["auto"]
             if follow != face.OFF:
                 if four:
-                    of[j["title"]] = "", face.first(p, random.randrange(1, 2 ** 48)) if face.FIRST else None, None
+                    of[j["title"]] = "", face.first(p, random.randrange(1, 2 ** 48)), None
                 if j["title"] not in of:
                     src = await asyncio.get_running_loop().run_in_executor(None, face.source, j["title"], old_face)
-                    several = len({x[2] for x in ready if x[4].split(f"_{store.slug(x[2][1])}_")[0].replace("_", " ") == j["title"]}) > 1  # in other themes or ratings: they have to be one person
-                    draw = None if src or old or not (face.FIRST or several) else face.first(p, random.randrange(1, 2 ** 48))
+                    draw = None if src or old else face.first(p, random.randrange(1, 2 ** 48))
                     # drafts of the same character that are still here: the new ones follow the same face
                     twin = draw and next((x for x in reversed(list(self.jobs.values())) if x.get("title") == j["title"] and not self.offered(x) and (x.get("face_new") or {}).get("look") == draw["look"]), None)
                     of[j["title"]] = src, twin["face_new"] if twin else draw, twin
@@ -1731,7 +1732,7 @@ class Engine:
                 text = pick.without(text, t)
             if j["rating"] in rules.ratings(j["theme"]):
                 text = pick.bared(text, j["theme"], j["rating"], ("pose",), [*(j.get("asked") or []), *(j.get("pose_own") or []), *pick.words(j.get("activity") or "")])
-                rows = pick.stances(j["theme"], j["rating"], store.man(text), 12, bool(j.get("upright")))
+                rows = pick.stances(j["theme"], j["rating"], store.man(text), 12, bool(j.get("upright")), j.get("shape") == "landscape")
                 says = pick.one_way(pick.suits([x for x in rows if pick.words(x) != j.get("says")] or rows, j.get("activity") or "")[0], j.get("activity") or "", j["theme"], j["rating"])
                 j["says"] = pick.words(says)
                 text = pick.added(text, j["says"])
@@ -1741,7 +1742,7 @@ class Engine:
         others = [x["pose"].get("name") for x in list(self.jobs.values()) if x is not j and x.get("batch") == j.get("batch") and x.get("pose")]  # they were made together
         if rows is None:
             rows = pose.saved() if j.get("stand") == "mine" else pose.defaults()
-        rows = pose.tall(rows) if j.get("upright") else rows
+        rows = pose.tall(rows) if j.get("upright") else pose.wide(rows) if j.get("shape") == "landscape" else rows
         rest = text
         for t in was.get("tags") or []:
             rest = pick.without(rest, t)
@@ -1749,9 +1750,9 @@ class Engine:
         tried = [x for x in j.get("tried") or [] if x != was.get("name")][-4:] + ([was["name"]] if was.get("name") else [])
         rest, offers = pick.bared(rest, j["theme"], j["rating"], ("pose",), [*(j.get("asked") or []), *(j.get("pose_own") or [])]), []
         if not j.get("asked") and j["rating"] in rules.ratings(j["theme"]):
-            offers = pick.stances(j["theme"], j["rating"], store.man(text), 12, bool(j.get("upright")))
+            offers = pick.stances(j["theme"], j["rating"], store.man(text), 12, bool(j.get("upright")), j.get("shape") == "landscape")
         does = j.get("activity") or ""
-        got, says = pose.Turns(rows, [*others, *tried]).choose(f"{rest}, {j.get('common') or ''}".replace(store.MARK, ""), offers, was.get("name"), lambda: pick.stances(j["theme"], j["rating"], store.man(text), 12, bool(j.get("upright"))), does)
+        got, says = pose.Turns(rows, [*others, *tried]).choose(f"{rest}, {j.get('common') or ''}".replace(store.MARK, ""), offers, was.get("name"), lambda: pick.stances(j["theme"], j["rating"], store.man(text), 12, bool(j.get("upright")), j.get("shape") == "landscape"), does)
         if got:
             j["tried"] = tried
             for t in was.get("tags") or []:
@@ -1812,9 +1813,6 @@ class Engine:
             j["seed"] = random.randrange(1, 2 ** 48)
             j.pop("follow", None)  # another movement
             return await self.send(j, "anim")
-        if j.get("mode") == "new" and not any(j.get(k) for k in ("kind", "scene", "duo", "group", "whole", "upright")):  # a draft from before all pictures in Create were upright
-            j.pop("mixed", None)
-            j["upright"], j["shape"] = True, ""
         edits = j.get("edits")
         if full is not None:
             prompt, edits = await asyncio.get_running_loop().run_in_executor(None, self.rewritten, j, full)

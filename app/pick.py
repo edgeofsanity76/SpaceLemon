@@ -468,8 +468,15 @@ def bared(text, theme, rating, parts, keep=()):
     return ", ".join(x for x in words(text) if x not in away)
 
 
-def stances(theme, rating, man, n=12, upright=False):
-    """Some ways to stand and look in this theme, to find one that there is a new pose for. upright: nothing that needs a wide page, such as lying"""
+LOW = re.compile(r"\b(?:sitting|kneeling|on one knee|crawling|crouching|squatting|leaning forward|reaching (?:out|forward)|seiza|wariza|legs crossed|crossed legs|indian style)\b", re.I)
+
+
+def stances(theme, rating, man, n=12, upright=False, wide=False):
+    """Some ways to stand and look in this theme, to find one that there is a new pose for. upright: nothing that needs a wide page, such as lying.
+    wide: what fills a wide page, because somebody who stands is small on it"""
+    if wide:
+        rows = [x for _ in range(4) for x in stances(theme, rating, man, n)]
+        return ([x for x in rows if store.level(x) or LOW.search(x)] or ["sitting", "lying on side", "reclining"])[:n]
     rows = [rules.Draw(theme, rating, random.random(), bool(man), rules.spent()).stance(upright) for _ in range(n)]
     return [x for x in rows if not store.level(x)] or ["standing"] if upright else rows
 

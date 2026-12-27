@@ -110,10 +110,13 @@ def negative():
     return store.avoided(store.negative())
 
 
+SEEN = {"looking back", "looking at viewer", "smiling at viewer", "facing viewer", "looking over shoulder", "over shoulder", "looking to the side", "eye contact"}  # the face shows, also from behind
+
+
 def hidden(part, prompt):
     """Can't this part be seen in this pose? A detector may still find something, such as a face in the back of a head."""
     tags = {re.sub(r":[\d.]+$", "", x.strip().strip("()")).strip() for x in store.booru(prompt).split(",")}
-    return part in ("face", "eyes") and "from behind" in tags and "looking back" not in tags or part == "eyes" and "closed eyes" in tags
+    return part in ("face", "eyes") and "from behind" in tags and not tags & SEEN or part == "eyes" and "closed eyes" in tags
 
 
 def positive(r, now, him=False):

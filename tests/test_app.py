@@ -1753,7 +1753,6 @@ class PickFromFour(unittest.TestCase):
             asyncio.run(E.generate({**self.ASK, **more}))
         return E, list(E.jobs.values())
 
-    @mock.patch("face.FIRST", True)
     def test_four_different_ones(self):
         import pick
         with tempfile.TemporaryDirectory() as d:
@@ -1874,8 +1873,36 @@ class PickFromFour(unittest.TestCase):
                     asyncio.run(E.again(j, j["prompt"], None, True))
                 self.assertEqual((bool(body(j["prompt"])), bool(body(j["full"])) or not has), (has, True), (more, j["prompt"]))
 
-    def test_create_is_always_upright(self):
-        """Whatever the pose or the settings; and the app gives no lying pose. That goes for characters who are there already too, and for a picture with a background. A scene can be wide."""
+    def test_a_character_can_be_wide(self):
+        """Automatic: the pose decides. Landscape: poses that fill the page go first"""
+        import engine
+        import pick
+        import pose
+        import detail
+        flat = {"w": 1216, "h": 832, "strength": .5, "points": [[.1 + n * .04, .5] for n in range(18)], "tags": ["lying", "on back"]}
+        rows = [{"name": "F", "pose": flat}, {"name": "T", "pose": {**flat, "w": 832, "h": 1216, "tags": ["standing"]}}]
+        self.assertEqual([x["name"] for x in pose.wide(rows)], ["F"])
+        self.assertEqual(pose.wide(rows[1:]), rows[1:])
+        for theme in ("fantasy", "pirate"):
+            got = pick.stances(theme, "sfw", False, 12, False, True)
+            self.assertTrue(got and all(store.level(x) or pick.LOW.search(x) for x in got), got)
+        one = {"four": False, "vary": False, "count": 6}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "here", lambda: True):
+            for more in ({}, {"create": True, "scene": "auto"}):
+                _, all_ = self.made(d, **one, **more, shape="landscape", stand="saved")
+                self.assertEqual({(j["shape"], j.get("upright")) for j in all_}, {("landscape", None)})
+                self.assertTrue(all(store.level(j["prompt"]) or pick.LOW.search(j["prompt"]) for j in all_), [j["prompt"] for j in all_])
+            E, all_ = self.made(d, **one, prompt="lying, on side, blue dress", posed=True, pose_own=["lying", "on side"])
+            self.assertEqual({(j["shape"], j.get("upright")) for j in all_}, {("", None)})
+            self.assertEqual({engine.shape_of(j["full"], j["seed"]) for j in all_}, {"landscape"})
+            _, all_ = self.made(d, **one, prompt="standing, blue dress", posed=True, pose_own=["standing"])
+            self.assertEqual({engine.shape_of(j["full"], j["seed"]) for j in all_}, {"portrait"})
+            self.assertTrue(all(j["face_new"] for j in all_))  # everybody new gets a face first
+        self.assertTrue(detail.hidden("face", "red hair, from behind"))
+        self.assertFalse(detail.hidden("face", "red hair, from behind, looking at viewer"))
+
+    def test_portrait_is_always_upright(self):
+        """When it is chosen: whatever the pose or the settings; and the app gives no lying pose. That goes for characters who are there already too, and for a picture with a background."""
         import asyncio
         import engine
         import pose
@@ -1889,19 +1916,19 @@ class PickFromFour(unittest.TestCase):
             before = store.settings()["auto_pose"]
             store.save_settings(auto_pose=True)
             try:
-                for ask in ({"stand": "saved"}, {"stand": "saved", "shape": "landscape"}, {"pose": flat}, {"prompt": "lying, blue dress", "posed": True, "pose_own": ["lying"]}, {"look": None, "label": "", "names": ["Zora Quillfeather"], "themes": ["fantasy"], "ratings": ["sfw"], "prompt": "", "face": "off", "four": False, "vary": False, "count": 4}):
-                    E, all_ = self.made(d, **ask)
+                for ask in ({"stand": "saved"}, {"pose": flat}, {"prompt": "lying, blue dress", "posed": True, "pose_own": ["lying"]}, {"look": None, "label": "", "names": ["Zora Quillfeather"], "themes": ["fantasy"], "ratings": ["sfw"], "prompt": "", "face": "off", "four": False, "vary": False, "count": 4}):
+                    E, all_ = self.made(d, **{**ask, "shape": "portrait"})
                     self.assertEqual({page(j) for j in all_}, {up}, ask)
                     self.assertFalse(any(j.get("shape") or E.free(j) for j in all_), ask)
-                E, all_ = self.made(d, stand="saved")
+                E, all_ = self.made(d, stand="saved", shape="portrait")
                 self.assertEqual({j["pose"]["name"] for j in all_}, {"T"})
                 with mock.patch.object(engine.parts, "need", lambda *a: None), mock.patch.object(engine, "INPUT", d), mock.patch.object(E, "send", mock.AsyncMock()):
                     for _ in range(5):
                         asyncio.run(E.again(all_[0], all_[0]["prompt"], None, True))
                         self.assertEqual((all_[0]["pose"]["name"], page(all_[0])), ("T", up))
-                _, all_ = self.made(d, four=False, vary=False, count=100, old="fantasy/A/sfw/A_sfw_fantasy_00001_.png", look="-", face="off", negative_how="", prompt="red hair, blue dress", stand="saved")
+                _, all_ = self.made(d, four=False, vary=False, count=100, old="fantasy/A/sfw/A_sfw_fantasy_00001_.png", look="-", face="off", negative_how="", prompt="red hair, blue dress", stand="saved", shape="portrait")
                 self.assertEqual({(page(j), j["upright"], j["scene"], j.get("create")) for j in all_}, {(up, True, "", None)})
-                there = {"four": False, "vary": False, "count": 8, "look": "-", "face": "off", "stand": "saved", "shape": "landscape"}
+                there = {"four": False, "vary": False, "count": 8, "look": "-", "face": "off", "stand": "saved", "shape": "portrait"}
                 E, all_ = self.made(d, **there, create=True, scene="auto")  # in Create, with a background of the theme
                 self.assertTrue(all(page(j) == up and j["create"] and j["scene"] for j in all_))
                 self.assertGreater(len({j["scene"] for j in all_}), 1)
@@ -1909,7 +1936,7 @@ class PickFromFour(unittest.TestCase):
                 self.assertNotIn("white background", all_[0]["full"])
                 _, all_ = self.made(d, **there, create=True, scene="old barn, hay")
                 self.assertEqual({j["scene"] for j in all_}, {"old barn, hay"})
-                _, all_ = self.made(d, **there, scene="old barn, hay")  # the same in Scene
+                _, all_ = self.made(d, **{**there, "shape": "landscape"}, scene="old barn, hay")  # the same in Scene
                 self.assertEqual({(page(j), j.get("create"), j.get("upright")) for j in all_}, {(wide, None, None)})
             finally:
                 store.save_settings(auto_pose=before)
@@ -2204,7 +2231,6 @@ class PickFromFour(unittest.TestCase):
                         with self.assertRaisesRegex(store.Problem, "stays the same"):
                             asyncio.run(E.again(j, full=bad))
 
-    @mock.patch("face.FIRST", True)
     def test_choosing_one(self):
         import asyncio
         import engine

@@ -415,6 +415,11 @@ GOOD = 1  # poses that go with the prompt this much less than the best one are g
 CLOSE = .4  # and of those, these are as good as the best one
 
 
+def wide(rows):
+    """The poses that fill a landscape page, if there are any"""
+    return [x for x in rows if x["pose"]["w"] > x["pose"]["h"] or store.level(", ".join(x["pose"].get("tags") or []))] or rows
+
+
 def tall(rows):
     """The poses for a portrait page: not lying and the like, which would be very small on it"""
     return [x for x in rows if x["pose"]["w"] <= x["pose"]["h"] and not store.level(", ".join(x["pose"].get("tags") or []))] or rows
