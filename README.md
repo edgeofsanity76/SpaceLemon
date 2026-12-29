@@ -115,7 +115,7 @@ Press **Export as PDF** for all cards in one PDF, with the backs behind every pa
 
 Do you have a Cricut? Press **Export for Cricut**. You get pages for Print Then Cut, with up to 6 cards on A4 or 4 on US Letter, or arranged the way you like, and the backs to print on the other side. Print the cards, turn the sheet over like a page in a book, print the backs, then cut.
 
-A printer never puts the second side exactly behind the first. Press **Line up the backs** once: print and cut the test sheet, and type the four numbers you read on it. The app then corrects every sheet of backs for your printer. Choose **To the edge** beside Back, and the small difference that is left between sheets does not show.
+A printer never puts the second side exactly behind the first. Press **Line up the backs** once: print and cut the test sheet, and type the four numbers you read on it. The app then corrects every sheet of backs for your printer. The backs are one pattern over the whole area of the cards, so the small difference that is left between sheets does not show. Beside Back you can choose a back of its own for every card instead.
 
 ![Playing cards made from characters](docs/cards.png)
 

@@ -3613,7 +3613,7 @@ class Creating(unittest.TestCase):
                 im = prints.cut_page(blank[:many], lie)
                 self.assertLessEqual(im.width / 300 * 2.54, most[0])
                 self.assertLessEqual(im.height / 300 * 2.54, most[1])
-                plan = {"paper": paper, "back": "#8c1d2f"}
+                plan = {"paper": paper, "back": "#8c1d2f", "edge": "frame"}
                 for n in range(1, many + 1):
                     x, y = prints._corner(lie, n, paper)
                     x, y = x - (prints.PAPER[paper][0] - prints.AREA[paper][0]) // 2, y - (prints.PAPER[paper][1] - prints.AREA[paper][1]) // 2
@@ -3666,6 +3666,12 @@ class Creating(unittest.TestCase):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
             self._prints(d, [("Ann Reed", "western", False), ("Bea Holt", "beach", False), ("Cy Marsh", "beach", True)])
             plan = prints.deal("trade", {"rating": "sfw", "count": 7, "per": 2, "lie": "up"})
+            self.assertEqual(prints._edge(plan), "sheet")
+            before = prints._looks(plan, "save")
+            prints.change("trade", {"edge": "frame"})
+            plan = prints.get("trade")
+            self.assertEqual(plan["edge"], "frame")  # it is kept, and an earlier export is not the same any more
+            self.assertNotEqual(prints._looks(plan, "save"), before)
             saved = []
             with mock.patch.object(prints, "_pdf", lambda pages, path: saved.append(pages)), mock.patch.object(prints, "draw", lambda p, i: Image.new("RGB", (prints.CW, prints.CH), (200, 0, i * 20))):
                 self.assertEqual((prints.pdf("trade", {"backs": "each"})["pages"], len(saved[0])), (2, 4))
@@ -3680,6 +3686,32 @@ class Creating(unittest.TestCase):
                 self.assertEqual((np.asarray(saved[0][2])[900, 1700] == 255).all(), True)  # the seventh card is alone on the last page
             prints.change("trade", {"paper": "Letter"})
             self.assertRaisesRegex(store.Problem, "A4", prints.pdf, "trade", {"sheet": "jig"})
+
+    def test_the_backs_are_one_pattern(self):
+        """It covers the whole area of the cards and 5 mm more, and every card gets the same piece of it, whichever way it is held"""
+        plan, size = {"paper": "A4", "back": "#8c1d2f"}, prints.PAPER["A4"]
+        self.assertEqual(prints._edge(plan), "sheet")
+        boxes = prints._behind("A4", 6, *prints.JIG[0][:2], prints.JIG)
+        page = np.asarray(prints.back_page(plan, 6, *prints.JIG[0][:2], prints.JIG), int)
+        l, t, r, b = min(x[0] for x in boxes), min(x[1] for x in boxes), max(x[2] for x in boxes), max(x[3] for x in boxes)
+        red = page[..., 0] - page[..., 1] > 30
+        self.assertGreater(red[t - 60:b + 60, l - 60:r + 60].mean(), .8)  # no gaps between the cards
+        self.assertEqual((page[:t - 60].min(), page[b + 60:].min(), page[:, :l - 60].min(), page[:, r + 60:].min()), (255,) * 4)
+        for a in (0, 1):  # a point of the net is in the middle of every card, within 0.25 mm
+            at, step = prints._net([(x[a] + x[a + 2]) / 2 for x in boxes])
+            for x in boxes:
+                off = ((x[a] + x[a + 2]) / 2 - at) / step
+                self.assertLess(abs(off - round(off)) * step, 3)
+            self.assertAlmostEqual(step, 62, delta=4)
+        for x, y, r, b in boxes:  # and there really is one
+            x, y = (x + r) // 2, (y + b) // 2
+            self.assertGreater(page[y - 2:y + 3, x - 2:x + 3, 1].mean(), 150)
+        for how, per in (("own", 3), ("diamond", 6)):  # places without a rhythm
+            where = [[100, 150, 1], [1100, 700, 0], [300, 1900, 0]] if how == "own" else how
+            got = np.asarray(prints.back_page(plan, per, 180, 160, where), int)
+            for x, y, r, b in prints._behind("A4", per, 180, 160, where):
+                self.assertGreater((got[y:b, x:r, 0] - got[y:b, x:r, 1] > 30).mean(), .8)
+        self.assertEqual(np.asarray(prints._close_backs(plan, "A4", 9)).shape[:2], size[::-1])
 
     def test_an_arrangement_of_ones_own_for_cricut(self):
         CW, CH, card_ = prints.CW, prints.CH, lambda im: [(s[1].start, s[0].start, s[1].stop - s[1].start) for s in ndi.find_objects(ndi.label(np.asarray(im.getchannel("A")) > 128)[0])]

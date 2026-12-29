@@ -377,8 +377,8 @@ def change(kind, r):
         if "lie" in r:
             plan.pop("upright", None)
             plan.update(_arranged(r, plan.get("own"), plan["paper"]))
-        for k, to in (("name", lambda v: " ".join(str(v).split())[:60]), ("paper", lambda v: v if v in PAPER else "A4"), ("back", lambda v: _colour(v, plan.get("back"))), ("edge", lambda v: v if v in EDGES else "frame"), ("wide", bool), ("year", lambda v: _whole(v, 1900, 2200, "The year"))):
-            if k in r and k in plan:
+        for k, to in (("name", lambda v: " ".join(str(v).split())[:60]), ("paper", lambda v: v if v in PAPER else "A4"), ("back", lambda v: _colour(v, plan.get("back"))), ("edge", lambda v: v if v in EDGES else EDGES[0]), ("wide", bool), ("year", lambda v: _whole(v, 1900, 2200, "The year"))):
+            if k in r and (k in plan or k == "edge"):  # decks from before have no edge
                 plan[k] = to(r[k])
         return _keep(plan)
 
@@ -655,13 +655,40 @@ def pattern(c, w, h, step=62):
     return net
 
 
-EDGES = ("frame", "full")  # the back has a frame, or the pattern runs over the edge: then nobody sees when the printer is a little off
+# The backs are one pattern over the whole area of the cards, or every card has a back of its own: with a frame, or with a pattern that runs over the edge
+EDGES = ("sheet", "frame", "full")
+
+
+def _edge(plan):
+    return plan.get("edge") if plan.get("edge") in EDGES else EDGES[0]
+
+
+def _net(mids, step=62):
+    """-> (a place where the net has a point, how far its points are apart), so that every card gets the same piece of it, with a point in its middle"""
+    mids = sorted(set(mids))
+    gaps = np.diff(mids)
+    if not len(gaps) or max(gaps) - min(gaps) > 12:  # one card, or places without a rhythm
+        return mids[0], step
+    gap = float(gaps.mean())
+    return float(np.mean([m - i * gap for i, m in enumerate(mids)])), gap / max(1, round(gap / step))
+
+
+def over(plan, boxes, size, more=60):
+    """One pattern behind all cards, and 5 mm around them. Nothing in it can be out of the middle, so nobody sees when the printer is a little off."""
+    left, top, right, bottom = (max(0, min(b[0] for b in boxes) - more), max(0, min(b[1] for b in boxes) - more),
+                                min(size[0], max(b[2] for b in boxes) + more), min(size[1], max(b[3] for b in boxes) + more))
+    (x, dx), (y, dy), w, h = _net([(b[0] + b[2]) / 2 for b in boxes]), _net([(b[1] + b[3]) / 2 for b in boxes]), right - left, bottom - top
+    fx, fy = 62 / dx, 62 / dy
+    net = pattern(rgb(plan["back"]), math.ceil(w * fx) + 310, math.ceil(h * fy) + 310)
+    im = Image.new("RGB", size, "white")
+    im.paste(net.transform((w, h), Image.Transform.AFFINE, (fx, 0, 124 + (left - x) * fx % 62, 0, fy, 124 + (top - y) * fy % 62), Image.Resampling.BICUBIC), (left, top))
+    return im
 
 
 def back(plan, more=0):
     """more: so many dots around the card, to print behind it"""
     c, (W, H) = rgb(plan["back"]), (CW + 2 * more, CH + 2 * more)
-    light, full = mixed(c, (255, 255, 255), .82), plan.get("edge") == "full"
+    light, full = mixed(c, (255, 255, 255), .82), _edge(plan) != "frame"
     im = Image.new("RGB", (W, H), (255, 254, 250))
     d = ImageDraw.Draw(im)
     if full:  # a point of the net is in the middle, so it is the same whichever way it is held
@@ -674,6 +701,8 @@ def back(plan, more=0):
         im.paste(net.crop((m, m, CW - m, CH - m)), (m + more, m + more))
         d.rectangle((m + more, m + more, CW - m + more, CH - m + more), outline=c, width=6)
         d.rectangle((m + 18 + more, m + 18 + more, CW - m - 18 + more, CH - m - 18 + more), outline=light, width=4)
+    if _edge(plan) == "sheet":  # nothing in the middle: it is a piece of the pattern
+        return im
     x, y, a = W / 2, H / 2, 150
     d.ellipse((x - a, y - a, x + a, y + a), fill=c, outline=light, width=8)
     d.ellipse((x - a + 20, y - a + 20, x + a - 20, y + a - 20), outline=light, width=3)
@@ -851,6 +880,15 @@ def clear_page(cards, paper, per=9):
     return im
 
 
+def _close_backs(plan, paper, per):
+    """The backs for _page"""
+    (W, H), (cols, rows) = PAPER[paper], _grid(per)
+    x0, y0 = (W - cols * CW) // 2, (H - rows * CH) // 2
+    if _edge(plan) != "sheet":
+        return _page([back(plan)] * (cols * rows), paper, per)
+    return over(plan, [(x0 + a * CW, y0 + b * CH, x0 + (a + 1) * CW, y0 + (b + 1) * CH) for a in range(cols) for b in range(rows)], (W, H))
+
+
 def _pdf(pages, path):
     pages[0].save(path + ".part", "PDF", save_all=True, append_images=pages[1:], resolution=DPI, quality=92)
     os.replace(path + ".part", path)
@@ -866,7 +904,7 @@ def _looks(plan, how):
     for i, s in enumerate(plan["slots"]):
         on, name = _where(plan, i), (_from(plan, i) or "/").split("/")[1].replace("_", " ")
         seen.append([on, os.path.getmtime(path(on)) if on else 0, s.get("rare"), bio.saved(name) if name and plan["kind"] == "trade" else None])
-    return hashlib.md5(json.dumps([seen, *(plan.get(k) for k in ("paper", "back", "year", "wide")), *([plan["per"]] if plan.get("per") else []), *([plan["edge"]] if plan.get("edge") == "full" else []), *(["corners", _how(plan)] if how == "cricut" else []), plan["name"] if plan["kind"] == "trade" else ""], default=str).encode()).hexdigest()
+    return hashlib.md5(json.dumps([seen, *(plan.get(k) for k in ("paper", "back", "year", "wide")), *([plan["per"]] if plan.get("per") else []), _edge(plan), *(["corners", _how(plan)] if how == "cricut" else []), plan["name"] if plan["kind"] == "trade" else ""], default=str).encode()).hexdigest()
 
 
 def _note(kind, how, got):
@@ -1043,6 +1081,8 @@ ROUND = 36  # dots around every back, 3 mm: the printer is not exactly the same 
 def back_page(plan, n, left, top, lie="side", fix=None):
     """The other side of a sheet of cards: a back behind every card, with more around it. fix: how this printer has to be corrected"""
     im, boxes = Image.new("RGB", PAPER[plan["paper"]], "white"), _behind(plan["paper"], n, left, top, lie)
+    if _edge(plan) == "sheet":
+        return lineup.moved(over(plan, boxes, im.size), fix)
     wide, one = back(plan, ROUND), back(plan)
     for part, more in ((wide, ROUND), (one, 0)):  # first what is around them, so no card gets that of another one
         for x, y, r, b in boxes:
@@ -1168,7 +1208,7 @@ def pdf(kind, r):
     elif sheet == "jig":
         pages, other = [_jig_page(cards[k:k + per]) for k in range(0, many, per)], back_page(plan, per, JIG[0][0], JIG[0][1], JIG)
     elif sheet == "close":
-        pages, other = [_page(cards[k:k + per], paper, per) for k in range(0, many, per)], _page([back(plan)] * math.prod(_grid(per)), paper, per)
+        pages, other = [_page(cards[k:k + per], paper, per) for k in range(0, many, per)], _close_backs(plan, paper, per)
     else:
         (left, top), spots, pages = _corner(how, per, paper), _spots(how, per), []
         for k in range(0, many, per):
@@ -1245,7 +1285,7 @@ def save(kind):
         per = plan.get("per") or 9
         full = [back(plan)] * math.prod(_grid(per))
         pages = [_page(cards[k:k + per], plan["paper"], per) for k in range(0, many, per)]
-        _pdf([_page(full, plan["paper"], per)], os.path.join(to, "Backs to print.pdf"))
+        _pdf([_close_backs(plan, plan["paper"], per)], os.path.join(to, "Backs to print.pdf"))
         os.makedirs(os.path.join(to, "Pages as pictures"))
         with ThreadPoolExecutor(4) as pool:
             list(pool.map(lambda x: clear_page(x[1], plan["paper"], per).save(os.path.join(to, "Pages as pictures", x[0] + ".png"), dpi=(DPI, DPI), compress_level=4),
