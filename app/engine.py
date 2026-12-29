@@ -201,6 +201,17 @@ def whole_again(g, j):
     g["25"]["inputs"]["image"] = ["44", 0]
 
 
+def few(g, j):
+    """A step that draws a picture over lightly takes as many steps as that part of a whole drawing has, and two more. The engine always takes all it is given,
+    so 24 steps for 0.35 are as fine as 69 for a whole drawing: it takes twice as long, and nobody sees the difference."""
+    whole = GRAPH["13"]["inputs"]["steps"]
+    for n, x in g.items():
+        i = x["inputs"]
+        if (x["class_type"] == "FaceDetailer" or n == "43" or n == "73" and j.get("kind") == "wall") and isinstance(i.get("denoise"), (int, float)) and i["denoise"] < 1:
+            i["steps"] = min(i["steps"], max(8, math.ceil(whole * i["denoise"]) + 2))
+    return g
+
+
 def deal_rating(ratings, used):
     """One of these ratings at random. used: {rating: how often}; every one has its turn before one comes back"""
     got = min(ratings, key=lambda g: (used.get(g, 0), random.random()))
@@ -812,7 +823,7 @@ class Engine:
         full, j["full_negative"] = style.put(j.get("style"), *plain)
         j["full"] = loras.words(j, full)
         try:
-            g = loras.put(self.plan(j), j)
+            g = few(loras.put(self.plan(j), j), j)
             if j.get("edits") and said(g)["prompt"]:  # the person changed the full prompt of this draft
                 g["10"]["inputs"]["text"] = rewrite.put(g["10"]["inputs"]["text"], j["edits"])
             if j["phase"] != "finish" and not j.get("grow"):  # finishing and drawing more page go on with the picture, so what drew it stays the answer

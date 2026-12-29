@@ -8,6 +8,7 @@ import http.server
 import importlib.util
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -1707,6 +1708,24 @@ class FullPrompt(unittest.TestCase):
             g = E.build(self.job(phase="finish", draft="x.png", print={"kind": "deck"}))  # small on a card
             self.assertNotIn("43", g)
             self.assertEqual((g["18"]["inputs"]["image"], first.pop()), (["71", 0], ["19", 0]))
+
+    def test_light_steps_are_short(self):
+        """What is only drawn over a little gets fewer steps. The drawing itself keeps all of them, so a draft and its picture stay the same"""
+        import engine
+        E = engine.Engine()
+        every = {r["model"]: "" for r in engine.detail.load(engine.GRAPH)}
+        for more in ({"phase": "finish", "draft": "x.png"}, {"phase": "full"}, {"phase": "draft"}):
+            with mock.patch.object(engine.detail, "files", lambda: every):
+                g = E.build(self.job(**more))
+            if "13" in g:
+                self.assertEqual(g["13"]["inputs"]["steps"], 28)
+            if more["phase"] != "draft":
+                self.assertEqual(g["43"]["inputs"]["steps"], 12)
+                for x in g.values():
+                    if x["class_type"] == "FaceDetailer":
+                        self.assertEqual(x["inputs"]["steps"], min(20, max(8, math.ceil(28 * x["inputs"]["denoise"]) + 2)))
+        k = {"43": {"class_type": "KSampler", "inputs": {"steps": 24, "denoise": .95}}, "13": {"class_type": "KSampler", "inputs": {"steps": 28, "denoise": .2}}}
+        self.assertEqual([x["inputs"]["steps"] for x in engine.few(k, {}).values()], [24, 28])
 
     def test_what_was_sent_is_kept(self):
         import engine

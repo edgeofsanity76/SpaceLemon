@@ -20,7 +20,7 @@ def here():
 def _reader():
     import onnxruntime as ort
     o = ort.SessionOptions()
-    o.intra_op_num_threads = max(2, min(8, (os.cpu_count() or 4) // 2))  # the graphics card may be drawing
+    o.intra_op_num_threads = max(2, min(14, (os.cpu_count() or 4) - 2))  # two are left for the window and the graphics card, which may be drawing
     o.enable_cpu_mem_arena = False  # its memory goes back when it is done
     return ort.InferenceSession(FILE, o, providers=["CPUExecutionProvider"])
 
