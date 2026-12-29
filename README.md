@@ -111,7 +111,7 @@ Open a picture in **Characters** and press **Character card**. You get one page 
 
 Open **Cards**, choose **Playing cards**, **Trading cards** or **Calendar**, and press **Make**. For a deck, **Draw costumes** dresses your characters as jacks, queens, kings and jokers, with a background if you choose one. Click a card to change it. Set **Rating** to **Random** to mix ratings in one set. **Save set** gives you the pictures, and a PDF to print.
 
-Press **Export as PDF** for all cards in one PDF, with the backs behind every page, in a PDF of their own, or without them.
+Press **Export as PDF** for all cards in one PDF, with the backs behind every page, in a PDF of their own, or without them. Choose **A4, for the jig** when you cut the sheets in a frame on the mat, with six cards at fixed places.
 
 Do you have a Cricut? Press **Export for Cricut**. You get pages for Print Then Cut, with up to 6 cards on A4 or 4 on US Letter, or arranged the way you like, and the backs to print on the other side. Print the cards, turn the sheet over like a page in a book, print the backs, then cut.
 

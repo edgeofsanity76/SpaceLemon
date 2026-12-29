@@ -1055,7 +1055,7 @@ async def cut_prints(request):
 
 @routes.get("/api/prints-pdf")
 async def pdf_choice(request):
-    return web.json_response(store.settings().get("cards_pdf") or {"sheet": "cricut", "backs": "each"})
+    return web.json_response(store.settings().get("cards_pdf_as") or {"sheet": "jig", "backs": "each"})
 
 
 @routes.post("/api/prints/{kind}/pdf")

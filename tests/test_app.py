@@ -3650,7 +3650,7 @@ class Creating(unittest.TestCase):
                 more = prints.pdf("trade", {"sheet": "one", "backs": "apart"})
                 self.assertNotEqual(got["file"], more["file"])  # an earlier one stays
                 self.assertEqual([(len(p), p[0].size) for p, _ in saved[1:]], [(7, (prints.CW, prints.CH)), (1, (prints.CW, prints.CH))])
-                self.assertEqual(store.settings()["cards_pdf"], {"sheet": "one", "backs": "apart"})
+                self.assertEqual(store.settings()["cards_pdf_as"], {"sheet": "one", "backs": "apart"})
                 self.assertEqual((prints.pdf("trade", {"sheet": "close", "backs": "none"})["pages"], len(saved[-1][0])), (1, 1))
             self.assertEqual(os.path.normcase(prints.paper(got["file"])), os.path.normcase(os.path.join(os.path.realpath(prints.TO), os.path.basename(got["file"]))))
             for bad in (None, os.path.join(d, "no.pdf"), prints.TO):
@@ -3660,6 +3660,26 @@ class Creating(unittest.TestCase):
             self.assertTrue(data.startswith(b"%PDF") and data.count(b"/Type /Page\n") + data.count(b"/Type /Page ") + data.count(b"/Type /Page/") in (0, 4))
             prints.deal("year", {"rating": "sfw", "year": "2028"})
             self.assertRaises(store.Problem, prints.pdf, "year", {})
+
+    def test_a_pdf_for_the_jig(self):
+        """Every card and every back is exactly where the jig cuts, whatever is chosen for the other pages"""
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            self._prints(d, [("Ann Reed", "western", False), ("Bea Holt", "beach", False), ("Cy Marsh", "beach", True)])
+            plan = prints.deal("trade", {"rating": "sfw", "count": 7, "per": 2, "lie": "up"})
+            saved = []
+            with mock.patch.object(prints, "_pdf", lambda pages, path: saved.append(pages)), mock.patch.object(prints, "draw", lambda p, i: Image.new("RGB", (prints.CW, prints.CH), (200, 0, i * 20))):
+                self.assertEqual((prints.pdf("trade", {"backs": "each"})["pages"], len(saved[0])), (2, 4))
+                front, other, W = np.asarray(saved[0][0]), np.asarray(saved[0][1]), prints.PAPER["A4"][0]
+                one, cm = np.asarray(prints._turn(prints.back(plan), False)), lambda v: v / 300 * 2.54
+                for i, (x, y, _) in enumerate(prints.JIG):
+                    self.assertTrue((front[y - prints.OVER:y + prints.CW + prints.OVER, x - prints.OVER:x + prints.CH + prints.OVER] == (200, 0, i * 20)).all())  # and 1 mm more
+                    left = W - x - prints.CH  # turned over like a page in a book
+                    self.assertTrue(np.array_equal(other[y:y + prints.CW, left:left + prints.CH], one))
+                for got, want in zip(sorted({cm(x) for x, _, _ in prints.JIG}) + sorted({cm(y) for _, y, _ in prints.JIG}), (1.458, 10.607, 5.095, 11.732, 18.305)):  # as measured
+                    self.assertAlmostEqual(got, want, delta=.01)
+                self.assertEqual((np.asarray(saved[0][2])[900, 1700] == 255).all(), True)  # the seventh card is alone on the last page
+            prints.change("trade", {"paper": "Letter"})
+            self.assertRaisesRegex(store.Problem, "A4", prints.pdf, "trade", {"sheet": "jig"})
 
     def test_an_arrangement_of_ones_own_for_cricut(self):
         CW, CH, card_ = prints.CW, prints.CH, lambda im: [(s[1].start, s[0].start, s[1].stop - s[1].start) for s in ndi.find_objects(ndi.label(np.asarray(im.getchannel("A")) > 128)[0])]

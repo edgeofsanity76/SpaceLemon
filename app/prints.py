@@ -1136,21 +1136,37 @@ def _laid(plan):
     return lie, how, per, name_
 
 
-SHEETS, BEHIND = ("cricut", "close", "one"), ("each", "apart", "none")
+SHEETS, BEHIND = ("jig", "cricut", "close", "one"), ("each", "apart", "none")
+# The jig: a sheet of A4 lies on the mat in a frame, and the machine cuts six cards at these places, without marks. In dots from the top left corner of the paper:
+# 1.46 and 10.60 cm from the left; 5.10, 11.73 and 18.30 cm from the top
+JIG = [[x, y, 0] for y in (602, 1385, 2161) for x in (172, 1252)]
+OVER = 15  # dots of the edge that go on around every card there: a sheet never lies exactly the same, and no white shows then
+
+
+def _jig_page(cards):
+    im = Image.new("RGB", PAPER["A4"], "white")
+    for c, (x, y, up) in zip(cards, JIG):
+        one = np.pad(np.asarray(_turn(c.convert("RGB"), up)), ((OVER, OVER), (OVER, OVER), (0, 0)), "edge")
+        im.paste(Image.fromarray(one), (x - OVER, y - OVER))
+    return im
 
 
 def pdf(kind, r):
-    """All cards in one PDF. r: sheet: cricut (the places of the pages for Cricut), close (side by side, up to nine) or one (every card is a page of its own size);
+    """All cards in one PDF. r: sheet: jig (the places of JIG), cricut (the places of the pages for Cricut), close (side by side, up to nine) or one (every card is a page of its own size);
     backs: each (after every page, to print on both sides), apart (a PDF of their own) or none"""
-    plan, sheet, backs = get(kind), r.get("sheet") if r.get("sheet") in SHEETS else "cricut", r.get("backs") if r.get("backs") in BEHIND else "each"
+    plan, sheet, backs = get(kind), r.get("sheet") if r.get("sheet") in SHEETS else "jig" if get(kind)["paper"] == "A4" else "cricut", r.get("backs") if r.get("backs") in BEHIND else "each"
     if kind == "year":
         raise store.Problem("Save set makes a PDF of a calendar.")
     paper, many = plan["paper"], len(plan["slots"])
-    lie, how, per, _ = _laid(plan) if sheet == "cricut" else ("", "", 1 if sheet == "one" else plan.get("per") or 9, "")
+    if sheet == "jig" and paper != "A4":
+        raise store.Problem("The jig is for A4. Choose A4 under Paper, or other pages for the PDF.")
+    lie, how, per, _ = _laid(plan) if sheet == "cricut" else ("", "", {"one": 1, "jig": len(JIG)}.get(sheet) or plan.get("per") or 9, "")
     with ThreadPoolExecutor(4) as pool:
         cards = list(pool.map(lambda i: draw(plan, i), range(many)))
     if sheet == "one":
         pages, other = [c.convert("RGB") for c in cards], back(plan)
+    elif sheet == "jig":
+        pages, other = [_jig_page(cards[k:k + per]) for k in range(0, many, per)], back_page(plan, per, JIG[0][0], JIG[0][1], JIG)
     elif sheet == "close":
         pages, other = [_page(cards[k:k + per], paper, per) for k in range(0, many, per)], _page([back(plan)] * math.prod(_grid(per)), paper, per)
     else:
@@ -1171,7 +1187,7 @@ def pdf(kind, r):
     _pdf([y for x in pages for y in (x, other)] if backs == "each" else pages, at() + ".pdf")
     if backs == "apart":
         _pdf([other], at() + " - Backs.pdf")
-    store.save_settings(cards_pdf={"sheet": sheet, "backs": backs})
+    store.save_settings(cards_pdf_as={"sheet": sheet, "backs": backs})
     return {"file": at() + ".pdf", "folder": TO, "cards": many, "pages": len(pages), "sheet": sheet, "backs": backs}
 
 
