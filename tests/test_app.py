@@ -3632,6 +3632,35 @@ class Creating(unittest.TestCase):
                         self.assertEqual({w, h}, {prints.CW, prints.CH})
                         self.assertTrue(np.array_equal(np.asarray(page)[s], np.asarray(prints._turn(prints.back(plan), h > w))))  # a whole back, exactly behind every card
 
+    def test_all_cards_in_one_pdf(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            self._prints(d, [("Ann Reed", "western", False), ("Bea Holt", "beach", False), ("Cy Marsh", "beach", True)])
+            prints.deal("trade", {"rating": "sfw", "count": 7})
+            saved = []
+            with mock.patch.object(prints, "_pdf", lambda pages, path: (saved.append((pages, os.path.basename(path))), open(path, "wb").close())):
+                got = prints.pdf("trade", {"sheet": "cricut", "backs": "each"})
+                self.assertEqual((got["cards"], got["pages"], len(saved), len(saved[0][0])), (7, 2, 1, 4))
+                self.assertEqual({p.size for p in saved[0][0]}, {prints.PAPER["A4"]})
+                self.assertIs(saved[0][0][1], saved[0][0][3])  # the backs are the same behind every page
+                front, other = (np.asarray(p.convert("L"), int) for p in saved[0][0][:2])
+                for l, t, r, b in prints._behind("A4", 6, *prints._corner("side", 6, "A4"), "side"):  # every back is where its card is on the other side
+                    W = front.shape[1]
+                    self.assertGreater(front[t + 60:b - 60, W - r + 60:W - l - 60].std(), 5)
+                    self.assertGreater(other[t + 60:b - 60, l + 60:r - 60].std(), 5)
+                more = prints.pdf("trade", {"sheet": "one", "backs": "apart"})
+                self.assertNotEqual(got["file"], more["file"])  # an earlier one stays
+                self.assertEqual([(len(p), p[0].size) for p, _ in saved[1:]], [(7, (prints.CW, prints.CH)), (1, (prints.CW, prints.CH))])
+                self.assertEqual(store.settings()["cards_pdf"], {"sheet": "one", "backs": "apart"})
+                self.assertEqual((prints.pdf("trade", {"sheet": "close", "backs": "none"})["pages"], len(saved[-1][0])), (1, 1))
+            self.assertEqual(os.path.normcase(prints.paper(got["file"])), os.path.normcase(os.path.join(os.path.realpath(prints.TO), os.path.basename(got["file"]))))
+            for bad in (None, os.path.join(d, "no.pdf"), prints.TO):
+                self.assertRaises(store.Problem, prints.paper, bad)
+            real = prints.pdf("trade", {"sheet": "cricut", "backs": "each"})["file"]
+            data = open(real, "rb").read()
+            self.assertTrue(data.startswith(b"%PDF") and data.count(b"/Type /Page\n") + data.count(b"/Type /Page ") + data.count(b"/Type /Page/") in (0, 4))
+            prints.deal("year", {"rating": "sfw", "year": "2028"})
+            self.assertRaises(store.Problem, prints.pdf, "year", {})
+
     def test_an_arrangement_of_ones_own_for_cricut(self):
         CW, CH, card_ = prints.CW, prints.CH, lambda im: [(s[1].start, s[0].start, s[1].stop - s[1].start) for s in ndi.find_objects(ndi.label(np.asarray(im.getchannel("A")) > 128)[0])]
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:

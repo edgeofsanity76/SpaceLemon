@@ -1053,6 +1053,16 @@ async def cut_prints(request):
     return web.json_response(await work(prints.cricut, request.match_info["kind"]))
 
 
+@routes.get("/api/prints-pdf")
+async def pdf_choice(request):
+    return web.json_response(store.settings().get("cards_pdf") or {"sheet": "cricut", "backs": "each"})
+
+
+@routes.post("/api/prints/{kind}/pdf")
+async def pdf_prints(request):
+    return web.json_response(await work(prints.pdf, request.match_info["kind"], await request.json()))
+
+
 @routes.post("/api/prints/{kind}/backs")
 async def line_up(request):
     return web.json_response(await work(prints.line_up, request.match_info["kind"], await request.json()))
@@ -1060,7 +1070,8 @@ async def line_up(request):
 
 @routes.post("/api/prints-folder")
 async def open_prints(request):
-    os.startfile(await work(prints.folder, (await request.json()).get("folder")))
+    r = await request.json()
+    os.startfile(await work(prints.paper, r["file"]) if r.get("file") else await work(prints.folder, r.get("folder")))
     return web.json_response({})
 
 

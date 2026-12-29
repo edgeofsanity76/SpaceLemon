@@ -1124,19 +1124,65 @@ def line_up(kind, r):
     return out
 
 
-def cricut(kind):
-    """The cards as pages for Print Then Cut, and the backs: a PDF that is corrected for this printer, and a picture of the same size as the pages."""
-    plan = get(kind)
-    if kind == "year":
-        raise store.Problem("A calendar has nothing to cut out. Save it and print the pages.")
-    paper, many = plan["paper"], len(plan["slots"])
-    lie, how, W = _lie(plan), _how(plan), PAPER[paper][0]
+def _laid(plan):
+    """-> (how the cards lie, the same for _spots, how many are on a page, the name of the paper): the places that Design Space can cut"""
+    paper, lie, how = plan["paper"], _lie(plan), _how(plan)
     if lie == "own":
         how = _own(how, paper)  # it can be from other paper
     most, name_ = len(how) if lie == "own" else CUT[paper][lie], "US Letter" if paper == "Letter" else paper
     per = most if lie == "own" else plan.get("per") or most
     if per > most:
         raise store.Problem(f"On {name_}, Design Space can print and cut at most {most} cards of this size on a page{ {'side': '', 'up': ' when they stand upright', 'diamond': ' in a diamond'}[lie]}. Choose {most} or fewer under Cards per page{', or cards on their side' if lie != 'side' and per <= CUT[paper]['side'] else ''}.")
+    return lie, how, per, name_
+
+
+SHEETS, BEHIND = ("cricut", "close", "one"), ("each", "apart", "none")
+
+
+def pdf(kind, r):
+    """All cards in one PDF. r: sheet: cricut (the places of the pages for Cricut), close (side by side, up to nine) or one (every card is a page of its own size);
+    backs: each (after every page, to print on both sides), apart (a PDF of their own) or none"""
+    plan, sheet, backs = get(kind), r.get("sheet") if r.get("sheet") in SHEETS else "cricut", r.get("backs") if r.get("backs") in BEHIND else "each"
+    if kind == "year":
+        raise store.Problem("Save set makes a PDF of a calendar.")
+    paper, many = plan["paper"], len(plan["slots"])
+    lie, how, per, _ = _laid(plan) if sheet == "cricut" else ("", "", 1 if sheet == "one" else plan.get("per") or 9, "")
+    with ThreadPoolExecutor(4) as pool:
+        cards = list(pool.map(lambda i: draw(plan, i), range(many)))
+    if sheet == "one":
+        pages, other = [c.convert("RGB") for c in cards], back(plan)
+    elif sheet == "close":
+        pages, other = [_page(cards[k:k + per], paper, per) for k in range(0, many, per)], _page([back(plan)] * math.prod(_grid(per)), paper, per)
+    else:
+        (left, top), spots, pages = _corner(how, per, paper), _spots(how, per), []
+        for k in range(0, many, per):
+            im = Image.new("RGB", PAPER[paper], "white")
+            for c, (x, y, up) in zip(cards[k:k + per], spots):
+                one = _turn(rounded(c), up)
+                im.paste(one, (left + x, top + y), one)
+                ImageDraw.Draw(im).rounded_rectangle((left + x, top + y, left + x + one.width - 1, top + y + one.height - 1), 38, outline=(205, 205, 210), width=1)  # where to cut: most cards are light at the edge
+            pages.append(im)
+        other = back_page(plan, per, left, top, how)  # without the correction: that is for fronts that Design Space printed
+    base, n = _named(plan), 1
+    at = lambda: base + (f" ({n})" if n > 1 else "")
+    while os.path.exists(at() + ".pdf") or backs == "apart" and os.path.exists(at() + " - Backs.pdf"):
+        n += 1
+    os.makedirs(TO, exist_ok=True)
+    _pdf([y for x in pages for y in (x, other)] if backs == "each" else pages, at() + ".pdf")
+    if backs == "apart":
+        _pdf([other], at() + " - Backs.pdf")
+    store.save_settings(cards_pdf={"sheet": sheet, "backs": backs})
+    return {"file": at() + ".pdf", "folder": TO, "cards": many, "pages": len(pages), "sheet": sheet, "backs": backs}
+
+
+def cricut(kind):
+    """The cards as pages for Print Then Cut, and the backs: a PDF that is corrected for this printer, and a picture of the same size as the pages."""
+    plan = get(kind)
+    if kind == "year":
+        raise store.Problem("A calendar has nothing to cut out. Save it and print the pages.")
+    paper, many = plan["paper"], len(plan["slots"])
+    lie, how, per, name_ = _laid(plan)
+    W = PAPER[paper][0]
     cm = lambda dots: round(dots / DPI * 2.54, 2)
     with ThreadPoolExecutor(4) as pool:
         cards = list(pool.map(lambda i: draw(plan, i), range(many)))
@@ -1197,3 +1243,10 @@ def folder(p):
     if os.path.normcase(p) != os.path.normcase(os.path.realpath(TO)) and not os.path.normcase(p).startswith(os.path.normcase(os.path.realpath(TO)) + os.sep) or not os.path.isdir(p):
         raise store.Problem("That folder was not found.")
     return p
+
+
+def paper(p):
+    """A PDF of cards, to open it"""
+    if not str(p or "").lower().endswith(".pdf") or not os.path.isfile(p):
+        raise store.Problem("That PDF was not found.")
+    return os.path.join(folder(os.path.dirname(p)), os.path.basename(p))
