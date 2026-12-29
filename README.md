@@ -111,7 +111,9 @@ Open a picture in **Characters** and press **Character card**. You get one page 
 
 Open **Cards**, choose **Playing cards**, **Trading cards** or **Calendar**, and press **Make**. For a deck, **Draw costumes** dresses your characters as jacks, queens, kings and jokers, with a background if you choose one. Click a card to change it. Set **Rating** to **Random** to mix ratings in one set. **Save set** gives you the pictures, and a PDF to print.
 
-Do you have a Cricut? Press **Export for Cricut**. You get pages for Print Then Cut, with up to 6 cards on A4 or 4 on US Letter, or arranged the way you like, and pictures of the backs in the same size, with a back behind every card. Print the cards, turn the sheet over like a page in a book, print the backs, then cut.
+Do you have a Cricut? Press **Export for Cricut**. You get pages for Print Then Cut, with up to 6 cards on A4 or 4 on US Letter, or arranged the way you like, and the backs to print on the other side. Print the cards, turn the sheet over like a page in a book, print the backs, then cut.
+
+A printer never puts the second side exactly behind the first. Press **Line up the backs** once: print and cut the test sheet, and type the four numbers you read on it. The app then corrects every sheet of backs for your printer. Choose **To the edge** beside Back, and the small difference that is left between sheets does not show.
 
 ![Playing cards made from characters](docs/cards.png)
 

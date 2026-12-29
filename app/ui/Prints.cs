@@ -2,10 +2,11 @@
 using System; using System.Collections.Generic; using System.Linq; using System.Threading.Tasks; using System.Windows; using System.Windows.Automation; using System.Windows.Controls; using System.Windows.Media; using static U;
 
 public class PrintCard { public int i; public string f, name, title, rare, key; public bool costume, dressed, gone; }
-public class PrintSet { public string lie, kind, rating, theme, name, paper, back, scene; public List<string> themes; public bool every, costume, wide; public int year, per; public List<int[]> own; public List<PrintCard> cards; }
+public class PrintSet { public string lie, kind, rating, theme, name, paper, back, edge, scene; public List<string> themes; public bool every, costume, wide; public int year, per; public List<int[]> own; public List<PrintCard> cards; }
 public class PrintMade { public string folder; public double at; public bool same, changed; public PrintSaved got; }
 public class PrintSaved { public string folder, paper; public int cards, pages, spare; public List<ExportFile> files, backs; public List<CutPlace> places; }
-public class CutPlace { public string name, lie; public int cols, rows, n, first, last; public List<int[]> own; public double w, h, left, top; public bool upright, known; }
+public class CutPlace { public string name, lie, lined; public int cols, rows, n, first, last; public List<int[]> own; public double w, h; }
+public class LinedUp { public string folder, file, front, backs, test, example, lined; public int sheet, cards; public double w, h; }
 
 partial class Studio
 {
@@ -107,10 +108,10 @@ partial class Studio
             lies.Content = Bar(Label("Cards for Cricut", "How the cards lie on the pages of Export for Cricut. On their side: up to 6 on A4 and 4 on Letter. Upright: up to 4. Diamond: one card, pairs in the middle, and one again. My arrangement: where you put them with Arrange. On the pages of Save set they always stand upright"), lie, B(T("Arrange"), async () => { if (await ArrangeCards()) fits(); }, "", "Put the cards on the page yourself: drag, turn, add or take off"));
         }
         async Task page(object what) { await ChangePages(what); fits(); }
-        var paper = Pick(new[] { ("A4", "A4"), ("Letter", "Letter") }, p.paper, v => Run(() => pages ? page(new { paper = v }) : ChangePrint(new { paper = v })), "Paper"); paper.Width = 90; ComboBox back = null;
-        if (pages) { fits(); back = Pick(Backs, p.back, v => Run(() => ChangePrint(new { back = v })), "Colour of the back"); back.Width = 120; }
+        var paper = Pick(new[] { ("A4", "A4"), ("Letter", "Letter") }, p.paper, v => Run(() => pages ? page(new { paper = v }) : ChangePrint(new { paper = v })), "Paper"); paper.Width = 90; ComboBox back = null, edge = null;
+        if (pages) { fits(); back = Pick(Backs, p.back, v => Run(() => ChangePrint(new { back = v })), "Colour of the back"); back.Width = 120; edge = Pick(new[] { ("frame", "With a frame"), ("full", "To the edge") }, p.edge == "full" ? "full" : "frame", v => Run(() => ChangePrint(new { edge = v })), "Edge of the back"); edge.Width = 130; }
         var failed = Costumes.Where(j => j.print.kind == pKind && j.status == "failed").ToList(); var draw = left == 0 ? null : B(T(left == dressed.Count ? $"Draw {Many(left, "costume")}" : $"Draw {left} more", "dark", 14, true), () => DrawCostumes(), "main", "Draws the characters on these cards in their costume. You can stop at any time", Ready);
-        printBox.Content = Keep(Col(12, Bar(H2(pKind == "deck" ? "Playing cards" : pKind == "trade" ? "Trading cards" : $"Calendar {p.year}"), Label("Name", name.ToolTip as string), name, Label("Paper", "For the pages to print"), paper, pages ? many : null, pages ? lies : null, back == null ? null : Label("Back", "The colour of the back of the cards"), back, Fit(B("Save set", () => SavePrints(busy + left), "main", "Saves every card as a picture, and the pages to print as a PDF"), "Save set"), pKind == "year" ? null : Fit(B(T("Export for Cricut"), () => CutPrints(busy + left), "", "Makes pages for Print Then Cut: the machine cuts out every card"), "Export for Cricut")),
+        printBox.Content = Keep(Col(12, Bar(H2(pKind == "deck" ? "Playing cards" : pKind == "trade" ? "Trading cards" : $"Calendar {p.year}"), Label("Name", name.ToolTip as string), name, Label("Paper", "For the pages to print"), paper, pages ? many : null, pages ? lies : null, back == null ? null : Label("Back", "The back of the cards. To the edge: the pattern runs over the edge, so nobody sees it when a sheet went through the printer a little askew"), back, edge, Fit(B("Save set", () => SavePrints(busy + left), "main", "Saves every card as a picture, and the pages to print as a PDF"), "Save set"), pKind == "year" ? null : Fit(B(T("Export for Cricut"), () => CutPrints(busy + left), "", "Makes pages for Print Then Cut: the machine cuts out every card"), "Export for Cricut")),
             busy > 0 ? CostumesNow(busy + ready, ready) : null, left == 0 ? null : Note(Col(8, T(failed.Count > 0 ? $"{Many(failed.Count, "costume")} could not be drawn: {failed[0].error}" : $"{Many(left, "card")} {(left == 1 ? "is" : "are")} meant to have a costume that is not drawn yet. Click a card to put somebody else on it first.", failed.Count > 0 ? "bad" : "text"), Bar(draw))),
             Soft("Click a card to see it large and to change it."), rows), "prints:" + pKind);
     }
@@ -140,25 +141,53 @@ partial class Studio
     /// What to do in Design Space with the pages
     void ShowCut(PrintSaved r)
     {
-        var typed = r.places.Select(p => new[] { N(p.left), N(p.top) }).ToList();
-        async Task backs()
-        {
-            var places = r.places.Select((p, i) => new { p.name, p.cols, p.rows, p.upright, p.lie, p.n, p.own, left = Read(typed[i][0], p.name + ", from the left", 0, 30), top = Read(typed[i][1], p.name + ", from the top", 0, 30) }).ToList();
-            await Api.Do($"/api/prints/{pKind}/backs", new { r.folder, places, measured = true }); Toast("The backs are ready. The app remembers where the cards start.");
-        }
-        FrameworkElement place(CutPlace p, int i)
-        {
-            var left = Box(typed[i][0], v => typed[i][0] = v, "cm"); var top = Box(typed[i][1], v => typed[i][1] = v, "cm"); left.Width = top.Width = 80; AutomationProperties.SetName(left, p.name + ", from the left"); AutomationProperties.SetName(top, p.name + ", from the top");
-            var name = T(p.name, "text", 14, true); name.Width = 110; name.VerticalAlignment = VerticalAlignment.Center; return Bar(name, Soft("from the left"), left, Soft("cm, from the top"), top, Soft("cm"));
-        }
+        var place = r.places[0]; Task<LinedUp> backs() => Api.Post<LinedUp>($"/api/prints/{pKind}/backs", new { r.folder, place });
+        var state = new ContentControl { Focusable = false }; void said() => state.Content = Soft(place.lined == "yes" ? "The backs are lined up for your printer." : place.lined == "near" ? "The backs use what you measured for another arrangement. For the best result, line them up for this one too." : "Not lined up yet. Every printer moves the second side a little, so do this once before you print a whole deck."); said();
         string spot(ExportFile f) => f.x == 0 && f.y == 0 ? "" : $", {N(f.x)} cm from the left and {N(f.y)} cm from the top";
         new Dialog("Ready for Design Space", d => Col(12, T($"{Many(r.cards, "card")}{(r.spare == 0 ? "" : pKind == "deck" ? $" and {Many(r.spare, "spare joker")}" : $" and {Many(r.spare, "second copy", "second copies")}")} on {Many(r.pages, "page")} of {r.paper}. {(r.pages > 1 ? "Every page has the same size, so set the same width for all of them. " : "")}The machine cuts out every card at 63 x 88 mm."),
             H3("1. Print the cards"), T($"In Design Space, choose the page size {r.paper} for Print Then Cut. Upload a page as Print Then Cut, set this width and put it in this place on the paper. Print it, but don't cut yet."), r.places.Select(p => T($"{p.name}: {N(p.w)} cm wide  ({N(p.h)} cm high){spot(r.files[0])}", "lemon", 15, true)),
-            H3("2. Print the backs"), T("Turn the sheet over like a page in a book, so the top stays at the top. Upload the picture of the backs in the same way, with this width and place, and print it on the other side."), r.backs.Select(p => T($"{p.file.Split(new[] { " - SET" }, StringSplitOptions.None)[0]}: {N(p.w)} cm wide  ({N(p.h)} cm high){spot(p)}", "lemon", 15, true)),
-            H3("3. Cut"), T("Put the sheet on the mat with the cards facing up, and cut it in Design Space."), Soft("Try one sheet first. Hold it against the light to see whether the backs are behind the cards."),
-            Fold("cutmeasure", "The backs are not behind the cards?", "Then Design Space does not print in the middle of your paper. The app can make backs that fit", false, T(r.places.All(p => p.known) ? "The app remembers where the cards start on your paper. Measure again when it still does not fit." : "Print the picture that starts with Test on plain paper, in the same way as the cards. Measure from the edges of the paper to the frame with the writing, type it here and press Make the backs. The app remembers it."),
-                r.places.Select(place), Bar(B("Make the backs", backs, "", "Makes PDFs with a back behind every card, for where the cards are on your paper")), Soft($"The test page and these PDFs are in the folder \"Only when the backs do not line up\". Print the PDF at 100%, instead of the picture of the backs.")),
+            H3("2. Print the backs"), T($"Print them from here, not from Design Space. Turn the printed {(r.pages > 1 ? "sheets" : "sheet")} over like a page in a book, so the top stays at the top, and put {(r.pages > 1 ? "them" : "it")} in the printer the same way every time.{(r.pages > 1 ? $" All backs are the same: print {r.pages} copies." : "")}"), state,
+            Bar(B("Line up the backs", async () => { place.lined = (await LineUp(r, place, await backs())) ?? place.lined; said(); }, place.lined == "yes" ? "" : "main", "Measures how far your printer moves the second side, and corrects it"), B("Print the backs", async () => PrintPage(await backs(), false), "", "Prints a back behind every card, at real size and corrected for your printer")),
+            H3("3. Cut"), T("Put the sheet on the mat with the cards facing up, and cut it in Design Space."), Soft("Is the cut not along the edge of the front? That is the machine: in Design Space, choose Calibration in the menu, and then Print Then Cut. Do that before you line up the backs."),
             Bar(B("Open folder", () => Api.Do("/api/prints-folder", new { r.folder }), "main"), B("Close", () => d.Close()))), 640).ShowDialog();
+    }
+    /// A page as large as the paper, straight to the printer
+    void PrintPage(LinedUp r, bool test)
+    {
+        const double cm = 96 / 2.54; var d = new PrintDialog(); bool letter = r.w > 21.3; try { d.PrintTicket.PageOrientation = System.Printing.PageOrientation.Portrait; d.PrintTicket.PageMediaSize = new System.Printing.PageMediaSize(letter ? System.Printing.PageMediaSizeName.NorthAmericaLetter : System.Printing.PageMediaSizeName.ISOA4); } catch (Exception e) { Program.Log(e); }
+        if (d.ShowDialog() != true) return; d.PrintDocument(WholePage(test ? r.test : r.backs, r.w * cm, r.h * cm).DocumentPaginator, test ? "Test sheet, back" : r.file); Toast("Sent to the printer at real size.");
+    }
+    public static System.Windows.Documents.FixedDocument WholePage(string file, double w, double h)
+    {
+        var doc = new System.Windows.Documents.FixedDocument(); doc.DocumentPaginator.PageSize = new Size(w, h); var p = new System.Windows.Documents.FixedPage { Width = w, Height = h, Background = Brushes.White };
+        p.Children.Add(new Image { Source = Pics.Decode(System.IO.File.ReadAllBytes(file), 0), Width = w, Height = h, Stretch = Stretch.Fill }); var c = new System.Windows.Documents.PageContent(); ((System.Windows.Markup.IAddChild)c).AddChild(p); doc.Pages.Add(c); return doc;
+    }
+    /// The test sheet: what is read on it corrects every sheet of backs after that. Returns whether the backs are lined up now
+    async Task<string> LineUp(PrintSaved r, CutPlace place, LinedUp at)
+    {
+        await Task.Delay(1); string now = at.lined; var body = new ContentControl { Focusable = false };
+        void fill()
+        {
+            var typed = Enumerable.Range(0, at.cards).Select(i => new[] { "", "" }).ToArray(); string link = System.IO.Path.Combine(at.folder, "Line up the backs");
+            FrameworkElement card(int i)
+            {
+                string letter = i == 0 ? "A" : "B"; TextBox box(int k, string what) { var t = Box("", v => typed[i][k] = v, "mm"); t.Width = 80; AutomationProperties.SetName(t, $"Card {letter}, {what}"); return t; }
+                var name = T("Card " + letter, "text", 14, true); name.Width = 60; name.VerticalAlignment = VerticalAlignment.Center; return Bar(name, Soft("left edge"), box(0, "left edge"), Soft("top edge"), box(1, "top edge"));
+            }
+            async Task save()
+            {
+                var read = typed.Select((row, i) => row.Select((v, k) => Read(v.Replace("+", "").Trim(), $"Card {(i == 0 ? "A" : "B")}, {(k == 0 ? "left" : "top")} edge", -6, 6)).ToArray()).ToArray();
+                at = await Api.Post<LinedUp>($"/api/prints/{pKind}/backs", new { r.folder, place, read, at.sheet }); now = at.lined; fill(); Toast("Saved. Every sheet of backs is corrected from now on.");
+            }
+            async Task again() { if (!Dialog.Sure("Forget what was measured for this paper? The backs are then printed without a correction, until you measure again.", "Start again")) return; at = await Api.Post<LinedUp>($"/api/prints/{pKind}/backs", new { r.folder, place, again = true }); now = at.lined; fill(); }
+            var look = new Image { Source = Pics.Decode(System.IO.File.ReadAllBytes(at.example), 0), Width = 250, HorizontalAlignment = HorizontalAlignment.Left }; AutomationProperties.SetName(look, "Example of a cut card");
+            body.Content = Col(12, T(at.sheet < 2 ? "You do this once for your printer. It takes one sheet of the paper you use for the cards." : $"Saved. Test sheet {at.sheet} has the correction in it, and finer bars. Print and cut it to check: when every number is 0, or nearly, you are done. You can also stop here."),
+                H3("1. Print the front"), T($"In Design Space, upload \"{at.front.Split(new[] { " - SET" }, StringSplitOptions.None)[0]}\" as Print Then Cut, with the same width and place as the cards: {N(place.w)} cm wide, {N(r.files[0].x)} cm from the left and {N(r.files[0].y)} cm from the top. Print it, but don't cut yet."), Bar(B("Open folder", () => Api.Do("/api/prints-folder", new { folder = link }))),
+                H3("2. Print the back"), T("Turn the sheet over like a page in a book, put it in the printer the way you always will, and print the other side from here."), Bar(B($"Print the back of test sheet {at.sheet}", () => PrintPage(at, true), "main", "Prints the bars, at real size")),
+                H3("3. Cut and read"), T($"Cut the sheet with the front facing up. Take {(at.cards > 1 ? "cards A and B" : "card A")} and look at the back, with the letter upright. At the left edge and at the top edge, find the last bar that still touches the edge, and type its number. In this example it is 1 at the left edge and -0.5 at the top edge."), look,
+                Col(6, Enumerable.Range(0, at.cards).Select(card).ToArray()), Bar(B("Save the correction", save, "main", "Corrects every sheet of backs from now on"), at.lined == "" ? null : B("Start again", again, "", "Forgets what was measured")));
+        }
+        fill(); new Dialog("Line up the backs", d => Col(12, new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, MaxHeight = Math.Max(300, ActualHeight * .75), Padding = new Thickness(0, 0, 10, 0), Content = body }, Bar(B("Close", () => d.Close()))), 640).ShowDialog(); return now;
     }
     /// One card, large, with what can be changed about it
     void PrintDialog(int i)

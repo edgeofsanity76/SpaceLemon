@@ -1054,8 +1054,8 @@ async def cut_prints(request):
 
 
 @routes.post("/api/prints/{kind}/backs")
-async def cut_backs(request):
-    return web.json_response(await work(prints.cut_backs, request.match_info["kind"], await request.json()))
+async def line_up(request):
+    return web.json_response(await work(prints.line_up, request.match_info["kind"], await request.json()))
 
 
 @routes.post("/api/prints-folder")
