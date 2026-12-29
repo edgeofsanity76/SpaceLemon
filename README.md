@@ -148,6 +148,10 @@ The themes that come with the app are read-only, and every new version brings th
 
 Changes are saved at once, and **Undo** takes them back. An update never touches your copies.
 
+### Tags that go together
+
+Before a picture is drawn, the app checks the whole prompt once more. Tags that can't be true at the same time, such as sitting and standing, two outfits, or a beach on the white page, never go to the model together. What you choose yourself goes first and always stays. Then come how the character looks, the theme, the pose, the action and the rest. The app only judges tags it knows.
+
 ### Edit themes in a file
 
 **Export themes** saves one theme, several or all of them in a JSON file. Edit it in any program and press **Import themes**. It is imported at once; the themes of before go to `data\removed`, and what the app can't use is left out and named afterwards. A theme in the file takes the place of the one with the same name, with all its ratings. A new name makes a new theme. Themes that are not in the file stay, unless you tick that they should go. A tag that is listed under two frequencies gets the higher one. Files from before, with `regularly` and `rarely`, still work. What characters do in a theme, its activities, is in the group `actions`; a file may call it `activities` too.

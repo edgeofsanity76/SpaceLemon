@@ -47,7 +47,7 @@ public class Started { public List<string> jobs; }
 public class LibRow { public string id, name, path; public int pictures, people; }
 public class LibList { public string open; public List<LibRow> items; }
 public class NegativeInfo { public string text, standard; }
-public class Asked { public string prompt, negative, second; public bool exact, yours; }
+public class Asked { public string prompt, negative, second; public bool exact, yours; public List<List<string>> left, odd; }
 public class Named { public string name, look, tone; public List<string> ratings, names; public string template; }
 public class TagRow { public string tag; public long n; }
 public class FolderRow { public string name, path, about; public int files; }

@@ -6,6 +6,7 @@ from PIL import Image, ImageFilter
 
 import detail
 import face
+import cohere
 import mix
 import pick
 import store
@@ -23,6 +24,7 @@ DO = (("Side by side", "standing side by side, smile, looking at viewer"), ("Bes
 
 def person(prompt, theme, rating, mild, name):
     """What is known about one of them, without a pose: look, clothes and whatever is special."""
+    prompt = cohere.settle(prompt, "1girl, solo", theme, rating, look=pick.words(pick.look(prompt)), need=False)[0]
     c, him = pick.cut(prompt, theme, rating), store.man(prompt)
     worn = wardrobe.tags(wardrobe.invent(theme, him, name)) if mild else c["clothes"]
     look = [x for x in c["look"] if mix.bare(x).lower() not in pick.WHO]

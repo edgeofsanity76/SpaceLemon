@@ -20,6 +20,7 @@ import animate
 import bio
 import blend
 import card
+import cohere
 import detail
 import dress
 import duo
@@ -826,12 +827,14 @@ class Engine:
         """The full prompt of this picture. exact: it is what the model was given, not worked out again."""
         if j.get("kind") == "anim":
             return {"prompt": str(j.get("prompt") or ""), "negative": "", "second": "", "exact": False}
+        there = {rules.same(pick.bare(x)) for x in pick.words(j.get("full"))}
+        fits = {"left": [list(x) for x in j.get("left") or [] if x[1] and rules.same(pick.bare(x[0])) not in there], "odd": [list(x) for x in cohere.odd(j.get("full") or j.get("prompt") or "", j.get("common") or "", j.get("rating") or "", j.get("scene") or "")]}
         if j.get("sent"):
-            return {**j["sent"], "exact": True}
+            return {**j["sent"], **fits, "exact": True}
         if not j.get("full"):
             raise store.Problem("No prompt is known for this picture.")
         near = bool(j.get("kind") or j.get("duo") or j.get("whole") or j.get("mode") == "dress") or self.near(j)
-        return {**worked_out(j["full"], j.get("full_negative") or "", j.get("style"), near, j), "exact": False}
+        return {**worked_out(j["full"], j.get("full_negative") or "", j.get("style"), near, j), **fits, "exact": False}
 
     def plan(self, j):
         g, j["steps"] = copy.deepcopy(GRAPH), {}
@@ -1237,7 +1240,7 @@ class Engine:
         fits = not (redraw or clothes_only or both)
         upright = fits and (inside or not want_scene) and r.get("shape") == "portrait"  # chosen in Create: no pose that needs a wide page
         wide = fits and r.get("shape") == "landscape"  # poses that fill a wide page go first
-        turns, figures, free, asked, said_ = pose.Turns(pose.tall(mine_) if upright else pose.wide(mine_) if wide else mine_), [], [], [], []
+        turns, figures, free, asked, said_, left_out = pose.Turns(pose.tall(mine_) if upright else pose.wide(mine_) if wide else mine_), [], [], [], [], []
         idle = not (old or both or r.get("print") and (r.get("pose") or r.get("poses")))
         theirs = [str(x) for x in r.get("own_words") or []]  # what the person typed in the boxes of the prompt
         for (stem, p, c, n, suit), at in zip(todo, where or spots or [(theme, rating)] * len(todo)):
@@ -1287,14 +1290,18 @@ class Engine:
                         one = await off(None, pick.with_body, one, *at, store.man(one), pose.body(stand) if stand else "", upright)
                     if not redraw and not clothes_only:  # every picture has an expression
                         one = await off(None, pick.with_face, one, *at, store.man(one), all_)
+                    scene = wall.scene_for(at[0], rows) if rows is not None else want_scene
+                    scene = store.choose(scene) if scene else ""
+                    left_out.append([])
                     if not redraw and not clothes_only and not (old and r.get("auto")):  # one outfit, one way to stand, one mood
-                        one, all_ = await off(None, pick.settled, one, all_, *at, [*pick.words(chose), *pick.words(mine), *theirs, *pick.words(act), *((stand or {}).get("tags") or []), *(pick.words(suit["words"]) if suit else [])])
+                        by_app = free[-1] or not stand  # the figure of a pose that the person chose counts as their own words
+                        one, all_, out_ = await off(None, lambda one=one, all_=all_, at=at, stand=stand, act=act: cohere.settle(one, all_, *at, look=pick.words(pick.look(one)), act=pick.words(act), pose=[*((stand or {}).get("tags") or []), *([pose.body(stand)] if stand else []), *(pick.words(says) if wide else [])], shape="tall" if upright else "wide" if wide else "", scene=", ".join(x for x in (scene, wall.LIGHTS.get(light, "") if scene else "") if x),
+                            keep=[*pick.words(chose), *pick.words(mine), *theirs, *([] if by_app else stand.get("tags") or []), *(pick.words(suit["words"]) if suit else [])]))
+                        left_out[-1] = out_
                         said_[-1] = said_[-1] and [x for x in said_[-1] if x in pick.words(one)]
                     act = pick.still(act, one)
                     if not redraw and not clothes_only:
                         rules.use(rules.stood(one, *at))
-                    scene = wall.scene_for(at[0], rows) if rows is not None else want_scene
-                    scene = store.choose(scene) if scene else ""
                     ready.append((act, suit, at, i, stem, one, all_, n, scene, *wall.behind(wardrobe.stress(one, r["stress"]) if r.get("stress") else wardrobe.stress(one, suit["words"]) if suit else one, all_, n, scene, light, shot, at[1])))
         seed = int(r["seed"]) if str(r.get("seed") or "").strip().isdigit() else None
         follow = face.level(r.get("face"))
@@ -1332,6 +1339,8 @@ class Engine:
                 j.update(stand="words", says=said_[k], stood=False)
             if theirs:
                 j["own_words"] = theirs
+            if left_out[k]:
+                j["left"] = left_out[k]
             if own_pose:
                 j["pose_own"] = [str(x) for x in r["pose_own"]]
             if r.get("print"):
@@ -1711,7 +1720,10 @@ class Engine:
         text = self.turned(j, text, rows)
         text = pick.with_body(text, j["theme"], j["rating"], store.man(text), pose.body(j["pose"]) if j.get("pose") else "", bool(j.get("upright")))
         text = pick.with_face(text, j["theme"], j["rating"], store.man(text), j.get("common") or "")
-        text = pick.settled(text, j.get("common") or "", j["theme"], j["rating"], [*typed, *pick.words(j.get("clothing") or ""), *pick.words(j.get("extras") or ""), *(j.get("own_words") or []), *(j.get("pose_own") or []), *(j.get("asked") or []), *pick.words(j.get("activity") or ""), *((j.get("pose") or {}).get("tags") or [])])[0]
+        tags, by_app = (j.get("pose") or {}).get("tags") or [], self.stands_freely(j)
+        text, j["common"], j["left"] = cohere.settle(text, j.get("common") or "", j["theme"], j["rating"], shape="tall" if j.get("upright") else "wide" if j.get("shape") == "landscape" else "", look=pick.words(pick.look(text)), act=pick.words(j.get("activity") or ""), pose=tags,
+            scene=", ".join(x for x in (j.get("scene") or "", wall.LIGHTS.get(j.get("light"), "") if j.get("scene") else "") if x),
+            keep=[*typed, *pick.words(j.get("clothing") or ""), *pick.words(j.get("extras") or ""), *(j.get("own_words") or []), *(j.get("pose_own") or []), *(j.get("asked") or []), *([] if by_app else tags)])
         if j.get("says"):
             j["says"] = [x for x in j["says"] if x in pick.words(text)]
         rules.use(rules.stood(text, j["theme"], j["rating"]))

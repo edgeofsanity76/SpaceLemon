@@ -35,6 +35,7 @@ import care  # noqa: E402
 import card  # noqa: E402
 import clips  # noqa: E402
 import closer  # noqa: E402
+import cohere  # noqa: E402
 import duo  # noqa: E402
 import rename  # noqa: E402
 import renew  # noqa: E402
@@ -1836,7 +1837,7 @@ class PickFromFour(unittest.TestCase):
     def test_every_picture_says_what_the_body_does(self):
         import pick
         import pose
-        body = lambda text: [x for x in pick.words(text) if (pick.alike(x) or ("",))[0] == "body" and not pick._BUSY.match(pick.bare(x))]
+        body = lambda text: [x for x in pick.words(text) if ((pick.alike(x) or ("",))[0] == "body" or "body" in cohere.says(x) and not cohere.HOLDS.match(pick.bare(x))) and not pick._BUSY.match(pick.bare(x))]
         up = [[.5, .1], [.5, .2], [.4, .2], [.35, .35], [.35, .5], [.6, .2], [.65, .35], [.65, .5], [.45, .5], [.45, .7], [.45, .9], [.55, .5], [.55, .7], [.55, .9], None, None, None, None]
         sat = [*up[:9], [.3, .52], [.3, .75], [.55, .5], [.7, .52], [.7, .75], None, None, None, None]
         flat = [x and [x[1], x[0]] for x in up]
@@ -1885,13 +1886,13 @@ class PickFromFour(unittest.TestCase):
         self.assertEqual(pose.wide(rows[1:]), rows[1:])
         for theme in ("fantasy", "pirate"):
             got = pick.stances(theme, "sfw", False, 12, False, True)
-            self.assertTrue(got and all(store.level(x) or pick.LOW.search(x) for x in got), got)
+            self.assertTrue(got and all(store.level(x) or pick.WIDE.search(x) for x in got), got)
         one = {"four": False, "vary": False, "count": 6}
         with tempfile.TemporaryDirectory() as d, mock.patch.object(pose, "here", lambda: True):
             for more in ({}, {"create": True, "scene": "auto"}):
                 _, all_ = self.made(d, **one, **more, shape="landscape", stand="saved")
                 self.assertEqual({(j["shape"], j.get("upright")) for j in all_}, {("landscape", None)})
-                self.assertTrue(all(store.level(j["prompt"]) or pick.LOW.search(j["prompt"]) for j in all_), [j["prompt"] for j in all_])
+                self.assertTrue(all(store.level(j["prompt"]) or pick.WIDE.search(j["prompt"]) for j in all_), [j["prompt"] for j in all_])
             E, all_ = self.made(d, **one, prompt="lying, on side, blue dress", posed=True, pose_own=["lying", "on side"])
             self.assertEqual({(j["shape"], j.get("upright")) for j in all_}, {("", None)})
             self.assertEqual({engine.shape_of(j["full"], j["seed"]) for j in all_}, {"landscape"})
@@ -4380,24 +4381,62 @@ class Rules(unittest.TestCase):
         self.assertEqual(wall.lined("red hair, thick outlines"), "red hair, thick outlines")
 
     def test_a_prompt_fits_together(self):
-        self.change("fantasy", roles={"terms": {"zz knight": 3}}, tops={"terms": {"linen shirt": 3}}, outfits={"terms": {}}, faces={"terms": {"zz brave": 3, "smile": 3}})
-        fit = lambda text, common="{prompt}", keep=(), rating="sfw": pick.settled(text, common, "fantasy", rating, keep)
+        self.change("fantasy", roles={"terms": {"zz knight": 3}}, tops={"terms": {"linen shirt": 3}}, outfits={"terms": {}})
+        fit = lambda text, common="{prompt}", keep=(), rating="sfw", **k: cohere.settle(text, common, "fantasy", rating, keep, need=False, **k)
         one = lambda *a, **k: fit(*a, **k)[0]
-        self.assertEqual(one("holding map, red hair, sitting, waving, standing, looking back, looking at viewer, smile, zz brave"), "holding map, red hair, sitting, looking back, smile")
+        self.assertEqual(one("holding map, red hair, sitting, waving, standing, looking back, looking at viewer, smile, sad"), "holding map, red hair, smile, sitting, looking back")
+        self.assertEqual(one("crossed legs, sitting, contrapposto"), "crossed legs, sitting")
         self.assertEqual(one("casual stance, sitting"), "sitting")
         self.assertEqual(one("casual stance, standing"), "casual stance, standing")
-        self.assertEqual(one("holding map, sitting, smile, zz brave", keep=["zz brave"]), "holding map, sitting, zz brave")  # what the person chose stays
+        self.assertEqual(one("standing, standing on one leg"), "standing on one leg")  # said once
+        self.assertEqual(one("closed eyes, looking at viewer"), "looking at viewer")
+        self.assertEqual(one("tongue out, closed mouth, tongue out"), "tongue out")
+        self.assertEqual(one("red hair, short hair, long hair, blue hair"), "red hair, short hair")
+        self.assertEqual(one("none, smile"), "smile")
+        self.assertEqual(one("smile, close-up, standing", "1girl, (full body, wide shot:1.2), {prompt}"), "smile, standing")
+        # what the person chose stays, and the rest makes way
+        self.assertEqual(one("sitting, smile, sad", keep=["sad"]), "sad, sitting")
         self.assertEqual(one("sitting, standing, waving, hand on hip", keep=["sitting", "standing", "waving", "hand on hip"]), "sitting, standing, waving, hand on hip")
+        self.assertEqual([(x, y) for x, _, y in cohere.odd("sitting, red hair, standing, blue boots, waving, hand on hip")], [("standing", "sitting"), ("hand on hip", "waving")])
+        # what is left out is known, with the reason
+        self.assertEqual(fit("sitting, standing")[2], [("standing", "how they stand", "sitting")])
         # the clothes that the theme always has, and the others around them
         self.assertEqual(one("beige shirt, brown jacket, brown skirt, boots", "{prompt}, trench coat, fedora"), "beige shirt, brown skirt, boots")
-        self.assertEqual(one("blue shirt, blue skirt, boots, smile", "{prompt}, (plate armor:1.3)"), "boots, smile")
-        self.assertEqual(fit("blue shirt, blue skirt", "a, {prompt}, (plate armor:1.3), sword", ["blue shirt", "blue skirt"]), ("blue shirt, blue skirt", "a, {prompt}, sword"))
+        self.assertEqual(one("blue shirt, blue skirt, boots, smile", "{prompt}, (plate armor:1.3)"), "smile, boots")
+        self.assertEqual(fit("blue shirt, blue skirt", "a, {prompt}, (plate armor:1.3), sword", ["blue shirt", "blue skirt"])[:2], ("blue shirt, blue skirt", "a, {prompt}, sword"))
         self.assertEqual(one("zz knight, red hair", "{prompt}, zz knight"), "red hair")
+        self.assertEqual(one("boots, barefoot, blue dress"), "blue dress, boots")
+        self.assertEqual(one("leather boots, brown boots, blue dress"), "blue dress, leather boots, brown boots")  # the same boots
+        self.assertEqual(one("standing, boots, blue skirt", "(mermaid tail:1.4), {prompt}"), "")
         # in PG nobody wears only a skirt
         self.assertEqual(one("red hair, blue skirt"), "red hair, linen shirt, blue skirt")
         self.assertEqual(one("red hair, blue dress"), "red hair, blue dress")
         self.assertEqual(one("adult man, blue shorts"), "adult man, blue shorts")
-        self.assertEqual(one("sitting, standing", rating="no such rating"), "sitting, standing")
+        # the place: none on the white page, and with a background only that
+        self.assertEqual(fit("red hair, city night", "1girl, beach, {prompt}, fantasy", scene="")[:2], ("red hair", "1girl, {prompt}, fantasy"))
+        self.assertEqual(fit("red hair, sunlight, moonlight, forest", "beach, {prompt}", scene="old barn, night")[:2], ("red hair", "{prompt}"))
+        self.assertEqual(fit("red hair, sitting, blue dress", scene="floating islands, running water")[0], "red hair, sitting, blue dress")  # that is not what the person does
+        # nothing that the rating can't have, whatever list it comes from
+        self.assertEqual(one("smile, topless, blue dress"), "smile, blue dress")
+        # a picture of two can have two of everything
+        two = "1boy, sitting, standing, waving, hand on hip"
+        self.assertEqual(sorted(pick.words(one(two, "{prompt}", rating="nsfw++"))), sorted(pick.words(two)))
+        # every picture has a pose and an expression that go with the rest, and a face that can be seen
+        for i in range(30):
+            got = cohere.settle("red hair, blue dress, sleeping, from behind", "1girl, solo, {prompt}", "fantasy", "sfw", ["sleeping"])[0]
+            self.assertFalse(cohere.odd(got), got)
+            got = cohere.settle("red hair, blue dress, from behind", "1girl, solo, {prompt}", "fantasy", "sfw")[0]
+            self.assertTrue("looking back" in got and any("body" in cohere.says(x) for x in pick.words(got)) and any(cohere.FACE.match(x) or "mouth" in cohere.says(x) for x in pick.words(got)), got)
+
+    def test_no_prompt_contradicts_itself(self):
+        """Whatever a theme has in its lists: all of it at once goes in, and what comes out can be drawn"""
+        for theme in list(rules.themes())[:12]:
+            for rating in rules.ratings(theme):
+                rows = [x for g in rules.groups(theme, rating, False).values() for x in g["terms"]]
+                for seed in range(8):
+                    random.Random(seed).shuffle(rows)
+                    text, common, _ = cohere.settle(", ".join(rows[:60]), "1girl, solo, {prompt}, masterpiece", theme, rating, scene="")
+                    self.assertFalse(cohere.odd(f"{text}, {common}", common, rating), (theme, rating, text))
 
     @mock.patch.object(rules, "LOUD", (1, 1.05, 1.1, 1.15, 1.2))
     def test_random_tags_get_a_random_influence(self):
